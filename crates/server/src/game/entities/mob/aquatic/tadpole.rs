@@ -1,23 +1,36 @@
 use calcite_ai::brain::behaviors::{
-    AnimalPanic, CountDownCooldownTicks, FollowTemptation, LookAtTargetSink, Lookable, MoveToTargetSink, SetEntityLookTargetSometimes, SetWalkTargetFromLookTarget,
-    SwimStroll, TriggerIf,
+    AnimalPanic, CountDownCooldownTicks, FollowTemptation, LookAtTargetSink, Lookable,
+    MoveToTargetSink, SetEntityLookTargetSometimes, SetWalkTargetFromLookTarget, SwimStroll,
+    TriggerIf,
 };
 use calcite_ai::brain::keys::TEMPTATION_COOLDOWN_TICKS;
-use calcite_ai::brain::mobs::tadpole::{IDLE_IN_WATER_SPEED, PANIC_SPEED, TEMPTED_SPEED, update_activity};
-use calcite_ai::brain::sensors::{HurtBySensor, NearestLivingEntitySensor, PlayerSensor, TemptingSensor};
-use calcite_ai::brain::{Activity, ActivityData, Brain, Fixed, GateBehavior, MemoryKind, MemoryStatus, OneShot, OrderPolicy, PackedMemory, RunningPolicy};
+use calcite_ai::brain::mobs::tadpole::{
+    IDLE_IN_WATER_SPEED, PANIC_SPEED, TEMPTED_SPEED, update_activity,
+};
+use calcite_ai::brain::sensors::{
+    HurtBySensor, NearestLivingEntitySensor, PlayerSensor, TemptingSensor,
+};
+use calcite_ai::brain::{
+    Activity, ActivityData, Brain, Fixed, GateBehavior, MemoryKind, MemoryStatus, OneShot,
+    OrderPolicy, PackedMemory, RunningPolicy,
+};
 use calcite_ai::{LookStyle, MoveStyle, SmoothSwimming};
 use calcite_data::entity_data_ids::TADPOLE_AGE_LOCKED;
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
 use calcite_random::{LegacyRandom, RandomSource};
 
-use super::super::ageable::{AGE_LOCK_PARTICLE_TICKS, Spot, age_lock_particle, age_lock_sound, can_use_golden_dandelion, feeding_seconds};
+use super::super::ageable::{
+    AGE_LOCK_PARTICLE_TICKS, Spot, age_lock_particle, age_lock_sound, can_use_golden_dandelion,
+    feeding_seconds,
+};
 use super::super::brain_build::{default_timed, timed, type_id};
 use super::super::interact::{Held, Interacted, Interactor, Swing};
 use super::super::thinker::Thinker;
 use super::super::view::MobCtx;
-use super::super::{Conversion, MobBehavior, MobKind, MobSensor as BoxedSensor, MobState, frog, mob_mut};
+use super::super::{
+    Conversion, MobBehavior, MobKind, MobSensor as BoxedSensor, MobState, frog, mob_mut,
+};
 use super::Aquatic;
 use super::fish::FishKind;
 use crate::game::entities::data::{SILENT, SynchedData};
@@ -41,9 +54,15 @@ const PLAYER_LOOK_DISTANCE: f32 = 6.0;
 const PLAYER_LOOK_INTERVAL: (i32, i32) = (30, 60);
 const LOOK_WALK_CLOSE_ENOUGH: i32 = 3;
 const LOOK_FROM_CENTER: i32 = 10;
-const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
-const SMOOTH_SWIMMING: SmoothSwimming =
-    SmoothSwimming { max_turn_x: 85, max_turn_y: 10, in_water_speed_modifier: 0.02, outside_water_speed_modifier: 0.1, apply_gravity: true };
+const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const SMOOTH_SWIMMING: SmoothSwimming = SmoothSwimming {
+    max_turn_x: 85,
+    max_turn_y: 10,
+    in_water_speed_modifier: 0.02,
+    outside_water_speed_modifier: 0.1,
+    apply_gravity: true,
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Tadpole {
@@ -94,7 +113,9 @@ impl Tadpole {
 
 pub fn constructed(mob: &mut MobState) {
     mob.controls.movement.style = MoveStyle::SmoothSwimming(SMOOTH_SWIMMING);
-    mob.controls.look.style = LookStyle::SmoothSwimming { max_y_rot_from_center: LOOK_FROM_CENTER };
+    mob.controls.look.style = LookStyle::SmoothSwimming {
+        max_y_rot_from_center: LOOK_FROM_CENTER,
+    };
 }
 
 fn tadpole_mut(entity: &mut Entity) -> Option<&mut Tadpole> {
@@ -104,7 +125,9 @@ fn tadpole_mut(entity: &mut Entity) -> Option<&mut Tadpole> {
     match &mut mob.kind {
         MobKind::Aquatic(Aquatic::Fish(fish)) => match &mut fish.kind {
             FishKind::Tadpole(tadpole) => Some(tadpole),
-            FishKind::Cod | FishKind::Salmon | FishKind::Pufferfish | FishKind::TropicalFish => None,
+            FishKind::Cod | FishKind::Salmon | FishKind::Pufferfish | FishKind::TropicalFish => {
+                None
+            }
         },
         _ => None,
     }
@@ -114,10 +137,21 @@ fn grow_up(entity: &mut Entity) -> Effect {
     let mut after = Vec::new();
     if !entity.data.boolean(SILENT) {
         let source = mob_mut(&mut entity.behavior).voicing().source;
-        let sound = Footstep { sound: super::super::voice::sound_id(GROW_UP_SOUND).into(), volume: GROW_UP_VOLUME, pitch: GROW_UP_PITCH, position: entity.body.position };
+        let sound = Footstep {
+            sound: super::super::voice::sound_id(GROW_UP_SOUND).into(),
+            volume: GROW_UP_VOLUME,
+            pitch: GROW_UP_PITCH,
+            position: entity.body.position,
+        };
         after.push(Effect::Sound(sound, source));
     }
-    Effect::Convert(Box::new(Conversion { kind: frog::FROG, keep: false, after, grown_from: Some(entity.size()), finalized: true }))
+    Effect::Convert(Box::new(Conversion {
+        kind: frog::FROG,
+        keep: false,
+        after,
+        grown_from: Some(entity.size()),
+        finalized: true,
+    }))
 }
 
 pub fn grows_on_load(entity: &mut Entity) -> bool {
@@ -131,7 +165,11 @@ pub fn grown_on_load(entity: &mut Entity) -> Option<Effect> {
 pub fn ai_step(entity: &mut Entity, effects: &mut Vec<Effect>) {
     let locked = age_locked(&entity.data);
     let size = entity.size();
-    let spot = Spot { position: entity.body.position, width: size.width, height: size.height };
+    let spot = Spot {
+        position: entity.body.position,
+        width: size.width,
+        height: size.height,
+    };
     let Some(tadpole) = tadpole_mut(entity) else {
         return;
     };
@@ -140,7 +178,10 @@ pub fn ai_step(entity: &mut Entity, effects: &mut Vec<Effect>) {
     if grows {
         effects.push(grow_up(entity));
     }
-    effects.extend(age_lock_particle(&mut timer, locked, &mut entity.random, &spot).map(|(particle, at)| Effect::Particle(particle, at)));
+    effects.extend(
+        age_lock_particle(&mut timer, locked, &mut entity.random, &spot)
+            .map(|(particle, at)| Effect::Particle(particle, at)),
+    );
     if let Some(tadpole) = tadpole_mut(entity) {
         tadpole.age_lock_particle_timer = timer;
     }
@@ -157,7 +198,11 @@ fn feed(entity: &mut Entity) -> Interacted {
     for _ in 0..3 {
         entity.random.next_double();
     }
-    Interacted { swing: Some(Swing::Predicted), held: Held::Consumed, effects }
+    Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Consumed,
+        effects,
+    }
 }
 
 fn lock_age(entity: &mut Entity) -> Interacted {
@@ -169,7 +214,13 @@ fn lock_age(entity: &mut Entity) -> Interacted {
     if locked {
         mob_mut(&mut entity.behavior).persistence_required = true;
     }
-    Interacted { swing: Some(Swing::Predicted), held: Held::Consumed, effects: age_lock_sound(locked, entity.body.position, entity.silent()).into_iter().collect() }
+    Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Consumed,
+        effects: age_lock_sound(locked, entity.body.position, entity.silent())
+            .into_iter()
+            .collect(),
+    }
 }
 
 pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {
@@ -200,22 +251,49 @@ fn core() -> ActivityData<MobBehavior> {
 
 fn idle() -> ActivityData<MobBehavior> {
     let choices: Vec<(Box<MobBehavior>, i32)> = vec![
-        (Box::new(OneShot::new(SwimStroll::new(IDLE_IN_WATER_SPEED))), 2),
-        (Box::new(OneShot::new(SetWalkTargetFromLookTarget::new(Fixed(IDLE_IN_WATER_SPEED), LOOK_WALK_CLOSE_ENOUGH))), 3),
+        (
+            Box::new(OneShot::new(SwimStroll::new(IDLE_IN_WATER_SPEED))),
+            2,
+        ),
+        (
+            Box::new(OneShot::new(SetWalkTargetFromLookTarget::new(
+                Fixed(IDLE_IN_WATER_SPEED),
+                LOOK_WALK_CLOSE_ENOUGH,
+            ))),
+            3,
+        ),
         (Box::new(OneShot::new(TriggerIf::new(in_water))), 5),
     ];
-    let gate = GateBehavior::new(&WALK_ABSENT, &[], OrderPolicy::Ordered, RunningPolicy::TryAll, choices);
-    let look = SetEntityLookTargetSometimes::new(Lookable::Kind(type_id(PLAYER)), PLAYER_LOOK_DISTANCE, PLAYER_LOOK_INTERVAL);
+    let gate = GateBehavior::new(
+        &WALK_ABSENT,
+        &[],
+        OrderPolicy::Ordered,
+        RunningPolicy::TryAll,
+        choices,
+    );
+    let look = SetEntityLookTargetSometimes::new(
+        Lookable::Kind(type_id(PLAYER)),
+        PLAYER_LOOK_DISTANCE,
+        PLAYER_LOOK_INTERVAL,
+    );
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
         (0, Box::new(OneShot::new(look))),
-        (1, default_timed(FollowTemptation::new(Fixed(TEMPTED_SPEED)))),
+        (
+            1,
+            default_timed(FollowTemptation::new(Fixed(TEMPTED_SPEED))),
+        ),
         (2, Box::new(gate)),
     ];
     ActivityData::prioritized(Activity::Idle, behaviors)
 }
 
 pub fn make_brain(packed: Vec<PackedMemory>, random: &mut LegacyRandom) -> Thinker {
-    let sensors: Vec<Box<BoxedSensor>> = vec![Box::new(NearestLivingEntitySensor), Box::new(PlayerSensor), Box::new(HurtBySensor), Box::new(TemptingSensor)];
+    let sensors: Vec<Box<BoxedSensor>> = vec![
+        Box::new(NearestLivingEntitySensor),
+        Box::new(PlayerSensor),
+        Box::new(HurtBySensor),
+        Box::new(TemptingSensor),
+    ];
     let (brain, mind) = Brain::build::<MobCtx<'_>>(sensors, vec![core(), idle()], packed, random);
     Thinker { mind, brain }
 }

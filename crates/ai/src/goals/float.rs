@@ -1,7 +1,7 @@
 use calcite_random::RandomSource;
 
-use crate::flags::{Flag, Flags};
 use crate::controls::MoveStyle;
+use crate::flags::{Flag, Flags};
 use crate::mob::{Fluid, MobView};
 use crate::opening::{Fact, Opening};
 use crate::selector::Goal;
@@ -15,15 +15,24 @@ pub struct FloatGoal {
 
 impl FloatGoal {
     pub fn new() -> FloatGoal {
-        FloatGoal { fluid: Fluid::Floatable, unless_still: false }
+        FloatGoal {
+            fluid: Fluid::Floatable,
+            unless_still: false,
+        }
     }
 
     pub fn in_fluid(fluid: Fluid) -> FloatGoal {
-        FloatGoal { fluid, unless_still: false }
+        FloatGoal {
+            fluid,
+            unless_still: false,
+        }
     }
 
     pub fn unless_still() -> FloatGoal {
-        FloatGoal { fluid: Fluid::Floatable, unless_still: true }
+        FloatGoal {
+            fluid: Fluid::Floatable,
+            unless_still: true,
+        }
     }
 }
 
@@ -35,7 +44,11 @@ impl Default for FloatGoal {
 
 impl<C: MobView> Goal<C> for FloatGoal {
     fn debug_name(&self) -> &'static str {
-        if self.unless_still { "HappyGhastFloatGoal" } else { "FloatGoal" }
+        if self.unless_still {
+            "HappyGhastFloatGoal"
+        } else {
+            "FloatGoal"
+        }
     }
 
     fn flags(&self) -> Flags {
@@ -43,7 +56,12 @@ impl<C: MobView> Goal<C> for FloatGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        if self.unless_still && matches!(mob.controls().movement.style, MoveStyle::Ghast { stopped: true, .. }) {
+        if self.unless_still
+            && matches!(
+                mob.controls().movement.style,
+                MoveStyle::Ghast { stopped: true, .. }
+            )
+        {
             return false;
         }
         mob.fluid_height(self.fluid) > mob.fluid_jump_threshold() || mob.in_lava()

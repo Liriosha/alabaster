@@ -5,7 +5,10 @@ use serde_json::Value;
 
 use crate::extractor::Extraction;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/SlotRanges.java", outputs: &["slot_ranges.json"] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/SlotRanges.java",
+    outputs: &["slot_ranges.json"],
+};
 
 pub fn generate(out_dir: &Path, out: &mut String) {
     let extracted = out_dir.join(EXTRACTION.outputs[0]);
@@ -20,9 +23,17 @@ pub fn generate(out_dir: &Path, out: &mut String) {
             .iter()
             .map(|slot| slot.as_i64().expect("slots are numbers").to_string())
             .collect();
-        write!(table, "SlotRangeData {{ name: {name:?}, slots: &[{}] }},", slots.join(","))
-            .expect("writing to a string");
-    }
-    writeln!(out, "pub static SLOT_RANGES: [SlotRangeData; {}] = [{table}];", ranges.len())
+        write!(
+            table,
+            "SlotRangeData {{ name: {name:?}, slots: &[{}] }},",
+            slots.join(",")
+        )
         .expect("writing to a string");
+    }
+    writeln!(
+        out,
+        "pub static SLOT_RANGES: [SlotRangeData; {}] = [{table}];",
+        ranges.len()
+    )
+    .expect("writing to a string");
 }

@@ -25,8 +25,10 @@ const MOVES: &[&str] = &[
     "waypoint modify @e[type=pig,limit=1] style reset",
     "tp @e[type=pig,limit=1] 0.5 -52 20.5",
 ];
-const SILENCED: &[&str] = &["attribute @e[type=pig,limit=1] minecraft:waypoint_transmit_range base set 0"];
-const RESTORED: &[&str] = &["attribute @e[type=pig,limit=1] minecraft:waypoint_transmit_range base set 30"];
+const SILENCED: &[&str] =
+    &["attribute @e[type=pig,limit=1] minecraft:waypoint_transmit_range base set 0"];
+const RESTORED: &[&str] =
+    &["attribute @e[type=pig,limit=1] minecraft:waypoint_transmit_range base set 30"];
 const RIDDEN: &[&str] = &[
     r#"summon cow 4.5 -60 6.5 {NoAI:1b,Silent:1b,UUID:[I;0,0,0,8],attributes:[{id:"minecraft:waypoint_transmit_range",base:30d}]}"#,
 ];
@@ -42,7 +44,12 @@ const SILENT_SHEEP: &[&str] = &[
 const DYING: u64 = 21;
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, mob_waypoints)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, mob_waypoints)],
+    )
 }
 
 fn mob_waypoints(session: &mut Session) {

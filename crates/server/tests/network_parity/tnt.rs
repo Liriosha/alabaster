@@ -41,7 +41,10 @@ const CURRENT: &[&str] = &[
     "setblock 80 -60 10 water",
 ];
 const DRIFTING: &str = "summon tnt 81.5 -60 10.5 {fuse:40s}";
-const STANDING: &[&str] = &["execute if block 40 -59 20 nether_portal", "execute if block 60 -59 20 nether_portal"];
+const STANDING: &[&str] = &[
+    "execute if block 40 -59 20 nether_portal",
+    "execute if block 60 -59 20 nether_portal",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), "tnt", &[(OPERATOR, prime)])
@@ -49,13 +52,36 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 
 fn prime(session: &mut Session) {
     for command in PORTALS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    let packets: Vec<Vec<u8>> = PRIMING.iter().map(|line| play::chat_command(line)).collect();
-    session.step("primes tnt beside two portals, one teleported", &packets, SETTLE);
+    let packets: Vec<Vec<u8>> = PRIMING
+        .iter()
+        .map(|line| play::chat_command(line))
+        .collect();
+    session.step(
+        "primes tnt beside two portals, one teleported",
+        &packets,
+        SETTLE,
+    );
     for command in STANDING.iter().chain(FUSES).chain(CURRENT) {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    session.step("primes tnt in flowing water", &[play::chat_command(DRIFTING)], DRIFT);
-    session.step("/gamerule tnt_explodes true", &[play::chat_command("gamerule tnt_explodes true")], SETTLE);
+    session.step(
+        "primes tnt in flowing water",
+        &[play::chat_command(DRIFTING)],
+        DRIFT,
+    );
+    session.step(
+        "/gamerule tnt_explodes true",
+        &[play::chat_command("gamerule tnt_explodes true")],
+        SETTLE,
+    );
 }

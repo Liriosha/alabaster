@@ -21,4 +21,8 @@ pub const RANDOM_COMMANDS: &[&str] = &[
     "random value 1..6 minecraft:coin",
 ];
 
-pub const RANDOM_SUGGESTIONS: &[&str] = &["random value 1..6 ", "random roll 1..6 minecraft:c", "random reset "];
+pub const RANDOM_SUGGESTIONS: &[&str] = &[
+    "random value 1..6 ",
+    "random roll 1..6 minecraft:c",
+    "random reset ",
+];

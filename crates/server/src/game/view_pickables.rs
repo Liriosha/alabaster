@@ -16,9 +16,19 @@ impl Game {
         let store = &self.entities[level];
         let others = self
             .in_game()
-            .filter(|(connection, other)| *connection != id && other.level_index() == level && other.is_alive() && !other.is_spectator())
+            .filter(|(connection, other)| {
+                *connection != id
+                    && other.level_index() == level
+                    && other.is_alive()
+                    && !other.is_spectator()
+            })
             .map(|(_, other)| other.bounding_box(&self.shared));
-        let entities = store.search(&area).into_iter().filter_map(|entity| store.get(entity)).filter(|entity| pickable(entity)).map(|entity| entity.bounding_box());
+        let entities = store
+            .search(&area)
+            .into_iter()
+            .filter_map(|entity| store.get(entity))
+            .filter(|entity| pickable(entity))
+            .map(|entity| entity.bounding_box());
         others.chain(entities).collect()
     }
 }

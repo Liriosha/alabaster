@@ -8,31 +8,74 @@ use crate::value::{Patch, Value};
 pub enum Schema {
     Unit,
     Bool,
-    Int { min: i32, max: i32, wire: IntWire, check: Check },
+    Int {
+        min: i32,
+        max: i32,
+        wire: IntWire,
+        check: Check,
+    },
     UnsignedByte,
     Long,
     Float(Option<FloatRange>),
     Double,
-    String { max: usize, rule: StringRule },
+    String {
+        max: usize,
+        rule: StringRule,
+    },
     Identifier,
     Text,
-    Compound { flattened_first: bool },
-    Ints { len: usize, packed: bool },
+    Compound {
+        flattened_first: bool,
+    },
+    Ints {
+        len: usize,
+        packed: bool,
+    },
     Item,
-    Reference { registry: &'static str, holder: bool },
-    Holder { registry: &'static str, inline: &'static Schema },
-    HolderSet { registry: &'static str },
+    Reference {
+        registry: &'static str,
+        holder: bool,
+    },
+    Holder {
+        registry: &'static str,
+        inline: &'static Schema,
+    },
+    HolderSet {
+        registry: &'static str,
+    },
     Enum(&'static [(&'static str, i32)], EnumWire),
     List(ListShape),
     CompactList(ListShape),
-    Map { key: &'static Schema, value: &'static Schema },
+    Map {
+        key: &'static Schema,
+        value: &'static Schema,
+    },
     Record(&'static [Field]),
-    Either { first: &'static Schema, second: &'static Schema, tagged: bool },
-    Legacy { legacy: &'static Schema, inner: &'static Schema },
-    Checked { inner: &'static Schema, check: fn(&Value) -> Result<(), String> },
-    Lift { inner: &'static Schema, into: fn(Value) -> Result<Value, String> },
-    Dispatch { key: &'static str, by: DispatchKey, cases: &'static [Case] },
-    Components { exact: bool },
+    Either {
+        first: &'static Schema,
+        second: &'static Schema,
+        tagged: bool,
+    },
+    Legacy {
+        legacy: &'static Schema,
+        inner: &'static Schema,
+    },
+    Checked {
+        inner: &'static Schema,
+        check: fn(&Value) -> Result<(), String>,
+    },
+    Lift {
+        inner: &'static Schema,
+        into: fn(Value) -> Result<Value, String>,
+    },
+    Dispatch {
+        key: &'static str,
+        by: DispatchKey,
+        cases: &'static [Case],
+    },
+    Components {
+        exact: bool,
+    },
     Custom(&'static dyn Custom),
 }
 
@@ -208,7 +251,11 @@ pub const fn fallback(name: &'static str, schema: &'static Schema, index: usize)
     }
 }
 
-pub const fn lenient_defaulted(name: &'static str, schema: &'static Schema, preset: Preset) -> Field {
+pub const fn lenient_defaulted(
+    name: &'static str,
+    schema: &'static Schema,
+    preset: Preset,
+) -> Field {
     Field {
         name,
         schema,

@@ -20,7 +20,11 @@ pub struct SpawnerNotes {
 }
 
 impl Spawner {
-    pub fn tick_to_spawn(&mut self, random: &mut impl RandomSource, notes: &mut SpawnerNotes) -> bool {
+    pub fn tick_to_spawn(
+        &mut self,
+        random: &mut impl RandomSource,
+        notes: &mut SpawnerNotes,
+    ) -> bool {
         if self.delay == UNSET_DELAY {
             self.delay(random, notes);
         }
@@ -32,7 +36,10 @@ impl Spawner {
         if self.spawn_count <= 0 {
             return false;
         }
-        if next.compound(ENTITY).is_some_and(|entity| entity.string(ID).is_some()) {
+        if next
+            .compound(ENTITY)
+            .is_some_and(|entity| entity.string(ID).is_some())
+        {
             return true;
         }
         self.delay(random, notes);
@@ -41,7 +48,11 @@ impl Spawner {
 
     pub fn delay(&mut self, random: &mut impl RandomSource, notes: &mut SpawnerNotes) {
         let (min, max) = (self.min_spawn_delay, self.max_spawn_delay);
-        self.delay = if max <= min { min } else { min + random.next_int_bounded(max - min) };
+        self.delay = if max <= min {
+            min
+        } else {
+            min + random.next_int_bounded(max - min)
+        };
         if let Some(chosen) = self.random_potential(random) {
             self.next_spawn_data = Some(chosen);
             notes.data_changed = true;
@@ -53,11 +64,17 @@ impl Spawner {
         f64::from(self.required_player_range)
     }
 
-    fn next_spawn_data(&mut self, random: &mut impl RandomSource, notes: &mut SpawnerNotes) -> Compound {
+    fn next_spawn_data(
+        &mut self,
+        random: &mut impl RandomSource,
+        notes: &mut SpawnerNotes,
+    ) -> Compound {
         if let Some(data) = &self.next_spawn_data {
             return data.clone();
         }
-        let chosen = self.random_potential(random).unwrap_or_else(empty_spawn_data);
+        let chosen = self
+            .random_potential(random)
+            .unwrap_or_else(empty_spawn_data);
         self.next_spawn_data = Some(chosen.clone());
         notes.data_changed = true;
         chosen
@@ -109,7 +126,9 @@ impl Level {
         }
         let mut random = self.random.clone();
         let mut notes = SpawnerNotes::default();
-        let spawn = self.spawner_mut(pos)?.tick_to_spawn(&mut random, &mut notes);
+        let spawn = self
+            .spawner_mut(pos)?
+            .tick_to_spawn(&mut random, &mut notes);
         self.random = random;
         self.spawner_noted(pos, &notes);
         spawn.then_some(pos)
@@ -120,10 +139,16 @@ impl Level {
     }
 
     fn near_alive_player(&self, center: [f64; 3], range: f64) -> bool {
-        self.block_entity_rules.players.iter().filter(|player| player.alive).any(|player| {
-            let distance: f64 = (0..3).map(|axis| (player.position[axis] - center[axis]).powi(2)).sum();
-            range < 0.0 || distance < range * range
-        })
+        self.block_entity_rules
+            .players
+            .iter()
+            .filter(|player| player.alive)
+            .any(|player| {
+                let distance: f64 = (0..3)
+                    .map(|axis| (player.position[axis] - center[axis]).powi(2))
+                    .sum();
+                range < 0.0 || distance < range * range
+            })
     }
 
     pub fn delay_spawner(&mut self, pos: Pos) {
@@ -168,7 +193,10 @@ fn weighted_potentials(potentials: &Tag) -> Vec<(Compound, i32)> {
             let Tag::Compound(entry) = entry else {
                 return None;
             };
-            Some((spawn_data(entry.compound(DATA)?)?, entry.get(WEIGHT)?.int_value()?))
+            Some((
+                spawn_data(entry.compound(DATA)?)?,
+                entry.get(WEIGHT)?.int_value()?,
+            ))
         })
         .collect()
 }

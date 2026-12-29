@@ -10,6 +10,10 @@ pub const STOPWATCH_COMMANDS: &[&str] = &[
     "stopwatch create lap",
 ];
 
-pub const STOPWATCH_SUGGESTIONS: &[&str] = &["stopwatch query ", "stopwatch remove l", "stopwatch restart minecraft:"];
+pub const STOPWATCH_SUGGESTIONS: &[&str] = &[
+    "stopwatch query ",
+    "stopwatch remove l",
+    "stopwatch restart minecraft:",
+];
 
 pub const STOPWATCH_CLEANUP: &[&str] = &["stopwatch remove race", "stopwatch remove minecraft:lap"];

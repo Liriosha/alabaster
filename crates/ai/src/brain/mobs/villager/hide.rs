@@ -9,8 +9,10 @@ use super::view::VillagerView;
 const HIDE_TIMEOUT: i64 = 300;
 const TICKS_PER_SECOND: i32 = 20;
 
-const HIDDEN_CONDITIONS: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::HidingPlace, MemoryStatus::ValuePresent), (MemoryKind::HeardBellTime, MemoryStatus::ValuePresent)];
+const HIDDEN_CONDITIONS: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::HidingPlace, MemoryStatus::ValuePresent),
+    (MemoryKind::HeardBellTime, MemoryStatus::ValuePresent),
+];
 const LOCATE_CONDITIONS: [(MemoryKind, MemoryStatus); 7] = [
     (MemoryKind::WalkTarget, MemoryStatus::ValueAbsent),
     (MemoryKind::Home, MemoryStatus::Registered),
@@ -20,7 +22,12 @@ const LOCATE_CONDITIONS: [(MemoryKind, MemoryStatus); 7] = [
     (MemoryKind::BreedTarget, MemoryStatus::Registered),
     (MemoryKind::InteractionTarget, MemoryStatus::Registered),
 ];
-const LOCATE_ERASED: [MemoryKind; 4] = [MemoryKind::Path, MemoryKind::LookTarget, MemoryKind::BreedTarget, MemoryKind::InteractionTarget];
+const LOCATE_ERASED: [MemoryKind; 4] = [
+    MemoryKind::Path,
+    MemoryKind::LookTarget,
+    MemoryKind::BreedTarget,
+    MemoryKind::InteractionTarget,
+];
 
 pub trait HideView: VillagerView {
     fn first_home_within(&mut self, radius: i32) -> Option<[i32; 3]>;
@@ -36,12 +43,18 @@ pub struct SetHiddenState {
 
 impl SetHiddenState {
     pub fn new(seconds: i32, close_enough: i32) -> SetHiddenState {
-        SetHiddenState { stay_hidden: seconds * TICKS_PER_SECOND, close_enough: f64::from(close_enough), ticks_hidden: 0 }
+        SetHiddenState {
+            stay_hidden: seconds * TICKS_PER_SECOND,
+            close_enough: f64::from(close_enough),
+            ticks_hidden: 0,
+        }
     }
 }
 
 fn within(a: [i32; 3], b: [i32; 3], distance: f64) -> bool {
-    let sqr: f64 = (0..3).map(|axis| f64::from(a[axis] - b[axis]).powi(2)).sum();
+    let sqr: f64 = (0..3)
+        .map(|axis| f64::from(a[axis] - b[axis]).powi(2))
+        .sum();
     sqr < distance * distance
 }
 
@@ -51,9 +64,16 @@ impl<C: VillagerView> Trigger<C> for SetHiddenState {
     }
 
     fn run(&mut self, mob: &mut C, time: i64) -> bool {
-        let heard = mob.memories().get_copy(HEARD_BELL_TIME).expect("the conditions hold a bell time");
+        let heard = mob
+            .memories()
+            .get_copy(HEARD_BELL_TIME)
+            .expect("the conditions hold a bell time");
         if self.ticks_hidden <= self.stay_hidden && heard + HIDE_TIMEOUT > time {
-            let hiding = mob.memories().get(HIDING_PLACE).map(|place| place.pos).expect("the conditions hold a hiding place");
+            let hiding = mob
+                .memories()
+                .get(HIDING_PLACE)
+                .map(|place| place.pos)
+                .expect("the conditions hold a hiding place");
             if within(hiding, mob.block_position(), self.close_enough) {
                 self.ticks_hidden += 1;
             }
@@ -75,7 +95,11 @@ pub struct LocateHidingPlace {
 
 impl LocateHidingPlace {
     pub fn new(radius: i32, speed: f32, close_enough: i32) -> LocateHidingPlace {
-        LocateHidingPlace { radius, speed, close_enough }
+        LocateHidingPlace {
+            radius,
+            speed,
+            close_enough,
+        }
     }
 }
 
@@ -98,9 +122,17 @@ impl<C: HideView> Trigger<C> for LocateHidingPlace {
             mob.memories_mut().erase(kind);
         }
         let dimension = mob.dimension();
-        mob.memories_mut().set(HIDING_PLACE, GlobalPos { dimension, pos });
+        mob.memories_mut()
+            .set(HIDING_PLACE, GlobalPos { dimension, pos });
         if !closer_to_center_than(pos, mob.position(), close_enough) {
-            mob.memories_mut().set(WALK_TARGET, WalkTarget { target: PositionTracker::Block(pos), speed: self.speed, close_enough: self.close_enough });
+            mob.memories_mut().set(
+                WALK_TARGET,
+                WalkTarget {
+                    target: PositionTracker::Block(pos),
+                    speed: self.speed,
+                    close_enough: self.close_enough,
+                },
+            );
         }
         true
     }

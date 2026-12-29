@@ -4,8 +4,9 @@ use crate::zone_names::{self, NameMatch};
 const MILLIS_PER_MINUTE: i64 = 60_000;
 const GMT: &str = "GMT";
 const SPACE_SEPARATORS: [char; 17] = [
-    ' ', '\u{a0}', '\u{1680}', '\u{2000}', '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}', '\u{2005}', '\u{2006}', '\u{2007}',
-    '\u{2008}', '\u{2009}', '\u{200a}', '\u{202f}', '\u{205f}', '\u{3000}',
+    ' ', '\u{a0}', '\u{1680}', '\u{2000}', '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}',
+    '\u{2005}', '\u{2006}', '\u{2007}', '\u{2008}', '\u{2009}', '\u{200a}', '\u{202f}', '\u{205f}',
+    '\u{3000}',
 ];
 
 pub(crate) enum ZoneText {
@@ -25,7 +26,11 @@ struct Cursor {
 }
 
 pub(crate) fn parse_stored(text: &str, preferred: [Option<usize>; 2]) -> Option<Parsed> {
-    let mut cursor = Cursor { text: text.chars().collect(), at: 0, preferred };
+    let mut cursor = Cursor {
+        text: text.chars().collect(),
+        at: 0,
+        preferred,
+    };
     let year = cursor.number()?;
     cursor.literal('-')?;
     let month = cursor.number()?.wrapping_sub(1);
@@ -39,7 +44,17 @@ pub(crate) fn parse_stored(text: &str, preferred: [Option<usize>; 2]) -> Option<
     let second = cursor.number()?;
     cursor.literal(' ')?;
     let zone = cursor.zone()?;
-    Some(Parsed { wall: wall_millis(&Fields { year, month, day, hour, minute, second }), zone })
+    Some(Parsed {
+        wall: wall_millis(&Fields {
+            year,
+            month,
+            day,
+            hour,
+            minute,
+            second,
+        }),
+        zone,
+    })
 }
 
 impl Cursor {

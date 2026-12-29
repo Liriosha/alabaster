@@ -15,7 +15,10 @@ struct Page<T> {
 
 impl<T> Default for IdMap<T> {
     fn default() -> IdMap<T> {
-        IdMap { first: 0, pages: VecDeque::new() }
+        IdMap {
+            first: 0,
+            pages: VecDeque::new(),
+        }
     }
 }
 
@@ -28,13 +31,21 @@ impl<T> IdMap<T> {
     #[inline]
     pub fn get(&self, id: &i32) -> Option<&T> {
         let (page, cell) = split(*id);
-        self.pages.get(page.wrapping_sub(self.first) as usize)?.as_deref()?.cells[cell].as_ref()
+        self.pages
+            .get(page.wrapping_sub(self.first) as usize)?
+            .as_deref()?
+            .cells[cell]
+            .as_ref()
     }
 
     #[inline]
     pub fn get_mut(&mut self, id: &i32) -> Option<&mut T> {
         let (page, cell) = split(*id);
-        self.pages.get_mut(page.wrapping_sub(self.first) as usize)?.as_deref_mut()?.cells[cell].as_mut()
+        self.pages
+            .get_mut(page.wrapping_sub(self.first) as usize)?
+            .as_deref_mut()?
+            .cells[cell]
+            .as_mut()
     }
 
     #[inline]
@@ -44,7 +55,10 @@ impl<T> IdMap<T> {
 
     pub fn remove(&mut self, id: &i32) -> Option<T> {
         let (page, cell) = split(*id);
-        let page = self.pages.get_mut(page.wrapping_sub(self.first) as usize)?.as_deref_mut()?;
+        let page = self
+            .pages
+            .get_mut(page.wrapping_sub(self.first) as usize)?
+            .as_deref_mut()?;
         let removed = page.cells[cell].take();
         page.held -= u32::from(removed.is_some());
         removed
@@ -59,18 +73,29 @@ impl<T> IdMap<T> {
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (i32, &T)> {
-        (self.first..).zip(&self.pages).filter_map(|(at, page)| Some((at, page.as_deref()?))).flat_map(|(at, page)| {
-            let first = at << PAGE_BITS;
-            (first..).zip(&page.cells).filter_map(|(id, held)| Some((id as i32, held.as_ref()?)))
-        })
+        (self.first..)
+            .zip(&self.pages)
+            .filter_map(|(at, page)| Some((at, page.as_deref()?)))
+            .flat_map(|(at, page)| {
+                let first = at << PAGE_BITS;
+                (first..)
+                    .zip(&page.cells)
+                    .filter_map(|(id, held)| Some((id as i32, held.as_ref()?)))
+            })
     }
 
     pub fn values(&self) -> impl Iterator<Item = &T> {
-        self.pages.iter().flatten().flat_map(|page| page.cells.iter().flatten())
+        self.pages
+            .iter()
+            .flatten()
+            .flat_map(|page| page.cells.iter().flatten())
     }
 
     pub fn values_mut(&mut self) -> impl Iterator<Item = &mut T> {
-        self.pages.iter_mut().flatten().flat_map(|page| page.cells.iter_mut().flatten())
+        self.pages
+            .iter_mut()
+            .flatten()
+            .flat_map(|page| page.cells.iter_mut().flatten())
     }
 
     #[inline]
@@ -80,7 +105,12 @@ impl<T> IdMap<T> {
             self.open(page);
         }
         let at = (page - self.first) as usize;
-        self.pages[at].get_or_insert_with(|| Box::new(Page { held: 0, cells: [const { None }; PAGE] }))
+        self.pages[at].get_or_insert_with(|| {
+            Box::new(Page {
+                held: 0,
+                cells: [const { None }; PAGE],
+            })
+        })
     }
 
     fn open(&mut self, page: u32) {

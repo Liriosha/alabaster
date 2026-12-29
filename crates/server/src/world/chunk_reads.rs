@@ -37,7 +37,8 @@ pub struct Trace {
 impl Read {
     fn covers(self, later: Read) -> bool {
         match (self, later) {
-            (Read::Touch(seen), Read::Touch(pos) | Read::Peek(pos, _)) | (Read::Peek(seen, _), Read::Peek(pos, _)) => seen == pos,
+            (Read::Touch(seen), Read::Touch(pos) | Read::Peek(pos, _))
+            | (Read::Peek(seen, _), Read::Peek(pos, _)) => seen == pos,
             _ => self == later,
         }
     }
@@ -46,7 +47,9 @@ impl Read {
 fn repeats(reads: &[Option<Read>], read: Read) -> bool {
     match *reads {
         [.., Some(last)] if last.covers(read) => true,
-        [.., Some(first), Some(middle), Some(last)] => first.covers(last) && middle.covers(read) && !matches!(read, Read::Miss(_)),
+        [.., Some(first), Some(middle), Some(last)] => {
+            first.covers(last) && middle.covers(read) && !matches!(read, Read::Miss(_))
+        }
         _ => false,
     }
 }
@@ -59,7 +62,11 @@ impl Default for Trace {
 
 impl Trace {
     fn new() -> Trace {
-        Trace { reads: [None; TRACED], used: 0, exact: true }
+        Trace {
+            reads: [None; TRACED],
+            used: 0,
+            exact: true,
+        }
     }
 
     fn note(&mut self, read: Read, steady: bool) {
@@ -168,7 +175,9 @@ impl ChunkReads {
 
     fn note(&self, read: Read) {
         if self.tracing.get() {
-            self.trace.borrow_mut().note(read, self.muted.get() == self.trace_muted.get());
+            self.trace
+                .borrow_mut()
+                .note(read, self.muted.get() == self.trace_muted.get());
         }
     }
 
@@ -203,7 +212,10 @@ impl ChunkReads {
 
     pub fn miss(&self, pos: ChunkPos) {
         self.note(Read::Miss(pos));
-        if self.recording.get() && self.missed.get().is_none() && !self.attempted.borrow().contains(&pos) {
+        if self.recording.get()
+            && self.missed.get().is_none()
+            && !self.attempted.borrow().contains(&pos)
+        {
             self.missed.set(Some(pos));
         }
     }
@@ -233,7 +245,10 @@ mod tests {
 
     use super::{CACHED, ChunkReads, Read, Trace};
 
-    fn play(reads: impl Iterator<Item = Read>, start: [Option<((i32, i32), bool)>; CACHED]) -> ([Option<((i32, i32), bool)>; CACHED], Vec<(i32, i32)>) {
+    fn play(
+        reads: impl Iterator<Item = Read>,
+        start: [Option<((i32, i32), bool)>; CACHED],
+    ) -> ([Option<((i32, i32), bool)>; CACHED], Vec<(i32, i32)>) {
         let chunks = ChunkReads::default();
         chunks.recent.set(start);
         for read in reads {
@@ -271,7 +286,12 @@ mod tests {
             reads.iter().for_each(|&read| trace.note(read, true));
             if trace.exact() {
                 shortened += reads.len() - trace.reads().count();
-                assert_eq!(play(reads.iter().copied(), start), play(trace.reads(), start), "{:?}", reads.len());
+                assert_eq!(
+                    play(reads.iter().copied(), start),
+                    play(trace.reads(), start),
+                    "{:?}",
+                    reads.len()
+                );
             }
         }
         assert!(shortened > 100_000);

@@ -39,11 +39,19 @@ pub fn string(text: &str) -> Tag {
 }
 
 pub fn compound<const N: usize>(entries: [(&str, Tag); N]) -> Tag {
-    Tag::Compound(entries.into_iter().map(|(key, value)| (key.to_owned(), value)).collect::<Compound>())
+    Tag::Compound(
+        entries
+            .into_iter()
+            .map(|(key, value)| (key.to_owned(), value))
+            .collect::<Compound>(),
+    )
 }
 
 pub fn is_number(tag: &Tag) -> bool {
-    matches!(tag, Tag::Byte(_) | Tag::Short(_) | Tag::Int(_) | Tag::Long(_) | Tag::Float(_) | Tag::Double(_))
+    matches!(
+        tag,
+        Tag::Byte(_) | Tag::Short(_) | Tag::Int(_) | Tag::Long(_) | Tag::Float(_) | Tag::Double(_)
+    )
 }
 
 pub fn rename_field(tag: &mut Tag, old: &str, new: &str) {
@@ -62,7 +70,9 @@ pub fn update(tag: &mut Tag, key: &str, f: impl FnOnce(Tag) -> Tag) {
 pub fn stream(tag: &Tag) -> Option<Vec<Tag>> {
     match tag {
         Tag::List(items) => Some(items.clone()),
-        Tag::ByteArray(_) | Tag::IntArray(_) | Tag::LongArray(_) => Some(crate::read::array_items(tag)),
+        Tag::ByteArray(_) | Tag::IntArray(_) | Tag::LongArray(_) => {
+            Some(crate::read::array_items(tag))
+        }
         _ => None,
     }
 }
@@ -129,7 +139,8 @@ pub fn number_byte(tag: Option<&Tag>, default: i8) -> i8 {
 }
 
 pub fn number_bool(tag: Option<&Tag>, default: bool) -> bool {
-    tag.and_then(Tag::double_value).map_or(default, |value| value != 0.0)
+    tag.and_then(Tag::double_value)
+        .map_or(default, |value| value != 0.0)
 }
 
 pub fn list_of(tag: Option<&Tag>) -> Vec<Tag> {
@@ -146,7 +157,10 @@ pub fn longs(tag: &Tag) -> Vec<i64> {
     match tag {
         Tag::LongArray(values) => values.clone(),
         _ => match stream(tag) {
-            Some(items) if items.iter().all(is_number) => items.iter().map(|item| number_long(Some(item), 0)).collect(),
+            Some(items) if items.iter().all(is_number) => items
+                .iter()
+                .map(|item| number_long(Some(item), 0))
+                .collect(),
             _ => Vec::new(),
         },
     }
@@ -156,7 +170,9 @@ pub fn ints(tag: Option<&Tag>) -> Vec<i32> {
     match tag {
         Some(Tag::IntArray(values)) => values.clone(),
         Some(other) => match stream(other) {
-            Some(items) if items.iter().all(is_number) => items.iter().map(|item| number_int(Some(item), 0)).collect(),
+            Some(items) if items.iter().all(is_number) => {
+                items.iter().map(|item| number_int(Some(item), 0)).collect()
+            }
             _ => Vec::new(),
         },
         None => Vec::new(),

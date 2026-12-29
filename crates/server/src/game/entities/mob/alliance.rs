@@ -28,7 +28,12 @@ pub struct Stance {
 
 impl Stance {
     pub fn of_player(uuid: u128, teams: &ScoreMirror) -> Stance {
-        Stance { uuid, team: teams.entity_team(uuid), player: true, ..Stance::default() }
+        Stance {
+            uuid,
+            team: teams.entity_team(uuid),
+            player: true,
+            ..Stance::default()
+        }
     }
 
     pub fn of_entity(entity: &Entity, team: Option<String>) -> Stance {
@@ -46,16 +51,31 @@ impl Stance {
         }
     }
 
-    pub fn among(uuid: u128, store: &Entities, players: &[PlayerGlimpse], teams: &ScoreMirror) -> Option<Stance> {
+    pub fn among(
+        uuid: u128,
+        store: &Entities,
+        players: &[PlayerGlimpse],
+        teams: &ScoreMirror,
+    ) -> Option<Stance> {
         if players.iter().any(|player| player.uuid == uuid) {
             return Some(Stance::of_player(uuid, teams));
         }
-        store.entity_with_uuid(uuid).and_then(|id| store.get(id)).map(|entity| Stance::of_entity(entity, crate::game::entities::mirrored_team(entity, store, teams)))
+        store
+            .entity_with_uuid(uuid)
+            .and_then(|id| store.get(id))
+            .map(|entity| {
+                Stance::of_entity(
+                    entity,
+                    crate::game::entities::mirrored_team(entity, store, teams),
+                )
+            })
     }
 }
 
 pub fn allied(one: &Stance, other: &Stance, find: &dyn Fn(u128) -> Option<Stance>) -> bool {
-    one.uuid == other.uuid || considers_ally(one, other, find, OWNER_CHAIN) || considers_ally(other, one, find, OWNER_CHAIN)
+    one.uuid == other.uuid
+        || considers_ally(one, other, find, OWNER_CHAIN)
+        || considers_ally(other, one, find, OWNER_CHAIN)
 }
 
 fn team(who: &Stance, find: &dyn Fn(u128) -> Option<Stance>) -> Option<String> {
@@ -78,7 +98,12 @@ fn illager_considers(who: &Stance, other: &Stance, find: &dyn Fn(u128) -> Option
     shares_team || who.illager && other.illager_friend && mine.is_none() && theirs.is_none()
 }
 
-fn considers_ally(who: &Stance, other: &Stance, find: &dyn Fn(u128) -> Option<Stance>, chain: usize) -> bool {
+fn considers_ally(
+    who: &Stance,
+    other: &Stance,
+    find: &dyn Fn(u128) -> Option<Stance>,
+    chain: usize,
+) -> bool {
     if chain > 0
         && let Some(owner) = who.owner.and_then(find)
     {
@@ -90,19 +115,35 @@ fn considers_ally(who: &Stance, other: &Stance, find: &dyn Fn(u128) -> Option<St
     if illager_considers(who, other, find) {
         return true;
     }
-    who.evoker && other.vex_owner.and_then(find).is_some_and(|root| root.uuid == who.uuid || illager_considers(who, &root, find))
+    who.evoker
+        && other
+            .vex_owner
+            .and_then(find)
+            .is_some_and(|root| root.uuid == who.uuid || illager_considers(who, &root, find))
 }
 
 impl MobCtx<'_> {
     fn stance(&self) -> Stance {
         let raider = self.raider.as_deref();
-        let owner = if entity_is(self.kind, TAMABLE) && self.pending_tame() { super::fauna::pet_owner(self.data) } else { None };
+        let owner = if entity_is(self.kind, TAMABLE) && self.pending_tame() {
+            super::fauna::pet_owner(self.data)
+        } else {
+            None
+        };
         Stance {
             uuid: self.uuid,
-            team: crate::game::entities::mirrored_team_of(self.uuid, owner, self.store, &self.me.world.loot.scores),
+            team: crate::game::entities::mirrored_team_of(
+                self.uuid,
+                owner,
+                self.store,
+                &self.me.world.loot.scores,
+            ),
             player: false,
             owner,
-            liked: self.mind.as_deref().and_then(|mind| mind.memories.get_copy(LIKED_PLAYER)),
+            liked: self
+                .mind
+                .as_deref()
+                .and_then(|mind| mind.memories.get_copy(LIKED_PLAYER)),
             illager: raider.is_some_and(is_illager),
             evoker: raider.is_some_and(is_evoker),
             illager_friend: illager_friend(self.kind),
@@ -114,7 +155,8 @@ impl MobCtx<'_> {
     }
 
     pub(super) fn allied_with(&self, target: i32) -> bool {
-        self.uuid_of(target).is_some_and(|uuid| self.allied_uuids(self.uuid, uuid))
+        self.uuid_of(target)
+            .is_some_and(|uuid| self.allied_uuids(self.uuid, uuid))
     }
 
     pub(super) fn on_same_team(&self, target: i32) -> bool {
@@ -123,7 +165,10 @@ impl MobCtx<'_> {
         let Some(mine) = team(&me, &find) else {
             return false;
         };
-        self.uuid_of(target).and_then(find).and_then(|other| team(&other, &find)).is_some_and(|theirs| theirs == mine)
+        self.uuid_of(target)
+            .and_then(find)
+            .and_then(|other| team(&other, &find))
+            .is_some_and(|theirs| theirs == mine)
     }
 
     pub(super) fn allied_ids(&self, one: i32, other: i32) -> bool {
@@ -143,6 +188,10 @@ impl MobCtx<'_> {
     }
 
     fn stance_of(&self, me: &Stance, uuid: u128) -> Option<Stance> {
-        if uuid == me.uuid { Some(me.clone()) } else { Stance::among(uuid, self.store, self.players, &self.me.world.loot.scores) }
+        if uuid == me.uuid {
+            Some(me.clone())
+        } else {
+            Stance::among(uuid, self.store, self.players, &self.me.world.loot.scores)
+        }
     }
 }

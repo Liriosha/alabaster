@@ -1,20 +1,30 @@
 use calcite_ai::brain::behaviors::{
-    AnimalMakeLove, BabyFollowAdult, CountDownCooldownTicks, FollowTemptation, Gated, LookAtTargetSink, Lookable, MoveToTargetSink, RandomLookAround, RandomStroll,
+    AnimalMakeLove, BabyFollowAdult, CountDownCooldownTicks, FollowTemptation, Gated,
+    LookAtTargetSink, Lookable, MoveToTargetSink, RandomLookAround, RandomStroll,
     SetEntityLookTargetSometimes, SetWalkTargetFromLookTarget, Swim,
 };
 use calcite_ai::brain::keys::{GAZE_COOLDOWN_TICKS, TEMPTATION_COOLDOWN_TICKS};
 use calcite_ai::brain::mobs::camel::{
-    ADULT_FOLLOW_RANGE, CamelPanic, CamelView, FOLLOWING_ADULT_SPEED, IDLE_SPEED, RandomSitting, SWIM_CHANCE, TEMPTED_SPEED, stand_before_moving, tempt_close_enough, update_activity, willing,
+    ADULT_FOLLOW_RANGE, CamelPanic, CamelView, FOLLOWING_ADULT_SPEED, IDLE_SPEED, RandomSitting,
+    SWIM_CHANCE, TEMPTED_SPEED, stand_before_moving, tempt_close_enough, update_activity, willing,
 };
-use calcite_ai::brain::sensors::{AdultSensor, HurtBySensor, NearestLivingEntitySensor, TemptingSensor};
-use calcite_ai::brain::{Activity, ActivityData, Brain, BrainView, DoNothing, Fixed, GateBehavior, MemoryKind, MemoryStatus, OneShot, PackedMemory, Timed};
+use calcite_ai::brain::sensors::{
+    AdultSensor, HurtBySensor, NearestLivingEntitySensor, TemptingSensor,
+};
+use calcite_ai::brain::{
+    Activity, ActivityData, Brain, BrainView, DoNothing, Fixed, GateBehavior, MemoryKind,
+    MemoryStatus, OneShot, PackedMemory, Timed,
+};
 use calcite_random::LegacyRandom;
 
 use super::super::brain_build::{timed, type_id};
 use super::super::thinker::Thinker;
 use super::super::view::MobCtx;
 use super::super::{MobBehavior, MobSensor, MobState};
-use super::camel::{CAMEL, ENTITY_ACTION, SITTING_POSE, SIT_SOUND, STANDING_POSE, STAND_SOUND, dimensions, full_stand_tick, pose_time, refuses};
+use super::camel::{
+    CAMEL, ENTITY_ACTION, SIT_SOUND, SITTING_POSE, STAND_SOUND, STANDING_POSE, dimensions,
+    full_stand_tick, pose_time, refuses,
+};
 use super::{Breed, SOUND_VOLUME, SteedCtx};
 use crate::physics::{Dimensions, Fluids, no_collision};
 
@@ -29,7 +39,8 @@ const GAZE_INTERVAL: (i32, i32) = (150, 250);
 const GAZE_MAX_YAW: f32 = 30.0;
 const LOOK_WALK_CLOSE_ENOUGH: i32 = 3;
 const IDLE_DURATION: (i32, i32) = (30, 60);
-const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
 
 pub fn constructed(mob: &mut MobState) {
     mob.navigation.path.set_can_float(true);
@@ -51,7 +62,10 @@ fn core() -> ActivityData<MobBehavior> {
         timed(CamelPanic::default(), PANIC_DURATION),
         timed(LookAtTargetSink, LOOK_DURATION),
         timed(MoveToTargetSink::default(), WALK_DURATION),
-        timed(CountDownCooldownTicks::new(TEMPTATION_COOLDOWN_TICKS), default),
+        timed(
+            CountDownCooldownTicks::new(TEMPTATION_COOLDOWN_TICKS),
+            default,
+        ),
         timed(CountDownCooldownTicks::new(GAZE_COOLDOWN_TICKS), default),
     ];
     ActivityData::ranked(Activity::Core, 0, behaviors)
@@ -61,27 +75,78 @@ fn idle() -> ActivityData<MobBehavior> {
     let default = (Timed::<()>::DEFAULT_DURATION, Timed::<()>::DEFAULT_DURATION);
     let player = Lookable::Kind(type_id(PLAYER));
     let following: Vec<(Box<MobBehavior>, i32)> = vec![
-        (timed(FollowTemptation::with(Fixed(TEMPTED_SPEED), close_enough, false), default), 1),
-        (Box::new(OneShot::new(Gated::new(willing_to_move, BabyFollowAdult::new(ADULT_FOLLOW_RANGE, Fixed(FOLLOWING_ADULT_SPEED))))), 1),
+        (
+            timed(
+                FollowTemptation::with(Fixed(TEMPTED_SPEED), close_enough, false),
+                default,
+            ),
+            1,
+        ),
+        (
+            Box::new(OneShot::new(Gated::new(
+                willing_to_move,
+                BabyFollowAdult::new(ADULT_FOLLOW_RANGE, Fixed(FOLLOWING_ADULT_SPEED)),
+            ))),
+            1,
+        ),
     ];
     let strolling: Vec<(Box<MobBehavior>, i32)> = vec![
-        (Box::new(OneShot::new(Gated::new(willing_to_move, RandomStroll::stroll(IDLE_SPEED)))), 1),
-        (Box::new(OneShot::new(Gated::new(willing_to_move, SetWalkTargetFromLookTarget::new(Fixed(IDLE_SPEED), LOOK_WALK_CLOSE_ENOUGH)))), 1),
+        (
+            Box::new(OneShot::new(Gated::new(
+                willing_to_move,
+                RandomStroll::stroll(IDLE_SPEED),
+            ))),
+            1,
+        ),
+        (
+            Box::new(OneShot::new(Gated::new(
+                willing_to_move,
+                SetWalkTargetFromLookTarget::new(Fixed(IDLE_SPEED), LOOK_WALK_CLOSE_ENOUGH),
+            ))),
+            1,
+        ),
         (timed(RandomSitting, default), 1),
-        (Box::new(DoNothing::new(IDLE_DURATION.0, IDLE_DURATION.1)), 1),
+        (
+            Box::new(DoNothing::new(IDLE_DURATION.0, IDLE_DURATION.1)),
+            1,
+        ),
     ];
     let behaviors: Vec<(i32, Box<MobBehavior>)> = vec![
-        (0, Box::new(OneShot::new(SetEntityLookTargetSometimes::new(player, PLAYER_LOOK_DISTANCE, PLAYER_LOOK_INTERVAL)))),
-        (1, timed(AnimalMakeLove::new(type_id(CAMEL)), (LOVE_DURATION, LOVE_DURATION))),
+        (
+            0,
+            Box::new(OneShot::new(SetEntityLookTargetSometimes::new(
+                player,
+                PLAYER_LOOK_DISTANCE,
+                PLAYER_LOOK_INTERVAL,
+            ))),
+        ),
+        (
+            1,
+            timed(
+                AnimalMakeLove::new(type_id(CAMEL)),
+                (LOVE_DURATION, LOVE_DURATION),
+            ),
+        ),
         (2, Box::new(GateBehavior::run_one(&[], following))),
-        (3, timed(RandomLookAround::new(GAZE_INTERVAL, GAZE_MAX_YAW, 0.0, 0.0), default)),
+        (
+            3,
+            timed(
+                RandomLookAround::new(GAZE_INTERVAL, GAZE_MAX_YAW, 0.0, 0.0),
+                default,
+            ),
+        ),
         (4, Box::new(GateBehavior::run_one(&WALK_ABSENT, strolling))),
     ];
     ActivityData::prioritized(Activity::Idle, behaviors)
 }
 
 pub fn make_brain(packed: Vec<PackedMemory>, random: &mut LegacyRandom) -> Thinker {
-    let sensors: Vec<Box<MobSensor>> = vec![Box::new(NearestLivingEntitySensor), Box::new(HurtBySensor), Box::new(TemptingSensor), Box::new(AdultSensor)];
+    let sensors: Vec<Box<MobSensor>> = vec![
+        Box::new(NearestLivingEntitySensor),
+        Box::new(HurtBySensor),
+        Box::new(TemptingSensor),
+        Box::new(AdultSensor),
+    ];
     let (brain, mind) = Brain::build::<MobCtx<'_>>(sensors, vec![core(), idle()], packed, random);
     Thinker { mind, brain }
 }
@@ -113,12 +178,17 @@ impl<'a> MobCtx<'a> {
     }
 
     fn refresh_camel_size(&mut self, sitting: bool) {
-        self.me.size = dimensions(self.camel_type_size(), self.baby, sitting).scaled(self.me.living.applied_scale);
+        self.me.size = dimensions(self.camel_type_size(), self.baby, sitting)
+            .scaled(self.me.living.applied_scale);
     }
 
     fn camel_type_size(&self) -> Dimensions {
         let definition = &calcite_data::entity_types()[self.kind];
-        Dimensions { width: definition.width, height: definition.height, eye_height: definition.eye_height }
+        Dimensions {
+            width: definition.width,
+            height: definition.height,
+            eye_height: definition.eye_height,
+        }
     }
 }
 
@@ -137,7 +207,12 @@ impl CamelView for MobCtx<'_> {
 
     fn can_change_pose(&self) -> bool {
         let target = dimensions(self.camel_type_size(), self.baby, !self.camel_sitting());
-        no_collision(self.me.world, self.me.level, target.area(self.me.body.position), Fluids::Pass)
+        no_collision(
+            self.me.world,
+            self.me.level,
+            target.area(self.me.body.position),
+            Fluids::Pass,
+        )
     }
 
     fn camel_mob_controlled(&self) -> bool {

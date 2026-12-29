@@ -15,8 +15,16 @@ const QUANTIZATION: f32 = 10000.0;
 const NOISE: &str = "minecraft:noise";
 const INLINE: &str = "inline/";
 
-pub fn noise_settings(registry: &LoadedRegistry, density: &mut Density, materials: &mut Materials) -> Vec<SettingsDef> {
-    registry.entries.iter().map(|entry| settings(&entry.id, &entry.value, density, materials)).collect()
+pub fn noise_settings(
+    registry: &LoadedRegistry,
+    density: &mut Density,
+    materials: &mut Materials,
+) -> Vec<SettingsDef> {
+    registry
+        .entries
+        .iter()
+        .map(|entry| settings(&entry.id, &entry.value, density, materials))
+        .collect()
 }
 
 pub fn inline_noise_settings<'v>(
@@ -49,7 +57,12 @@ fn noise_settings_of(stem: &Value) -> Option<&Value> {
     (generators.cases[index as usize].name == NOISE).then(|| generator.at(1))
 }
 
-fn settings(name: &str, value: &Value, density: &mut Density, materials: &mut Materials) -> SettingsDef {
+fn settings(
+    name: &str,
+    value: &Value,
+    density: &mut Density,
+    materials: &mut Materials,
+) -> SettingsDef {
     let noise = value.at(0);
     let router = value.at(2);
     SettingsDef {
@@ -61,9 +74,18 @@ fn settings(name: &str, value: &Value, density: &mut Density, materials: &mut Ma
         legacy_random_source: value.at(8).boolean(),
         disable_mob_generation: value.at(6).boolean(),
         router: std::array::from_fn(|field| density.function(router.at(field))),
-        aquifers: value.field(7).map(|aquifers| std::array::from_fn(|field| density.function(aquifers.at(field)))),
+        aquifers: value
+            .field(7)
+            .map(|aquifers| std::array::from_fn(|field| density.function(aquifers.at(field)))),
         material_rule: materials.rule(value.at(3), density),
-        spawn_target: leak::slice(value.at(4).items().iter().map(|point| spawn_point(point, density)).collect()),
+        spawn_target: leak::slice(
+            value
+                .at(4)
+                .items()
+                .iter()
+                .map(|point| spawn_point(point, density))
+                .collect(),
+        ),
     }
 }
 

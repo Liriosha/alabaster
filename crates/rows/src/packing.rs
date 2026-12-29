@@ -47,7 +47,8 @@ fn pack_batches(ids: &[u8], width: usize, words: &mut [u64]) {
         let mut packed = [0; BATCH];
         for from in (0..per_long).step_by(GROUP) {
             let kept = u64::MAX >> (u64::BITS as usize - (per_long - from).min(GROUP) * 8);
-            let groups: [u64; BATCH] = std::array::from_fn(|lane| group_at(ids, (batch * BATCH + lane) * per_long + from));
+            let groups: [u64; BATCH] =
+                std::array::from_fn(|lane| group_at(ids, (batch * BATCH + lane) * per_long + from));
             for (packed, group) in packed.iter_mut().zip(groups) {
                 *packed |= joined(group & kept, width) << (from * width);
             }
@@ -81,12 +82,18 @@ mod tests {
     #[test]
     fn packed_bytes_are_found_where_they_were_put() {
         for bits in 1..=8 {
-            let ids: Vec<u8> = (0..4096).map(|index| (index * 31 % (1 << bits)) as u8).collect();
+            let ids: Vec<u8> = (0..4096)
+                .map(|index| (index * 31 % (1 << bits)) as u8)
+                .collect();
             let mut words = vec![0; ids.len().div_ceil(64 / usize::from(bits))];
             pack_bytes(&ids, bits, &mut words);
             for (index, &id) in ids.iter().enumerate() {
                 let (long, shift) = locate(bits, index);
-                assert_eq!((words[long] >> shift & ((1 << bits) - 1)) as u8, id, "{bits} bits at {index}");
+                assert_eq!(
+                    (words[long] >> shift & ((1 << bits) - 1)) as u8,
+                    id,
+                    "{bits} bits at {index}"
+                );
             }
         }
     }

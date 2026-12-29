@@ -34,7 +34,13 @@ fn item_id(name: &str) -> Option<u32> {
 fn flower_effect(item: u32) -> Option<EffectInstance> {
     let is = |name: &str| item_id(name) == Some(item);
     if is(OPEN_EYEBLOSSOM) || is(CLOSED_EYEBLOSSOM) {
-        return Some(EffectInstance::new(POISON, EYEBLOSSOM_POISON_TICKS, 0, false, true));
+        return Some(EffectInstance::new(
+            POISON,
+            EYEBLOSSOM_POISON_TICKS,
+            0,
+            false,
+            true,
+        ));
     }
     is(WITHER_ROSE).then(|| EffectInstance::new(WITHER, WITHER_ROSE_TICKS, 0, false, true))
 }
@@ -52,15 +58,28 @@ pub fn tentative_sting(ctx: &mut MobCtx<'_>) -> StingBackup {
         EntityValue::Byte(flags) => *flags,
         _ => 0,
     };
-    let anger_target = ctx.anger.as_mut().and_then(|anger| anger.anger.target.take());
-    let backup = StingBackup { flags, anger_end: ctx.anger_end().unwrap_or(NO_ANGER_END_TIME), anger_target, target: ctx.target.take() };
-    ctx.synched.push((BEE_DATA_FLAGS_ID, EntityValue::Byte(flagged(flags, FLAG_HAS_STUNG, true))));
+    let anger_target = ctx
+        .anger
+        .as_mut()
+        .and_then(|anger| anger.anger.target.take());
+    let backup = StingBackup {
+        flags,
+        anger_end: ctx.anger_end().unwrap_or(NO_ANGER_END_TIME),
+        anger_target,
+        target: ctx.target.take(),
+    };
+    ctx.synched.push((
+        BEE_DATA_FLAGS_ID,
+        EntityValue::Byte(flagged(flags, FLAG_HAS_STUNG, true)),
+    ));
     ctx.set_anger_end(NO_ANGER_END_TIME);
     backup
 }
 
 pub fn sting_missed(entity: &mut Entity, backup: StingBackup) {
-    entity.data.set(BEE_DATA_FLAGS_ID, EntityValue::Byte(backup.flags));
+    entity
+        .data
+        .set(BEE_DATA_FLAGS_ID, EntityValue::Byte(backup.flags));
     set_end_time(&mut entity.data, ANGER_SLOT, backup.anger_end);
     let mob = mob_mut(&mut entity.behavior);
     mob.target = backup.target;
@@ -75,7 +94,12 @@ pub fn stung(entity: &mut Entity) -> Option<Footstep> {
     }
     set_flag(&mut entity.data, FLAG_HAS_STUNG, true);
     stop_being_angry(entity, ANGER_SLOT);
-    (!entity.data.boolean(SILENT)).then(|| Footstep { sound: sound_id(STING_SOUND).into(), volume: 1.0, pitch: 1.0, position: entity.body.position })
+    (!entity.data.boolean(SILENT)).then(|| Footstep {
+        sound: sound_id(STING_SOUND).into(),
+        volume: 1.0,
+        pitch: 1.0,
+        position: entity.body.position,
+    })
 }
 
 pub fn feed_flower(entity: &mut Entity, player: &Interactor) -> Option<Interacted> {
@@ -85,5 +109,9 @@ pub fn feed_flower(entity: &mut Entity, player: &Interactor) -> Option<Interacte
     let effect = flower_effect(player.held.item)?;
     let mut effects = Vec::new();
     add_effect(entity, effect, &mut effects);
-    Some(Interacted { swing: Some(Swing::Predicted), held: Held::Used, effects })
+    Some(Interacted {
+        swing: Some(Swing::Predicted),
+        held: Held::Used,
+        effects,
+    })
 }

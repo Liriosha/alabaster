@@ -14,7 +14,10 @@ pub struct HappyGhastCtx<'a> {
 
 impl MobCtx<'_> {
     pub(super) fn happy_ghast_custom_server_ai_step(&mut self) {
-        let halt = self.happy_ghast.as_mut().is_some_and(|ghast| std::mem::take(ghast.halt_brain));
+        let halt = self
+            .happy_ghast
+            .as_mut()
+            .is_some_and(|ghast| std::mem::take(ghast.halt_brain));
         if let Some(mut brain) = self.brain.take() {
             if self.baby {
                 brain.tick(self);
@@ -37,14 +40,23 @@ impl MobCtx<'_> {
     }
 
     fn check_happy_ghast_restriction(&mut self) {
-        let leashed = self.leash.as_ref().is_some_and(|leash| leash.holder().is_some());
+        let leashed = self
+            .leash
+            .as_ref()
+            .is_some_and(|leash| leash.holder().is_some());
         if leashed || self.carrying {
             return;
         }
-        let radius = if !self.baby && self.equipment.get(EquipmentSlot::Body).is_none() { UNHARNESSED_RADIUS } else { HARNESSED_RADIUS };
+        let radius = if !self.baby && self.equipment.get(EquipmentSlot::Body).is_none() {
+            UNHARNESSED_RADIUS
+        } else {
+            HARNESSED_RADIUS
+        };
         let center = self.me.body.block_position();
         let reach = f64::from(radius + HOME_SLACK);
-        let kept = self.home.is_some_and(|home| distance_sqr(home.center, center) < reach * reach && home.radius == radius);
+        let kept = self.home.is_some_and(|home| {
+            distance_sqr(home.center, center) < reach * reach && home.radius == radius
+        });
         if !kept {
             self.home = Some(Home { center, radius });
         }
@@ -52,5 +64,7 @@ impl MobCtx<'_> {
 }
 
 fn distance_sqr(a: [i32; 3], b: [i32; 3]) -> f64 {
-    (0..3).map(|axis| f64::from(a[axis] - b[axis]).powi(2)).sum()
+    (0..3)
+        .map(|axis| f64::from(a[axis] - b[axis]).powi(2))
+        .sum()
 }

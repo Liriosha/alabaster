@@ -1,4 +1,3 @@
-
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use calcite_data::BlockState;
@@ -61,7 +60,9 @@ impl ChunkBlocks for LightBlocks {
         }
         match &self.sections[index as usize] {
             None => BlockState::AIR,
-            Some(blocks) => state(blocks.get(((((y & 15) << 4 | local_z) << 4) | local_x) as usize)),
+            Some(blocks) => {
+                state(blocks.get(((((y & 15) << 4 | local_z) << 4) | local_x) as usize))
+            }
         }
     }
 
@@ -109,7 +110,9 @@ impl ChunkBlocks for LightBlocks {
     }
 
     fn passages(&self, section: usize) -> Passages {
-        self.sections[section].as_ref().map_or_else(|| Passages::all(Passage::Open), passages_of)
+        self.sections[section]
+            .as_ref()
+            .map_or_else(|| Passages::all(Passage::Open), passages_of)
     }
 }
 
@@ -130,7 +133,10 @@ fn passages_of(blocks: &Container) -> Passages {
                     Passage::Partial => partial.push(slot as u16),
                 }
             }
-            blocks.with_words(|words| Passages { open: blocks_with(words, blocks.bits(), &open), partial: blocks_with(words, blocks.bits(), &partial) })
+            blocks.with_words(|words| Passages {
+                open: blocks_with(words, blocks.bits(), &open),
+                partial: blocks_with(words, blocks.bits(), &partial),
+            })
         }
         Palette::Indirect(_) | Palette::Global => {
             let mut found = Passages::all(Passage::Closed);
@@ -151,7 +157,12 @@ fn for_each_light_emitter_in(blocks: &Container, mut visit: impl FnMut(usize, Bl
             }
         }
         Palette::Indirect(entries) if blocks.bits() <= WIDEST_BYTE => {
-            let emitters: Vec<u16> = entries.iter().enumerate().filter(|&(_, id)| emits_light(id)).map(|(slot, _)| slot as u16).collect();
+            let emitters: Vec<u16> = entries
+                .iter()
+                .enumerate()
+                .filter(|&(_, id)| emits_light(id))
+                .map(|(slot, _)| slot as u16)
+                .collect();
             if emitters.is_empty() || blocks.bits() == 0 {
                 return;
             }
@@ -200,7 +211,10 @@ pub(super) struct ChunkView<'a> {
 
 impl<'a> ChunkView<'a> {
     pub(super) fn of(chunk: &'a Chunk) -> ChunkView<'a> {
-        ChunkView { min_y: chunk.min_y, sections: &chunk.sections }
+        ChunkView {
+            min_y: chunk.min_y,
+            sections: &chunk.sections,
+        }
     }
 }
 
@@ -226,7 +240,11 @@ impl ChunkBlocks for ChunkView<'_> {
         match index.and_then(|index| self.sections.get(index)) {
             None => BlockState::AIR,
             Some(section) if section.has_only_air() => BlockState::AIR,
-            Some(section) => state(section.blocks.get(((((y & 15) << 4 | local_z) << 4) | local_x) as usize)),
+            Some(section) => state(
+                section
+                    .blocks
+                    .get(((((y & 15) << 4 | local_z) << 4) | local_x) as usize),
+            ),
         }
     }
 
@@ -257,7 +275,10 @@ impl ChunkBlocks for ChunkView<'_> {
 }
 
 fn state(id: u32) -> BlockState {
-    u16::try_from(id).ok().and_then(BlockState::from_id).unwrap_or(BlockState::AIR)
+    u16::try_from(id)
+        .ok()
+        .and_then(BlockState::from_id)
+        .unwrap_or(BlockState::AIR)
 }
 
 fn emits_light(id: u32) -> bool {

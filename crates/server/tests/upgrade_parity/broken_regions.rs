@@ -2,9 +2,9 @@ use std::fs;
 use std::io::Write;
 use std::path::Path;
 
+use calcite_anvil::{Compression as RegionCompression, RegionFile};
 use flate2::Compression;
 use flate2::write::ZlibEncoder;
-use calcite_anvil::{Compression as RegionCompression, RegionFile};
 
 const SECTOR: usize = 4096;
 const FIRST_SECTOR: usize = 2;
@@ -26,13 +26,17 @@ struct Region {
 
 impl Region {
     fn new() -> Region {
-        Region { offsets: vec![0; CHUNKS], body: Vec::new() }
+        Region {
+            offsets: vec![0; CHUNKS],
+            body: Vec::new(),
+        }
     }
 
     fn put(&mut self, index: usize, data: &[u8], sectors: usize) {
         let sector = FIRST_SECTOR + self.body.len() / SECTOR;
         self.body.extend_from_slice(data);
-        self.body.resize((sector - FIRST_SECTOR + sectors) * SECTOR, 0);
+        self.body
+            .resize((sector - FIRST_SECTOR + sectors) * SECTOR, 0);
         self.set(index, sector, sectors);
     }
 
@@ -41,7 +45,11 @@ impl Region {
     }
 
     fn bytes(&self) -> Vec<u8> {
-        let mut bytes: Vec<u8> = self.offsets.iter().flat_map(|offset| offset.to_be_bytes()).collect();
+        let mut bytes: Vec<u8> = self
+            .offsets
+            .iter()
+            .flat_map(|offset| offset.to_be_bytes())
+            .collect();
         bytes.resize(FIRST_SECTOR * SECTOR, 0);
         bytes.extend_from_slice(&self.body);
         bytes
@@ -63,10 +71,16 @@ pub fn add(world: &Path) {
 }
 
 fn valid_chunk(folder: &Path) -> Vec<u8> {
-    let mut files: Vec<_> = fs::read_dir(folder).expect("the old world has regions").flatten().map(|entry| entry.path()).collect();
+    let mut files: Vec<_> = fs::read_dir(folder)
+        .expect("the old world has regions")
+        .flatten()
+        .map(|entry| entry.path())
+        .collect();
     files.sort();
     for path in files {
-        let Ok((mut region, _)) = RegionFile::open(&path, RegionCompression::Deflate) else { continue };
+        let Ok((mut region, _)) = RegionFile::open(&path, RegionCompression::Deflate) else {
+            continue;
+        };
         for index in 0..CHUNKS as i32 {
             if let Ok(Some(nbt)) = region.read_chunk(index % 32, index / 32) {
                 let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());

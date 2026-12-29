@@ -1,11 +1,11 @@
+use calcite_data::packets::play::{clientbound, serverbound};
+use calcite_nbt::Tag;
 use rsa::pkcs1::{ALGORITHM_OID, RsaPublicKeyRef};
 use rsa::pkcs8::EncodePublicKey;
 use rsa::pkcs8::der::Decode;
 use rsa::pkcs8::der::asn1::Null;
 use rsa::pkcs8::spki::SubjectPublicKeyInfoRef;
 use rsa::{BoxedUint, PublicKey};
-use calcite_data::packets::play::{clientbound, serverbound};
-use calcite_nbt::Tag;
 
 use super::Serverbound;
 use crate::reader::{DecodeError, MAX_STRING, Reader};
@@ -63,7 +63,10 @@ impl FilterMask {
             FilterMask::PartiallyFiltered(words) => {
                 let mut units: Vec<u16> = text.encode_utf16().collect();
                 for (index, unit) in units.iter_mut().enumerate() {
-                    if words.get(index / WORD_BITS).is_some_and(|word| word >> (index % WORD_BITS) & 1 == 1) {
+                    if words
+                        .get(index / WORD_BITS)
+                        .is_some_and(|word| word >> (index % WORD_BITS) & 1 == 1)
+                    {
                         *unit = HASH;
                     }
                 }
@@ -85,7 +88,10 @@ impl FilterMask {
                 while bytes.last() == Some(&0) {
                     bytes.pop();
                 }
-                packet.varint(PARTIALLY_FILTERED).varint(bytes.len() as i32).bytes(&bytes);
+                packet
+                    .varint(PARTIALLY_FILTERED)
+                    .varint(bytes.len() as i32)
+                    .bytes(&bytes);
             }
         }
     }
@@ -185,7 +191,8 @@ pub(super) fn read_session(reader: &mut Reader) -> Result<Serverbound, DecodeErr
     Ok(Serverbound::ChatSessionUpdate(ChatSession {
         session_id: reader.uuid()?,
         expires_at: reader.i64()?,
-        public_key: public_key(reader.byte_array(MAX_PUBLIC_KEY)?).ok_or(DecodeError::BadPublicKey)?,
+        public_key: public_key(reader.byte_array(MAX_PUBLIC_KEY)?)
+            .ok_or(DecodeError::BadPublicKey)?,
         key_signature: reader.byte_array(MAX_KEY_SIGNATURE)?.to_vec(),
     }))
 }
@@ -201,10 +208,9 @@ fn read_signature(reader: &mut Reader) -> Result<Signature, DecodeError> {
 fn read_last_seen(reader: &mut Reader) -> Result<LastSeenUpdate, DecodeError> {
     let offset = reader.varint()?;
     let bits = reader.bytes(ACKNOWLEDGED_BYTES)?;
-    let acknowledged = bits
-        .iter()
-        .enumerate()
-        .fold(0, |packed, (index, byte)| packed | u32::from(*byte) << (index * 8));
+    let acknowledged = bits.iter().enumerate().fold(0, |packed, (index, byte)| {
+        packed | u32::from(*byte) << (index * 8)
+    });
     Ok(LastSeenUpdate {
         offset,
         acknowledged,
@@ -304,7 +310,12 @@ fn public_key(der: &[u8]) -> Option<PublicKey> {
         return None;
     }
     let key = RsaPublicKeyRef::from_der(info.subject_public_key.as_bytes()?).ok()?;
-    PublicKey::new_with_size_limits(big_number(key.modulus.as_bytes())?, big_number(key.public_exponent.as_bytes())?, KEY_BITS).ok()
+    PublicKey::new_with_size_limits(
+        big_number(key.modulus.as_bytes())?,
+        big_number(key.public_exponent.as_bytes())?,
+        KEY_BITS,
+    )
+    .ok()
 }
 
 fn big_number(bytes: &[u8]) -> Option<BoxedUint> {
@@ -335,7 +346,9 @@ pub fn chat_session_update(session: &ChatSession) -> Vec<u8> {
 }
 
 pub fn chat_ack(offset: i32) -> Vec<u8> {
-    PacketWriter::new(serverbound::CHAT_ACK).varint(offset).finish()
+    PacketWriter::new(serverbound::CHAT_ACK)
+        .varint(offset)
+        .finish()
 }
 
 fn write_last_seen(packet: &mut PacketWriter, update: &LastSeenUpdate) {

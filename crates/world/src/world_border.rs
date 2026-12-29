@@ -19,8 +19,17 @@ const DEFAULT_WARNING_TIME: i32 = 300;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Extent {
-    Static { size: f64 },
-    Moving { from: f64, to: f64, duration: f64, remaining: i64, size: f64, previous: f64 },
+    Static {
+        size: f64,
+    },
+    Moving {
+        from: f64,
+        to: f64,
+        duration: f64,
+        remaining: i64,
+        size: f64,
+        previous: f64,
+    },
 }
 
 pub struct WorldBorder {
@@ -38,13 +47,22 @@ pub struct WorldBorder {
 impl WorldBorder {
     pub fn load(saved: Option<&Compound>) -> Parsed<WorldBorder> {
         match saved {
-            None => Parsed { value: WorldBorder::fresh(), problem: None },
+            None => Parsed {
+                value: WorldBorder::fresh(),
+                problem: None,
+            },
             Some(saved) => Parsed::of(WorldBorder::decode(saved), WorldBorder::fresh),
         }
     }
 
     fn fresh() -> WorldBorder {
-        WorldBorder::from_settings([0.0, 0.0], DEFAULT_DAMAGE_PER_BLOCK, DEFAULT_SAFE_ZONE, [DEFAULT_WARNING_BLOCKS, DEFAULT_WARNING_TIME], (MAX_SIZE, 0, 0.0))
+        WorldBorder::from_settings(
+            [0.0, 0.0],
+            DEFAULT_DAMAGE_PER_BLOCK,
+            DEFAULT_SAFE_ZONE,
+            [DEFAULT_WARNING_BLOCKS, DEFAULT_WARNING_TIME],
+            (MAX_SIZE, 0, 0.0),
+        )
     }
 
     fn decode(saved: &Compound) -> DataResult<'_, WorldBorder> {
@@ -69,7 +87,13 @@ impl WorldBorder {
         })
     }
 
-    fn from_settings(center: [f64; 2], damage_per_block: f64, safe_zone: f64, warning: [i32; 2], (size, lerp_time, lerp_target): (f64, i64, f64)) -> WorldBorder {
+    fn from_settings(
+        center: [f64; 2],
+        damage_per_block: f64,
+        safe_zone: f64,
+        warning: [i32; 2],
+        (size, lerp_time, lerp_target): (f64, i64, f64),
+    ) -> WorldBorder {
         WorldBorder {
             center_x: center[0],
             center_z: center[1],
@@ -77,7 +101,11 @@ impl WorldBorder {
             safe_zone,
             warning_blocks: warning[0],
             warning_time: warning[1],
-            extent: if lerp_time > 0 { lerp_extent(size, lerp_target, lerp_time) } else { Extent::Static { size } },
+            extent: if lerp_time > 0 {
+                lerp_extent(size, lerp_target, lerp_time)
+            } else {
+                Extent::Static { size }
+            },
             absolute_max_size: ABSOLUTE_MAX_SIZE as i32,
             dirty: true,
         }
@@ -168,7 +196,15 @@ impl WorldBorder {
     }
 
     pub fn tick(&mut self) {
-        let Extent::Moving { from, to, duration, remaining, size, .. } = self.extent else {
+        let Extent::Moving {
+            from,
+            to,
+            duration,
+            remaining,
+            size,
+            ..
+        } = self.extent
+        else {
             return;
         };
         let remaining = remaining - 1;
@@ -176,7 +212,14 @@ impl WorldBorder {
         self.extent = if remaining <= 0 {
             Extent::Static { size: to }
         } else {
-            Extent::Moving { from, to, duration, remaining, size: lerped(from, to, duration, remaining), previous: size }
+            Extent::Moving {
+                from,
+                to,
+                duration,
+                remaining,
+                size: lerped(from, to, duration, remaining),
+                previous: size,
+            }
         };
     }
 
@@ -191,7 +234,10 @@ impl WorldBorder {
         let limit = f64::from(self.absolute_max_size);
         let edge = |value: f64| value.java_clamp(-limit, limit);
         let (x, z) = (self.center_x, self.center_z);
-        ([edge(x - half), edge(x + half)], [edge(z - half), edge(z + half)])
+        (
+            [edge(x - half), edge(x + half)],
+            [edge(z - half), edge(z + half)],
+        )
     }
 
     pub fn distance_to_edge(&self, x: f64, z: f64) -> f64 {
@@ -211,7 +257,10 @@ impl WorldBorder {
         let mut data = Compound::new();
         data.insert("center_x".to_owned(), Tag::Double(self.center_x));
         data.insert("center_z".to_owned(), Tag::Double(self.center_z));
-        data.insert("damage_per_block".to_owned(), Tag::Double(self.damage_per_block));
+        data.insert(
+            "damage_per_block".to_owned(),
+            Tag::Double(self.damage_per_block),
+        );
         data.insert("safe_zone".to_owned(), Tag::Double(self.safe_zone));
         data.insert("warning_blocks".to_owned(), Tag::Int(self.warning_blocks));
         data.insert("warning_time".to_owned(), Tag::Int(self.warning_time));
@@ -223,18 +272,33 @@ impl WorldBorder {
 }
 
 fn lerp_extent(from: f64, to: f64, ticks: i64) -> Extent {
-    if from == to { Extent::Static { size: to } } else { moving(from, to, ticks) }
+    if from == to {
+        Extent::Static { size: to }
+    } else {
+        moving(from, to, ticks)
+    }
 }
 
 fn moving(from: f64, to: f64, ticks: i64) -> Extent {
     let duration = ticks as f64;
     let size = lerped(from, to, duration, ticks);
-    Extent::Moving { from, to, duration, remaining: ticks, size, previous: size }
+    Extent::Moving {
+        from,
+        to,
+        duration,
+        remaining: ticks,
+        size,
+        previous: size,
+    }
 }
 
 fn lerped(from: f64, to: f64, duration: f64, remaining: i64) -> f64 {
     let progress = (duration - remaining as f64) / duration;
-    if progress < 1.0 { from + progress * (to - from) } else { to }
+    if progress < 1.0 {
+        from + progress * (to - from)
+    } else {
+        to
+    }
 }
 
 fn double(tag: &Tag) -> DataResult<'_, f64> {
@@ -247,7 +311,12 @@ fn center(tag: &Tag) -> DataResult<'_, f64> {
             DataResult::Success(value)
         } else {
             DataResult::error(move || {
-                format!("Value {} outside of range [{}:{}]", double_to_string(value), double_to_string(-ABSOLUTE_MAX_SIZE), double_to_string(ABSOLUTE_MAX_SIZE))
+                format!(
+                    "Value {} outside of range [{}:{}]",
+                    double_to_string(value),
+                    double_to_string(-ABSOLUTE_MAX_SIZE),
+                    double_to_string(ABSOLUTE_MAX_SIZE)
+                )
             })
         }
     })

@@ -32,8 +32,15 @@ const RESPAWN_REACH: i32 = 3;
 const HORIZONTAL: [[i32; 3]; 4] = [[0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0]];
 
 pub fn spike_top(spike: &SpikeDef) -> Aabb {
-    let (x, z, radius) = (f64::from(spike.x), f64::from(spike.z), f64::from(spike.radius));
-    Aabb::new([x - radius, LOWEST_Y, z - radius], [x + radius, HIGHEST_Y, z + radius])
+    let (x, z, radius) = (
+        f64::from(spike.x),
+        f64::from(spike.z),
+        f64::from(spike.radius),
+    );
+    Aabb::new(
+        [x - radius, LOWEST_Y, z - radius],
+        [x + radius, HIGHEST_Y, z + radius],
+    )
 }
 
 impl Game {
@@ -46,7 +53,11 @@ impl Game {
     }
 
     pub(in crate::game) fn fight_view(&self, level: usize) -> Option<FightView> {
-        self.fight(level).map(|fight| FightView { dragon: fight.dragon_uuid, crystals: fight.alive_crystals, previously_killed: fight.previously_killed })
+        self.fight(level).map(|fight| FightView {
+            dragon: fight.dragon_uuid,
+            crystals: fight.alive_crystals,
+            previously_killed: fight.previously_killed,
+        })
     }
 
     pub(super) fn tick_dragon_fight(&mut self, level: usize) {
@@ -64,7 +75,9 @@ impl Game {
             }
         }
         self.deliver_boss_bar_packets(out);
-        let watched = self.fight(level).is_some_and(|fight| !fight.bar.viewers().is_empty());
+        let watched = self
+            .fight(level)
+            .is_some_and(|fight| !fight.bar.viewers().is_empty());
         self.shared.world.levels[level].hold_dragon_arena(watched);
         if !watched {
             return;
@@ -73,7 +86,10 @@ impl Game {
         if !self.shared.world.levels[level].is_arena_loaded(|chunk| loaded.contains(&chunk)) {
             return;
         }
-        if self.fight(level).is_some_and(|fight| fight.needs_state_scanning) {
+        if self
+            .fight(level)
+            .is_some_and(|fight| fight.needs_state_scanning)
+        {
             self.scan_fight_state(level);
             if let Some(fight) = self.fight_mut(level) {
                 fight.needs_state_scanning = false;
@@ -124,7 +140,10 @@ impl Game {
         let valid: Vec<ConnectionId> = self
             .level_players(level)
             .into_iter()
-            .filter(|connection| self.player(*connection).is_some_and(|player| player.is_alive() && watches(player.position())))
+            .filter(|connection| {
+                self.player(*connection)
+                    .is_some_and(|player| player.is_alive() && watches(player.position()))
+            })
             .collect();
         let Some(fight) = self.fight_mut(level) else {
             return;
@@ -140,7 +159,11 @@ impl Game {
     }
 
     fn living_dragons(&self, level: usize) -> Vec<(i32, u128)> {
-        self.entities[level].members_in_order().filter(|entity| dragon::is_dragon(entity) && mob::health(&entity.data) > 0.0).map(|entity| (entity.id, entity.uuid)).collect()
+        self.entities[level]
+            .members_in_order()
+            .filter(|entity| dragon::is_dragon(entity) && mob::health(&entity.data) > 0.0)
+            .map(|entity| (entity.id, entity.uuid))
+            .collect()
     }
 
     fn scan_fight_state(&mut self, level: usize) {
@@ -168,8 +191,22 @@ impl Game {
         }
         fight.dirty = true;
         if let Some(&(id, _)) = dragons.first() {
-            let described = self.entities[level].get(id).map(|entity| mob::describe(entity, &mob::Place { world: &self.shared.world, level, store: None })).unwrap_or_default();
-            log::info(&format!("Found that there's a dragon still alive ({described})"));
+            let described = self.entities[level]
+                .get(id)
+                .map(|entity| {
+                    mob::describe(
+                        entity,
+                        &mob::Place {
+                            world: &self.shared.world,
+                            level,
+                            store: None,
+                        },
+                    )
+                })
+                .unwrap_or_default();
+            log::info(&format!(
+                "Found that there's a dragon still alive ({described})"
+            ));
         }
         if let Some(id) = discarded {
             log::info("But we didn't have a portal, let's remove it.");
@@ -212,15 +249,30 @@ impl Game {
     }
 
     fn crystals_in(&self, level: usize, area: &Aabb) -> Vec<i32> {
-        self.entities[level].search(area).into_iter().filter(|id| self.entities[level].get(*id).is_some_and(|entity| matches!(entity.behavior, Behavior::Crystal))).collect()
+        self.entities[level]
+            .search(area)
+            .into_iter()
+            .filter(|id| {
+                self.entities[level]
+                    .get(*id)
+                    .is_some_and(|entity| matches!(entity.behavior, Behavior::Crystal))
+            })
+            .collect()
     }
 
     pub(in crate::game) fn spike_crystals(&self, level: usize) -> Vec<Vec<i32>> {
-        spikes_for(self.shared.world.levels[level].world_seed).iter().map(|spike| self.crystals_in(level, &spike_top(spike))).collect()
+        spikes_for(self.shared.world.levels[level].world_seed)
+            .iter()
+            .map(|spike| self.crystals_in(level, &spike_top(spike)))
+            .collect()
     }
 
     fn update_crystal_count(&mut self, level: usize) {
-        let alive = self.spike_crystals(level).iter().map(Vec::len).sum::<usize>() as i32;
+        let alive = self
+            .spike_crystals(level)
+            .iter()
+            .map(Vec::len)
+            .sum::<usize>() as i32;
         if let Some(fight) = self.fight_mut(level) {
             fight.since_crystals_scanned = 0;
             fight.alive_crystals = alive;
@@ -230,8 +282,14 @@ impl Game {
     pub(super) fn dragon_seen(&mut self, level: usize, sighting: &Sighting) {
         let mut out = Outbox::new();
         let team = self.scoreboard.team_of(&uuid_to_string(sighting.uuid));
-        let name = sighting.title.as_ref().map(|title| component::encode(&title.display(team)));
-        let Some(fight) = self.fight_mut(level).filter(|fight| fight.dragon_uuid == Some(sighting.uuid)) else {
+        let name = sighting
+            .title
+            .as_ref()
+            .map(|title| component::encode(&title.display(team)));
+        let Some(fight) = self
+            .fight_mut(level)
+            .filter(|fight| fight.dragon_uuid == Some(sighting.uuid))
+        else {
             return;
         };
         fight.bar.set_progress(sighting.progress, &mut out);
@@ -244,7 +302,10 @@ impl Game {
 
     pub(super) fn dragon_killed(&mut self, level: usize, uuid: u128) {
         let mut out = Outbox::new();
-        let Some(fight) = self.fight_mut(level).filter(|fight| fight.dragon_uuid == Some(uuid)) else {
+        let Some(fight) = self
+            .fight_mut(level)
+            .filter(|fight| fight.dragon_uuid == Some(uuid))
+        else {
             return;
         };
         fight.bar.set_progress(0.0, &mut out);
@@ -275,7 +336,8 @@ impl Game {
         }
         let dragon_uuid = fight.dragon_uuid;
         self.update_crystal_count(level);
-        let Some(id) = dragon_uuid.and_then(|uuid| self.entities[level].entity_with_uuid(uuid)) else {
+        let Some(id) = dragon_uuid.and_then(|uuid| self.entities[level].entity_with_uuid(uuid))
+        else {
             return;
         };
         if self.entities[level].get(id).is_some_and(dragon::is_dragon) {
@@ -283,7 +345,11 @@ impl Game {
         }
     }
 
-    fn crystal_player(&self, loss: &CrystalLoss, players: &[PlayerGlimpse]) -> Option<PlayerGlimpse> {
+    fn crystal_player(
+        &self,
+        loss: &CrystalLoss,
+        players: &[PlayerGlimpse],
+    ) -> Option<PlayerGlimpse> {
         if let Some(uuid) = loss.player {
             return players.iter().find(|player| player.uuid == uuid).copied();
         }
@@ -292,7 +358,10 @@ impl Game {
         }
         let origin = loss.block.map(f64::from);
         let mut best: Option<(f64, PlayerGlimpse)> = None;
-        for player in players.iter().filter(|player| player.seen_by_anyone && !player.invulnerable) {
+        for player in players
+            .iter()
+            .filter(|player| player.seen_by_anyone && !player.invulnerable)
+        {
             let distance = player.glimpse.distance_to_sqr(origin);
             if best.is_none_or(|(nearest, _)| distance < nearest) {
                 best = Some((distance, *player));
@@ -305,8 +374,19 @@ impl Game {
         let players = self.player_glimpses(level);
         let player = self.crystal_player(loss, &players);
         let causing = player.and_then(|player| self.culprit_of(level, player.uuid));
-        let kind = if causing.is_some() { PLAYER_EXPLOSION.get() } else { EXPLOSION.get() };
-        let source = DamageSource { kind, causing, direct: Some(loss.culprit.clone()), position: None, projectile_motion: None, burning_arrow: None };
+        let kind = if causing.is_some() {
+            PLAYER_EXPLOSION.get()
+        } else {
+            EXPLOSION.get()
+        };
+        let source = DamageSource {
+            kind,
+            causing,
+            direct: Some(loss.culprit.clone()),
+            position: None,
+            projectile_motion: None,
+            burning_arrow: None,
+        };
         let fight = self.fight_view(level);
         let griefing = self.shared.world.rules.boolean(MOB_GRIEFING);
         let Some(mut entity) = self.entities[level].take(id) else {
@@ -314,9 +394,27 @@ impl Game {
         };
         let mut effects = Vec::new();
         {
-            let arena = Arena { level: &self.shared.world.levels[level], store: &self.entities[level], players: &players, teams: &self.shared.world.loot.scores, griefing, fight };
-            let place = mob::Place { world: &self.shared.world, level, store: None };
-            dragon::crystal_destroyed(&mut entity, (loss.id, CRYSTAL_HIT), &source, player, (&arena, &place), &mut effects);
+            let arena = Arena {
+                level: &self.shared.world.levels[level],
+                store: &self.entities[level],
+                players: &players,
+                teams: &self.shared.world.loot.scores,
+                griefing,
+                fight,
+            };
+            let place = mob::Place {
+                world: &self.shared.world,
+                level,
+                store: None,
+            };
+            dragon::crystal_destroyed(
+                &mut entity,
+                (loss.id, CRYSTAL_HIT),
+                &source,
+                player,
+                (&arena, &place),
+                &mut effects,
+            );
         }
         let position = entity.body.position;
         self.entities[level].restore(entity);
@@ -324,7 +422,10 @@ impl Game {
     }
 
     pub(in crate::game) fn try_respawn_dragon(&mut self, level: usize) {
-        let Some(fight) = self.fight(level).filter(|fight| fight.dragon_killed && fight.respawn_stage.is_none()) else {
+        let Some(fight) = self
+            .fight(level)
+            .filter(|fight| fight.dragon_killed && fight.respawn_stage.is_none())
+        else {
             return;
         };
         let location = match fight.exit_portal {
@@ -344,7 +445,12 @@ impl Game {
         let center = [location[0], location[1] + 1, location[2]];
         let mut crystals = Vec::new();
         for [dx, _, dz] in HORIZONTAL {
-            let [x, y, z] = [center[0] + dx * RESPAWN_REACH, center[1], center[2] + dz * RESPAWN_REACH].map(f64::from);
+            let [x, y, z] = [
+                center[0] + dx * RESPAWN_REACH,
+                center[1],
+                center[2] + dz * RESPAWN_REACH,
+            ]
+            .map(f64::from);
             let found = self.crystals_in(level, &Aabb::new([x, y, z], [x + 1.0, y + 1.0, z + 1.0]));
             if found.is_empty() {
                 return;
@@ -355,7 +461,10 @@ impl Game {
     }
 
     fn respawn_dragon(&mut self, level: usize, crystals: &[i32]) {
-        if !self.fight(level).is_some_and(|fight| fight.dragon_killed && fight.respawn_stage.is_none()) {
+        if !self
+            .fight(level)
+            .is_some_and(|fight| fight.dragon_killed && fight.respawn_stage.is_none())
+        {
             return;
         }
         let place = &mut self.shared.world.levels[level];
@@ -367,7 +476,10 @@ impl Game {
             fight.respawn_time = 0;
         }
         place.spawn_exit_portal(false);
-        let uuids = crystals.iter().filter_map(|id| self.entities[level].get(*id).map(|entity| entity.uuid)).collect();
+        let uuids = crystals
+            .iter()
+            .filter_map(|id| self.entities[level].get(*id).map(|entity| entity.uuid))
+            .collect();
         if let Some(fight) = self.fight_mut(level) {
             fight.respawn_crystals = uuids;
             fight.dirty = true;
@@ -383,7 +495,11 @@ impl Game {
             .respawn_crystals
             .iter()
             .filter_map(|uuid| self.entities[level].entity_with_uuid(*uuid))
-            .filter(|id| self.entities[level].get(*id).is_some_and(|entity| matches!(entity.behavior, Behavior::Crystal)))
+            .filter(|id| {
+                self.entities[level]
+                    .get(*id)
+                    .is_some_and(|entity| matches!(entity.behavior, Behavior::Crystal))
+            })
             .collect()
     }
 

@@ -11,13 +11,18 @@ const IGNORED: [&str; 3] = ["session.lock", "stdout.log", "raids.dat"];
 const SHOWN: usize = 3;
 
 pub fn compare_layout(vanilla: &Path, ours: &Path) -> Vec<String> {
-    let (left, right) = (listing(&vanilla.join("world")), listing(&ours.join("world")));
+    let (left, right) = (
+        listing(&vanilla.join("world")),
+        listing(&ours.join("world")),
+    );
     let only_vanilla: Vec<&String> = left.difference(&right).collect();
     let only_ours: Vec<&String> = right.difference(&left).collect();
     if only_vanilla.is_empty() && only_ours.is_empty() {
         return Vec::new();
     }
-    vec![format!("the world folders differ\n  only vanilla: {only_vanilla:?}\n  only ours: {only_ours:?}")]
+    vec![format!(
+        "the world folders differ\n  only vanilla: {only_vanilla:?}\n  only ours: {only_ours:?}"
+    )]
 }
 
 fn listing(root: &Path) -> BTreeSet<String> {
@@ -26,7 +31,11 @@ fn listing(root: &Path) -> BTreeSet<String> {
     while let Some(dir) = pending.pop() {
         for entry in fs::read_dir(&dir).into_iter().flatten().flatten() {
             let path = entry.path();
-            let relative = path.strip_prefix(root).unwrap_or(&path).display().to_string();
+            let relative = path
+                .strip_prefix(root)
+                .unwrap_or(&path)
+                .display()
+                .to_string();
             if IGNORED.iter().any(|ignored| relative.ends_with(ignored)) {
                 continue;
             }
@@ -42,9 +51,16 @@ fn listing(root: &Path) -> BTreeSet<String> {
 pub fn compare_chunks(vanilla: &Path, ours: &Path, folder: &str) -> Vec<String> {
     let mut failures = Vec::new();
     for dimension in ["overworld", "the_nether", "the_end"] {
-        let dir = |root: &Path| root.join("world/dimensions/minecraft").join(dimension).join(folder);
+        let dir = |root: &Path| {
+            root.join("world/dimensions/minecraft")
+                .join(dimension)
+                .join(folder)
+        };
         let (vanilla_dir, our_dir) = (dir(vanilla), dir(ours));
-        let regions: BTreeSet<(i32, i32)> = regions(&vanilla_dir).into_iter().chain(regions(&our_dir)).collect();
+        let regions: BTreeSet<(i32, i32)> = regions(&vanilla_dir)
+            .into_iter()
+            .chain(regions(&our_dir))
+            .collect();
         let (mut left, mut right) = (ChunkStorage::new(vanilla_dir), ChunkStorage::new(our_dir));
         let mut differing = Vec::new();
         for (region_x, region_z) in regions {
@@ -57,7 +73,10 @@ pub fn compare_chunks(vanilla: &Path, ours: &Path, folder: &str) -> Vec<String> 
             }
         }
         if !differing.is_empty() {
-            failures.push(format!("{dimension} {folder}: {} chunks differ", differing.len()));
+            failures.push(format!(
+                "{dimension} {folder}: {} chunks differ",
+                differing.len()
+            ));
         }
         for (x, z, a, b) in differing.iter().take(SHOWN) {
             failures.push(difference(&format!("{dimension} {folder} {x},{z}"), a, b));
@@ -84,7 +103,10 @@ fn regions(dir: &PathBuf) -> Vec<(i32, i32)> {
         .flatten()
         .filter_map(|entry| {
             let name = entry.file_name().to_string_lossy().into_owned();
-            let (x, z) = name.strip_prefix("r.")?.strip_suffix(".mca")?.split_once('.')?;
+            let (x, z) = name
+                .strip_prefix("r.")?
+                .strip_suffix(".mca")?
+                .split_once('.')?;
             Some((x.parse().ok()?, z.parse().ok()?))
         })
         .collect()

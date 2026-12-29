@@ -22,7 +22,13 @@ pub(super) enum Step {
     Add(Register, Register),
     Min(Register, Register),
     Max(Register, Register),
-    Range { input: Register, min: f32, max: f32, inside: Register, outside: Register },
+    Range {
+        input: Register,
+        min: f32,
+        max: f32,
+        inside: Register,
+        outside: Register,
+    },
 }
 
 #[derive(Debug)]
@@ -47,8 +53,17 @@ struct Writer<'p> {
 
 impl Program {
     pub(crate) fn cell_plan(&self, root: NodeId) -> Option<CellPlan> {
-        let plan = CellPlan { steps: Vec::new(), corners: Vec::new(), rows: Vec::new(), first_bounds_all: false };
-        let mut writer = Writer { program: self, plan, known: FastMap::default() };
+        let plan = CellPlan {
+            steps: Vec::new(),
+            corners: Vec::new(),
+            rows: Vec::new(),
+            first_bounds_all: false,
+        };
+        let mut writer = Writer {
+            program: self,
+            plan,
+            known: FastMap::default(),
+        };
         let result = writer.write(root)?;
         let mut plan = writer.plan;
         if plan.corners.is_empty() || usize::from(result) != plan.result() {
@@ -75,13 +90,18 @@ impl Writer<'_> {
         let program = self.program;
         let step = match &program.nodes[id as usize] {
             Node::Cache { input, .. } => return self.write(*input),
-            Node::Add(input, other) | Node::Add(other, input) if program.is_beardifier(*other) => return self.write(*input),
+            Node::Add(input, other) | Node::Add(other, input) if program.is_beardifier(*other) => {
+                return self.write(*input);
+            }
             node if program.reads_only_height(node) => {
                 self.plan.rows.push(id);
                 Step::Rows(self.plan.rows.len() as u8 - 1)
             }
             Node::Upscale { input, upscaler } => {
-                let linear = |cell_size: i32| UpscaleAxis { mode: UpscaleMode::InterpolateLinear, cell_size };
+                let linear = |cell_size: i32| UpscaleAxis {
+                    mode: UpscaleMode::InterpolateLinear,
+                    cell_size,
+                };
                 if *upscaler.axes() != CELL.map(linear) {
                     return None;
                 }
@@ -93,19 +113,45 @@ impl Writer<'_> {
             Node::Squeeze(input) => Step::Squeeze(self.write(*input)?),
             Node::ConstAdd(input, constant) => Step::ConstAdd(self.write(*input)?, *constant),
             Node::ConstSub(constant, input) => Step::ConstSub(*constant, self.write(*input)?),
-            Node::ConstMul(input, constant) if *constant != 0.0 => Step::ConstMul(self.write(*input)?, *constant),
+            Node::ConstMul(input, constant) if *constant != 0.0 => {
+                Step::ConstMul(self.write(*input)?, *constant)
+            }
             Node::Clamp(input, low, high) => Step::Clamp(self.write(*input)?, *low, *high),
             Node::Add(left, right) => Step::Add(self.write(*left)?, self.write(*right)?),
             Node::Min(left, right, _) => Step::Min(self.write(*left)?, self.write(*right)?),
             Node::Max(left, right, _) => Step::Max(self.write(*left)?, self.write(*right)?),
-            Node::RangeChoice { input, min, max, in_range, out_of_range } => {
+            Node::RangeChoice {
+                input,
+                min,
+                max,
+                in_range,
+                out_of_range,
+            } => {
                 let input = self.write(*input)?;
-                Step::Range { input, min: *min, max: *max, inside: self.write(*in_range)?, outside: self.write(*out_of_range)? }
+                Step::Range {
+                    input,
+                    min: *min,
+                    max: *max,
+                    inside: self.write(*in_range)?,
+                    outside: self.write(*out_of_range)?,
+                }
             }
-            Node::RangeChoiceConst { input, min, max, in_range, out_of_range } => {
+            Node::RangeChoiceConst {
+                input,
+                min,
+                max,
+                in_range,
+                out_of_range,
+            } => {
                 let input = self.write(*input)?;
                 let inside = self.push(Step::Constant(*in_range))?;
-                Step::Range { input, min: *min, max: *max, inside, outside: self.push(Step::Constant(*out_of_range))? }
+                Step::Range {
+                    input,
+                    min: *min,
+                    max: *max,
+                    inside,
+                    outside: self.push(Step::Constant(*out_of_range))?,
+                }
             }
             _ => return None,
         };

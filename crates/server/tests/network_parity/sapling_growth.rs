@@ -12,7 +12,11 @@ use super::waits::STEP;
 pub const GROUP: &str = "sapling-growth";
 const PULSES: usize = 12;
 const DISPENSE_DELAY: &str = "tick step 6";
-const SETUP: &[&str] = &["gamerule random_tick_speed 0", "tp @s 0.5 -60 0.5 0 0", "tick freeze"];
+const SETUP: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    "tp @s 0.5 -60 0.5 0 0",
+    "tick freeze",
+];
 const GROUND: i32 = -61;
 const MEGAS: [(i32, i32, &str); 2] = [(-6, 26, "spruce_sapling"), (6, 26, "jungle_sapling")];
 const MEGA_CLICKS: usize = 8;
@@ -62,7 +66,10 @@ fn planted((x, z, target): &(i32, i32, Target)) -> Vec<String> {
     let mut commands = match target {
         Target::Single(block) => vec![format!("setblock {x} {y} {z} {block}")],
         Target::Square(block) => vec![format!("fill {x} {y} {z} {} {y} {} {block}", x + 1, z + 1)],
-        Target::Rooted(block, soil) => vec![format!("setblock {x} {GROUND} {z} {soil}"), format!("setblock {x} {y} {z} {block}")],
+        Target::Rooted(block, soil) => vec![
+            format!("setblock {x} {GROUND} {z} {soil}"),
+            format!("setblock {x} {y} {z} {block}"),
+        ],
         Target::Ground(block) => vec![format!("setblock {x} {y} {z} {block}")],
     };
     commands.push(format!(r#"setblock {} {y} {z} dispenser[facing=east]{{Items:[{{Slot:0b,id:"minecraft:bone_meal",count:64}}]}}"#, x - 1));
@@ -71,14 +78,20 @@ fn planted((x, z, target): &(i32, i32, Target)) -> Vec<String> {
 
 fn powered(on: bool) -> Vec<String> {
     let block = if on { "redstone_block" } else { "air" };
-    TARGETS.iter().map(|(x, z, target)| format!("setblock {} {} {z} {block}", x - 2, target_y(target))).collect()
+    TARGETS
+        .iter()
+        .map(|(x, z, target)| format!("setblock {} {} {z} {block}", x - 2, target_y(target)))
+        .collect()
 }
 
 fn grow(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
     let planting: Vec<String> = TARGETS.iter().flat_map(planted).collect();
-    run(session, &planting.iter().map(String::as_str).collect::<Vec<_>>());
+    run(
+        session,
+        &planting.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
     let on = powered(true);
     let off = powered(false);
     for _ in 0..PULSES {
@@ -89,11 +102,28 @@ fn grow(session: &mut Session) {
     }
     let hand = Sequence::default();
     for (x, z, sapling) in MEGAS {
-        run(session, &[format!("fill {x} {PLANT} {z} {} {PLANT} {} {sapling}", x + 1, z + 1).as_str(), format!("tp @s {}.5 {PLANT} {}.5 0 0", x, z - 3).as_str(), "item replace entity @s weapon.mainhand with bone_meal 64"]);
+        run(
+            session,
+            &[
+                format!("fill {x} {PLANT} {z} {} {PLANT} {} {sapling}", x + 1, z + 1).as_str(),
+                format!("tp @s {}.5 {PLANT} {}.5 0 0", x, z - 3).as_str(),
+                "item replace entity @s weapon.mainhand with bone_meal 64",
+            ],
+        );
         for _ in 0..MEGA_CLICKS {
-            session.step("bone meals the square of saplings", &[hand.click(MAIN_HAND, [x, PLANT, z], Direction::Up, TOP)], STEP);
+            session.step(
+                "bone meals the square of saplings",
+                &[hand.click(MAIN_HAND, [x, PLANT, z], Direction::Up, TOP)],
+                STEP,
+            );
         }
     }
-    let looks: Vec<String> = TARGETS.iter().map(|(x, z, target)| format!("data get block {} {} {z} Items", x - 1, target_y(target))).collect();
-    run(session, &looks.iter().map(String::as_str).collect::<Vec<_>>());
+    let looks: Vec<String> = TARGETS
+        .iter()
+        .map(|(x, z, target)| format!("data get block {} {} {z} Items", x - 1, target_y(target)))
+        .collect();
+    run(
+        session,
+        &looks.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
 }

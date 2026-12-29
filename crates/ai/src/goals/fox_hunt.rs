@@ -2,7 +2,10 @@ use calcite_java::mth;
 use calcite_random::RandomSource;
 
 use super::avoid::AvoidEntityGoal;
-use super::fox::{FOX_CROUCHING, FOX_DEFENDING, FOX_FACEPLANTED, FOX_INTERESTED, FOX_POUNCING, FOX_SITTING, FOX_SLEEPING, FoxSound, FoxView};
+use super::fox::{
+    FOX_CROUCHING, FOX_DEFENDING, FOX_FACEPLANTED, FOX_INTERESTED, FOX_POUNCING, FOX_SITTING,
+    FOX_SLEEPING, FoxSound, FoxView,
+};
 use super::melee::MeleeAttackGoal;
 use super::move_to_block::MoveToBlock;
 use super::target::NearestAttackableTargetGoal;
@@ -40,8 +43,21 @@ pub struct FoxAvoidGoal {
 }
 
 impl FoxAvoidGoal {
-    pub fn new(threats: Threats, max_dist: f32, walk_speed_modifier: f64, sprint_speed_modifier: f64) -> FoxAvoidGoal {
-        FoxAvoidGoal { avoid: AvoidEntityGoal::new(threats, max_dist, walk_speed_modifier, sprint_speed_modifier), threats }
+    pub fn new(
+        threats: Threats,
+        max_dist: f32,
+        walk_speed_modifier: f64,
+        sprint_speed_modifier: f64,
+    ) -> FoxAvoidGoal {
+        FoxAvoidGoal {
+            avoid: AvoidEntityGoal::new(
+                threats,
+                max_dist,
+                walk_speed_modifier,
+                sprint_speed_modifier,
+            ),
+            threats,
+        }
     }
 
     fn feared<C: FoxView>(&self, mob: &C, candidate: &Combatant) -> bool {
@@ -49,7 +65,11 @@ impl FoxAvoidGoal {
             return false;
         }
         match self.threats {
-            Threats::Players => !mob.discrete(candidate.glimpse.id) && !candidate.creative_or_spectator && !mob.trusts(candidate.glimpse.id),
+            Threats::Players => {
+                !mob.discrete(candidate.glimpse.id)
+                    && !candidate.creative_or_spectator
+                    && !mob.trusts(candidate.glimpse.id)
+            }
             Threats::Wolves => !candidate.tame,
             _ => true,
         }
@@ -66,7 +86,12 @@ impl<C: FoxView> Goal<C> for FoxAvoidGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        let candidates = self.avoid.candidates(mob).into_iter().filter(|candidate| self.feared(mob, candidate)).collect();
+        let candidates = self
+            .avoid
+            .candidates(mob)
+            .into_iter()
+            .filter(|candidate| self.feared(mob, candidate))
+            .collect();
         self.avoid.can_use_among(mob, candidates)
     }
 
@@ -88,15 +113,24 @@ impl<C: FoxView> Goal<C> for FoxAvoidGoal {
 }
 
 fn live_target<C: FoxView>(mob: &C) -> Option<Glimpse> {
-    mob.target().and_then(|id| mob.glimpse(id)).filter(|target| target.alive)
+    mob.target()
+        .and_then(|id| mob.glimpse(id))
+        .filter(|target| target.alive)
 }
 
 fn look_at<C: FoxView>(mob: &mut C, target: &Glimpse, [y_speed, x_angle]: [f32; 2]) {
-    mob.controls().look.set_look_at_with([target.position[0], target.eye_y, target.position[2]], y_speed, x_angle);
+    mob.controls().look.set_look_at_with(
+        [target.position[0], target.eye_y, target.position[2]],
+        y_speed,
+        x_angle,
+    );
 }
 
 fn head_limits<C: FoxView>(mob: &C) -> [f32; 2] {
-    [mob.body().max_head_y_rot() as f32, mob.body().max_head_x_rot() as f32]
+    [
+        mob.body().max_head_y_rot() as f32,
+        mob.body().max_head_x_rot() as f32,
+    ]
 }
 
 #[derive(Default)]
@@ -114,7 +148,9 @@ impl<C: FoxView> Goal<C> for StalkPreyGoal {
         let Some(target) = live_target(mob) else {
             return false;
         };
-        STALKABLE.iter().any(|class| mob.entity_is(target.id, class))
+        STALKABLE
+            .iter()
+            .any(|class| mob.entity_is(target.id, class))
             && mob.distance_to_sqr(target.position) > STALK_DISTANCE_SQR
             && !mob.has(FOX_CROUCHING)
             && !mob.has(FOX_INTERESTED)
@@ -178,11 +214,16 @@ impl FoxPounceGoal {
         }
         let direction = (movement[0] * movement[0] + movement[2] * movement[2]).sqrt();
         let jumping = mob.jumping();
-        let bias = if jumping && movement[1] > 0.0 { POUNCE_UP_BIAS } else { 1.0 };
+        let bias = if jumping && movement[1] > 0.0 {
+            POUNCE_UP_BIAS
+        } else {
+            1.0
+        };
         let biased_y = movement[1] * f64::from(bias);
         let length = (direction * direction + biased_y * biased_y).sqrt();
         if length > f64::from(POUNCE_EPSILON) {
-            let rotation = mth::rad_to_deg(java_signum(-biased_y) * calcite_math::acos(direction / length));
+            let rotation =
+                mth::rad_to_deg(java_signum(-biased_y) * calcite_math::acos(direction / length));
             let (body, _) = mob.parts();
             body.set_x_rot(rotation as f32);
         }
@@ -215,7 +256,9 @@ impl<C: FoxView> Goal<C> for FoxPounceGoal {
             return false;
         }
         let y = mob.body().delta_movement()[1];
-        let settled = y * y < f64::from(POUNCE_STEADY) && mob.body().x_rot().abs() < POUNCE_TILT && mob.body().on_ground();
+        let settled = y * y < f64::from(POUNCE_STEADY)
+            && mob.body().x_rot().abs() < POUNCE_TILT
+            && mob.body().on_ground();
         !settled && !mob.has(FOX_FACEPLANTED)
     }
 
@@ -233,7 +276,11 @@ impl<C: FoxView> Goal<C> for FoxPounceGoal {
             let position = mob.body().position();
             let [x, y, z] = [0, 1, 2].map(|axis| target.position[axis] - position[axis]);
             let length = (x * x + y * y + z * z).sqrt();
-            let [ux, uz] = if length < f64::from(POUNCE_EPSILON) { [0.0; 2] } else { [x / length, z / length] };
+            let [ux, uz] = if length < f64::from(POUNCE_EPSILON) {
+                [0.0; 2]
+            } else {
+                [x / length, z / length]
+            };
             let (body, _) = mob.parts();
             body.push([ux * POUNCE_PUSH, POUNCE_LIFT, uz * POUNCE_PUSH]);
         }
@@ -255,12 +302,18 @@ impl<C: FoxView> Goal<C> for FoxPounceGoal {
         if !mob.has(FOX_FACEPLANTED) {
             FoxPounceGoal::tilt(mob);
         }
-        if let Some(target) = target.filter(|target| distance_to(mob.body().position(), target.position) <= POUNCE_REACH) {
+        if let Some(target) = target
+            .filter(|target| distance_to(mob.body().position(), target.position) <= POUNCE_REACH)
+        {
             mob.hurt_target(target.id);
             return;
         }
         let body = mob.body();
-        if body.x_rot() > 0.0 && body.on_ground() && body.delta_movement()[1] as f32 != 0.0 && mob.on_snow() {
+        if body.x_rot() > 0.0
+            && body.on_ground()
+            && body.delta_movement()[1] as f32 != 0.0
+            && mob.on_snow()
+        {
             let (body, _) = mob.parts();
             body.set_x_rot(FACEPLANT_X_ROT);
             mob.set_target(None);
@@ -275,7 +328,9 @@ pub struct FoxMeleeAttackGoal {
 
 impl FoxMeleeAttackGoal {
     pub fn new(speed: f64, following_even_if_not_seen: bool) -> FoxMeleeAttackGoal {
-        FoxMeleeAttackGoal { melee: MeleeAttackGoal::new(speed, following_even_if_not_seen).biting() }
+        FoxMeleeAttackGoal {
+            melee: MeleeAttackGoal::new(speed, following_even_if_not_seen).biting(),
+        }
     }
 }
 
@@ -285,7 +340,10 @@ impl<C: FoxView> Goal<C> for FoxMeleeAttackGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        let still = mob.has(FOX_SITTING) || mob.has(FOX_SLEEPING) || mob.has(FOX_CROUCHING) || mob.has(FOX_FACEPLANTED);
+        let still = mob.has(FOX_SITTING)
+            || mob.has(FOX_SLEEPING)
+            || mob.has(FOX_CROUCHING)
+            || mob.has(FOX_FACEPLANTED);
         !still && self.melee.can_use(mob)
     }
 
@@ -317,8 +375,16 @@ pub struct FoxEatBerriesGoal {
 }
 
 impl FoxEatBerriesGoal {
-    pub fn new(speed_modifier: f64, search_range: i32, vertical_search_range: i32) -> FoxEatBerriesGoal {
-        FoxEatBerriesGoal { seek: MoveToBlock::new(speed_modifier, search_range, vertical_search_range).accepting(BERRY_REACH), ticks_waited: 0 }
+    pub fn new(
+        speed_modifier: f64,
+        search_range: i32,
+        vertical_search_range: i32,
+    ) -> FoxEatBerriesGoal {
+        FoxEatBerriesGoal {
+            seek: MoveToBlock::new(speed_modifier, search_range, vertical_search_range)
+                .accepting(BERRY_REACH),
+            ticks_waited: 0,
+        }
     }
 }
 
@@ -359,7 +425,9 @@ impl<C: FoxView> Goal<C> for FoxEatBerriesGoal {
         } else if mob.random().next_float() < SNIFF_CHANCE {
             mob.fox_sound(FoxSound::Sniff);
         }
-        self.seek.tick(mob, above(self.seek.block), |tries| tries % BERRY_RECALCULATE == 0);
+        self.seek.tick(mob, above(self.seek.block), |tries| {
+            tries % BERRY_RECALCULATE == 0
+        });
     }
 }
 
@@ -372,7 +440,11 @@ impl<C: FoxView> Goal<C> for FoxSearchForItemsGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        if !mob.mouth_empty() || mob.target().is_some() || mob.last_hurt_by_mob().is_some() || !mob.can_move() {
+        if !mob.mouth_empty()
+            || mob.target().is_some()
+            || mob.last_hurt_by_mob().is_some()
+            || !mob.can_move()
+        {
             return false;
         }
         if mob.random().next_int_bounded(reduced_tick_delay(ITEM_ODDS)) != 0 {
@@ -406,7 +478,12 @@ pub struct DefendTrustedTargetGoal {
 impl DefendTrustedTargetGoal {
     pub fn new(built_range: f64) -> DefendTrustedTargetGoal {
         DefendTrustedTargetGoal {
-            nearest: NearestAttackableTargetGoal::with(Prey::Class("LivingEntity"), TRUST_INTERVAL, false, None),
+            nearest: NearestAttackableTargetGoal::with(
+                Prey::Class("LivingEntity"),
+                TRUST_INTERVAL,
+                false,
+                None,
+            ),
             built_range,
             trusted_last_hurt_by: None,
             trusted_hurt_time: 0,
@@ -463,5 +540,9 @@ impl<C: FoxView> Goal<C> for DefendTrustedTargetGoal {
 }
 
 fn java_signum(value: f64) -> f64 {
-    if value == 0.0 || value.is_nan() { value } else { value.signum() }
+    if value == 0.0 || value.is_nan() {
+        value
+    } else {
+        value.signum()
+    }
 }

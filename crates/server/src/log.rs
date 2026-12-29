@@ -22,7 +22,10 @@ fn epoll() -> bool {
 
 pub fn network_thread(connection: u64) -> String {
     let name = if epoll() { EPOLL_THREAD } else { NIO_THREAD };
-    format!("{name}{}", (connection + 1) % crate::config::event_loops() as u64)
+    format!(
+        "{name}{}",
+        (connection + 1) % crate::config::event_loops() as u64
+    )
 }
 
 pub fn connection_reset() -> &'static str {
@@ -95,21 +98,29 @@ pub fn queue_for_gui() {
 
 #[cfg(feature = "gui")]
 pub fn take_gui_lines() -> Vec<String> {
-    GUI_QUEUE.lock().ok().and_then(|mut queue| queue.as_mut().map(std::mem::take)).unwrap_or_default()
+    GUI_QUEUE
+        .lock()
+        .ok()
+        .and_then(|mut queue| queue.as_mut().map(std::mem::take))
+        .unwrap_or_default()
 }
 
 fn line(thread: &str, level: &str, message: &str) {
     let now = calcite_java::time_zone::now();
     let time = strtime::format("%H:%M:%S", &now).unwrap_or_default();
-    let text = format!("[{time}] [{thread}/{level}]: {message}
-");
+    let text = format!(
+        "[{time}] [{thread}/{level}]: {message}
+"
+    );
     print!("{text}");
     crate::log_file::write(&now, &text);
     if let Ok(mut queue) = GUI_QUEUE.lock()
         && let Some(queue) = queue.as_mut()
     {
-        queue.push(format!("[{time} {level}]: {message}
-"));
+        queue.push(format!(
+            "[{time} {level}]: {message}
+"
+        ));
     }
 }
 
@@ -128,7 +139,11 @@ pub fn host_address(ip: IpAddr) -> String {
     match ip {
         IpAddr::V4(ip) => ip.to_string(),
         IpAddr::V6(ip) => {
-            let segments: Vec<String> = ip.segments().iter().map(|part| format!("{part:x}")).collect();
+            let segments: Vec<String> = ip
+                .segments()
+                .iter()
+                .map(|part| format!("{part:x}"))
+                .collect();
             segments.join(":")
         }
     }

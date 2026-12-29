@@ -1,13 +1,16 @@
 use std::sync::LazyLock;
 
-use calcite_data::{Block, Direction, item_interaction};
 use super::super::game_events::{BLOCK_PLACE, Context};
+use calcite_data::{Block, Direction, item_interaction};
 use calcite_items::ItemStack;
 use calcite_physics::CollisionContext;
 
 use super::super::Level;
 use super::super::blocks::{UPDATE_ALL, UPDATE_ALL_IMMEDIATE, named};
-use super::super::interaction::{NotPorted, PlaceContext, can_be_replaced, can_survive, state_for_placement, unobstructed, update_block_state_from_item};
+use super::super::interaction::{
+    NotPorted, PlaceContext, can_be_replaced, can_survive, state_for_placement, unobstructed,
+    update_block_state_from_item,
+};
 use super::{Outcome, Source};
 use crate::physics::Aabb;
 
@@ -20,11 +23,18 @@ pub(super) fn item_enabled(stack: &ItemStack) -> bool {
 }
 
 fn item_block(stack: &ItemStack) -> Option<Block> {
-    u16::try_from(item_interaction(stack.item).block).ok().and_then(Block::from_id)
+    u16::try_from(item_interaction(stack.item).block)
+        .ok()
+        .and_then(Block::from_id)
 }
 
 impl Level {
-    pub fn dispense_block(&mut self, source: Source, stack: &mut ItemStack, obstacles: &[Aabb]) -> Outcome {
+    pub fn dispense_block(
+        &mut self,
+        source: Source,
+        stack: &mut ItemStack,
+        obstacles: &[Aabb],
+    ) -> Outcome {
         let Some(block) = item_block(stack) else {
             return Outcome::Failure;
         };
@@ -37,12 +47,22 @@ impl Level {
         }
     }
 
-    fn place_from_dispenser(&mut self, block: Block, source: Source, stack: &ItemStack, obstacles: &[Aabb]) -> Result<bool, NotPorted> {
+    fn place_from_dispenser(
+        &mut self,
+        block: Block,
+        source: Source,
+        stack: &ItemStack,
+        obstacles: &[Aabb],
+    ) -> Result<bool, NotPorted> {
         if !block.is_enabled() {
             return Ok(false);
         }
         let target = source.target();
-        let clicked = if self.is_empty_block(Direction::Down.relative(target)) { source.facing } else { Direction::Up };
+        let clicked = if self.is_empty_block(Direction::Down.relative(target)) {
+            source.facing
+        } else {
+            Direction::Up
+        };
         let context = PlaceContext::directional(target, source.facing, stack, clicked);
         if !can_be_replaced(self, self.block(target), &context)? {
             return Ok(false);
@@ -50,7 +70,15 @@ impl Level {
         let Some(state) = state_for_placement(self, block, &context)? else {
             return Ok(false);
         };
-        if !can_survive(self, state, target)? || !unobstructed(self, state, target, obstacles, &CollisionContext::placement_without_entity()) {
+        if !can_survive(self, state, target)?
+            || !unobstructed(
+                self,
+                state,
+                target,
+                obstacles,
+                &CollisionContext::placement_without_entity(),
+            )
+        {
             return Ok(false);
         }
         if !self.set_block(target, state, UPDATE_ALL_IMMEDIATE) {
@@ -64,7 +92,12 @@ impl Level {
         }
         let sounds = placed.sounds();
         if let Some(sound) = sounds.place_sound {
-            self.play_sound(sound, target, (sounds.volume + 1.0) / 2.0, sounds.pitch * PLACE_PITCH);
+            self.play_sound(
+                sound,
+                target,
+                (sounds.volume + 1.0) / 2.0,
+                sounds.pitch * PLACE_PITCH,
+            );
         }
         self.block_game_event(BLOCK_PLACE, target, Context::of(None, Some(placed)));
         Ok(true)

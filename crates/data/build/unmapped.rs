@@ -14,11 +14,20 @@ pub fn mapped<'a>(rules: &[(&str, &'a str)], hook: &str, class: &str) -> &'a str
 }
 
 pub fn note(hook: &str, class: &str) {
-    UNMAPPED.lock().expect("the unmapped list is never poisoned").insert(format!("{hook} from {class}"));
+    UNMAPPED
+        .lock()
+        .expect("the unmapped list is never poisoned")
+        .insert(format!("{hook} from {class}"));
 }
 
 pub fn check() {
-    let unmapped = UNMAPPED.lock().expect("the unmapped list is never poisoned");
+    let unmapped = UNMAPPED
+        .lock()
+        .expect("the unmapped list is never poisoned");
     let lines: Vec<&str> = unmapped.iter().map(String::as_str).collect();
-    assert!(lines.is_empty(), "these hooks come from classes no rule maps, so their behaviour is not ported:\n{}", lines.join("\n"));
+    assert!(
+        lines.is_empty(),
+        "these hooks come from classes no rule maps, so their behaviour is not ported:\n{}",
+        lines.join("\n")
+    );
 }

@@ -20,14 +20,24 @@ struct Reach {
 }
 
 impl Reach {
-    fn of(chunk: [i32; 2], [x, y, z]: [f64; 3], [horizontal_radius, vertical_radius]: [f64; 2], mask: &CarvingMask) -> Option<Reach> {
+    fn of(
+        chunk: [i32; 2],
+        [x, y, z]: [f64; 3],
+        [horizontal_radius, vertical_radius]: [f64; 2],
+        mask: &CarvingMask,
+    ) -> Option<Reach> {
         let corner = [chunk[0] << 4, chunk[1] << 4];
         let center = [f64::from(corner[0] + 8), f64::from(corner[1] + 8)];
         let max_delta = 16.0 + horizontal_radius * 2.0;
         if (x - center[0]).abs() > max_delta || (z - center[1]).abs() > max_delta {
             return None;
         }
-        let across = |center: f64, corner: i32| [(floor(center - horizontal_radius) - corner - 1).max(0), (floor(center + horizontal_radius) - corner).min(15)];
+        let across = |center: f64, corner: i32| {
+            [
+                (floor(center - horizontal_radius) - corner - 1).max(0),
+                (floor(center + horizontal_radius) - corner).min(15),
+            ]
+        };
         Some(Reach {
             corner,
             x: across(x, corner[0]),
@@ -61,7 +71,10 @@ impl CarvingMask {
 
     fn carve_run(&mut self, x: i32, z: i32, [low, high]: [i32; 2]) {
         let column = (z + (x << 4)) as usize * self.height;
-        let (first, last) = (column + (low - self.min_y) as usize, column + (high - self.min_y) as usize);
+        let (first, last) = (
+            column + (low - self.min_y) as usize,
+            column + (high - self.min_y) as usize,
+        );
         for word in first / WORD_BITS..=last / WORD_BITS {
             let mut run = u64::MAX;
             if word == first / WORD_BITS {
@@ -102,7 +115,9 @@ impl CarvingMask {
     #[inline]
     pub fn is_carved(&self, x: i32, y: i32, z: i32) -> bool {
         let offset = y - self.min_y;
-        offset >= 0 && (offset as usize) < self.height && self.is_set(offset as usize + (z + (x << 4)) as usize * self.height)
+        offset >= 0
+            && (offset as usize) < self.height
+            && self.is_set(offset as usize + (z + (x << 4)) as usize * self.height)
     }
 
     #[inline]
@@ -134,10 +149,18 @@ impl CarvingMask {
     }
 }
 
-pub fn carve_cave(chunk: [i32; 2], center: [f64; 3], radii: [f64; 2], floor_level: f64, mask: &mut CarvingMask) {
+pub fn carve_cave(
+    chunk: [i32; 2],
+    center: [f64; 3],
+    radii: [f64; 2],
+    floor_level: f64,
+    mask: &mut CarvingMask,
+) {
     let [horizontal_radius, vertical_radius] = radii;
     if vertical_radius <= 0.0 || vertical_radius.is_nan() {
-        return carve_ellipsoid(chunk, center, radii, mask, |xd, yd, zd, _| is_outside_cave([xd, yd, zd], floor_level));
+        return carve_ellipsoid(chunk, center, radii, mask, |xd, yd, zd, _| {
+            is_outside_cave([xd, yd, zd], floor_level)
+        });
     }
     let Some(reach) = Reach::of(chunk, center, radii, mask) else {
         return;
@@ -169,8 +192,16 @@ pub fn carve_cave(chunk: [i32; 2], center: [f64; 3], radii: [f64; 2], floor_leve
             let Some(bottom) = squares.iter().position(|square| !is_outside(square)) else {
                 continue;
             };
-            let above = squares.iter().rev().take_while(|&square| is_outside(square)).count();
-            mask.carve_run(x_index, z_index, [lowest + bottom as i32, reach.max_y - above as i32]);
+            let above = squares
+                .iter()
+                .rev()
+                .take_while(|&square| is_outside(square))
+                .count();
+            mask.carve_run(
+                x_index,
+                z_index,
+                [lowest + bottom as i32, reach.max_y - above as i32],
+            );
         }
     }
     mask.squares = squares;
@@ -180,7 +211,13 @@ fn is_outside_cave([xd, yd, zd]: [f64; 3], floor_level: f64) -> bool {
     yd <= floor_level || xd * xd + yd * yd + zd * zd >= 1.0
 }
 
-pub fn carve_ellipsoid(chunk: [i32; 2], center: [f64; 3], radii: [f64; 2], mask: &mut CarvingMask, mut skip: impl FnMut(f64, f64, f64, i32) -> bool) {
+pub fn carve_ellipsoid(
+    chunk: [i32; 2],
+    center: [f64; 3],
+    radii: [f64; 2],
+    mask: &mut CarvingMask,
+    mut skip: impl FnMut(f64, f64, f64, i32) -> bool,
+) {
     let Some(reach) = Reach::of(chunk, center, radii, mask) else {
         return;
     };
@@ -203,8 +240,18 @@ pub fn carve_ellipsoid(chunk: [i32; 2], center: [f64; 3], radii: [f64; 2], mask:
     }
 }
 
-pub fn can_reach(chunk: [i32; 2], x: f64, z: f64, step: i32, total_steps: i32, thickness: f32) -> bool {
-    let middle = [f64::from((chunk[0] << 4) + 8), f64::from((chunk[1] << 4) + 8)];
+pub fn can_reach(
+    chunk: [i32; 2],
+    x: f64,
+    z: f64,
+    step: i32,
+    total_steps: i32,
+    thickness: f32,
+) -> bool {
+    let middle = [
+        f64::from((chunk[0] << 4) + 8),
+        f64::from((chunk[1] << 4) + 8),
+    ];
     let xd = x - middle[0];
     let zd = z - middle[1];
     let remaining = f64::from(total_steps - step);
@@ -222,7 +269,10 @@ mod tests {
     fn a_cave_carves_the_blocks_of_its_ellipsoid() {
         let mut random = LegacyRandom::new(31);
         for _ in 0..2_000 {
-            let chunk = [random.next_int_bounded(9) - 4, random.next_int_bounded(9) - 4];
+            let chunk = [
+                random.next_int_bounded(9) - 4,
+                random.next_int_bounded(9) - 4,
+            ];
             let center = [
                 f64::from(chunk[0] << 4) + random.next_double() * 40.0 - 12.0,
                 random.next_double() * 420.0 - 80.0,
@@ -232,8 +282,13 @@ mod tests {
             let floor_level = random.next_double() * 1.4 - 1.2;
             let (mut runs, mut blocks) = (CarvingMask::new(-63, 312), CarvingMask::new(-63, 312));
             carve_cave(chunk, center, radii, floor_level, &mut runs);
-            carve_ellipsoid(chunk, center, radii, &mut blocks, |xd, yd, zd, _| is_outside_cave([xd, yd, zd], floor_level));
-            assert!(runs.words == blocks.words, "{chunk:?} {center:?} {radii:?} {floor_level}");
+            carve_ellipsoid(chunk, center, radii, &mut blocks, |xd, yd, zd, _| {
+                is_outside_cave([xd, yd, zd], floor_level)
+            });
+            assert!(
+                runs.words == blocks.words,
+                "{chunk:?} {center:?} {radii:?} {floor_level}"
+            );
         }
     }
 }

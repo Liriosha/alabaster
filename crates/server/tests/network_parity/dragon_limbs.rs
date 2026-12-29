@@ -47,7 +47,10 @@ const WATCHING: &[&str] = &[
     "data get entity @s Pos",
     "tp @e[tag=lens,distance=..70,limit=1] 30.5 -50 4.5",
 ];
-const WATCH_FOLLOWED: &[&str] = &["data get entity @s Pos", "kill @e[tag=lens,distance=..70,limit=1]"];
+const WATCH_FOLLOWED: &[&str] = &[
+    "data get entity @s Pos",
+    "kill @e[tag=lens,distance=..70,limit=1]",
+];
 const WATCH_OVER: &[&str] = &["data get entity @s Pos", "spectate", "gamemode creative @s"];
 const STRAYED: &str = r#"summon ender_dragon 40.5 -50 0.5 {NoAI:1b,Silent:1b,UUID:[I;7,24,10,1],Rotation:[0f,0f],Tags:["boss"]}"#;
 const STRAYS: &[&str] = &[
@@ -109,7 +112,10 @@ const BLOCKING: &[&str] = &[
 const CRYSTAL_BASE: [i32; 3] = [30, -61, 0];
 const TOP: [f32; 3] = [0.5, 1.0, 0.5];
 const STAND: &str = "item replace entity @s weapon.mainhand with minecraft:armor_stand";
-const BOAT: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:oak_boat", "tp @s 30.5 -60 0.5 0 28"];
+const BOAT: &[&str] = &[
+    "item replace entity @s weapon.mainhand with minecraft:oak_boat",
+    "tp @s 30.5 -60 0.5 0 28",
+];
 const BOAT_LOOK: [f32; 2] = [0.0, 28.0];
 const UNBLOCKED: &[&str] = &[
     "execute if entity @e[type=!minecraft:ender_dragon,type=!minecraft:player,distance=..30]",
@@ -182,14 +188,35 @@ pub(super) fn blocked(session: &mut Session) {
     step_ticks_in_phase(session, summoned, LIMB_TICKS);
     console::run(session, BLOCKING);
     let clicks = Sequence::default();
-    session.step("can't set a crystal in the parts", &[clicks.click(MAIN_HAND, CRYSTAL_BASE, Direction::Up, TOP)], SETTLE);
+    session.step(
+        "can't set a crystal in the parts",
+        &[clicks.click(MAIN_HAND, CRYSTAL_BASE, Direction::Up, TOP)],
+        SETTLE,
+    );
     console::run(session, &[STAND]);
-    session.step("can't place a stand in the parts", &[clicks.click(MAIN_HAND, CRYSTAL_BASE, Direction::Up, TOP)], SETTLE);
+    session.step(
+        "can't place a stand in the parts",
+        &[clicks.click(MAIN_HAND, CRYSTAL_BASE, Direction::Up, TOP)],
+        SETTLE,
+    );
     console::run(session, BOAT);
     let [yaw, pitch] = BOAT_LOOK;
-    session.step("can't place a boat from inside a part", &[play::use_item(&UseItemRequest { hand: 0, sequence: clicks.next(), yaw, pitch })], SETTLE);
+    session.step(
+        "can't place a boat from inside a part",
+        &[play::use_item(&UseItemRequest {
+            hand: 0,
+            sequence: clicks.next(),
+            yaw,
+            pitch,
+        })],
+        SETTLE,
+    );
     console::run(session, UNBLOCKED);
-    session.step("sets a crystal once the part is away", &[clicks.click(MAIN_HAND, CRYSTAL_BASE, Direction::Up, TOP)], SETTLE);
+    session.step(
+        "sets a crystal once the part is away",
+        &[clicks.click(MAIN_HAND, CRYSTAL_BASE, Direction::Up, TOP)],
+        SETTLE,
+    );
     console::run(session, CLEARED);
     finish(session);
 }

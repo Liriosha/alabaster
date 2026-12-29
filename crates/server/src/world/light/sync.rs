@@ -6,7 +6,12 @@ use calcite_rows::Nibbles;
 use crate::world::{Level, Slot};
 
 impl Level {
-    pub(super) fn sync_column_from(&mut self, pos: (i32, i32), column: &ColumnLight, light_correct: bool) -> bool {
+    pub(super) fn sync_column_from(
+        &mut self,
+        pos: (i32, i32),
+        column: &ColumnLight,
+        light_correct: bool,
+    ) -> bool {
         let chunk = match (self.chunks.relight(&pos), self.protos.get_mut(&pos)) {
             (Some(Slot { chunk, packet, .. }), _) => {
                 *packet = None;
@@ -37,7 +42,9 @@ impl Level {
 }
 
 fn store(slot: &mut Option<Nibbles>, layer: Option<&DataLayer>) {
-    *slot = layer.filter(|layer| !layer.is_empty()).map(DataLayer::shared);
+    *slot = layer
+        .filter(|layer| !layer.is_empty())
+        .map(DataLayer::shared);
 }
 
 #[test]

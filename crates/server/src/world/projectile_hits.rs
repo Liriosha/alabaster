@@ -5,7 +5,10 @@ use calcite_loot::EntityParams;
 use calcite_random::RandomSource;
 
 use super::Level;
-use super::blocks::{Pos, UPDATE_ALL_IMMEDIATE, UPDATE_INVISIBLE, UPDATE_LIMIT, UPDATE_SKIP_BLOCK_ENTITY_SIDE_EFFECTS, sound_event};
+use super::blocks::{
+    Pos, UPDATE_ALL_IMMEDIATE, UPDATE_INVISIBLE, UPDATE_LIMIT,
+    UPDATE_SKIP_BLOCK_ENTITY_SIDE_EFFECTS, sound_event,
+};
 use super::dripleaf::FULL;
 use super::game_events::{Context, Source};
 use super::interaction::{is_true, with_bool};
@@ -59,13 +62,18 @@ impl Level {
             }
             ProjectileHitRule::Bell => {
                 let height = strike.location[1] - f64::from(pos[1]);
-                if self.hit_bell(state, pos, strike.face, height, strike.player_owner) == Some(true) {
+                if self.hit_bell(state, pos, strike.face, height, strike.player_owner) == Some(true)
+                {
                     return Struck::Rang;
                 }
             }
             ProjectileHitRule::BigDripleaf => self.tilt_dripleaf(state, pos, FULL, true),
             ProjectileHitRule::Campfire => {
-                if strike.on_fire && strike.may_interact && !is_true(state, LIT) && !is_true(state, WATERLOGGED) {
+                if strike.on_fire
+                    && strike.may_interact
+                    && !is_true(state, LIT)
+                    && !is_true(state, WATERLOGGED)
+                {
                     self.set_block(pos, with_bool(state, LIT, true), UPDATE_ALL_IMMEDIATE);
                 }
             }
@@ -85,9 +93,20 @@ impl Level {
                     self.destroy_block(pos, true, UPDATE_LIMIT);
                 }
             }
-            ProjectileHitRule::Target => return Struck::Target(self.target_hit(state, pos, (strike.face, strike.location), strike.arrow)),
+            ProjectileHitRule::Target => {
+                return Struck::Target(self.target_hit(
+                    state,
+                    pos,
+                    (strike.face, strike.location),
+                    strike.arrow,
+                ));
+            }
             ProjectileHitRule::Tnt => {
-                if strike.on_fire && strike.may_interact && strike.may_prime && self.prime_by_projectile(pos, strike.owner) {
+                if strike.on_fire
+                    && strike.may_interact
+                    && strike.may_prime
+                    && self.prime_by_projectile(pos, strike.owner)
+                {
                     self.remove_block(pos);
                 }
             }

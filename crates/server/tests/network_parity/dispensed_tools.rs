@@ -21,30 +21,63 @@ const SETUP: &[&str] = &[
 ];
 
 const FIRED: &[(&str, bool)] = &[
-    ("setblock 31 -60 30 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:chest\",count:2}]}", false),
+    (
+        "setblock 31 -60 30 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:chest\",count:2}]}",
+        false,
+    ),
     ("setblock 32 -60 30 redstone_block", true),
-    ("data get entity @e[type=llama,limit=1,sort=nearest,x=30.5,y=-60,z=30.5] ChestedHorse", false),
+    (
+        "data get entity @e[type=llama,limit=1,sort=nearest,x=30.5,y=-60,z=30.5] ChestedHorse",
+        false,
+    ),
     ("data get block 31 -60 30 Items", false),
-    ("setblock 31 -60 34 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:chest\",count:1}]}", false),
+    (
+        "setblock 31 -60 34 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:chest\",count:1}]}",
+        false,
+    ),
     ("setblock 32 -60 34 redstone_block", true),
-    ("data get entity @e[type=llama,limit=1,sort=nearest,x=30.5,y=-60,z=34.5] ChestedHorse", false),
-    ("execute if entity @e[type=item,nbt={Item:{id:\"minecraft:chest\"}}]", false),
-    ("setblock 31 -60 38 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:chest\",count:1}]}", false),
+    (
+        "data get entity @e[type=llama,limit=1,sort=nearest,x=30.5,y=-60,z=34.5] ChestedHorse",
+        false,
+    ),
+    (
+        "execute if entity @e[type=item,nbt={Item:{id:\"minecraft:chest\"}}]",
+        false,
+    ),
+    (
+        "setblock 31 -60 38 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:chest\",count:1}]}",
+        false,
+    ),
     ("setblock 32 -60 38 redstone_block", true),
     ("data get block 31 -60 38 Items", false),
-    ("setblock 31 -60 42 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:brush\",count:1}]}", false),
+    (
+        "setblock 31 -60 42 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:brush\",count:1}]}",
+        false,
+    ),
     ("setblock 32 -60 42 redstone_block", true),
     ("data get block 31 -60 42 Items", false),
-    ("execute if entity @e[type=item,nbt={Item:{id:\"minecraft:armadillo_scute\"}}]", false),
+    (
+        "execute if entity @e[type=item,nbt={Item:{id:\"minecraft:armadillo_scute\"}}]",
+        false,
+    ),
     ("kill @e[type=item]", false),
-    ("setblock 31 -60 46 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:brush\",count:1}]}", false),
+    (
+        "setblock 31 -60 46 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:brush\",count:1}]}",
+        false,
+    ),
     ("setblock 32 -60 46 redstone_block", true),
     ("data get block 31 -60 46 Items", false),
-    ("setblock 31 -60 50 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:brush\",count:1}]}", false),
+    (
+        "setblock 31 -60 50 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:brush\",count:1}]}",
+        false,
+    ),
     ("setblock 32 -60 50 redstone_block", true),
     ("gamerule natural_health_regeneration false", false),
     ("difficulty peaceful", false),
-    ("setblock 31 -60 48 dispenser[facing=west]{Items:[{Slot:0b,id:'minecraft:zombie_spawn_egg',count:1}]}", false),
+    (
+        "setblock 31 -60 48 dispenser[facing=west]{Items:[{Slot:0b,id:'minecraft:zombie_spawn_egg',count:1}]}",
+        false,
+    ),
     ("setblock 32 -60 48 redstone_block", true),
     ("data get block 31 -60 48 Items", false),
     ("setblock 32 -60 42 air", false),
@@ -56,7 +89,12 @@ const CLEARED: &[&str] = &["kill @e[type=!player]"];
 const RESAVED: &[&str] = &["33 -60 30", "33 -60 40", "33 -60 50"];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, dispense)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, dispense)],
+    )
 }
 
 fn dispense(session: &mut Session) {

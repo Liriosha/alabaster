@@ -1,4 +1,6 @@
-use calcite_data::entity_data_ids::{MINECART_COMMAND_BLOCK_DATA_ID_COMMAND_NAME, MINECART_COMMAND_BLOCK_DATA_ID_LAST_OUTPUT};
+use calcite_data::entity_data_ids::{
+    MINECART_COMMAND_BLOCK_DATA_ID_COMMAND_NAME, MINECART_COMMAND_BLOCK_DATA_ID_LAST_OUTPUT,
+};
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
 
@@ -40,8 +42,18 @@ pub fn save(entity: &Entity, put: &mut impl FnMut(&str, Tag)) {
     }
 }
 
-pub fn activate(entity: &mut Entity, powered: bool, game_time: i64, enabled: bool, effects: &mut Vec<Effect>) {
-    let (tick_count, position, [y_rot, x_rot]) = (entity.tick_count, entity.body.position, entity.body.rotation);
+pub fn activate(
+    entity: &mut Entity,
+    powered: bool,
+    game_time: i64,
+    enabled: bool,
+    effects: &mut Vec<Effect>,
+) {
+    let (tick_count, position, [y_rot, x_rot]) = (
+        entity.tick_count,
+        entity.body.position,
+        entity.body.rotation,
+    );
     let Some(cart) = state_mut(entity) else {
         return;
     };
@@ -97,6 +109,10 @@ fn sync(entity: &mut Entity) {
         _ => 0,
     };
     let (name_wire, output_wire) = (wire(COMMAND_NAME), wire(LAST_OUTPUT));
-    entity.data.set(COMMAND_NAME, EntityValue::Text(name_wire, name));
-    entity.data.set(LAST_OUTPUT, EntityValue::Component(output_wire, output));
+    entity
+        .data
+        .set(COMMAND_NAME, EntityValue::Text(name_wire, name));
+    entity
+        .data
+        .set(LAST_OUTPUT, EntityValue::Component(output_wire, output));
 }

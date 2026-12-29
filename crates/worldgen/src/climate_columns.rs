@@ -1,5 +1,7 @@
 use crate::biome::Biome;
-use crate::climate::{COMPACT_BOUND, LastResult, ParameterList, Space, parameter_distance, quantize};
+use crate::climate::{
+    COMPACT_BOUND, LastResult, ParameterList, Space, parameter_distance, quantize,
+};
 use crate::context::SamplerContext;
 use crate::random_state::RandomState;
 use crate::volume::Volume;
@@ -55,7 +57,11 @@ pub(crate) struct ColumnClimate<'l> {
 }
 
 impl Boxes {
-    const EMPTY: Boxes = Boxes { low: [[OUTSIDE; LANES]; FLAT_AXES.len()], last: [[OUTSIDE; LANES]; FLAT_AXES.len()], offset: [0; LANES] };
+    const EMPTY: Boxes = Boxes {
+        low: [[OUTSIDE; LANES]; FLAT_AXES.len()],
+        last: [[OUTSIDE; LANES]; FLAT_AXES.len()],
+        offset: [0; LANES],
+    };
 
     #[inline]
     fn distances(&self, target: &FlatTarget) -> [i64; LANES] {
@@ -71,13 +77,30 @@ impl Boxes {
 
     fn bounds(&self) -> ([[i32; 2]; FLAT_AXES.len()], i64) {
         let axes = std::array::from_fn(|axis| {
-            let held = |lanes: &[i32; LANES]| lanes.iter().copied().filter(|&value| value != OUTSIDE).collect::<Vec<i32>>();
-            let low = held(&self.low[axis]).into_iter().min().expect("a box group is never empty");
-            let last = held(&self.last[axis]).into_iter().max().expect("a box group is never empty");
+            let held = |lanes: &[i32; LANES]| {
+                lanes
+                    .iter()
+                    .copied()
+                    .filter(|&value| value != OUTSIDE)
+                    .collect::<Vec<i32>>()
+            };
+            let low = held(&self.low[axis])
+                .into_iter()
+                .min()
+                .expect("a box group is never empty");
+            let last = held(&self.last[axis])
+                .into_iter()
+                .max()
+                .expect("a box group is never empty");
             [low, last]
         });
         let held = (0..LANES).filter(|&lane| self.low[0][lane] != OUTSIDE);
-        (axes, held.map(|lane| self.offset[lane]).min().expect("a box group is never empty"))
+        (
+            axes,
+            held.map(|lane| self.offset[lane])
+                .min()
+                .expect("a box group is never empty"),
+        )
     }
 
     fn set(&mut self, lane: usize, axes: [[i32; 2]; FLAT_AXES.len()], offset: i64) {
@@ -95,14 +118,23 @@ fn grouped(boxes: impl Iterator<Item = ([[i32; 2]; FLAT_AXES.len()], i64)>) -> V
         if index % LANES == 0 {
             groups.push(Boxes::EMPTY);
         }
-        groups.last_mut().expect("a group was just pushed").set(index % LANES, axes, offset);
+        groups
+            .last_mut()
+            .expect("a group was just pushed")
+            .set(index % LANES, axes, offset);
     }
     groups
 }
 
 impl DepthGroups {
     pub(crate) fn new(leaves: &[(u32, Space, Biome)]) -> Option<DepthGroups> {
-        let bounded = |space: &Space| space.iter().flatten().all(|bound| bound.unsigned_abs() <= COMPACT_BOUND as u64) && space.iter().all(|[low, high]| low <= high);
+        let bounded = |space: &Space| {
+            space
+                .iter()
+                .flatten()
+                .all(|bound| bound.unsigned_abs() <= COMPACT_BOUND as u64)
+                && space.iter().all(|[low, high]| low <= high)
+        };
         if !leaves.iter().all(|(_, space, _)| bounded(space)) {
             return None;
         }
@@ -115,7 +147,12 @@ impl DepthGroups {
         if depths.len() > MAX_GROUPS {
             return None;
         }
-        Some(DepthGroups(depths.into_iter().map(|depth| DepthGroup::new(depth, leaves)).collect()))
+        Some(DepthGroups(
+            depths
+                .into_iter()
+                .map(|depth| DepthGroup::new(depth, leaves))
+                .collect(),
+        ))
     }
 }
 
@@ -127,18 +164,32 @@ impl DepthGroup {
             if space[DEPTH_AXIS] != depth {
                 continue;
             }
-            held.push(GroupLeaf { node, order: order as u32, biome });
+            held.push(GroupLeaf {
+                node,
+                order: order as u32,
+                biome,
+            });
             let offset = parameter_distance(&space[OFFSET_AXIS], 0);
-            boxes.push((FLAT_AXES.map(|axis| [space[axis][0] as i32, (space[axis][1] - 1) as i32]), offset * offset));
+            boxes.push((
+                FLAT_AXES.map(|axis| [space[axis][0] as i32, (space[axis][1] - 1) as i32]),
+                offset * offset,
+            ));
         }
         let lowest = grouped(boxes.into_iter());
         let middle = grouped(lowest.iter().map(Boxes::bounds));
         let highest = grouped(middle.iter().map(Boxes::bounds));
-        DepthGroup { depth, levels: [highest, middle, lowest], leaves: held }
+        DepthGroup {
+            depth,
+            levels: [highest, middle, lowest],
+            leaves: held,
+        }
     }
 
     fn nearest(&self, target: &FlatTarget, hint: usize) -> Nearest {
-        let mut best = Nearest { distance: self.levels[2][hint / LANES].distances(target)[hint % LANES], leaf: hint };
+        let mut best = Nearest {
+            distance: self.levels[2][hint / LANES].distances(target)[hint % LANES],
+            leaf: hint,
+        };
         for at in 0..self.levels[0].len() {
             self.descend(0, at, target, &mut best);
         }
@@ -150,11 +201,16 @@ impl DepthGroup {
         let leaves_per_lane = LANES.pow(2 - level as u32);
         for (lane, &distance) in distances.iter().enumerate() {
             let child = at * LANES + lane;
-            if distance > best.distance || distance == best.distance && child * leaves_per_lane >= best.leaf {
+            if distance > best.distance
+                || distance == best.distance && child * leaves_per_lane >= best.leaf
+            {
                 continue;
             }
             if level == 2 {
-                *best = Nearest { distance, leaf: child };
+                *best = Nearest {
+                    distance,
+                    leaf: child,
+                };
             } else {
                 self.descend(level + 1, child, target, best);
             }
@@ -163,13 +219,24 @@ impl DepthGroup {
 }
 
 impl<'l> ColumnClimate<'l> {
-    pub(crate) fn sample(list: &'l ParameterList, state: &RandomState, ctx: &mut SamplerContext, volume: &Volume) -> Option<ColumnClimate<'l>> {
+    pub(crate) fn sample(
+        list: &'l ParameterList,
+        state: &RandomState,
+        ctx: &mut SamplerContext,
+        volume: &Volume,
+    ) -> Option<ColumnClimate<'l>> {
         let groups = list.depth_groups()?;
         let functions = state.climate();
-        if volume.size_x != SIDE || volume.size_z != SIDE || !FLAT_AXES.iter().all(|&axis| state.is_flat(functions[axis])) {
+        if volume.size_x != SIDE
+            || volume.size_z != SIDE
+            || !FLAT_AXES.iter().all(|&axis| state.is_flat(functions[axis]))
+        {
             return None;
         }
-        let flat = Volume { size_y: 1, ..*volume };
+        let flat = Volume {
+            size_y: 1,
+            ..*volume
+        };
         let mut targets = [[0; FLAT_AXES.len()]; COLUMNS];
         for (index, &axis) in FLAT_AXES.iter().enumerate() {
             let mut values = [0.0; COLUMNS];
@@ -178,12 +245,24 @@ impl<'l> ColumnClimate<'l> {
                 target[index] = quantize(value);
             }
         }
-        if targets.iter().flatten().any(|target| target.unsigned_abs() > COMPACT_BOUND as u64) {
+        if targets
+            .iter()
+            .flatten()
+            .any(|target| target.unsigned_abs() > COMPACT_BOUND as u64)
+        {
             return None;
         }
         let mut depths = vec![0.0; volume.len()];
         state.sample_volume(ctx, functions[DEPTH_AXIS], &mut depths, volume);
-        Some(ColumnClimate { list, groups, targets, depths, height: volume.size_y as usize, nearest: [None; COLUMNS], hints: [0; MAX_GROUPS] })
+        Some(ColumnClimate {
+            list,
+            groups,
+            targets,
+            depths,
+            height: volume.size_y as usize,
+            nearest: [None; COLUMNS],
+            hints: [0; MAX_GROUPS],
+        })
     }
 
     fn column(&mut self, column: usize) -> ColumnNearest {
@@ -191,8 +270,12 @@ impl<'l> ColumnClimate<'l> {
             return nearest;
         }
         let target = self.targets[column].map(|value| value as i32);
-        let mut nearest = [Nearest { distance: i64::MAX, leaf: 0 }; MAX_GROUPS];
-        for ((nearest, group), hint) in nearest.iter_mut().zip(&self.groups.0).zip(&mut self.hints) {
+        let mut nearest = [Nearest {
+            distance: i64::MAX,
+            leaf: 0,
+        }; MAX_GROUPS];
+        for ((nearest, group), hint) in nearest.iter_mut().zip(&self.groups.0).zip(&mut self.hints)
+        {
             *nearest = group.nearest(&target, *hint);
             *hint = nearest.leaf;
         }
@@ -210,7 +293,9 @@ impl<'l> ColumnClimate<'l> {
             let away = parameter_distance(&group.depth, depth);
             let distance = nearest.distance.wrapping_add(away.wrapping_mul(away));
             let leaf = group.leaves[nearest.leaf];
-            if best.is_none_or(|best| distance < best_distance || distance == best_distance && leaf.order < best.order) {
+            if best.is_none_or(|best| {
+                distance < best_distance || distance == best_distance && leaf.order < best.order
+            }) {
                 best_distance = distance;
                 best = Some(leaf);
             }
@@ -220,10 +305,20 @@ impl<'l> ColumnClimate<'l> {
             return best.biome;
         }
         let [temperature, humidity, continentalness, erosion, weirdness] = self.targets[column];
-        let target = [temperature, humidity, continentalness, erosion, depth, weirdness, 0];
-        self.list.keep_last_if_as_near(&target, best_distance, last).unwrap_or_else(|| {
-            last.set(best.node);
-            best.biome
-        })
+        let target = [
+            temperature,
+            humidity,
+            continentalness,
+            erosion,
+            depth,
+            weirdness,
+            0,
+        ];
+        self.list
+            .keep_last_if_as_near(&target, best_distance, last)
+            .unwrap_or_else(|| {
+                last.set(best.node);
+                best.biome
+            })
     }
 }

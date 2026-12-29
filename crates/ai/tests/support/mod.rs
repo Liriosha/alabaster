@@ -1,27 +1,27 @@
 #![allow(dead_code)]
 
 pub mod archer;
-pub mod axolotl;
 pub mod arthropod;
+pub mod axolotl;
 pub mod blaze;
+pub mod brain;
+pub mod brain_script;
 pub mod caravan;
 pub mod cat;
 pub mod combat;
 pub mod crossbow;
 pub mod dolphin;
+pub mod drowned;
+pub mod fox;
+pub mod frog;
+pub mod ghast;
 pub mod grazer;
 pub mod hands;
 pub mod hopper;
 pub mod horse;
 pub mod items;
-pub mod brain;
-pub mod brain_script;
 pub mod leaper;
-pub mod fox;
-pub mod frog;
-pub mod ghast;
 pub mod pack;
-pub mod drowned;
 pub mod panda;
 pub mod parrot;
 pub mod phantom;
@@ -89,11 +89,16 @@ pub fn garden(x: i32, z: i32) -> bool {
 }
 
 pub fn carrot_age(x: i32, z: i32) -> i32 {
-    x.wrapping_mul(5).wrapping_add(z).rem_euclid(CARROT_SPREAD).min(RIPE_CARROT)
+    x.wrapping_mul(5)
+        .wrapping_add(z)
+        .rem_euclid(CARROT_SPREAD)
+        .min(RIPE_CARROT)
 }
 
 pub fn obstacle(x: i32, z: i32) -> i32 {
-    x.wrapping_mul(31).wrapping_add(z.wrapping_mul(17)).rem_euclid(OBSTACLE_KINDS)
+    x.wrapping_mul(31)
+        .wrapping_add(z.wrapping_mul(17))
+        .rem_euclid(OBSTACLE_KINDS)
 }
 
 pub struct TestMob {
@@ -335,5 +340,4 @@ impl Controlled for TestMob {
             _ => None,
         }
     }
-
 }

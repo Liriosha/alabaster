@@ -56,9 +56,18 @@ pub struct FunctionLoad<'a> {
 
 impl FunctionLibrary {
     pub fn load(load: &FunctionLoad) -> FunctionLibrary {
-        let builders = load_tags(load.resources, &tags_dir(&PACKS.function_registry), WORKER_THREAD);
-        let listed = load.resources.list(&PACKS.function_folder, &PACKS.function_suffix, WORKER_THREAD);
-        let mut results: Vec<(String, Result<CommandFunction, LoadError>)> = Vec::with_capacity(listed.len());
+        let builders = load_tags(
+            load.resources,
+            &tags_dir(&PACKS.function_registry),
+            WORKER_THREAD,
+        );
+        let listed = load.resources.list(
+            &PACKS.function_folder,
+            &PACKS.function_suffix,
+            WORKER_THREAD,
+        );
+        let mut results: Vec<(String, Result<CommandFunction, LoadError>)> =
+            Vec::with_capacity(listed.len());
         for (location, resource) in listed {
             let Some(id) = location.strip(&PACKS.function_folder, &PACKS.function_suffix) else {
                 continue;
@@ -73,7 +82,8 @@ impl FunctionLibrary {
         }
         let hashes: Vec<i32> = results.iter().map(|(id, _)| identifier_hash(id)).collect();
         let order = hash_map_order(&hashes);
-        let mut slots: Vec<Option<(String, Result<CommandFunction, LoadError>)>> = results.into_iter().map(Some).collect();
+        let mut slots: Vec<Option<(String, Result<CommandFunction, LoadError>)>> =
+            results.into_iter().map(Some).collect();
         let mut functions = HashMap::default();
         for index in order {
             let Some((id, parsed)) = slots[index].take() else {
@@ -88,7 +98,11 @@ impl FunctionLibrary {
         }
         let tags = build_tags(&builders, |id, _| functions.get(id).cloned(), load.thread);
         let generation = GENERATIONS.fetch_add(1, Ordering::Relaxed);
-        FunctionLibrary { functions, tags, generation }
+        FunctionLibrary {
+            functions,
+            tags,
+            generation,
+        }
     }
 
     pub fn function(&self, id: &str) -> Option<&Rc<CommandFunction>> {

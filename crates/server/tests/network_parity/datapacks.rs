@@ -2,10 +2,10 @@ use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
+use calcite_nbt::{Accounter, Tag, read_named, write_named};
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
-use calcite_nbt::{Accounter, Tag, read_named, write_named};
 
 use calcite_protocol::play;
 
@@ -45,17 +45,31 @@ pub fn install(group: &str, world: &Path) {
         copy_world(&start, &world.join("datapacks"));
     }
     if let Ok(text) = fs::read_to_string(dir.join(DISABLED)) {
-        edit_level(world, |data| pack_list(data, "Disabled").extend(text.lines().filter(|line| !line.is_empty()).map(|id| Tag::String(id.to_owned()))));
+        edit_level(world, |data| {
+            pack_list(data, "Disabled").extend(
+                text.lines()
+                    .filter(|line| !line.is_empty())
+                    .map(|id| Tag::String(id.to_owned())),
+            )
+        });
     }
     if let Ok(text) = fs::read_to_string(dir.join(EXPERIMENTS)) {
-        edit_level(world, |data| enable_experiments(data, text.lines().filter(|line| !line.is_empty())));
+        edit_level(world, |data| {
+            enable_experiments(data, text.lines().filter(|line| !line.is_empty()))
+        });
     }
 }
 
-fn enable_experiments<'a>(data: &mut calcite_nbt::Compound, ids: impl Iterator<Item = &'a str> + Clone) {
+fn enable_experiments<'a>(
+    data: &mut calcite_nbt::Compound,
+    ids: impl Iterator<Item = &'a str> + Clone,
+) {
     pack_list(data, "Enabled").extend(ids.clone().map(|id| Tag::String(id.to_owned())));
     if data.get("enabled_features").is_none() {
-        data.insert("enabled_features".to_owned(), Tag::List(vec![Tag::String("minecraft:vanilla".to_owned())]));
+        data.insert(
+            "enabled_features".to_owned(),
+            Tag::List(vec![Tag::String("minecraft:vanilla".to_owned())]),
+        );
     }
     let Some(Tag::List(features)) = data.get_mut("enabled_features") else {
         panic!("level.dat's enabled_features is a list");
@@ -89,7 +103,8 @@ pub fn link_later(group: &str, pack: &str, link: &str, servers: [&Path; 2]) {
     let source = group_dir(group).join(LATER).join(pack);
     for server in servers {
         let target = server.join(WORLD_PACKS).join(link);
-        fs::create_dir_all(target.parent().expect("pack links sit in folders")).expect("pack folders can be created");
+        fs::create_dir_all(target.parent().expect("pack links sit in folders"))
+            .expect("pack folders can be created");
         if target.symlink_metadata().is_ok() {
             fs::remove_file(&target).expect("an earlier pack link can be removed");
         }
@@ -100,7 +115,8 @@ pub fn link_later(group: &str, pack: &str, link: &str, servers: [&Path; 2]) {
 pub fn write_file(servers: [&Path; 2], path: &str, text: &str) {
     for server in servers {
         let target = server.join(WORLD_PACKS).join(path);
-        fs::create_dir_all(target.parent().expect("pack files sit in folders")).expect("pack folders can be created");
+        fs::create_dir_all(target.parent().expect("pack files sit in folders"))
+            .expect("pack folders can be created");
         fs::write(target, text).expect("pack files can be written");
     }
 }
@@ -118,7 +134,9 @@ pub fn edit_level(world: &Path, edit: impl FnOnce(&mut calcite_nbt::Compound)) {
         .and_then(|mut file| file.read_to_end(&mut compressed))
         .expect("level.dat is readable");
     let mut raw = Vec::new();
-    GzDecoder::new(compressed.as_slice()).read_to_end(&mut raw).expect("level.dat is gzip");
+    GzDecoder::new(compressed.as_slice())
+        .read_to_end(&mut raw)
+        .expect("level.dat is gzip");
     let mut root = read_named(&raw, &mut Accounter::unlimited()).expect("level.dat is NBT");
     let Some(Tag::Compound(data)) = root.get_mut("Data") else {
         panic!("level.dat has no Data");

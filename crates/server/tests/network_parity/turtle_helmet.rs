@@ -29,7 +29,12 @@ const READ: &[&str] = &[
 const DONE: &[&str] = &["tick unfreeze", "fill 2 -60 2 4 -56 4 air"];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, wear_helmet)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, wear_helmet)],
+    )
 }
 
 fn wear_helmet(session: &mut Session) {
@@ -37,7 +42,11 @@ fn wear_helmet(session: &mut Session) {
     run(session, SETUP);
     for plan in ["slots", "dive"] {
         let command = format!("function turtle:{plan}");
-        session.step(&format!("/{command}"), &[play::chat_command(&command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(&command)],
+            SETTLE,
+        );
         step_ticks_at_once(session, PLAN_TICKS);
         run(session, READ);
     }

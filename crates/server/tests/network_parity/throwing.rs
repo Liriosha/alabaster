@@ -25,26 +25,68 @@ const SCENE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "throwing", &[(OPERATOR, throw_snowballs)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "throwing",
+        &[(OPERATOR, throw_snowballs)],
+    )
 }
 
 fn throw_snowballs(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     for command in SCENE {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands still", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands still",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
     let hand = Sequence::default();
-    session.step("throws a snowball at the pig", &[hand.use_item(MAIN_HAND, AT_PIG)], FLIGHT);
-    session.step("throws a snowball over the pig at the wall", &[hand.use_item(MAIN_HAND, EAST)], FLIGHT);
-    session.step("throws a snowball high over the wall", &[hand.use_item(MAIN_HAND, HIGH)], LONG_FLIGHT);
+    session.step(
+        "throws a snowball at the pig",
+        &[hand.use_item(MAIN_HAND, AT_PIG)],
+        FLIGHT,
+    );
+    session.step(
+        "throws a snowball over the pig at the wall",
+        &[hand.use_item(MAIN_HAND, EAST)],
+        FLIGHT,
+    );
+    session.step(
+        "throws a snowball high over the wall",
+        &[hand.use_item(MAIN_HAND, HIGH)],
+        LONG_FLIGHT,
+    );
     session.step("kills the pig", &[play::chat_command(KILL_PIG)], FLIGHT);
     for command in POOLS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    session.step("summons a snowball in a bubble column", &[play::chat_command(BUBBLING)], FLIGHT);
-    session.step("clears the snowballs", &[play::chat_command("kill @e[type=snowball]")], SETTLE);
+    session.step(
+        "summons a snowball in a bubble column",
+        &[play::chat_command(BUBBLING)],
+        FLIGHT,
+    );
+    session.step(
+        "clears the snowballs",
+        &[play::chat_command("kill @e[type=snowball]")],
+        SETTLE,
+    );
 }
 
 const POOLS: &[&str] = &[
@@ -54,4 +96,3 @@ const POOLS: &[&str] = &[
     "fill -3 -60 0 -3 -58 0 water",
 ];
 const BUBBLING: &str = "summon snowball -2.5 -58.5 0.5 {Motion:[0.0d,0.0d,0.0d]}";
-

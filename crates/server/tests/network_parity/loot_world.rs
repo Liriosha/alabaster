@@ -135,7 +135,11 @@ const ESCAPING: &[&str] = &[
     "tp @s 5.5 -60 5.5 0 30",
     "item replace entity @s weapon.mainhand with minecraft:stick[minecraft:compostable=\"world:escaped\"] 2",
 ];
-const ESCAPED: &[&str] = &["execute if block 5 -60 7 composter[level=1]", "execute if items entity @s weapon.mainhand minecraft:stick 2", "setblock 5 -60 7 air"];
+const ESCAPED: &[&str] = &[
+    "execute if block 5 -60 7 composter[level=1]",
+    "execute if items entity @s weapon.mainhand minecraft:stick 2",
+    "setblock 5 -60 7 air",
+];
 const SETTLE: Duration = Duration::from_millis(1500);
 
 const FAR_CHUNK: &[&str] = &["forceload add 404 404"];
@@ -156,16 +160,37 @@ pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
     let dirs = [pair.vanilla.dir.clone(), pair.ours.dir.clone()];
     let servers: [&Path; 2] = [dirs[0].as_path(), dirs[1].as_path()];
-    let mut failures = compare_scenarios((vanilla, None), (ours, None), "loot world", &[(OPERATOR, scored)]);
+    let mut failures = compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "loot world",
+        &[(OPERATOR, scored)],
+    );
     add_later("loot-world", "broken", servers);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "broken loot world", &[(OPERATOR, broken)]));
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "computed", &[(OPERATOR, computed)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "broken loot world",
+        &[(OPERATOR, broken)],
+    ));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "computed",
+        &[(OPERATOR, computed)],
+    ));
     failures
 }
 
 fn scored(session: &mut Session) {
     run_giving(session, STEPS, &[GIVE, MINE]);
-    suggest(session, &["/execute if predicate ", "/execute unless predicate world:s"]);
+    suggest(
+        session,
+        &[
+            "/execute if predicate ",
+            "/execute unless predicate world:s",
+        ],
+    );
 }
 
 fn computed(session: &mut Session) {
@@ -173,7 +198,11 @@ fn computed(session: &mut Session) {
     run_reloading(session, FUELS);
     session.transcript.confirm_teleports = true;
     run_reloading(session, ESCAPING);
-    session.step("composts a stick whose provider throws", &[Sequence::default().click(MAIN_HAND, [5, -60, 7], Direction::North, [0.5, 0.5, 0.0])], SETTLE);
+    session.step(
+        "composts a stick whose provider throws",
+        &[Sequence::default().click(MAIN_HAND, [5, -60, 7], Direction::North, [0.5, 0.5, 0.0])],
+        SETTLE,
+    );
     run_reloading(session, ESCAPED);
     run_reloading(session, FAR_CHUNK);
     session.step("waits for the far chunk to load", &[], LOADING);

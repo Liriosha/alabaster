@@ -67,11 +67,13 @@ impl NoiseColumn {
     }
 
     pub fn find_top_solid_block_y(&self) -> i32 {
-        highest_set(&self.open, (self.top_index + 1) as usize, u64::MAX).map_or(self.min_y - 1, |index| self.min_y + index as i32)
+        highest_set(&self.open, (self.top_index + 1) as usize, u64::MAX)
+            .map_or(self.min_y - 1, |index| self.min_y + index as i32)
     }
 
     pub(crate) fn ceiling_below(&self, index: i32) -> i32 {
-        highest_set(&self.open, index.max(0) as usize, 0).map_or(WAY_BELOW_MIN_Y, |probe| probe as i32 + 1)
+        highest_set(&self.open, index.max(0) as usize, 0)
+            .map_or(WAY_BELOW_MIN_Y, |probe| probe as i32 + 1)
     }
 
     pub(crate) fn start(&mut self, top_index: i32, open: &[u64]) {
@@ -90,7 +92,10 @@ impl NoiseColumn {
         }
     }
 
-    pub(crate) fn fill_open(&mut self, mut substance: impl FnMut(usize) -> (Option<BlockState>, bool)) {
+    pub(crate) fn fill_open(
+        &mut self,
+        mut substance: impl FnMut(usize) -> (Option<BlockState>, bool),
+    ) {
         let len = (self.top_index + 1) as usize;
         for (word, first) in (0..len).step_by(WORD_BITS).enumerate() {
             let mut left = self.open[word];
@@ -138,11 +143,23 @@ fn is_set(words: &[u64], index: usize) -> bool {
 }
 
 impl NoiseGenerator {
-    pub fn base_height(&self, state: &RandomState, position: [i32; 2], level: [i32; 2], kind: HeightmapKind) -> i32 {
-        self.base_column(state, position, level).first_free_height(kind)
+    pub fn base_height(
+        &self,
+        state: &RandomState,
+        position: [i32; 2],
+        level: [i32; 2],
+        kind: HeightmapKind,
+    ) -> i32 {
+        self.base_column(state, position, level)
+            .first_free_height(kind)
     }
 
-    pub fn base_column(&self, state: &RandomState, [x, z]: [i32; 2], [level_min_y, level_height]: [i32; 2]) -> NoiseColumn {
+    pub fn base_column(
+        &self,
+        state: &RandomState,
+        [x, z]: [i32; 2],
+        [level_min_y, level_height]: [i32; 2],
+    ) -> NoiseColumn {
         let settings = self.settings();
         let min_y = settings.min_y.max(level_min_y);
         let height = (settings.min_y + settings.height).min(level_min_y + level_height) - min_y;

@@ -11,8 +11,17 @@ fn uniform(random: &mut impl RandomSource, min: i32, max: i32) -> i32 {
     random.next_int_bounded(max - min + 1) + min
 }
 
-pub fn place<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3]) -> Vec<Attachment> {
-    let TrunkKind::Cherry { branch_count, start_offset: [start_min, start_max], .. } = &tree.def.trunk.kind else {
+pub fn place<L: FeatureLevel>(
+    tree: &mut Grower<L>,
+    height: i32,
+    origin: [i32; 3],
+) -> Vec<Attachment> {
+    let TrunkKind::Cherry {
+        branch_count,
+        start_offset: [start_min, start_max],
+        ..
+    } = &tree.def.trunk.kind
+    else {
         unreachable!("only cherry trunks grow cherry branches")
     };
     tree.place_below_trunk(offset(origin, 0, -1, 0));
@@ -36,10 +45,22 @@ pub fn place<L: FeatureLevel>(tree: &mut Grower<L>, height: i32, origin: [i32; 3
     }
     let mut attachments = Vec::new();
     if middle {
-        attachments.push(Attachment::new(offset(origin, 0, trunk_height, 0), 0, false));
+        attachments.push(Attachment::new(
+            offset(origin, 0, trunk_height, 0),
+            0,
+            false,
+        ));
     }
     let direction = random_horizontal(tree.random);
-    attachments.push(branch(tree, height, origin, direction, direction, first, first < trunk_height - 1));
+    attachments.push(branch(
+        tree,
+        height,
+        origin,
+        direction,
+        direction,
+        first,
+        first < trunk_height - 1,
+    ));
     if both {
         attachments.push(branch(
             tree,
@@ -63,7 +84,12 @@ fn branch<L: FeatureLevel>(
     start: i32,
     continues_up: bool,
 ) -> Attachment {
-    let TrunkKind::Cherry { horizontal_length, end_offset, .. } = &tree.def.trunk.kind else {
+    let TrunkKind::Cherry {
+        horizontal_length,
+        end_offset,
+        ..
+    } = &tree.def.trunk.kind
+    else {
         unreachable!("only cherry trunks grow cherry branches")
     };
     let mut position = offset(origin, 0, start, 0);
@@ -75,7 +101,11 @@ fn branch<L: FeatureLevel>(
         position = direction.relative(position);
         tree.place_log(position, Some(sideways));
     }
-    let vertical = if end[1] > position[1] { Direction::Up } else { Direction::Down };
+    let vertical = if end[1] > position[1] {
+        Direction::Up
+    } else {
+        Direction::Down
+    };
     loop {
         let remaining = dist_manhattan(position, end);
         if remaining == 0 {
@@ -84,6 +114,13 @@ fn branch<L: FeatureLevel>(
         let chance = (end[1] - position[1]).abs() as f32 / remaining as f32;
         let grow_vertically = tree.random.next_float() < chance;
         position = if grow_vertically { vertical } else { direction }.relative(position);
-        tree.place_log(position, if grow_vertically { None } else { Some(sideways) });
+        tree.place_log(
+            position,
+            if grow_vertically {
+                None
+            } else {
+                Some(sideways)
+            },
+        );
     }
 }

@@ -28,7 +28,11 @@ impl Nibbles {
     #[inline(always)]
     fn word(&self, at: usize) -> u64 {
         let stored = &self.0.slice;
-        if stored.len() == WORDS { stored[at] } else { folded_word(stored, INDEX_WORDS, at) }
+        if stored.len() == WORDS {
+            stored[at]
+        } else {
+            folded_word(stored, INDEX_WORDS, at)
+        }
     }
 
     #[inline(always)]
@@ -92,7 +96,10 @@ mod tests {
         }
         for value in 0..16 {
             let nibbles = Nibbles::new(&[value * 17; NIBBLE_BYTES]);
-            assert_eq!((nibbles.uniform(), nibbles.0.slice.len()), (Some(value), INDEX_WORDS + 1));
+            assert_eq!(
+                (nibbles.uniform(), nibbles.0.slice.len()),
+                (Some(value), INDEX_WORDS + 1)
+            );
         }
     }
 }

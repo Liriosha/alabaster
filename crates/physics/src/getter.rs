@@ -13,7 +13,11 @@ pub struct MovingPiston {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum BlockEntityShape {
     MovingPiston(MovingPiston),
-    ShulkerBox { progress_old: f32, progress: f32, closed: bool },
+    ShulkerBox {
+        progress_old: f32,
+        progress: f32,
+        closed: bool,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

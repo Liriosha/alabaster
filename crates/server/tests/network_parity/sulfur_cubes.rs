@@ -65,17 +65,28 @@ const LIT: &[&str] = &[
     "data get entity @s SelectedItem",
 ];
 const DISABLED: &[&str] = &["gamerule tnt_explodes false"];
-const ENABLED: &[&str] = &["gamerule tnt_explodes true", "data get entity @e[tag=dud,limit=1] fuse"];
+const ENABLED: &[&str] = &[
+    "gamerule tnt_explodes true",
+    "data get entity @e[tag=dud,limit=1] fuse",
+];
 const SLIME: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:slime_ball 2"];
 const FED: &[&str] = &[
     "data get entity @e[tag=baby,limit=1] Age",
     "data get entity @e[tag=baby,limit=1] ForcedAge",
     "data get entity @s SelectedItem",
 ];
-const DANDELION: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:golden_dandelion"];
-const LOCKED: &[&str] = &["data get entity @e[tag=baby,limit=1] AgeLocked", "data get entity @e[tag=baby,limit=1] PersistenceRequired", "tick step 40"];
+const DANDELION: &[&str] =
+    &["item replace entity @s weapon.mainhand with minecraft:golden_dandelion"];
+const LOCKED: &[&str] = &[
+    "data get entity @e[tag=baby,limit=1] AgeLocked",
+    "data get entity @e[tag=baby,limit=1] PersistenceRequired",
+    "tick step 40",
+];
 const BUCKET: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:bucket"];
-const BUCKETED: &[&str] = &["execute unless entity @e[tag=plain]", "data get entity @s SelectedItem"];
+const BUCKETED: &[&str] = &[
+    "execute unless entity @e[tag=plain]",
+    "data get entity @s SelectedItem",
+];
 const RELEASED: &[&str] = &[
     "execute if entity @e[type=sulfur_cube,nbt={from_bucket:1b,NoAI:1b,Age:0}]",
     "data get entity @e[type=sulfur_cube,nbt={from_bucket:1b},limit=1] equipment",
@@ -173,26 +184,61 @@ fn pen(party: &mut Party<'_>) {
     };
     commands(party, SETTLED, SETTLE);
     commands(party, DIRT, SETTLE);
-    party.step_for(OPERATOR, "feeds dirt to the plain cube", &[use_on(plain)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds dirt to the plain cube",
+        &[use_on(plain)],
+        SETTLE,
+    );
     commands(party, SWALLOWED, SETTLE);
     commands(party, STRUCK, SETTLE);
     commands(party, CLAY, SETTLE);
-    party.step_for(OPERATOR, "swaps the dirt for clay", &[use_on(plain)], SETTLE);
-    party.step_for(OPERATOR, "offers the same clay again", &[use_on(plain)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "swaps the dirt for clay",
+        &[use_on(plain)],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers the same clay again",
+        &[use_on(plain)],
+        SETTLE,
+    );
     commands(party, SWAPPED, SETTLE);
     commands(party, SHEARS, SETTLE);
     party.step_for(OPERATOR, "shears the muddy cube", &[use_on(muddy)], SETTLE);
     commands(party, SHORN, SETTLE);
     commands(party, FLINT, SETTLE);
-    party.step_for(OPERATOR, "lights the explosive cube", &[use_on(explosive)], SETTLE);
-    party.step_for(OPERATOR, "taps the primed cube", &[use_on(explosive)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "lights the explosive cube",
+        &[use_on(explosive)],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "taps the primed cube",
+        &[use_on(explosive)],
+        SETTLE,
+    );
     commands(party, LIT, SETTLE);
     commands(party, DISABLED, SETTLE);
-    party.step_for(OPERATOR, "lights the dud with tnt off", &[use_on(dud)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "lights the dud with tnt off",
+        &[use_on(dud)],
+        SETTLE,
+    );
     commands(party, ENABLED, SETTLE);
     commands(party, SLIME, SETTLE);
     party.step_for(OPERATOR, "feeds the baby", &[use_on(baby)], SETTLE);
-    party.step_for(OPERATOR, "offers slime to an adult", &[use_on(muddy)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "offers slime to an adult",
+        &[use_on(muddy)],
+        SETTLE,
+    );
     commands(party, FED, SETTLE);
     commands(party, DANDELION, SETTLE);
     party.step_for(OPERATOR, "locks the baby's age", &[use_on(baby)], SETTLE);
@@ -201,7 +247,12 @@ fn pen(party: &mut Party<'_>) {
     party.step_for(OPERATOR, "buckets the clay cube", &[use_on(plain)], SETTLE);
     commands(party, BUCKETED, SETTLE);
     let operator = Sequence::default();
-    party.step_for(OPERATOR, "pours the bucket out", &[operator.use_item(MAIN_HAND, DOWN)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "pours the bucket out",
+        &[operator.use_item(MAIN_HAND, DOWN)],
+        SETTLE,
+    );
     commands(party, RELEASED, SETTLE);
     commands(party, DISPENSER, DISPENSING);
     commands(party, POURED, DISPENSING);

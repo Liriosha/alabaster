@@ -58,7 +58,9 @@ pub fn suggesters() -> Vec<(String, Suggester)> {
     for holder in HOLDERS {
         for modification in MODIFICATIONS {
             for source in SOURCES {
-                let path = format!("data modify {holder} targetPath {modification} {source} storage source");
+                let path = format!(
+                    "data modify {holder} targetPath {modification} {source} storage source"
+                );
                 list.push((path, suggest_storage));
             }
         }
@@ -76,7 +78,11 @@ fn get_all(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let accessor = game.accessor(context, TARGET)?;
     game.load_data(&accessor);
     let data = game.data(&accessor);
-    game.send_success(&context.source, || game.query_message(&accessor, &data), false);
+    game.send_success(
+        &context.source,
+        || game.query_message(&accessor, &data),
+        false,
+    );
     Ok(1)
 }
 
@@ -92,9 +98,17 @@ fn get_path(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         Tag::ByteArray(values) => values.len() as i32,
         Tag::IntArray(values) => values.len() as i32,
         Tag::LongArray(values) => values.len() as i32,
-        number => floor(number.double_value().expect("the remaining tags are numbers")),
+        number => floor(
+            number
+                .double_value()
+                .expect("the remaining tags are numbers"),
+        ),
     };
-    game.send_success(&context.source, || game.query_message(&accessor, &tag), false);
+    game.send_success(
+        &context.source,
+        || game.query_message(&accessor, &tag),
+        false,
+    );
     Ok(result)
 }
 
@@ -103,8 +117,14 @@ fn get_scaled(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let path = nbt_path(context, PATH);
     let scale = double(context, SCALE);
     game.load_data(&accessor);
-    let Some(number) = game.read_path(&accessor, path, |found| only(found).map(|tag| tag.double_value()))? else {
-        return Err(failure("commands.data.get.invalid", vec![string(path.as_str())]));
+    let Some(number) = game.read_path(&accessor, path, |found| {
+        only(found).map(|tag| tag.double_value())
+    })?
+    else {
+        return Err(failure(
+            "commands.data.get.invalid",
+            vec![string(path.as_str())],
+        ));
     };
     let result = floor(number * scale);
     game.send_success(
@@ -130,19 +150,24 @@ fn merge(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let Tag::Compound(addition) = argument else {
         unreachable!("compound arguments hold compounds")
     };
-    let (_, message) = game.change_data(&accessor, (None, game.shows_success(&context.source, true)), false, |data| {
-        check_depth(argument, 0)?;
-        let Tag::Compound(old) = data else {
-            unreachable!("data holders hold compounds")
-        };
-        let mut result = old.copy();
-        result.merge(addition);
-        if result == *old {
-            return Ok(0);
-        }
-        *data = Tag::Compound(result);
-        Ok(1)
-    })?;
+    let (_, message) = game.change_data(
+        &accessor,
+        (None, game.shows_success(&context.source, true)),
+        false,
+        |data| {
+            check_depth(argument, 0)?;
+            let Tag::Compound(old) = data else {
+                unreachable!("data holders hold compounds")
+            };
+            let mut result = old.copy();
+            result.merge(addition);
+            if result == *old {
+                return Ok(0);
+            }
+            *data = Tag::Compound(result);
+            Ok(1)
+        },
+    )?;
     game.send_success(&context.source, || message, true);
     Ok(1)
 }
@@ -150,7 +175,12 @@ fn merge(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 fn remove(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let accessor = game.accessor(context, TARGET)?;
     let path = nbt_path(context, PATH);
-    let (count, message) = game.change_data(&accessor, (Some(path), game.shows_success(&context.source, true)), true, |data| path.remove(data))?;
+    let (count, message) = game.change_data(
+        &accessor,
+        (Some(path), game.shows_success(&context.source, true)),
+        true,
+        |data| path.remove(data),
+    )?;
     game.send_success(&context.source, || message, true);
     Ok(count)
 }

@@ -25,11 +25,20 @@ pub enum Status {
     Stopped,
 }
 
-pub const STATUSES: [(Status, &str); 4] = [(Status::Ongoing, "ongoing"), (Status::Victory, "victory"), (Status::Loss, "loss"), (Status::Stopped, "stopped")];
+pub const STATUSES: [(Status, &str); 4] = [
+    (Status::Ongoing, "ongoing"),
+    (Status::Victory, "victory"),
+    (Status::Loss, "loss"),
+    (Status::Stopped, "stopped"),
+];
 
 impl Status {
     pub fn name(self) -> &'static str {
-        STATUSES.iter().find(|(status, _)| *status == self).map(|(_, name)| *name).expect("every status has a name")
+        STATUSES
+            .iter()
+            .find(|(status, _)| *status == self)
+            .map(|(_, name)| *name)
+            .expect("every status has a name")
     }
 }
 
@@ -52,7 +61,13 @@ pub enum RaiderType {
 }
 
 impl RaiderType {
-    pub const VALUES: [RaiderType; 5] = [RaiderType::Vindicator, RaiderType::Evoker, RaiderType::Pillager, RaiderType::Witch, RaiderType::Ravager];
+    pub const VALUES: [RaiderType; 5] = [
+        RaiderType::Vindicator,
+        RaiderType::Evoker,
+        RaiderType::Pillager,
+        RaiderType::Witch,
+        RaiderType::Ravager,
+    ];
 
     pub fn entity(self) -> &'static str {
         match self {
@@ -96,7 +111,13 @@ pub fn easy_groups() -> i32 {
     num_groups(EASY)
 }
 
-pub fn bonus_spawns(kind: RaiderType, random: &mut impl RandomSource, wave: i32, difficulty: u8, bonus_wave: bool) -> i32 {
+pub fn bonus_spawns(
+    kind: RaiderType,
+    random: &mut impl RandomSource,
+    wave: i32,
+    difficulty: u8,
+    bonus_wave: bool,
+) -> i32 {
     let (easy, normal) = (difficulty == EASY, difficulty == NORMAL);
     let bonus = match kind {
         RaiderType::Vindicator | RaiderType::Pillager if easy => random.next_int_bounded(2),
@@ -107,7 +128,11 @@ pub fn bonus_spawns(kind: RaiderType, random: &mut impl RandomSource, wave: i32,
         RaiderType::Witch => 1,
         RaiderType::Ravager => i32::from(!easy && bonus_wave),
     };
-    if bonus > 0 { random.next_int_bounded(bonus + 1) } else { 0 }
+    if bonus > 0 {
+        random.next_int_bounded(bonus + 1)
+    } else {
+        0
+    }
 }
 
 pub fn clamp_progress(value: f32) -> f32 {
@@ -216,7 +241,12 @@ impl Raid {
     }
 
     pub fn refresh_health(&mut self, raider: i32, health: f32) {
-        for member in self.groups.values_mut().flatten().filter(|member| member.id == raider) {
+        for member in self
+            .groups
+            .values_mut()
+            .flatten()
+            .filter(|member| member.id == raider)
+        {
             member.health = health;
         }
     }
@@ -226,7 +256,11 @@ impl Raid {
     }
 
     pub fn has_more_waves(&self) -> bool {
-        if self.has_bonus_wave() { !self.has_spawned_bonus_wave() } else { !self.is_final_wave() }
+        if self.has_bonus_wave() {
+            !self.has_spawned_bonus_wave()
+        } else {
+            !self.is_final_wave()
+        }
     }
 
     fn is_final_wave(&self) -> bool {
@@ -246,7 +280,9 @@ impl Raid {
     }
 
     pub fn should_spawn_group(&self) -> bool {
-        self.cooldown_ticks == 0 && (self.groups_spawned < self.num_groups || self.should_spawn_bonus_group()) && self.raiders_alive() == 0
+        self.cooldown_ticks == 0
+            && (self.groups_spawned < self.num_groups || self.should_spawn_bonus_group())
+            && self.raiders_alive() == 0
     }
 
     pub fn default_spawns(&self, kind: RaiderType, wave: i32, bonus_wave: bool) -> i32 {
@@ -305,7 +341,10 @@ impl Raid {
     }
 
     pub fn wave_of(&self, raider: i32) -> Option<i32> {
-        self.groups.iter().find(|(_, members)| members.iter().any(|member| member.id == raider)).map(|(wave, _)| *wave)
+        self.groups
+            .iter()
+            .find(|(_, members)| members.iter().any(|member| member.id == raider))
+            .map(|(wave, _)| *wave)
     }
 
     pub fn update_bar(&mut self, out: &mut Outbox) {

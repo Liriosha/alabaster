@@ -11,8 +11,10 @@ use crate::controls::Controlled;
 
 use super::jump_util::jump_vector_for_angle;
 
-const MID_JUMP_ENTRY: [(MemoryKind, MemoryStatus); 2] =
-    [(MemoryKind::LookTarget, MemoryStatus::Registered), (MemoryKind::LongJumpMidJump, MemoryStatus::ValuePresent)];
+const MID_JUMP_ENTRY: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::LookTarget, MemoryStatus::Registered),
+    (MemoryKind::LongJumpMidJump, MemoryStatus::ValuePresent),
+];
 const RANDOM_JUMP_ENTRY: [(MemoryKind, MemoryStatus); 3] = [
     (MemoryKind::LookTarget, MemoryStatus::Registered),
     (MemoryKind::LongJumpCoolingDown, MemoryStatus::ValueAbsent),
@@ -53,7 +55,12 @@ pub trait JumperView: BrainMob {
 
     fn solid_render(&self, block: [i32; 3]) -> bool;
 
-    fn path_with_length(&mut self, target: [i32; 3], accuracy: i32, max_length: i32) -> Option<bool>;
+    fn path_with_length(
+        &mut self,
+        target: [i32; 3],
+        accuracy: i32,
+        max_length: i32,
+    ) -> Option<bool>;
 
     fn play_jump_sound(&mut self, sound: JumpSound);
 
@@ -137,13 +144,30 @@ struct Preference {
 }
 
 impl LongJumpToRandomPos<DefaultLanding> {
-    pub fn new(time_between_jumps: (i32, i32), max_height: i32, max_width: i32, max_velocity_multiplier: f32) -> LongJumpToRandomPos<DefaultLanding> {
-        LongJumpToRandomPos::landing_on(time_between_jumps, max_height, max_width, max_velocity_multiplier, DefaultLanding)
+    pub fn new(
+        time_between_jumps: (i32, i32),
+        max_height: i32,
+        max_width: i32,
+        max_velocity_multiplier: f32,
+    ) -> LongJumpToRandomPos<DefaultLanding> {
+        LongJumpToRandomPos::landing_on(
+            time_between_jumps,
+            max_height,
+            max_width,
+            max_velocity_multiplier,
+            DefaultLanding,
+        )
     }
 }
 
 impl<L> LongJumpToRandomPos<L> {
-    pub fn landing_on(time_between_jumps: (i32, i32), max_height: i32, max_width: i32, max_velocity_multiplier: f32, landing: L) -> LongJumpToRandomPos<L> {
+    pub fn landing_on(
+        time_between_jumps: (i32, i32),
+        max_height: i32,
+        max_width: i32,
+        max_velocity_multiplier: f32,
+        landing: L,
+    ) -> LongJumpToRandomPos<L> {
         LongJumpToRandomPos {
             time_between_jumps,
             max_height,
@@ -160,12 +184,20 @@ impl<L> LongJumpToRandomPos<L> {
     }
 
     pub fn preferring(mut self, chance: f32) -> LongJumpToRandomPos<L> {
-        self.preference = Some(Preference { chance, wanting: false, not_preferred: Vec::new() });
+        self.preference = Some(Preference {
+            chance,
+            wanting: false,
+            not_preferred: Vec::new(),
+        });
         self
     }
 
     fn jump_candidate<C: JumperView>(&mut self, mob: &mut C) -> Option<[i32; 3]> {
-        if !self.preference.as_ref().is_some_and(|preference| preference.wanting) {
+        if !self
+            .preference
+            .as_ref()
+            .is_some_and(|preference| preference.wanting)
+        {
             return self.take_candidate(mob);
         }
         while !self.candidates.is_empty() {
@@ -175,15 +207,25 @@ impl<L> LongJumpToRandomPos<L> {
             if mob.prefers_jump_to([target[0], target[1] - 1, target[2]]) {
                 return Some(target);
             }
-            let preference = self.preference.as_mut().expect("a preferring jump has a preference");
+            let preference = self
+                .preference
+                .as_mut()
+                .expect("a preferring jump has a preference");
             preference.not_preferred.push(target);
         }
-        let preference = self.preference.as_mut().expect("a preferring jump has a preference");
+        let preference = self
+            .preference
+            .as_mut()
+            .expect("a preferring jump has a preference");
         (!preference.not_preferred.is_empty()).then(|| preference.not_preferred.remove(0))
     }
 
     fn take_candidate<C: BrainMob>(&mut self, mob: &mut C) -> Option<[i32; 3]> {
-        let total: i64 = self.candidates.iter().map(|&(_, weight)| i64::from(weight)).sum();
+        let total: i64 = self
+            .candidates
+            .iter()
+            .map(|&(_, weight)| i64::from(weight))
+            .sum();
         let total = i32::try_from(total).expect("jump weights stay within an int");
         if total == 0 {
             return None;
@@ -196,11 +238,17 @@ impl<L> LongJumpToRandomPos<L> {
         Some(self.candidates.remove(index).0)
     }
 
-    fn optimal_jump_vector<C: JumperView>(&self, mob: &mut C, target: [f64; 3]) -> Option<[f64; 3]> {
+    fn optimal_jump_vector<C: JumperView>(
+        &self,
+        mob: &mut C,
+        target: [f64; 3],
+    ) -> Option<[f64; 3]> {
         let mut angles = ALLOWED_ANGLES;
         mob.shuffle_angles(&mut angles);
         let max_velocity = (mob.jump_strength() * f64::from(self.max_velocity_multiplier)) as f32;
-        angles.into_iter().find_map(|angle| jump_vector_for_angle(mob, target, max_velocity, angle, true))
+        angles
+            .into_iter()
+            .find_map(|angle| jump_vector_for_angle(mob, target, max_velocity, angle, true))
     }
 
     fn pick_candidate<C: JumperView>(&mut self, mob: &mut C, time: i64)
@@ -218,7 +266,8 @@ impl<L> LongJumpToRandomPos<L> {
             let Some(jump) = self.optimal_jump_vector(mob, center) else {
                 continue;
             };
-            mob.memories_mut().set(LOOK_TARGET, PositionTracker::Block(target));
+            mob.memories_mut()
+                .set(LOOK_TARGET, PositionTracker::Block(target));
             let reachable = mob.path_with_length(target, 0, MIN_PATHFIND_DISTANCE_TO_VALID_JUMP);
             if reachable != Some(true) {
                 self.chosen_jump = Some(jump);
@@ -251,7 +300,8 @@ impl<C: JumperView, L: LandingSpot<C>> Task<C> for LongJumpToRandomPos<L> {
     }
 
     fn check_extra_start_conditions(&mut self, mob: &mut C) -> bool {
-        let can_start = mob.body().on_ground() && !mob.in_water() && !mob.in_lava() && !mob.on_honey();
+        let can_start =
+            mob.body().on_ground() && !mob.in_water() && !mob.in_lava() && !mob.on_honey();
         if !can_start {
             set_cooldown(mob, self.time_between_jumps, 2);
         }
@@ -282,7 +332,8 @@ impl<C: JumperView, L: LandingSpot<C>> Task<C> for LongJumpToRandomPos<L> {
                 for x in own[0] - width..=own[0] + width {
                     let block = [x, y, z];
                     if block != own {
-                        self.candidates.push((block, mth::ceil_double(dist_sqr(own, block))));
+                        self.candidates
+                            .push((block, mth::ceil_double(dist_sqr(own, block))));
                     }
                 }
             }

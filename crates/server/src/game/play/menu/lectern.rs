@@ -17,7 +17,10 @@ impl PlayListener {
         let Kind::Lectern(pos) = self.menus.active().kind else {
             return false;
         };
-        let page = acting.world_level_mut().lectern(pos).map_or(0, |lectern| lectern.page);
+        let page = acting
+            .world_level_mut()
+            .lectern(pos)
+            .map_or(0, |lectern| lectern.page);
         let target = match button {
             _ if button >= PAGE_JUMP_START => button - PAGE_JUMP_START,
             PREVIOUS_PAGE => page - 1,

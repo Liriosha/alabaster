@@ -31,16 +31,24 @@ fn empty() -> ItemStack {
 
 impl SpawnerState {
     pub fn new() -> SpawnerState {
-        SpawnerState { item: empty(), spawn_item_after_ticks: 0 }
+        SpawnerState {
+            item: empty(),
+            spawn_item_after_ticks: 0,
+        }
     }
 
     pub fn set_item(&mut self, data: &mut SynchedData, stack: ItemStack) {
-        data.set(OMINOUS_ITEM_SPAWNER_DATA_ITEM, EntityValue::Item(encoded(&stack)));
+        data.set(
+            OMINOUS_ITEM_SPAWNER_DATA_ITEM,
+            EntityValue::Item(encoded(&stack)),
+        );
         self.item = stack;
     }
 
     pub fn load(&mut self, input: &mut Input, data: &mut SynchedData) {
-        let stack = input.read(ITEM, ItemStack::decode_reported).unwrap_or_else(empty);
+        let stack = input
+            .read(ITEM, ItemStack::decode_reported)
+            .unwrap_or_else(empty);
         self.set_item(data, stack);
         self.spawn_item_after_ticks = input.long_or(SPAWN_ITEM_AFTER_TICKS, 0);
     }
@@ -49,7 +57,10 @@ impl SpawnerState {
         if !self.item.is_empty() {
             put(ITEM, self.item.encode());
         }
-        put(SPAWN_ITEM_AFTER_TICKS, Tag::Long(self.spawn_item_after_ticks));
+        put(
+            SPAWN_ITEM_AFTER_TICKS,
+            Tag::Long(self.spawn_item_after_ticks),
+        );
     }
 }
 
@@ -67,7 +78,15 @@ pub fn tick(entity: &mut Entity, world: &World, level: usize) -> Vec<Effect> {
     let spawn_after = state(entity).spawn_item_after_ticks;
     if age == spawn_after - WARNING_TICKS {
         let position = block_center(entity.body.block_position());
-        effects.push(Effect::Sound(Footstep { sound: sound_id(ABOUT_TO_SPAWN).into(), volume: 1.0, pitch: 1.0, position }, NEUTRAL));
+        effects.push(Effect::Sound(
+            Footstep {
+                sound: sound_id(ABOUT_TO_SPAWN).into(),
+                volume: 1.0,
+                pitch: 1.0,
+                position,
+            },
+            NEUTRAL,
+        ));
     }
     if age >= spawn_after {
         effects.push(Effect::SpawnOminousItem);

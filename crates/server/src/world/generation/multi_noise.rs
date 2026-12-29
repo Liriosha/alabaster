@@ -5,7 +5,14 @@ use calcite_worldgen::biome::biome_names;
 use calcite_worldgen::climate::{Space, quantize};
 use calcite_worldgen::{Biome, ParameterList};
 
-const DIMENSIONS: [&str; 6] = ["temperature", "humidity", "continentalness", "erosion", "depth", "weirdness"];
+const DIMENSIONS: [&str; 6] = [
+    "temperature",
+    "humidity",
+    "continentalness",
+    "erosion",
+    "depth",
+    "weirdness",
+];
 const OFFSET: &str = "offset";
 
 fn number(tag: &Tag) -> Option<f32> {
@@ -44,7 +51,9 @@ fn entry(tag: &Tag) -> Option<(Space, Biome)> {
 fn preset_name(preset: &Tag) -> Option<String> {
     match preset {
         Tag::String(id) => {
-            let (_, value) = elements(PARAMETER_LIST_REGISTRY).iter().find(|(known, _)| known == id)?;
+            let (_, value) = elements(PARAMETER_LIST_REGISTRY)
+                .iter()
+                .find(|(known, _)| known == id)?;
             Some(value.at(0).text().to_owned())
         }
         Tag::Compound(inline) => inline.string("preset").map(str::to_owned),
@@ -57,7 +66,13 @@ pub fn parameter_list(source: &Compound) -> Result<ParameterList, String> {
         let name = preset_name(preset).ok_or_else(|| format!("unknown biome preset {preset}"))?;
         return ParameterList::preset(&name).ok_or_else(|| format!("unknown biome preset {name}"));
     }
-    let entries: Vec<(Space, Biome)> = source.list("biomes").unwrap_or_default().iter().map(entry).collect::<Option<_>>().ok_or("a multi-noise biome source has a bad entry")?;
+    let entries: Vec<(Space, Biome)> = source
+        .list("biomes")
+        .unwrap_or_default()
+        .iter()
+        .map(entry)
+        .collect::<Option<_>>()
+        .ok_or("a multi-noise biome source has a bad entry")?;
     if entries.is_empty() {
         return Err("a multi-noise biome source has no biomes".to_owned());
     }

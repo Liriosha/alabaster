@@ -8,7 +8,8 @@ use super::obstruction::{Obstacles, check_spawn_obstruction};
 use super::state::{NearPlayers, SpawnPlayer, SpawnState};
 use super::tuning::tuning;
 use crate::game::entities::mob::{
-    CAMEL_HUSK, Circumstances, EQUINE_MAX_CLUSTER_SIZE, HAPPY_GHAST_MAX_CLUSTER_SIZE, Hazard, Jockey, MobKind, SpawnReason, Spot, remove_when_far_away, walk_target,
+    CAMEL_HUSK, Circumstances, EQUINE_MAX_CLUSTER_SIZE, HAPPY_GHAST_MAX_CLUSTER_SIZE, Hazard,
+    Jockey, MobKind, SpawnReason, Spot, remove_when_far_away, walk_target,
 };
 use crate::game::entities::{Behavior, Entities, Entity, seat};
 use crate::game::entity_collisions::no_hard_collision;
@@ -47,18 +48,44 @@ impl Spawning<'_> {
     }
 
     pub(super) fn room_for(&self, kind: usize, block: [i32; 3]) -> bool {
-        let area = spawn_box(kind, [f64::from(block[0]) + 0.5, f64::from(block[1]), f64::from(block[2]) + 0.5]);
+        let area = spawn_box(
+            kind,
+            [
+                f64::from(block[0]) + 0.5,
+                f64::from(block[1]),
+                f64::from(block[2]) + 0.5,
+            ],
+        );
         no_collision_among(self.level, self.entities, area)
     }
 
-    pub(super) fn circumstances(&mut self, entity: &Entity) -> (Circumstances<'_>, &mut LevelRandom, &Entities) {
+    pub(super) fn circumstances(
+        &mut self,
+        entity: &Entity,
+    ) -> (Circumstances<'_>, &mut LevelRandom, &Entities) {
         let block = entity.body.position.map(|value| value.floor() as i32);
-        let hazard = Hazard { difficulty: self.difficulty, effective: self.level.effective_difficulty(self.difficulty, self.clocks, block) };
-        let camel_husk_room = entity.definition().name == HUSK && calcite_data::entity_type_id(CAMEL_HUSK).is_some_and(|kind| self.room_for(kind, block));
+        let hazard = Hazard {
+            difficulty: self.difficulty,
+            effective: self
+                .level
+                .effective_difficulty(self.difficulty, self.clocks, block),
+        };
+        let camel_husk_room = entity.definition().name == HUSK
+            && calcite_data::entity_type_id(CAMEL_HUSK)
+                .is_some_and(|kind| self.room_for(kind, block));
         let biome = self.level.biome_id(block);
         let (mut spot, random) = Spot::at(self.level, block);
         spot.camel_husk_room = camel_husk_room;
-        (Circumstances { biome, reason: SpawnReason::Natural, hazard, spot }, random, &*self.entities)
+        (
+            Circumstances {
+                biome,
+                reason: SpawnReason::Natural,
+                hazard,
+                spot,
+            },
+            random,
+            &*self.entities,
+        )
     }
 }
 
@@ -78,7 +105,12 @@ impl Obstacles for Spawning<'_> {
     }
 
     fn can_stand_on(&self, entity: &Entity, block: [i32; 3]) -> bool {
-        entity_can_stand_on(self.level.block(block), &*self.level, block, &entity.collision_context())
+        entity_can_stand_on(
+            self.level.block(block),
+            &*self.level,
+            block,
+            &entity.collision_context(),
+        )
     }
 }
 
@@ -87,9 +119,19 @@ pub fn no_collision_among(level: &Level, entities: &Entities, area: Aabb) -> boo
 }
 
 pub fn unobstructed_among(entities: &Entities, players: &[SpawnPlayer], area: &Aabb) -> bool {
-    let entities = entities.search(area).into_iter().filter_map(|id| entities.get(id)).filter(|other| other.blocks_building()).map(Entity::bounding_box);
-    let players = players.iter().filter(|player| !player.spectator).map(|player| player.area);
-    entities.chain(players).all(|blocker: Aabb| !blocker.intersects(area))
+    let entities = entities
+        .search(area)
+        .into_iter()
+        .filter_map(|id| entities.get(id))
+        .filter(|other| other.blocks_building())
+        .map(Entity::bounding_box);
+    let players = players
+        .iter()
+        .filter(|player| !player.spectator)
+        .map(|player| player.area);
+    entities
+        .chain(players)
+        .all(|blocker: Aabb| !blocker.intersects(area))
 }
 
 pub trait Budget {
@@ -110,7 +152,12 @@ impl Budget for SpawnState {
 pub(super) fn spawn_box(kind: usize, [x, y, z]: [f64; 3]) -> Aabb {
     let definition = &entity_types()[kind];
     let scale = spawn_type(kind).scale;
-    Dimensions { width: scale * definition.width, height: scale * definition.height, eye_height: 0.0 }.area([x, y, z])
+    Dimensions {
+        width: scale * definition.width,
+        height: scale * definition.height,
+        eye_height: 0.0,
+    }
+    .area([x, y, z])
 }
 
 pub(super) fn despawn_distance_sqr(kind: usize) -> Option<f64> {
@@ -123,7 +170,9 @@ pub(super) fn max_cluster_size(kind: &MobKind) -> i32 {
     match kind {
         MobKind::Fauna(fauna) => fauna.max_cluster_size(),
         MobKind::Nether(nether) => nether.max_cluster_size(),
-        MobKind::Aquatic(crate::game::entities::mob::Aquatic::Fish(fish)) => Some(fish.max_school_size()),
+        MobKind::Aquatic(crate::game::entities::mob::Aquatic::Fish(fish)) => {
+            Some(fish.max_school_size())
+        }
         MobKind::Equine(_) => Some(EQUINE_MAX_CLUSTER_SIZE),
         MobKind::HappyGhast(_) => Some(HAPPY_GHAST_MAX_CLUSTER_SIZE),
         MobKind::Raider(raider) => raider.max_cluster_size(),
@@ -141,7 +190,13 @@ impl Spawning<'_> {
         let Behavior::Mob(mob) = &entity.behavior else {
             return false;
         };
-        if despawn_distance_sqr(entity.kind).is_some_and(|limit| player_distance_sqr > limit) && remove_when_far_away(&mob.kind, (&entity.data, entity.tick_count), player_distance_sqr) {
+        if despawn_distance_sqr(entity.kind).is_some_and(|limit| player_distance_sqr > limit)
+            && remove_when_far_away(
+                &mob.kind,
+                (&entity.data, entity.tick_count),
+                player_distance_sqr,
+            )
+        {
             return false;
         }
         let block = entity.body.position.map(|value| value.floor() as i32);

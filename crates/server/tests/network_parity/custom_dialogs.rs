@@ -54,16 +54,27 @@ pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
     let declined = configuration::select_known_packs_reply(&[]).expect("short");
     let scenarios = [
-        Scenario { reaches_registries: true, ..Scenario::new("custom dialogs", vec![hello(JOINER)]) },
+        Scenario {
+            reaches_registries: true,
+            ..Scenario::new("custom dialogs", vec![hello(JOINER)])
+        },
         Scenario {
             reply_packs: false,
             reaches_registries: true,
             configuration: vec![Send::Packet(declined)],
-            ..Scenario::new("custom dialogs without the known packs", vec![hello(JOINER)])
+            ..Scenario::new(
+                "custom dialogs without the known packs",
+                vec![hello(JOINER)],
+            )
         },
     ];
     let mut failures = login::compare_scenarios(&scenarios, (vanilla, None), (ours, None));
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "custom dialogs", &[(OPERATOR, shown)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "custom dialogs",
+        &[(OPERATOR, shown)],
+    ));
     failures
 }
 

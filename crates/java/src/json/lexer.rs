@@ -1,6 +1,10 @@
-use super::reader::{DANGLING_NAME, EMPTY_ARRAY, EMPTY_OBJECT, JsonError, NONEMPTY_ARRAY, NONEMPTY_OBJECT, Reader, Token};
+use super::reader::{
+    DANGLING_NAME, EMPTY_ARRAY, EMPTY_OBJECT, JsonError, NONEMPTY_ARRAY, NONEMPTY_OBJECT, Reader,
+    Token,
+};
 
-const MALFORMED_GUIDE: &str = "\nSee https://github.com/google/gson/blob/main/Troubleshooting.md#malformed-json";
+const MALFORMED_GUIDE: &str =
+    "\nSee https://github.com/google/gson/blob/main/Troubleshooting.md#malformed-json";
 const LENIENT: &str = "Use JsonReader.setStrictness(Strictness.LENIENT) to accept malformed JSON";
 const NON_EXECUTE_PREFIX: [u16; 5] = [0x29, 0x5d, 0x7d, 0x27, 0x0a];
 const DOUBLE_QUOTE: u16 = 0x22;
@@ -13,7 +17,11 @@ pub(super) fn ascii_text(units: &[u16]) -> String {
 
 impl Reader {
     pub(super) fn check_lenient(&self) -> Result<(), JsonError> {
-        if self.lenient { Ok(()) } else { Err(self.syntax_error(LENIENT)) }
+        if self.lenient {
+            Ok(())
+        } else {
+            Err(self.syntax_error(LENIENT))
+        }
     }
 
     pub(super) fn peek_keyword(&mut self) -> Result<Option<Token>, JsonError> {
@@ -128,7 +136,9 @@ impl Reader {
             };
             p += 1;
             if !self.lenient && unit < 0x20 {
-                return Err(self.syntax_error("Unescaped control characters (\\u0000-\\u001F) are not allowed in strict mode"));
+                return Err(self.syntax_error(
+                    "Unescaped control characters (\\u0000-\\u001F) are not allowed in strict mode",
+                ));
             }
             if unit == quote {
                 self.pos = p;
@@ -154,13 +164,17 @@ impl Reader {
         };
         self.pos += 1;
         match escaped {
-            0x0a if !self.lenient => Err(self.syntax_error("Cannot escape a newline character in strict mode")),
+            0x0a if !self.lenient => {
+                Err(self.syntax_error("Cannot escape a newline character in strict mode"))
+            }
             0x0a => {
                 self.line_number += 1;
                 self.line_start = self.pos;
                 Ok(escaped)
             }
-            0x27 if !self.lenient => Err(self.syntax_error("Invalid escaped character \"'\" in strict mode")),
+            0x27 if !self.lenient => {
+                Err(self.syntax_error("Invalid escaped character \"'\" in strict mode"))
+            }
             0x27 | 0x22 | 0x2f | 0x5c => Ok(escaped),
             0x62 => Ok(0x08),
             0x66 => Ok(0x0c),
@@ -196,17 +210,27 @@ impl Reader {
     pub(super) fn consume_non_execute_prefix(&mut self) -> Result<(), JsonError> {
         self.next_non_whitespace(true)?;
         self.pos -= 1;
-        if self.buffer.get(self.pos..self.pos + NON_EXECUTE_PREFIX.len()) == Some(&NON_EXECUTE_PREFIX) {
+        if self
+            .buffer
+            .get(self.pos..self.pos + NON_EXECUTE_PREFIX.len())
+            == Some(&NON_EXECUTE_PREFIX)
+        {
             self.pos += NON_EXECUTE_PREFIX.len();
         }
         Ok(())
     }
 
-    pub(super) fn next_non_whitespace(&mut self, throw_on_end: bool) -> Result<Option<u8>, JsonError> {
+    pub(super) fn next_non_whitespace(
+        &mut self,
+        throw_on_end: bool,
+    ) -> Result<Option<u8>, JsonError> {
         loop {
             let Some(&unit) = self.buffer.get(self.pos) else {
                 if throw_on_end {
-                    return Err(JsonError::EndOfInput(format!("End of input{}", self.location())));
+                    return Err(JsonError::EndOfInput(format!(
+                        "End of input{}",
+                        self.location()
+                    )));
                 }
                 return Ok(None);
             };
@@ -274,14 +298,21 @@ impl Reader {
     }
 
     pub(super) fn location(&self) -> String {
-        format!(" at line {} column {} path {}", self.line_number + 1, self.pos - self.line_start + 1, self.path())
+        format!(
+            " at line {} column {} path {}",
+            self.line_number + 1,
+            self.pos - self.line_start + 1,
+            self.path()
+        )
     }
 
     fn path(&self) -> String {
         let mut path = String::from("$");
         for (index, scope) in self.stack.iter().enumerate() {
             match *scope {
-                EMPTY_ARRAY | NONEMPTY_ARRAY => path.push_str(&format!("[{}]", self.indices[index])),
+                EMPTY_ARRAY | NONEMPTY_ARRAY => {
+                    path.push_str(&format!("[{}]", self.indices[index]))
+                }
                 EMPTY_OBJECT | DANGLING_NAME | NONEMPTY_OBJECT => {
                     path.push('.');
                     if let Some(name) = &self.names[index] {

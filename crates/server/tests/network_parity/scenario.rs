@@ -19,7 +19,12 @@ pub fn compare_scenarios(
     compare_joined(vanilla, ours, group, scenarios, join)
 }
 
-pub fn compare_scattered_scenarios(vanilla: Target, ours: Target, group: &str, scenarios: &[(&str, Script)]) -> Vec<String> {
+pub fn compare_scattered_scenarios(
+    vanilla: Target,
+    ours: Target,
+    group: &str,
+    scenarios: &[(&str, Script)],
+) -> Vec<String> {
     compare_joined(vanilla, ours, group, scenarios, join_scattered)
 }
 
@@ -41,18 +46,29 @@ fn compare_joined(
         transcripts
     };
     let (vanilla, ours) = thread::scope(|scope| {
-        let vanilla = scope.spawn(|| on_vanilla(vanilla.0, &format!("scenarios {group}"), || play_all(vanilla)));
+        let vanilla = scope.spawn(|| {
+            on_vanilla(vanilla.0, &format!("scenarios {group}"), || {
+                play_all(vanilla)
+            })
+        });
         let ours = play_all(ours);
         (vanilla.join().expect("vanilla sessions"), ours)
     });
     scenarios
         .iter()
         .zip(vanilla.iter().zip(&ours))
-        .flat_map(|(&(name, _), (vanilla, ours))| compare_transcripts(&format!("{group} {name}"), vanilla, ours))
+        .flat_map(|(&(name, _), (vanilla, ours))| {
+            compare_transcripts(&format!("{group} {name}"), vanilla, ours)
+        })
         .collect()
 }
 
-fn play(target: Target, name: &str, script: Script, joining: fn(Target, &str) -> Session) -> Transcript {
+fn play(
+    target: Target,
+    name: &str,
+    script: Script,
+    joining: fn(Target, &str) -> Session,
+) -> Transcript {
     let mut session = joining(target, name);
     script(&mut session);
     session.transcript

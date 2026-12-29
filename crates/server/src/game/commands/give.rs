@@ -22,7 +22,10 @@ const PICKUP: SoundEvent = SoundEvent {
     source: PLAYERS,
 };
 
-pub const EXECUTORS: &[(&str, Executor)] = &[("give targets item", give_one), ("give targets item count", give_counted)];
+pub const EXECUTORS: &[(&str, Executor)] = &[
+    ("give targets item", give_one),
+    ("give targets item count", give_counted),
+];
 
 fn give_one(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     give(game, context, 1)
@@ -40,7 +43,12 @@ pub fn broadcast_inventory(game: &mut Game, target: ConnectionId) {
         return;
     };
     let mut announcements = Vec::new();
-    player.broadcast_inventory(&peer.commands, &game.shared, &game.scoreboard, &mut announcements);
+    player.broadcast_inventory(
+        &peer.commands,
+        &game.shared,
+        &game.scoreboard,
+        &mut announcements,
+    );
     game.announce(target, &announcements);
 }
 
@@ -68,10 +76,19 @@ fn give(game: &mut Game, context: &Ctx, count: i32) -> Result<i32, CommandError>
     Ok(game.send_tracked(
         &context.source,
         &targets,
-        |name| Text::translatable("commands.give.success.single", vec![Tag::Int(count), shown.clone(), name]).into_tag(),
+        |name| {
+            Text::translatable(
+                "commands.give.success.single",
+                vec![Tag::Int(count), shown.clone(), name],
+            )
+            .into_tag()
+        },
         |players| {
-            Text::translatable("commands.give.success.multiple", vec![Tag::Int(count), shown.clone(), Tag::Int(players)])
-                .into_tag()
+            Text::translatable(
+                "commands.give.success.multiple",
+                vec![Tag::Int(count), shown.clone(), Tag::Int(players)],
+            )
+            .into_tag()
         },
     ))
 }
@@ -86,7 +103,11 @@ fn give_stack(game: &mut Game, target: ConnectionId, prototype: &ItemStack, size
         game.drop_from_player(target, copy, Dropped::Owned);
         return;
     }
-    game.drop_from_player(target, prototype.copy_with_count(prototype.count), Dropped::Fake);
+    game.drop_from_player(
+        target,
+        prototype.copy_with_count(prototype.count),
+        Dropped::Fake,
+    );
     play_pickup_sound(game, target);
     broadcast_inventory(game, target);
 }

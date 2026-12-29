@@ -44,15 +44,28 @@ impl ItemStack {
     }
 
     pub fn durability_change(&self, amount: i32, filter: &mut dyn ValueFilter) -> i32 {
-        let scene = ValueScene { tool: Some(self.item), ..ValueScene::default() };
-        modify_value(&self.enchantments(), ITEM_DAMAGE, &scene, filter, amount as f32) as i32
+        let scene = ValueScene {
+            tool: Some(self.item),
+            ..ValueScene::default()
+        };
+        modify_value(
+            &self.enchantments(),
+            ITEM_DAMAGE,
+            &scene,
+            filter,
+            amount as f32,
+        ) as i32
     }
 
     pub fn hurt_and_break_unowned(&mut self, amount: i32, filter: &mut dyn ValueFilter) -> bool {
         if !self.is_damageable() {
             return false;
         }
-        let amount = if amount > 0 { self.durability_change(amount, filter) } else { amount };
+        let amount = if amount > 0 {
+            self.durability_change(amount, filter)
+        } else {
+            amount
+        };
         if amount == 0 {
             return false;
         }
@@ -75,7 +88,8 @@ impl ItemStack {
         };
         match fields.first() {
             Some(Value::List(items)) => items.contains(&Value::Reference(addition.item)),
-            Some(Value::Named(tag)) => crate::registry_tag(ITEM_REGISTRY, tag).is_some_and(|items| items.contains(&addition.item)),
+            Some(Value::Named(tag)) => crate::registry_tag(ITEM_REGISTRY, tag)
+                .is_some_and(|items| items.contains(&addition.item)),
             Some(Value::Reference(item)) => *item == addition.item,
             _ => false,
         }

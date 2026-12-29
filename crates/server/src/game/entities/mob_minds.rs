@@ -23,12 +23,24 @@ impl Game {
             let pos = entry.pos;
             let store = &self.entities[level];
             let candidates = walking.get_or_insert_with(|| {
-                store.all().filter(|entity| mob::state(entity).is_some_and(|mob| mob.navigation.path.has_open_path())).map(|entity| entity.id).collect()
+                store
+                    .all()
+                    .filter(|entity| {
+                        mob::state(entity).is_some_and(|mob| mob.navigation.path.has_open_path())
+                    })
+                    .map(|entity| entity.id)
+                    .collect()
             });
             let due: Vec<i32> = candidates
                 .iter()
                 .filter_map(|&id| store.get(id))
-                .filter(|entity| mob::state(entity).is_some_and(|mob| mob.navigation.path.should_recompute_path_from(entity.body.position, pos)))
+                .filter(|entity| {
+                    mob::state(entity).is_some_and(|mob| {
+                        mob.navigation
+                            .path
+                            .should_recompute_path_from(entity.body.position, pos)
+                    })
+                })
                 .map(|entity| entity.id)
                 .collect();
             if due.is_empty() {
@@ -53,19 +65,35 @@ impl Game {
 
     pub(in crate::game) fn valid_mob_target(&mut self, level: usize, id: i32) -> Option<i32> {
         let raw = self.entities[level].get(id).and_then(mob::get_target)?;
-        let away = self.in_game().find(|(_, player)| player.entity_id() == raw && player.level_index() != level);
+        let away = self
+            .in_game()
+            .find(|(_, player)| player.entity_id() == raw && player.level_index() != level);
         let away = away.map(|(_, player)| self.player_glimpse(player));
         let mut target = None;
         self.think_seeing(level, id, away, |ctx| target = ctx.valid_own_target());
         target
     }
 
-    pub(in crate::game) fn think_now(&mut self, level: usize, id: i32, act: impl FnOnce(&mut MobCtx<'_>)) {
+    pub(in crate::game) fn think_now(
+        &mut self,
+        level: usize,
+        id: i32,
+        act: impl FnOnce(&mut MobCtx<'_>),
+    ) {
         self.think_seeing(level, id, None, act);
     }
 
-    fn think_seeing(&mut self, level: usize, id: i32, away: Option<PlayerGlimpse>, act: impl FnOnce(&mut MobCtx<'_>)) {
-        if !self.entities[level].get(id).is_some_and(|entity| mob::state(entity).is_some()) {
+    fn think_seeing(
+        &mut self,
+        level: usize,
+        id: i32,
+        away: Option<PlayerGlimpse>,
+        act: impl FnOnce(&mut MobCtx<'_>),
+    ) {
+        if !self.entities[level]
+            .get(id)
+            .is_some_and(|entity| mob::state(entity).is_some())
+        {
             return;
         }
         let mut glimpses = self.player_glimpses(level);
@@ -76,10 +104,21 @@ impl Game {
             return;
         };
         let mut effects = Vec::new();
-        let Game { entities, shared, .. } = self;
+        let Game {
+            entities, shared, ..
+        } = self;
         let world = &mut shared.world;
-        let mut level_random = std::mem::replace(&mut *world.levels[level].random, LegacyRandom::new(0));
-        mob::think_with(&mut entity, &entities[level], (world, level), (&glimpses, &keepers, &strays), &mut level_random, &mut effects, |_, ctx| act(ctx));
+        let mut level_random =
+            std::mem::replace(&mut *world.levels[level].random, LegacyRandom::new(0));
+        mob::think_with(
+            &mut entity,
+            &entities[level],
+            (world, level),
+            (&glimpses, &keepers, &strays),
+            &mut level_random,
+            &mut effects,
+            |_, ctx| act(ctx),
+        );
         *world.levels[level].random = level_random;
         let position = entity.body.position;
         self.entities[level].restore(entity);

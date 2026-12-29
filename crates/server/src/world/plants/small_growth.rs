@@ -21,7 +21,11 @@ const TIP: &str = "tip";
 const BOTTOM: &str = "bottom";
 
 fn lichen_spreader(block: Block) -> MultifaceSpreader {
-    MultifaceSpreader { block, sculk: false, same_space: false }
+    MultifaceSpreader {
+        block,
+        sculk: false,
+        same_space: false,
+    }
 }
 
 impl Level {
@@ -37,7 +41,10 @@ impl Level {
             for dz in 0..z_span {
                 for at_y in y - 1..y + 1 {
                     let at = [x - PICKLE_WIDEST + dx, at_y, z - z_offset + dz];
-                    if at != pos && self.random.next_int_bounded(PICKLE_ODDS) == 0 && self.block(at).block() == known().water {
+                    if at != pos
+                        && self.random.next_int_bounded(PICKLE_ODDS) == 0
+                        && self.block(at).block() == known().water
+                    {
                         self.grow_sea_pickle_at(at);
                     }
                 }
@@ -50,28 +57,47 @@ impl Level {
                 z_offset -= 1;
             }
         }
-        self.set_block(pos, with_number(state, PICKLES, MAX_PICKLES), UPDATE_CLIENTS);
+        self.set_block(
+            pos,
+            with_number(state, PICKLES, MAX_PICKLES),
+            UPDATE_CLIENTS,
+        );
     }
 
     fn grow_sea_pickle_at(&mut self, [x, y, z]: Pos) {
         if known().coral_blocks.contains(self.block([x, y - 1, z])) {
             let pickles = self.random.next_int_bounded(MAX_PICKLES as i32) as usize + 1;
-            self.set_block([x, y, z], with_number(known().sea_pickle, PICKLES, pickles), UPDATE_ALL);
+            self.set_block(
+                [x, y, z],
+                with_number(known().sea_pickle, PICKLES, pickles),
+                UPDATE_ALL,
+            );
         }
     }
 
     pub(super) fn spreadable_neighbour(&self, placed: BlockState, pos: Pos) -> bool {
-        HORIZONTAL.iter().any(|&direction| self.can_spread_to(placed, direction.relative(pos)))
+        HORIZONTAL
+            .iter()
+            .any(|&direction| self.can_spread_to(placed, direction.relative(pos)))
     }
 
     fn can_spread_to(&self, placed: BlockState, pos: Pos) -> bool {
         self.is_empty_block(pos) && can_survive(placed, self, pos)
     }
 
-    pub(super) fn spread_to_neighbour(&mut self, survivor: BlockState, placed: BlockState, pos: Pos) {
+    pub(super) fn spread_to_neighbour(
+        &mut self,
+        survivor: BlockState,
+        placed: BlockState,
+        pos: Pos,
+    ) {
         let mut directions = HORIZONTAL;
         shuffle(&mut directions, &mut self.random);
-        if let Some(target) = directions.iter().map(|direction| direction.relative(pos)).find(|&at| self.can_spread_to(survivor, at)) {
+        if let Some(target) = directions
+            .iter()
+            .map(|direction| direction.relative(pos))
+            .find(|&at| self.can_spread_to(survivor, at))
+        {
             self.set_block(target, placed, UPDATE_ALL);
         }
     }
@@ -100,7 +126,10 @@ impl Level {
         if amount < MAX_AMOUNT {
             return Some(with_number(state, AMOUNT, amount + 1));
         }
-        self.pop_resource(pos, ItemStack::new(state.block().item(), 1, Patch::default()));
+        self.pop_resource(
+            pos,
+            ItemStack::new(state.block().item(), 1, Patch::default()),
+        );
         None
     }
 
@@ -117,11 +146,15 @@ impl Level {
 
     pub(super) fn glow_lichen_can_spread(&self, state: BlockState, pos: Pos) -> bool {
         let spreader = lichen_spreader(state.block());
-        Direction::ALL.into_iter().any(|face| spreader.can_spread_from(self, state, pos, face.opposite()))
+        Direction::ALL
+            .into_iter()
+            .any(|face| spreader.can_spread_from(self, state, pos, face.opposite()))
     }
 
     pub(super) fn spread_glow_lichen(&mut self, state: BlockState, pos: Pos) {
         let spreader = lichen_spreader(state.block());
-        self.grow_feature(|level, random| spreader.spread_from_random_face(level, random, state, pos));
+        self.grow_feature(|level, random| {
+            spreader.spread_from_random_face(level, random, state, pos)
+        });
     }
 }

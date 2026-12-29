@@ -13,7 +13,10 @@ pub struct Cargo {
 
 impl Cargo {
     pub fn new(size: usize) -> Cargo {
-        Cargo { items: vec![None; size], loot: None }
+        Cargo {
+            items: vec![None; size],
+            loot: None,
+        }
     }
 
     pub fn load(&mut self, input: &mut Input) {

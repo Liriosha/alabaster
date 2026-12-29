@@ -22,34 +22,104 @@ const SCENE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "riptide", &[(OPERATOR, spin), (OPERATOR, wade)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "riptide",
+        &[(OPERATOR, spin), (OPERATOR, wade)],
+    )
 }
 
 fn wade(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     for command in SCENE.iter().chain([&SHORE]) {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    let wade = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("wades into the water", &[play::move_player(&wade), play::client_tick_end()], SETTLE);
+    let wade = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "wades into the water",
+        &[play::move_player(&wade), play::client_tick_end()],
+        SETTLE,
+    );
     let hand = Sequence::default();
-    session.step("raises the riptide trident in the water", &[hand.use_item(MAIN_HAND, EAST)], SETTLE);
-    session.step("lets go and spins", &[single(ItemAction::ReleaseUseItem)], SETTLE);
+    session.step(
+        "raises the riptide trident in the water",
+        &[hand.use_item(MAIN_HAND, EAST)],
+        SETTLE,
+    );
+    session.step(
+        "lets go and spins",
+        &[single(ItemAction::ReleaseUseItem)],
+        SETTLE,
+    );
 }
 
 fn spin(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     for command in SCENE {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands still in the water", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands still in the water",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
     let hand = Sequence::default();
-    session.step("raises the riptide trident", &[hand.use_item(MAIN_HAND, EAST)], SETTLE);
-    session.step("lets go and spins into the cow", &[single(ItemAction::ReleaseUseItem)], SETTLE);
-    session.step("raises it again and lets go at once", &[hand.use_item(MAIN_HAND, EAST), single(ItemAction::ReleaseUseItem)], SETTLE);
-    session.step("kills the cow", &[play::chat_command("kill @e[type=!player]")], SETTLE);
-    session.step("drains the water", &[play::chat_command("fill -2 -60 -2 6 -60 2 air")], SETTLE);
-    session.step("lands on the drained floor", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
-    session.step("can't raise it out of the water", &[hand.use_item(MAIN_HAND, EAST)], SETTLE);
+    session.step(
+        "raises the riptide trident",
+        &[hand.use_item(MAIN_HAND, EAST)],
+        SETTLE,
+    );
+    session.step(
+        "lets go and spins into the cow",
+        &[single(ItemAction::ReleaseUseItem)],
+        SETTLE,
+    );
+    session.step(
+        "raises it again and lets go at once",
+        &[
+            hand.use_item(MAIN_HAND, EAST),
+            single(ItemAction::ReleaseUseItem),
+        ],
+        SETTLE,
+    );
+    session.step(
+        "kills the cow",
+        &[play::chat_command("kill @e[type=!player]")],
+        SETTLE,
+    );
+    session.step(
+        "drains the water",
+        &[play::chat_command("fill -2 -60 -2 6 -60 2 air")],
+        SETTLE,
+    );
+    session.step(
+        "lands on the drained floor",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
+    session.step(
+        "can't raise it out of the water",
+        &[hand.use_item(MAIN_HAND, EAST)],
+        SETTLE,
+    );
 }

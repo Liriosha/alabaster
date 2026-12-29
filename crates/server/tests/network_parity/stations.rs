@@ -58,9 +58,7 @@ const MAPPING: &[Click] = &[
     click("shifts paper in", 38, 0, QuickMove, &[], ""),
 ];
 
-const CUTTING: &[Click] = &[
-    click("shifts stone in", 2, 0, QuickMove, &[], ""),
-];
+const CUTTING: &[Click] = &[click("shifts stone in", 2, 0, QuickMove, &[], "")];
 
 const SMITHING: &[Click] = &[
     click("shifts the upgrade template in", 5, 0, QuickMove, &[], ""),
@@ -72,7 +70,14 @@ const SMITHING: &[Click] = &[
     click("shifts the chestplate in", 12, 0, QuickMove, &[], ""),
     click("shifts the netherite out", 2, 0, QuickMove, &[], ""),
     click("shifts gold in", 13, 0, QuickMove, &[], ""),
-    click("shifts the trimmed chestplate out", 3, 0, QuickMove, &[], ""),
+    click(
+        "shifts the trimmed chestplate out",
+        3,
+        0,
+        QuickMove,
+        &[],
+        "",
+    ),
 ];
 
 const GRINDING: &[Click] = &[
@@ -81,12 +86,14 @@ const GRINDING: &[Click] = &[
     click("puts the plain sword away", 25, 0, Pickup, &[], ""),
 ];
 
-const REPAIRING: &[Click] = &[
-    click("shifts the worn sword in", 8, 0, QuickMove, &[], ""),
-];
+const REPAIRING: &[Click] = &[click("shifts the worn sword in", 8, 0, QuickMove, &[], "")];
 
 fn open(session: &mut Session, hand: &Sequence, label: &str, pos: [i32; 3]) {
-    session.step(label, &[hand.click(MAIN_HAND, pos, Direction::Up, SIDE)], STEP);
+    session.step(
+        label,
+        &[hand.click(MAIN_HAND, pos, Direction::Up, SIDE)],
+        STEP,
+    );
 }
 
 fn close(session: &mut Session, label: &str) {
@@ -107,11 +114,20 @@ fn stonecutter(session: &mut Session, hand: &Sequence) {
     open(session, hand, "opens the stonecutter", STONECUTTER);
     container_clicks(session, CUTTING);
     button(session, "picks the third recipe", 2);
-    container_clicks(session, &[click("takes a cut", 1, 0, Pickup, &[], ""), click("puts it away", 20, 0, Pickup, &[], "")]);
+    container_clicks(
+        session,
+        &[
+            click("takes a cut", 1, 0, Pickup, &[], ""),
+            click("puts it away", 20, 0, Pickup, &[], ""),
+        ],
+    );
     button(session, "picks the third recipe again", 2);
     button(session, "picks a recipe out of range", 99);
     button(session, "picks the first recipe", 0);
-    container_clicks(session, &[click("shifts every cut out", 1, 0, QuickMove, &[], "")]);
+    container_clicks(
+        session,
+        &[click("shifts every cut out", 1, 0, QuickMove, &[], "")],
+    );
     close(session, "closes the stonecutter");
 }
 
@@ -120,19 +136,69 @@ fn anvil(session: &mut Session, hand: &Sequence) {
     container_clicks(session, REPAIRING);
     rename(session, "names it Blade", "Blade");
     container_clicks(session, &[click("can't afford it", 2, 0, Pickup, &[], "")]);
-    container_clicks(session, &[click("shifts iron in", 9, 0, QuickMove, &[], "")]);
+    container_clicks(
+        session,
+        &[click("shifts iron in", 9, 0, QuickMove, &[], "")],
+    );
     run(session, &["gamemode creative"]);
-    container_clicks(session, &[click("takes the repaired blade", 2, 0, Pickup, &[], ""), click("puts the blade back", 0, 0, Pickup, &[], "")]);
-    container_clicks(session, &[click("shifts the other sword in", 13, 0, QuickMove, &[], "")]);
-    container_clicks(session, &[click("takes the merged blade", 2, 0, Pickup, &[], ""), click("puts it away", 24, 0, Pickup, &[], "")]);
+    container_clicks(
+        session,
+        &[
+            click("takes the repaired blade", 2, 0, Pickup, &[], ""),
+            click("puts the blade back", 0, 0, Pickup, &[], ""),
+        ],
+    );
+    container_clicks(
+        session,
+        &[click(
+            "shifts the other sword in",
+            13,
+            0,
+            QuickMove,
+            &[],
+            "",
+        )],
+    );
+    container_clicks(
+        session,
+        &[
+            click("takes the merged blade", 2, 0, Pickup, &[], ""),
+            click("puts it away", 24, 0, Pickup, &[], ""),
+        ],
+    );
     run(session, &["gamemode survival"]);
-    container_clicks(session, &[click("shifts the iron out", 1, 0, QuickMove, &[], ""), click("shifts the costly sword in", 14, 0, QuickMove, &[], "")]);
-    container_clicks(session, &[click("shifts iron back in", 9, 0, QuickMove, &[], "")]);
+    container_clicks(
+        session,
+        &[
+            click("shifts the iron out", 1, 0, QuickMove, &[], ""),
+            click("shifts the costly sword in", 14, 0, QuickMove, &[], ""),
+        ],
+    );
+    container_clicks(
+        session,
+        &[click("shifts iron back in", 9, 0, QuickMove, &[], "")],
+    );
     rename(session, "clears the name", "");
-    container_clicks(session, &[click("shifts the costly sword out", 0, 0, QuickMove, &[], ""), click("shifts the iron out", 1, 0, QuickMove, &[], "")]);
-    run(session, &["item replace entity @s inventory.20 with player_head[profile=\"Notch\"]"]);
-    container_clicks(session, &[click("shifts the head in", 23, 0, QuickMove, &[], "")]);
-    rename(session, "names it what its translated name reads", "Notch's Head");
+    container_clicks(
+        session,
+        &[
+            click("shifts the costly sword out", 0, 0, QuickMove, &[], ""),
+            click("shifts the iron out", 1, 0, QuickMove, &[], ""),
+        ],
+    );
+    run(
+        session,
+        &["item replace entity @s inventory.20 with player_head[profile=\"Notch\"]"],
+    );
+    container_clicks(
+        session,
+        &[click("shifts the head in", 23, 0, QuickMove, &[], "")],
+    );
+    rename(
+        session,
+        "names it what its translated name reads",
+        "Notch's Head",
+    );
     rename(session, "names it something else", "Notch's Hat");
     close(session, "closes the anvil");
 }
@@ -145,10 +211,31 @@ fn workshop(session: &mut Session) {
     open(session, &hand, "opens the loom", LOOM);
     container_clicks(session, WEAVING);
     button(session, "picks the fourth pattern", 3);
-    container_clicks(session, &[click("takes the banner", 3, 0, Pickup, &[], ""), click("puts it on the hotbar", 31, 0, Pickup, &[], "")]);
-    container_clicks(session, &[click("shifts the creeper pattern in", 29, 0, QuickMove, &[], "")]);
+    container_clicks(
+        session,
+        &[
+            click("takes the banner", 3, 0, Pickup, &[], ""),
+            click("puts it on the hotbar", 31, 0, Pickup, &[], ""),
+        ],
+    );
+    container_clicks(
+        session,
+        &[click(
+            "shifts the creeper pattern in",
+            29,
+            0,
+            QuickMove,
+            &[],
+            "",
+        )],
+    );
     close(session, "closes the loom");
-    open(session, &hand, "opens the cartography table", CARTOGRAPHY_TABLE);
+    open(
+        session,
+        &hand,
+        "opens the cartography table",
+        CARTOGRAPHY_TABLE,
+    );
     container_clicks(session, MAPPING);
     close(session, "closes the cartography table");
     stonecutter(session, &hand);
@@ -162,5 +249,10 @@ fn workshop(session: &mut Session) {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "stations", &[(OPERATOR, workshop)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "stations",
+        &[(OPERATOR, workshop)],
+    )
 }

@@ -4,12 +4,12 @@ use calcite_random::RandomSource;
 
 use super::super::PlayListener;
 use super::super::vibrations::{ITEM_INTERACT_FINISH, ITEM_INTERACT_START};
-use super::{Held, Swing, UseContext, UseOrigin, UseResult};
-use crate::game::play::wear::Wear;
-use crate::game::entities::fishing::{Caster, cast};
-use crate::game::entities::create_entity;
-use crate::game::play::chatting::Followup;
 use super::sounds::registered;
+use super::{Held, Swing, UseContext, UseOrigin, UseResult};
+use crate::game::entities::create_entity;
+use crate::game::entities::fishing::{Caster, cast};
+use crate::game::play::chatting::Followup;
+use crate::game::play::wear::Wear;
 
 const BOBBER: &str = "minecraft:fishing_bobber";
 const THROW_SOUND: &str = "minecraft:entity.fishing_bobber.throw";
@@ -26,15 +26,38 @@ pub fn retrieve_pitch(roll: f32) -> f32 {
 }
 
 impl PlayListener {
-    pub(super) fn use_fishing_rod(&mut self, stack: &mut ItemStack, slot: EquipmentSlot, origin: &mut UseOrigin) -> UseResult {
+    pub(super) fn use_fishing_rod(
+        &mut self,
+        stack: &mut ItemStack,
+        slot: EquipmentSlot,
+        origin: &mut UseOrigin,
+    ) -> UseResult {
         if let Some(hook) = self.fishing {
             origin.followups.push(Followup::Reel { hook, slot });
-            return UseResult::Success { swing: Swing::Predicted, held: Held::Same };
+            return UseResult::Success {
+                swing: Swing::Predicted,
+                held: Held::Same,
+            };
         }
         let roll = origin.shared.world.levels[self.level].random.next_float();
-        self.sound_for_all(registered(THROW_SOUND), NEUTRAL, THROW_VOLUME, retrieve_pitch(roll), &mut origin.context());
-        let lure = self.wielder_value(stack, "minecraft:fishing_time_reduction", origin.shared, 0.0).max(0.0);
-        let luck = (self.wielder_value(stack, "minecraft:fishing_luck_bonus", origin.shared, 0.0) as i32).max(0);
+        self.sound_for_all(
+            registered(THROW_SOUND),
+            NEUTRAL,
+            THROW_VOLUME,
+            retrieve_pitch(roll),
+            &mut origin.context(),
+        );
+        let lure = self
+            .wielder_value(
+                stack,
+                "minecraft:fishing_time_reduction",
+                origin.shared,
+                0.0,
+            )
+            .max(0.0);
+        let luck = (self.wielder_value(stack, "minecraft:fishing_luck_bonus", origin.shared, 0.0)
+            as i32)
+            .max(0);
         let kind = entity_type_id(BOBBER).expect("vanilla has fishing bobbers");
         let Some(mut entity) = create_entity(kind, origin.shared.next_entity_id()) else {
             return UseResult::Pass;
@@ -54,7 +77,10 @@ impl PlayListener {
         if stack.interact_vibrations() {
             self.vibrate(ITEM_INTERACT_START);
         }
-        UseResult::Success { swing: Swing::Predicted, held: Held::Same }
+        UseResult::Success {
+            swing: Swing::Predicted,
+            held: Held::Same,
+        }
     }
 }
 
@@ -69,13 +95,37 @@ impl PlayListener {
     pub(in crate::game) fn finish_reel(&mut self, reel: &Reel, context: &mut UseContext) {
         self.fishing = None;
         for _ in 0..reel.fishes {
-            self.award_named_stat("minecraft:custom", "minecraft:fish_caught", 1, context.commands, context.scores);
+            self.award_named_stat(
+                "minecraft:custom",
+                "minecraft:fish_caught",
+                1,
+                context.commands,
+                context.scores,
+            );
         }
         let before = self.inventory.item_by_slot(reel.slot).cloned();
-        self.hurt_equipped(reel.slot, reel.damage.max(0), &mut Wear { shared: context.shared, commands: context.commands, scores: context.scores });
+        self.hurt_equipped(
+            reel.slot,
+            reel.damage.max(0),
+            &mut Wear {
+                shared: context.shared,
+                commands: context.commands,
+                scores: context.scores,
+            },
+        );
         let changed = self.inventory.item_by_slot(reel.slot).cloned() != before;
-        self.sound_for_all(registered(RETRIEVE_SOUND), NEUTRAL, 1.0, retrieve_pitch(reel.pitch_roll), context);
-        if self.inventory.item_by_slot(reel.slot).is_some_and(|rod| !rod.is_empty() && rod.interact_vibrations()) {
+        self.sound_for_all(
+            registered(RETRIEVE_SOUND),
+            NEUTRAL,
+            1.0,
+            retrieve_pitch(reel.pitch_roll),
+            context,
+        );
+        if self
+            .inventory
+            .item_by_slot(reel.slot)
+            .is_some_and(|rod| !rod.is_empty() && rod.interact_vibrations())
+        {
             self.vibrate(ITEM_INTERACT_FINISH);
         }
         if changed {

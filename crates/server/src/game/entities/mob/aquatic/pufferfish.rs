@@ -110,9 +110,20 @@ pub fn tick_start(entity: &mut Entity, level: &Level, effects: &mut Vec<Effect>)
         return;
     };
     let position = entity.body.position;
-    let Entity { data, random, behavior, .. } = entity;
+    let Entity {
+        data,
+        random,
+        behavior,
+        ..
+    } = entity;
     let voicing = mob_mut(behavior).voicing();
-    effects.extend(sound_effect(data, random, position, sound_id(sound), &voicing));
+    effects.extend(sound_effect(
+        data,
+        random,
+        position,
+        sound_id(sound),
+        &voicing,
+    ));
     let old = entity.size();
     set_puff_state(&mut entity.data, next);
     refit(entity, level, old);
@@ -129,7 +140,10 @@ pub fn touch_mobs(entity: &Entity, store: &Entities, effects: &mut Vec<Effect>) 
     }
     let area = entity.bounding_box().inflate(TOUCH_REACH);
     for id in store.search(&area) {
-        let Some(other) = store.get(id).filter(|other| matches!(&other.behavior, Behavior::Mob(mob) if mob.kind.is_mob())) else {
+        let Some(other) = store
+            .get(id)
+            .filter(|other| matches!(&other.behavior, Behavior::Mob(mob) if mob.kind.is_mob()))
+        else {
             continue;
         };
         if scary(other.kind, health(&other.data) > 0.0, false) {
@@ -143,9 +157,20 @@ impl PufferView for MobCtx<'_> {
         let area = self.nearby_box(SCARE_REACH);
         let bounds = [area.min, area.max];
         let player_scared = self.players.iter().any(|player| {
-            !player.creative && player.seen_by_anyone && player.glimpse.id != self.id && boxes_intersect(body_box(player.glimpse.position, player.glimpse.size), bounds)
+            !player.creative
+                && player.seen_by_anyone
+                && player.glimpse.id != self.id
+                && boxes_intersect(
+                    body_box(player.glimpse.position, player.glimpse.size),
+                    bounds,
+                )
         });
-        player_scared || self.store.search(&area).into_iter().any(|id| self.store.get(id).is_some_and(|other| scary_living(other, &area)))
+        player_scared
+            || self.store.search(&area).into_iter().any(|id| {
+                self.store
+                    .get(id)
+                    .is_some_and(|other| scary_living(other, &area))
+            })
     }
 
     fn set_puffing(&mut self, puffing: bool) {
@@ -153,7 +178,10 @@ impl PufferView for MobCtx<'_> {
             return;
         };
         if puffing {
-            fish.puffing = Puffing { inflate_counter: 1, deflate_timer: 0 };
+            fish.puffing = Puffing {
+                inflate_counter: 1,
+                deflate_timer: 0,
+            };
         } else {
             fish.puffing.inflate_counter = 0;
         }
@@ -161,5 +189,11 @@ impl PufferView for MobCtx<'_> {
 }
 
 fn scary_living(other: &Entity, area: &Aabb) -> bool {
-    matches!(other.behavior, Behavior::Mob(_)) && other.bounding_box().intersects(area) && scary(other.kind, super::super::hostility::seen_by_anyone(other), false)
+    matches!(other.behavior, Behavior::Mob(_))
+        && other.bounding_box().intersects(area)
+        && scary(
+            other.kind,
+            super::super::hostility::seen_by_anyone(other),
+            false,
+        )
 }

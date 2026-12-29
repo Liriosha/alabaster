@@ -27,7 +27,13 @@ fn point<'a>(decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, f32>
 
 fn interval<'a>(min: f32, max: f32) -> DataResult<'a, (f32, f32)> {
     if min.total_cmp(&max).is_gt() {
-        return DataResult::error(move || format!("Cannon construct interval, min > max ({} > {})", float_to_string(min), float_to_string(max)));
+        return DataResult::error(move || {
+            format!(
+                "Cannon construct interval, min > max ({} > {})",
+                float_to_string(min),
+                float_to_string(max)
+            )
+        });
     }
     DataResult::Success((min, max))
 }
@@ -35,30 +41,42 @@ fn interval<'a>(min: f32, max: f32) -> DataResult<'a, (f32, f32)> {
 fn array<'a>(decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, (f32, f32)> {
     json::list(input, |item| point(decoding, item)).flat_map(|items| match items.len() {
         2 => interval(items[0], items[1]),
-        size if size > 2 => DataResult::Error(Message::new(|| "Input is not a list of 2 elements".to_owned()), Some((items[0], items[1]))).flat_map(|(min, max)| interval(min, max)),
+        size if size > 2 => DataResult::Error(
+            Message::new(|| "Input is not a list of 2 elements".to_owned()),
+            Some((items[0], items[1])),
+        )
+        .flat_map(|(min, max)| interval(min, max)),
         _ => DataResult::fixed("Input is not a list of 2 elements"),
     })
 }
 
 fn object<'a>(decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, (f32, f32)> {
-    json::map(input).flat_map(|members| {
-        let mut fields = Fields::new();
-        let min = fields.take(json::field(members, "min", |value| point(decoding, value)));
-        let max = fields.take(json::field(members, "max", |value| point(decoding, value)));
-        fields.finish(|| Some((min?, max?)))
-    })
-    .flat_map(|(min, max)| interval(min, max))
+    json::map(input)
+        .flat_map(|members| {
+            let mut fields = Fields::new();
+            let min = fields.take(json::field(members, "min", |value| point(decoding, value)));
+            let max = fields.take(json::field(members, "max", |value| point(decoding, value)));
+            fields.finish(|| Some((min?, max?)))
+        })
+        .flat_map(|(min, max)| interval(min, max))
 }
 
 impl Custom for ClimateParameter {
     fn decode<'a>(&self, decoding: &Decoding, input: &'a JsonElement) -> DataResult<'a, Value> {
         let single = point(decoding, input).flat_map(|value| interval(value, value));
-        let ranged = || either(array(decoding, input), || object(decoding, input)).map(Either::unwrap);
-        either(single, ranged).map(Either::unwrap).map(|(min, max)| Value::List(vec![Value::Float(min), Value::Float(max)]))
+        let ranged =
+            || either(array(decoding, input), || object(decoding, input)).map(Either::unwrap);
+        either(single, ranged)
+            .map(Either::unwrap)
+            .map(|(min, max)| Value::List(vec![Value::Float(min), Value::Float(max)]))
     }
 
     fn encode(&self, value: &Value) -> Tag {
         let (min, max) = (value.items()[0].float(), value.items()[1].float());
-        if min == max { Tag::Float(min) } else { Tag::List(vec![Tag::Float(min), Tag::Float(max)]) }
+        if min == max {
+            Tag::Float(min)
+        } else {
+            Tag::List(vec![Tag::Float(min), Tag::Float(max)])
+        }
     }
 }

@@ -104,7 +104,8 @@ fn same(first: [f64; 3], second: [f64; 3]) -> bool {
 }
 
 fn same_edges(first: ([f64; 2], [f64; 2]), second: ([f64; 2], [f64; 2])) -> bool {
-    first.0.map(f64::to_bits) == second.0.map(f64::to_bits) && first.1.map(f64::to_bits) == second.1.map(f64::to_bits)
+    first.0.map(f64::to_bits) == second.0.map(f64::to_bits)
+        && first.1.map(f64::to_bits) == second.1.map(f64::to_bits)
 }
 
 impl Body {
@@ -144,14 +145,25 @@ impl Body {
             && !physique.immersion.in_lava
     }
 
-    pub fn travel_with_input(&mut self, place: &Place, physique: &Physique, input: [f32; 3], speed: f32) {
+    pub fn travel_with_input(
+        &mut self,
+        place: &Place,
+        physique: &Physique,
+        input: [f32; 3],
+        speed: f32,
+    ) {
         if self.lively || !self.may_rest(physique, input) {
             return self.travel_through(place, physique, input, speed);
         }
         let level = &place.world.levels[place.level];
         let edges = level.border.edges();
         let mut memo = self.rest_memo.take();
-        let known = |key: &RestKey| key.stance.holds(self) && key.physique == *physique && key.size == place.size && same_edges(key.edges, edges);
+        let known = |key: &RestKey| {
+            key.stance.holds(self)
+                && key.physique == *physique
+                && key.size == place.size
+                && same_edges(key.edges, edges)
+        };
         if let Some(Some(rested)) = level.recalled(&mut memo, known) {
             rested.stance.assume(self);
             if let Some(movement) = rested.movement {
@@ -160,7 +172,12 @@ impl Body {
             self.rest_memo = memo;
             return;
         }
-        let key = RestKey { stance: Stance::of(self), physique: *physique, size: place.size, edges };
+        let key = RestKey {
+            stance: Stance::of(self),
+            physique: *physique,
+            size: place.size,
+            edges,
+        };
         let rested = level.learn(&mut memo, key, || {
             let motions = self.motions.len();
             self.travel_through(place, physique, input, speed);
@@ -176,7 +193,12 @@ impl Body {
             && self.last_climbable().is_none()
             && self.wall_impact.is_none()
             && self.stuck == [0.0; 3]
-            && movements.iter().all(|movement| movement.from == movement.to);
-        alike.then(|| Rested { stance: Stance::of(self), movement: movements.first().copied() })
+            && movements
+                .iter()
+                .all(|movement| movement.from == movement.to);
+        alike.then(|| Rested {
+            stance: Stance::of(self),
+            movement: movements.first().copied(),
+        })
     }
 }

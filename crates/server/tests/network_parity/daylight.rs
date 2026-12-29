@@ -13,7 +13,12 @@ const UPDATE_TICKS: u64 = 40;
 const TIMES: [&str; 4] = ["6000", "12500", "13000", "23500"];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "daylight", &[(OPERATOR, read_daylight)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "daylight",
+        &[(OPERATOR, read_daylight)],
+    )
 }
 
 fn invert(session: &mut Session, hand: &Sequence) {

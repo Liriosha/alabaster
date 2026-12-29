@@ -4,7 +4,8 @@ const ESCAPE: char = '\\';
 const DIGITS: &str = "0-9";
 const WORD: &str = "a-zA-Z_0-9";
 const SPACES: &str = " \\t\\n\\x0B\\f\\r";
-const HORIZONTAL: &str = " \\t\\xA0\\x{1680}\\x{180e}\\x{2000}-\\x{200a}\\x{202f}\\x{205f}\\x{3000}";
+const HORIZONTAL: &str =
+    " \\t\\xA0\\x{1680}\\x{180e}\\x{2000}-\\x{200a}\\x{202f}\\x{205f}\\x{3000}";
 const VERTICAL: &str = "\\n\\x0B\\f\\r\\x{85}\\x{2028}\\x{2029}";
 const LINE_BREAK: &str = "(?:\\r\\n|[\\n\\x0B\\f\\r\\x{85}\\x{2028}\\x{2029}])";
 const BEFORE_LAST_BREAK: &str = "(?=\\n?\\z)";
@@ -48,7 +49,9 @@ impl JavaPattern {
 }
 
 fn compiled(expression: &str) -> Result<JavaPattern, String> {
-    Regex::new(expression).map(JavaPattern).map_err(|error| error.to_string())
+    Regex::new(expression)
+        .map(JavaPattern)
+        .map_err(|error| error.to_string())
 }
 
 struct Translation<'p> {
@@ -60,7 +63,12 @@ struct Translation<'p> {
 
 fn translated(pattern: &str) -> String {
     let chars: Vec<char> = pattern.chars().collect();
-    let mut translation = Translation { chars: &chars, at: 0, classes: 0, out: String::new() };
+    let mut translation = Translation {
+        chars: &chars,
+        at: 0,
+        classes: 0,
+        out: String::new(),
+    };
     while let Some(c) = translation.take() {
         match c {
             ESCAPE => translation.escape(),
@@ -162,11 +170,18 @@ impl Translation<'_> {
     }
 
     fn unicode(&mut self) {
-        let digits: Option<Vec<u32>> = self.chars.get(self.at..self.at + UNICODE_DIGITS).and_then(|digits| digits.iter().map(|c| c.to_digit(HEX)).collect());
+        let digits: Option<Vec<u32>> = self
+            .chars
+            .get(self.at..self.at + UNICODE_DIGITS)
+            .and_then(|digits| digits.iter().map(|c| c.to_digit(HEX)).collect());
         match digits {
             Some(digits) => {
                 self.at += UNICODE_DIGITS;
-                self.code(digits.into_iter().fold(0, |value, digit| value * HEX + digit));
+                self.code(
+                    digits
+                        .into_iter()
+                        .fold(0, |value, digit| value * HEX + digit),
+                );
             }
             None => self.out.push_str("\\u"),
         }
@@ -176,7 +191,10 @@ impl Translation<'_> {
         let letter = if negated { 'P' } else { 'p' };
         let rest = &self.chars[self.at..];
         let name: Option<String> = match rest.first() {
-            Some('{') => rest.iter().position(|c| *c == '}').map(|end| rest[1..end].iter().collect()),
+            Some('{') => rest
+                .iter()
+                .position(|c| *c == '}')
+                .map(|end| rest[1..end].iter().collect()),
             _ => None,
         };
         let Some(name) = name else {

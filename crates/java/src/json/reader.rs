@@ -25,7 +25,9 @@ pub enum JsonError {
 impl JsonError {
     pub fn cause(&self) -> String {
         match self {
-            JsonError::Malformed(message) => format!("com.google.gson.stream.MalformedJsonException: {message}"),
+            JsonError::Malformed(message) => {
+                format!("com.google.gson.stream.MalformedJsonException: {message}")
+            }
             JsonError::EndOfInput(message) => format!("java.io.EOFException: {message}"),
         }
     }
@@ -64,7 +66,9 @@ pub fn parse_strict(text: &str) -> Result<JsonElement, JsonError> {
 
 pub fn parse_strict_all(texts: &[&str]) -> Vec<Result<JsonElement, JsonError>> {
     let bytes: usize = texts.iter().map(|text| text.len()).sum();
-    let workers = thread::available_parallelism().map_or(1, usize::from).min(texts.len());
+    let workers = thread::available_parallelism()
+        .map_or(1, usize::from)
+        .min(texts.len());
     if workers < 2 || bytes < PARALLEL_BYTES {
         return texts.iter().map(|text| parse_strict(text)).collect();
     }
@@ -82,14 +86,22 @@ pub fn parse_strict_all(texts: &[&str]) -> Vec<Result<JsonElement, JsonError>> {
     let batches: Vec<Vec<(usize, Result<JsonElement, JsonError>)>> = thread::scope(|scope| {
         let handles: Vec<_> = (1..workers).map(|_| scope.spawn(work)).collect();
         let mut batches = vec![work()];
-        batches.extend(handles.into_iter().map(|handle| handle.join().unwrap_or_else(|payload| panic::resume_unwind(payload))));
+        batches.extend(handles.into_iter().map(|handle| {
+            handle
+                .join()
+                .unwrap_or_else(|payload| panic::resume_unwind(payload))
+        }));
         batches
     });
-    let mut results: Vec<Option<Result<JsonElement, JsonError>>> = texts.iter().map(|_| None).collect();
+    let mut results: Vec<Option<Result<JsonElement, JsonError>>> =
+        texts.iter().map(|_| None).collect();
     for (index, result) in batches.into_iter().flatten() {
         results[index] = Some(result);
     }
-    results.into_iter().map(|result| result.expect("every text is parsed by one worker")).collect()
+    results
+        .into_iter()
+        .map(|result| result.expect("every text is parsed by one worker"))
+        .collect()
 }
 
 pub fn parse_lenient(text: &str) -> Result<JsonElement, JsonError> {
@@ -135,7 +147,11 @@ enum Open {
 
 impl Reader {
     fn new(text: &str, lenient: bool) -> Reader {
-        let buffer: Vec<u16> = if text.is_ascii() { text.bytes().map(u16::from).collect() } else { text.encode_utf16().collect() };
+        let buffer: Vec<u16> = if text.is_ascii() {
+            text.bytes().map(u16::from).collect()
+        } else {
+            text.encode_utf16().collect()
+        };
         let skip = usize::from(buffer.first() == Some(&BYTE_ORDER_MARK));
         Reader {
             buffer,
@@ -174,17 +190,23 @@ impl Reader {
                         None => return Ok(element),
                         Some(Open::Array(elements)) => elements.push(element),
                         Some(Open::Object(members, name)) => {
-                            JsonElement::insert(members, name.take().expect("a member value follows its name"), element);
+                            JsonElement::insert(
+                                members,
+                                name.take().expect("a member value follows its name"),
+                                element,
+                            );
                         }
                     }
                 }
                 let next = self.peek()?;
                 if matches!(next, Token::EndArray | Token::EndObject) {
                     self.end();
-                    value = Some(match open.pop().expect("an end token closes an open value") {
-                        Open::Array(elements) => JsonElement::Array(elements),
-                        Open::Object(members, _) => JsonElement::Object(members),
-                    });
+                    value = Some(
+                        match open.pop().expect("an end token closes an open value") {
+                            Open::Array(elements) => JsonElement::Array(elements),
+                            Open::Object(members, _) => JsonElement::Object(members),
+                        },
+                    );
                     continue;
                 }
                 if let Some(Open::Object(_, name)) = open.last_mut() {
@@ -216,7 +238,10 @@ impl Reader {
             Token::Null => JsonElement::Null,
             _ => unreachable!("only terminal tokens are read as values"),
         };
-        *self.indices.last_mut().expect("the document scope is never popped") += 1;
+        *self
+            .indices
+            .last_mut()
+            .expect("the document scope is never popped") += 1;
         Ok(element)
     }
 
@@ -227,13 +252,19 @@ impl Reader {
             Quoting::Single => self.quoted(true)?,
             Quoting::Bare => self.unquoted()?,
         };
-        *self.names.last_mut().expect("a name belongs to an open object") = Some(name.clone());
+        *self
+            .names
+            .last_mut()
+            .expect("a name belongs to an open object") = Some(name.clone());
         Ok(name)
     }
 
     fn begin(&mut self, scope: u8) -> Result<(), JsonError> {
         if self.stack.len() > NESTING_LIMIT {
-            return Err(JsonError::Malformed(format!("Nesting limit {NESTING_LIMIT} reached{}", self.location())));
+            return Err(JsonError::Malformed(format!(
+                "Nesting limit {NESTING_LIMIT} reached{}",
+                self.location()
+            )));
         }
         self.stack.push(scope);
         self.names.push(None);
@@ -246,7 +277,10 @@ impl Reader {
         self.stack.pop();
         self.names.pop();
         self.indices.pop();
-        *self.indices.last_mut().expect("the document scope is never popped") += 1;
+        *self
+            .indices
+            .last_mut()
+            .expect("the document scope is never popped") += 1;
         self.peeked = None;
     }
 
@@ -260,11 +294,17 @@ impl Reader {
     }
 
     fn set_top(&mut self, scope: u8) {
-        *self.stack.last_mut().expect("the document scope is never popped") = scope;
+        *self
+            .stack
+            .last_mut()
+            .expect("the document scope is never popped") = scope;
     }
 
     fn do_peek(&mut self) -> Result<Token, JsonError> {
-        let peek_stack = *self.stack.last().expect("the document scope is never popped");
+        let peek_stack = *self
+            .stack
+            .last()
+            .expect("the document scope is never popped");
         match peek_stack {
             EMPTY_ARRAY => self.set_top(NONEMPTY_ARRAY),
             NONEMPTY_ARRAY => match self.next_non_whitespace(true)? {
@@ -342,7 +382,9 @@ impl Reader {
             }
             Some(b'[') => Ok(Token::BeginArray),
             Some(b']') if peek_stack == EMPTY_ARRAY => Ok(Token::EndArray),
-            Some(b']' | b',' | b';') if peek_stack != EMPTY_ARRAY && peek_stack != NONEMPTY_ARRAY => {
+            Some(b']' | b',' | b';')
+                if peek_stack != EMPTY_ARRAY && peek_stack != NONEMPTY_ARRAY =>
+            {
                 Err(self.syntax_error("Unexpected value"))
             }
             Some(b']' | b',' | b';') => {

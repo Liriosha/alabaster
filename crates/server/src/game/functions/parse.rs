@@ -37,7 +37,11 @@ pub fn split_lines(text: &str) -> Vec<&str> {
         match rest.find(['\n', '\r']) {
             Some(end) => {
                 lines.push(&rest[..end]);
-                let skip = if rest[end..].starts_with("\r\n") { 2 } else { 1 };
+                let skip = if rest[end..].starts_with("\r\n") {
+                    2
+                } else {
+                    1
+                };
                 rest = &rest[end + skip..];
             }
             None => {
@@ -67,10 +71,16 @@ pub(super) fn check_length(line: &str) -> Result<(), Thrown> {
 }
 
 fn checked_length(line: &str) -> Result<(), LoadError> {
-    check_length(line).map_err(|thrown| LoadError { exceptions: vec![thrown.line()] })
+    check_length(line).map_err(|thrown| LoadError {
+        exceptions: vec![thrown.line()],
+    })
 }
 
-pub fn from_lines(id: &str, lines: &[&str], compilation: &Source) -> Result<CommandFunction, LoadError> {
+pub fn from_lines(
+    id: &str,
+    lines: &[&str],
+    compilation: &Source,
+) -> Result<CommandFunction, LoadError> {
     let mut plain: Vec<Rc<Chain>> = Vec::new();
     let mut macros: Option<Vec<MacroEntry>> = None;
     let mut parameters: Vec<String> = Vec::new();
@@ -82,7 +92,9 @@ pub fn from_lines(id: &str, lines: &[&str], compilation: &Source) -> Result<Comm
             loop {
                 index += 1;
                 if index == lines.len() {
-                    return Err(LoadError::argument("Line continuation at end of file".to_owned()));
+                    return Err(LoadError::argument(
+                        "Line continuation at end of file".to_owned(),
+                    ));
                 }
                 line.pop();
                 line.push_str(java_trim(lines[index]));
@@ -111,17 +123,20 @@ pub fn from_lines(id: &str, lines: &[&str], compilation: &Source) -> Result<Comm
                     format!("{ILLEGAL_ARGUMENT}: {cause}"),
                 ],
             })?;
-            let entries = macros.get_or_insert_with(|| plain.drain(..).map(MacroEntry::Plain).collect());
+            let entries =
+                macros.get_or_insert_with(|| plain.drain(..).map(MacroEntry::Plain).collect());
             let indices = template
                 .variables
                 .iter()
-                .map(|variable| match parameters.iter().position(|known| known == variable) {
-                    Some(position) => position,
-                    None => {
-                        parameters.push(variable.clone());
-                        parameters.len() - 1
-                    }
-                })
+                .map(
+                    |variable| match parameters.iter().position(|known| known == variable) {
+                        Some(position) => position,
+                        None => {
+                            parameters.push(variable.clone());
+                            parameters.len() - 1
+                        }
+                    },
+                )
                 .collect();
             entries.push(MacroEntry::Template {
                 template,
@@ -130,8 +145,12 @@ pub fn from_lines(id: &str, lines: &[&str], compilation: &Source) -> Result<Comm
             });
             continue;
         }
-        let parsed = parse_line(&line, compilation)
-            .map_err(|error| LoadError::argument(format!("Whilst parsing command on line {number}: {}", exception_text(&error))))?;
+        let parsed = parse_line(&line, compilation).map_err(|error| {
+            LoadError::argument(format!(
+                "Whilst parsing command on line {number}: {}",
+                exception_text(&error)
+            ))
+        })?;
         validate_deferred(id, [&parsed], WORKER_THREAD).map_err(|message| LoadError {
             exceptions: vec![format!("{ILLEGAL_STATE}: {message}")],
         })?;
@@ -144,7 +163,10 @@ pub fn from_lines(id: &str, lines: &[&str], compilation: &Source) -> Result<Comm
     let id: Rc<str> = Rc::from(id);
     let body = match macros {
         Some(entries) => Body::Macro(Macro::new(entries, parameters)),
-        None => Body::Plain(Rc::new(Instantiated { id: Rc::clone(&id), lines: plain })),
+        None => Body::Plain(Rc::new(Instantiated {
+            id: Rc::clone(&id),
+            lines: plain,
+        })),
     };
     Ok(CommandFunction { id, body })
 }
@@ -158,5 +180,7 @@ fn slash_message(line: &str, number: usize) -> String {
         );
     }
     let name = reader.read_unquoted_string();
-    format!("Unknown or invalid command '{line}' on line {number} (did you mean '{name}'? Do not use a preceding forwards slash.)")
+    format!(
+        "Unknown or invalid command '{line}' on line {number} (did you mean '{name}'? Do not use a preceding forwards slash.)"
+    )
 }

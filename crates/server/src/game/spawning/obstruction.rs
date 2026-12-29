@@ -39,11 +39,18 @@ fn golem_room(obstacles: &impl Obstacles, golem: &Entity) -> bool {
     }
     for lift in 1..=GOLEM_CLEAR_ABOVE {
         let above = view.block([x, y + lift, z]);
-        if !is_valid_empty_spawn_space(view, [x, y + lift, z], above, above.fluid().is_empty(), golem.kind) {
+        if !is_valid_empty_spawn_space(
+            view,
+            [x, y + lift, z],
+            above,
+            above.fluid().is_empty(),
+            golem.kind,
+        ) {
             return false;
         }
     }
-    is_valid_empty_spawn_space(view, [x, y, z], view.block([x, y, z]), true, golem.kind) && obstacles.unobstructed(&golem.bounding_box())
+    is_valid_empty_spawn_space(view, [x, y, z], view.block([x, y, z]), true, golem.kind)
+        && obstacles.unobstructed(&golem.bounding_box())
 }
 
 pub fn check_spawn_obstruction(entity: &Entity, obstacles: &impl Obstacles) -> bool {
@@ -55,10 +62,18 @@ pub fn check_spawn_obstruction(entity: &Entity, obstacles: &impl Obstacles) -> b
     match obstruction {
         SpawnObstruction::Entities => obstacles.unobstructed(&area),
         SpawnObstruction::Liquid => !view.contains_any_liquid(&area),
-        SpawnObstruction::LiquidAndEntities => !view.contains_any_liquid(&area) && obstacles.unobstructed(&area),
-        SpawnObstruction::Ocelot => obstacles.unobstructed(&area) && !view.contains_any_liquid(&area) && ocelot_ground(view, entity.body.block_position()),
+        SpawnObstruction::LiquidAndEntities => {
+            !view.contains_any_liquid(&area) && obstacles.unobstructed(&area)
+        }
+        SpawnObstruction::Ocelot => {
+            obstacles.unobstructed(&area)
+                && !view.contains_any_liquid(&area)
+                && ocelot_ground(view, entity.body.block_position())
+        }
         SpawnObstruction::Warden => {
-            !view.contains_any_liquid(&area) && obstacles.unobstructed(&area) && obstacles.no_collision_for(entity, spawn_box(entity.kind, entity.body.position))
+            !view.contains_any_liquid(&area)
+                && obstacles.unobstructed(&area)
+                && obstacles.no_collision_for(entity, spawn_box(entity.kind, entity.body.position))
         }
         SpawnObstruction::IronGolem => golem_room(obstacles, entity),
     }

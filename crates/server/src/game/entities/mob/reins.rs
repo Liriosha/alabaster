@@ -36,10 +36,21 @@ pub struct ControlFlags {
 pub fn control_flags(entity: &Entity, store: &Entities) -> ControlFlags {
     let controller = controlling_mob(entity, store).and_then(|id| store.get(id));
     let gates_targets = super::is_ravager(entity);
-    let raider = |rider: &Entity| tags().get(ENTITY_TAGS, RAIDERS).is_some_and(|types| types.contains(&(rider.kind as u32)));
+    let raider = |rider: &Entity| {
+        tags()
+            .get(ENTITY_TAGS, RAIDERS)
+            .is_some_and(|types| types.contains(&(rider.kind as u32)))
+    };
     let no_mob_controller = controller.is_none_or(|rider| gates_targets && raider(rider));
-    let not_in_boat = entity.vehicle.and_then(|vehicle| store.get(vehicle)).is_none_or(|vehicle| !matches!(vehicle.behavior, Behavior::Boat(_)));
-    ControlFlags { no_mob_controller, not_in_boat, gates_targets }
+    let not_in_boat = entity
+        .vehicle
+        .and_then(|vehicle| store.get(vehicle))
+        .is_none_or(|vehicle| !matches!(vehicle.behavior, Behavior::Boat(_)));
+    ControlFlags {
+        no_mob_controller,
+        not_in_boat,
+        gates_targets,
+    }
 }
 
 pub fn vehicle_walker<'w>(
@@ -50,9 +61,20 @@ pub fn vehicle_walker<'w>(
     (around, difficulty): ((&Entities, &[PlayerGlimpse]), u8),
 ) -> (&'w mut PathNavigation, Walker<'w>) {
     let footing = footing(vehicle, mob, around, difficulty);
-    let water_hooks = water_hooks(navigation.restored_water_malus, footing.on_fire, &footing.soaking);
-    let creaking_home = matches!(mob.kind, MobKind::Hostile(Hostile::Creaking(_))).then(|| creaking_home(&vehicle.data)).flatten();
-    let Navigation { path, malus, stands_on_lava, .. } = navigation;
+    let water_hooks = water_hooks(
+        navigation.restored_water_malus,
+        footing.on_fire,
+        &footing.soaking,
+    );
+    let creaking_home = matches!(mob.kind, MobKind::Hostile(Hostile::Creaking(_)))
+        .then(|| creaking_home(&vehicle.data))
+        .flatten();
+    let Navigation {
+        path,
+        malus,
+        stands_on_lava,
+        ..
+    } = navigation;
     let walker = Walker {
         body: &vehicle.body,
         living: &mob.living,
@@ -91,7 +113,11 @@ impl Entities {
         let Some(vehicle) = self.get(rider).and_then(|entity| entity.vehicle) else {
             return;
         };
-        if !self.get(vehicle).zip(self.get(rider)).is_some_and(|(carrier, passenger)| steers(carrier, passenger)) {
+        if !self
+            .get(vehicle)
+            .zip(self.get(rider))
+            .is_some_and(|(carrier, passenger)| steers(carrier, passenger))
+        {
             return;
         }
         let Some(carrier) = self.get_mut(vehicle) else {
@@ -109,11 +135,21 @@ impl Entities {
         };
         let own_navigation = mem::replace(&mut mob.navigation, navigation);
         let own_movement = mem::replace(&mut mob.controls.movement, movement);
-        mob.reins = Some(Box::new(Reins { vehicle, navigation: own_navigation, movement: own_movement, random, inherits_malus }));
+        mob.reins = Some(Box::new(Reins {
+            vehicle,
+            navigation: own_navigation,
+            movement: own_movement,
+            random,
+            inherits_malus,
+        }));
     }
 
     pub fn return_reins(&mut self, rider: i32) {
-        if self.get(rider).and_then(state).is_none_or(|mob| mob.reins.is_none()) {
+        if self
+            .get(rider)
+            .and_then(state)
+            .is_none_or(|mob| mob.reins.is_none())
+        {
             return;
         }
         let Some(mob) = self.get_mut(rider).and_then(state_mut) else {
@@ -122,7 +158,13 @@ impl Entities {
         let Some(reins) = mob.reins.take() else {
             return;
         };
-        let Reins { vehicle, navigation, movement, random, .. } = *reins;
+        let Reins {
+            vehicle,
+            navigation,
+            movement,
+            random,
+            ..
+        } = *reins;
         let navigation = mem::replace(&mut mob.navigation, navigation);
         let movement = mem::replace(&mut mob.controls.movement, movement);
         let Some(carrier) = self.get_mut(vehicle) else {
@@ -136,10 +178,15 @@ impl Entities {
     }
 
     pub fn follow_controlled_vehicle(&mut self, rider: i32) {
-        let Some((carrier, passenger)) = self.get(rider).and_then(|passenger| Some((self.get(passenger.vehicle?)?, passenger))) else {
+        let Some((carrier, passenger)) = self
+            .get(rider)
+            .and_then(|passenger| Some((self.get(passenger.vehicle?)?, passenger)))
+        else {
             return;
         };
-        let follows = BODY_FOLLOWING_RIDERS.iter().any(|class| entity_is(passenger.kind, class));
+        let follows = BODY_FOLLOWING_RIDERS
+            .iter()
+            .any(|class| entity_is(passenger.kind, class));
         if !follows || !entity_is(carrier.kind, PATHFINDER_MOB) || !steers(carrier, passenger) {
             return;
         }

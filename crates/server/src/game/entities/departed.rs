@@ -26,7 +26,11 @@ impl Departed {
         if let Some(raider) = mob::raider_of(entity)
             && let Some(raid) = raider.raid
         {
-            let departed = DepartedRaider { raid, health: mob::health(&entity.data), leader: raider.patrol.leader };
+            let departed = DepartedRaider {
+                raid,
+                health: mob::health(&entity.data),
+                leader: raider.patrol.leader,
+            };
             self.raiders.insert(entity.id, departed);
         }
         if let Some(living) = mob::mob_living(entity, None) {
@@ -59,7 +63,11 @@ impl Entities {
     }
 
     pub fn departed_glimpse(&self, id: i32) -> Option<Glimpse> {
-        self.departed.last_seen.get(&id).map(|living| living.glimpse).or_else(|| self.departed.last_glimpsed.get(&id).copied())
+        self.departed
+            .last_seen
+            .get(&id)
+            .map(|living| living.glimpse)
+            .or_else(|| self.departed.last_glimpsed.get(&id).copied())
     }
 
     pub(in crate::game) fn departed_raider(&self, id: i32) -> Option<DepartedRaider> {
@@ -71,7 +79,9 @@ impl Entities {
     }
 
     pub(in crate::game) fn forget_departed_raid(&mut self, raid: i32) {
-        self.departed.raiders.retain(|_, raider| raider.raid != raid);
+        self.departed
+            .raiders
+            .retain(|_, raider| raider.raid != raid);
     }
 
     pub fn depart_player(&mut self, id: i32, living: Living) {
@@ -87,7 +97,13 @@ impl Entities {
         if self.departed.last_seen.is_empty() && self.departed.last_glimpsed.is_empty() {
             return;
         }
-        let mut wanted: Vec<i32> = self.departed.last_seen.keys().chain(self.departed.last_glimpsed.keys()).copied().collect();
+        let mut wanted: Vec<i32> = self
+            .departed
+            .last_seen
+            .keys()
+            .chain(self.departed.last_glimpsed.keys())
+            .copied()
+            .collect();
         wanted.sort_unstable();
         wanted.dedup();
         let rememberers = &self.departed.rememberers;
@@ -95,13 +111,20 @@ impl Entities {
             .iter()
             .filter_map(|&id| {
                 let holder = *rememberers.get(&id)?;
-                self.members.get(&holder)?.departed_in_mind().any(|held| held == id).then_some((id, holder))
+                self.members
+                    .get(&holder)?
+                    .departed_in_mind()
+                    .any(|held| held == id)
+                    .then_some((id, holder))
             })
             .collect();
         if remembered.len() < wanted.len() {
             let mask = wanted.iter().fold(0u64, |mask, &id| mask | id_bit(id));
             for (holder, entity) in self.members.iter() {
-                for id in entity.departed_in_mind().filter(|id| mask & id_bit(*id) != 0 && wanted.binary_search(id).is_ok()) {
+                for id in entity
+                    .departed_in_mind()
+                    .filter(|id| mask & id_bit(*id) != 0 && wanted.binary_search(id).is_ok())
+                {
                     remembered.insert(id, holder);
                 }
                 if remembered.len() == wanted.len() {
@@ -114,9 +137,15 @@ impl Entities {
         if remembered.len() == wanted.len() {
             return;
         }
-        self.departed.last_seen.retain(|id, _| remembered.contains_key(id));
-        self.departed.last_glimpsed.retain(|id, _| remembered.contains_key(id));
-        self.departed.intact.retain(|id| remembered.contains_key(id));
+        self.departed
+            .last_seen
+            .retain(|id, _| remembered.contains_key(id));
+        self.departed
+            .last_glimpsed
+            .retain(|id, _| remembered.contains_key(id));
+        self.departed
+            .intact
+            .retain(|id| remembered.contains_key(id));
     }
 }
 
@@ -127,8 +156,19 @@ impl Entity {
             _ => None,
         };
         mob.into_iter().flat_map(|mob| {
-            let memories = mob.thinker.as_deref().into_iter().flat_map(|thinker| thinker.mind.memories.values().flat_map(|(_, value, _)| value.entities().iter().copied()));
-            memories.chain(mob.selectors.goals.running().filter_map(|goal| goal.held_entity()))
+            let memories = mob.thinker.as_deref().into_iter().flat_map(|thinker| {
+                thinker
+                    .mind
+                    .memories
+                    .values()
+                    .flat_map(|(_, value, _)| value.entities().iter().copied())
+            });
+            memories.chain(
+                mob.selectors
+                    .goals
+                    .running()
+                    .filter_map(|goal| goal.held_entity()),
+            )
         })
     }
 }

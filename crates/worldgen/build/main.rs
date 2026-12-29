@@ -20,8 +20,15 @@ fn main() {
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
     fs::write(out_dir.join("worldgen.rs"), out).expect("cannot write worldgen.rs");
     traits::generate(&manifest_dir, &vanilla, &out_dir);
-    let transforms = ["transforms.bin", "block_classes.txt", "state_shapes.bin"].map(|name| out_dir.join(name));
-    java::run(&manifest_dir, &vanilla, "build/BlockTransforms.java", &out_dir, &[&transforms[0], &transforms[1], &transforms[2]]);
+    let transforms =
+        ["transforms.bin", "block_classes.txt", "state_shapes.bin"].map(|name| out_dir.join(name));
+    java::run(
+        &manifest_dir,
+        &vanilla,
+        "build/BlockTransforms.java",
+        &out_dir,
+        &[&transforms[0], &transforms[1], &transforms[2]],
+    );
     println!("cargo::rerun-if-changed={}", climate_dir.display());
     println!("cargo::rerun-if-changed=build");
 }
@@ -42,7 +49,10 @@ fn collect(root: &Path, dir: &Path, files: &mut Vec<(String, PathBuf)>) {
             .path();
         if path.is_dir() {
             collect(root, &path, files);
-        } else if path.extension().is_some_and(|extension| extension == "json") {
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension == "json")
+        {
             let relative = path
                 .strip_prefix(root)
                 .expect("files are under their root")

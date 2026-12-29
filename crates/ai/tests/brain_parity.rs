@@ -1,11 +1,14 @@
 use calcite_ai::brain::{
-    Activity, ActivityData, Behavior, Brain, BrainView, DoNothing, GateBehavior, Memory, MemoryKind, MemoryStatus, Mind, OneShot,
-    OrderPolicy, RunningPolicy, Sensor, Task, Timed, Trigger,
+    Activity, ActivityData, Behavior, Brain, BrainView, DoNothing, GateBehavior, Memory,
+    MemoryKind, MemoryStatus, Mind, OneShot, OrderPolicy, RunningPolicy, Sensor, Task, Timed,
+    Trigger,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
 
-const SEEDS: [i64; 16] = [1, 7, 42, 1234, 99_999, -5, 31_337, 2_024, 3, 11, 64, 500, 8_191, -77, 123_456, 777];
+const SEEDS: [i64; 16] = [
+    1, 7, 42, 1234, 99_999, -5, 31_337, 2_024, 3, 11, 64, 500, 8_191, -77, 123_456, 777,
+];
 const TICKS: i64 = 300;
 const MEMORIES: [MemoryKind; 6] = [
     MemoryKind::PlayDeadTicks,
@@ -29,7 +32,11 @@ const ACTIVITIES: [Activity; 12] = [
     Activity::Fight,
     Activity::Avoid,
 ];
-const STATUSES: [MemoryStatus; 3] = [MemoryStatus::ValuePresent, MemoryStatus::ValueAbsent, MemoryStatus::Registered];
+const STATUSES: [MemoryStatus; 3] = [
+    MemoryStatus::ValuePresent,
+    MemoryStatus::ValueAbsent,
+    MemoryStatus::Registered,
+];
 
 type Conditions = Vec<(MemoryKind, MemoryStatus)>;
 type Boxed = Box<dyn Behavior<Harness>>;
@@ -94,8 +101,13 @@ impl Harness {
             let kind = self.memory();
             let value = self.script.next_int_bounded(100);
             let ttl = self.script.next_int_bounded(10);
-            self.say(name, &format!("sets minecraft:{} {value} {ttl}", kind.name()));
-            self.mind.memories.set_with_expiry(int(kind), value, i64::from(ttl));
+            self.say(
+                name,
+                &format!("sets minecraft:{} {value} {ttl}", kind.name()),
+            );
+            self.mind
+                .memories
+                .set_with_expiry(int(kind), value, i64::from(ttl));
         }
     }
 
@@ -147,8 +159,10 @@ impl Harness {
             if self.script.next_boolean() {
                 erased.push(self.memory());
             }
-            let order = [OrderPolicy::Ordered, OrderPolicy::Shuffled][self.script.next_int_bounded(2) as usize];
-            let running = [RunningPolicy::RunOne, RunningPolicy::TryAll][self.script.next_int_bounded(2) as usize];
+            let order = [OrderPolicy::Ordered, OrderPolicy::Shuffled]
+                [self.script.next_int_bounded(2) as usize];
+            let running = [RunningPolicy::RunOne, RunningPolicy::TryAll]
+                [self.script.next_int_bounded(2) as usize];
             let members = self.members();
             let mut gate = GateBehavior::new(&entry, &erased, order, running, members);
             gate.reseed(self.script.next_long());
@@ -160,7 +174,10 @@ impl Harness {
     }
 
     fn report(&mut self) {
-        let activity = self.mind.active_non_core_activity().map_or("none", Activity::name);
+        let activity = self
+            .mind
+            .active_non_core_activity()
+            .map_or("none", Activity::name);
         let mut line = format!("{} state {activity}", self.time);
         for kind in MEMORIES {
             if !self.mind.memories.is_registered(kind) {
@@ -269,7 +286,9 @@ impl Sensor<Harness> for Scanner {
             1 => {
                 let value = mob.script.next_int_bounded(100);
                 let ttl = mob.script.next_int_bounded(8);
-                mob.mind.memories.set_with_expiry(int(self.kind), value, i64::from(ttl));
+                mob.mind
+                    .memories
+                    .set_with_expiry(int(self.kind), value, i64::from(ttl));
             }
             _ => mob.mind.memories.erase(self.kind),
         }
@@ -297,13 +316,26 @@ fn ours(seed: i64) -> Vec<String> {
             kind,
         }));
     }
-    let (mut brain, mind) = Brain::<dyn Behavior<Harness>, dyn Sensor<Harness>>::build::<Harness>(sensors, Vec::new(), Vec::new(), &mut body_random);
+    let (mut brain, mind) = Brain::<dyn Behavior<Harness>, dyn Sensor<Harness>>::build::<Harness>(
+        sensors,
+        Vec::new(),
+        Vec::new(),
+        &mut body_random,
+    );
     mob.mind = mind;
     let activity_count = 2 + mob.script.next_int_bounded(4);
     for _ in 0..activity_count {
         let activity = ACTIVITIES[mob.script.next_int_bounded(ACTIVITIES.len() as i32) as usize];
-        let requirements = if mob.script.next_int_bounded(3) == 0 { mob.conditions() } else { Vec::new() };
-        let erased = if mob.script.next_int_bounded(3) == 0 { vec![mob.memory()] } else { Vec::new() };
+        let requirements = if mob.script.next_int_bounded(3) == 0 {
+            mob.conditions()
+        } else {
+            Vec::new()
+        };
+        let erased = if mob.script.next_int_bounded(3) == 0 {
+            vec![mob.memory()]
+        } else {
+            Vec::new()
+        };
         let count = 1 + mob.script.next_int_bounded(4);
         let mut behaviors = Vec::new();
         for _ in 0..count {
@@ -311,7 +343,9 @@ fn ours(seed: i64) -> Vec<String> {
             behaviors.push((priority, mob.behavior()));
         }
         mob.lines.push(format!("activity {}", activity.name()));
-        let data = ActivityData::prioritized(activity, behaviors).requiring(&requirements).erasing(&erased);
+        let data = ActivityData::prioritized(activity, behaviors)
+            .requiring(&requirements)
+            .erasing(&erased);
         brain.add_activity::<Harness>(&mut mob.mind, data);
     }
     for tick in 0..TICKS {
@@ -326,20 +360,26 @@ fn ours(seed: i64) -> Vec<String> {
                 let kind = mob.memory();
                 let value = mob.script.next_int_bounded(100);
                 let ttl = mob.script.next_int_bounded(10);
-                mob.mind.memories.set_with_expiry(int(kind), value, i64::from(ttl));
+                mob.mind
+                    .memories
+                    .set_with_expiry(int(kind), value, i64::from(ttl));
             }
             2 => {
                 let kind = mob.memory();
                 mob.mind.memories.erase(kind);
             }
             3 => {
-                let activity = ACTIVITIES[mob.script.next_int_bounded(ACTIVITIES.len() as i32) as usize];
+                let activity =
+                    ACTIVITIES[mob.script.next_int_bounded(ACTIVITIES.len() as i32) as usize];
                 mob.mind.set_active_activity_if_possible(activity);
             }
             4 => {
-                let first = ACTIVITIES[mob.script.next_int_bounded(ACTIVITIES.len() as i32) as usize];
-                let second = ACTIVITIES[mob.script.next_int_bounded(ACTIVITIES.len() as i32) as usize];
-                mob.mind.set_active_activity_to_first_valid(&[first, second]);
+                let first =
+                    ACTIVITIES[mob.script.next_int_bounded(ACTIVITIES.len() as i32) as usize];
+                let second =
+                    ACTIVITIES[mob.script.next_int_bounded(ACTIVITIES.len() as i32) as usize];
+                mob.mind
+                    .set_active_activity_to_first_valid(&[first, second]);
             }
             5 if mob.script.next_int_bounded(10) == 0 => {
                 mob.lines.push(format!("{tick} stopAll"));
@@ -358,7 +398,12 @@ fn brain_matches_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/BrainParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/BrainParity.java",
+        &args,
+        &[],
+    );
     let mut lines = Vec::new();
     for seed in SEEDS {
         lines.push(format!("seed {seed}"));

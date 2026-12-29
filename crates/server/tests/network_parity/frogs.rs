@@ -13,7 +13,10 @@ const POND: &[&str] = &[
     r#"summon frog ~-3 ~ ~3 {NoAI:1b,Tags:["cold"],variant:"minecraft:cold",InLove:40,Brain:{memories:{"minecraft:is_pregnant":{value:{}}}}}"#,
     r#"summon frog ~-3 ~ ~-3 {NoAI:1b,Tags:["aged"],Age:-24000}"#,
 ];
-const HURTS: &[&str] = &["damage @e[tag=temperate,limit=1] 2 minecraft:magic", "damage @e[tag=warm,limit=1] 2 minecraft:magic"];
+const HURTS: &[&str] = &[
+    "damage @e[tag=temperate,limit=1] 2 minecraft:magic",
+    "damage @e[tag=warm,limit=1] 2 minecraft:magic",
+];
 const SLIME: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:slime_ball 4"];
 const RECORDS: &[&str] = &[
     r#"execute if entity @e[tag=warm,nbt={variant:"minecraft:warm"}]"#,
@@ -38,8 +41,18 @@ fn pond(party: &mut Party<'_>) {
     };
     commands(party, HURTS, SETTLE);
     commands(party, SLIME, SETTLE);
-    for (label, target) in [("temperate", temperate), ("aged", aged), ("loving", cold), ("warm", warm)] {
-        party.step_for(OPERATOR, &format!("feeds the {label} frog"), &[use_on(target)], SETTLE);
+    for (label, target) in [
+        ("temperate", temperate),
+        ("aged", aged),
+        ("loving", cold),
+        ("warm", warm),
+    ] {
+        party.step_for(
+            OPERATOR,
+            &format!("feeds the {label} frog"),
+            &[use_on(target)],
+            SETTLE,
+        );
     }
     commands(party, RECORDS, SETTLE);
 }

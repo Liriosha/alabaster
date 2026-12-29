@@ -14,7 +14,11 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
         (vanilla.join().expect("vanilla sessions"), ours)
     });
     let mut failures = compare_transcripts("duplicate login, first", &vanilla.0, &ours.0);
-    failures.extend(compare_transcripts("duplicate login, second", &vanilla.1, &ours.1));
+    failures.extend(compare_transcripts(
+        "duplicate login, second",
+        &vanilla.1,
+        &ours.1,
+    ));
     failures
 }
 

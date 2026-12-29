@@ -5,7 +5,9 @@ use super::PlayListener;
 use super::combat::Arena;
 use super::sight::Signal;
 use crate::game::fall_blocks::Trampled;
-use crate::game::fall_rules::{EGG_CHANCE, FallOn, block_fall_sound, powder_snow_landing_is_loud, trampling_size, tramples};
+use crate::game::fall_rules::{
+    EGG_CHANCE, FallOn, block_fall_sound, powder_snow_landing_is_loud, tramples, trampling_size,
+};
 use crate::game::push_up::lift_height;
 use crate::game::send;
 
@@ -34,14 +36,24 @@ impl PlayListener {
                 self.cause_fall_damage(&impact, arena);
             }
             FallOn::Egg(impact) => {
-                if !self.under_spawn_protection(arena.shared, pos) && arena.shared.world.levels[self.level].random.draw_shared(|random| random.next_int_bounded(EGG_CHANCE)) == 0 {
+                if !self.under_spawn_protection(arena.shared, pos)
+                    && arena.shared.world.levels[self.level]
+                        .random
+                        .draw_shared(|random| random.next_int_bounded(EGG_CHANCE))
+                        == 0
+                {
                     self.signal(Signal::CrackEgg(pos, None));
                 }
                 self.cause_fall_damage(&impact, arena);
             }
             FallOn::PowderSnow(distance) => {
                 if let Some(big) = powder_snow_landing_is_loud(distance) {
-                    self.play_sound_to_others(if big { BIG_FALL } else { SMALL_FALL }, 1.0, 1.0, arena.shared);
+                    self.play_sound_to_others(
+                        if big { BIG_FALL } else { SMALL_FALL },
+                        1.0,
+                        1.0,
+                        arena.shared,
+                    );
                 }
             }
             FallOn::Nothing => {}
@@ -49,9 +61,14 @@ impl PlayListener {
     }
 
     fn trample(&mut self, pos: [i32; 3], distance: f64, arena: &mut Arena) {
-        let roll = arena.shared.world.levels[self.level].random.draw_shared(|random| random.next_float());
+        let roll = arena.shared.world.levels[self.level]
+            .random
+            .draw_shared(|random| random.next_float());
         let size = self.dimensions(arena.shared);
-        if !tramples(roll, distance) || self.under_spawn_protection(arena.shared, pos) || !trampling_size(size.width, size.height) {
+        if !tramples(roll, distance)
+            || self.under_spawn_protection(arena.shared, pos)
+            || !trampling_size(size.width, size.height)
+        {
             return;
         }
         let level = &arena.shared.world.levels[self.level];
@@ -64,7 +81,11 @@ impl PlayListener {
         {
             self.push_up(arena.commands, lift_height(&area, &grown));
         }
-        self.signal(Signal::Trample(Trampled { pos, trampler: self.profile.id, lifted: true }));
+        self.signal(Signal::Trample(Trampled {
+            pos,
+            trampler: self.profile.id,
+            lifted: true,
+        }));
     }
 
     fn play_honey_fall_sound(&mut self, pos: [i32; 3], arena: &Arena) {

@@ -126,7 +126,9 @@ fn build_octaves(def: &NoiseDef) -> Vec<OctaveInfo> {
 
 fn parity_normalization(def: &NoiseDef) -> f64 {
     let modifier = |index: i32| def.amplitudes.get(index as usize).copied().unwrap_or(1.0);
-    let used: Vec<i32> = (0..def.octave_count).filter(|&index| modifier(index) != 0.0).collect();
+    let used: Vec<i32> = (0..def.octave_count)
+        .filter(|&index| modifier(index) != 0.0)
+        .collect();
     let min = used.first().copied().unwrap_or(i32::MAX);
     let max = used.last().copied().unwrap_or(i32::MIN);
     let span = max.wrapping_sub(min);
@@ -165,7 +167,10 @@ fn legacy_fbm(random: &mut LegacyRandom, first_octave: i32, amplitudes: &[f64]) 
     }
     assert!(
         levels.iter().filter(|level| level.is_some()).count()
-            == amplitudes.iter().filter(|&&amplitude| amplitude != 0.0).count(),
+            == amplitudes
+                .iter()
+                .filter(|&&amplitude| amplitude != 0.0)
+                .count(),
         "Failed to create correct number of noise levels for given non-zero amplitudes"
     );
     assert!(

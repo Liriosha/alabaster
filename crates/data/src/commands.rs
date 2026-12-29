@@ -1,6 +1,9 @@
 use std::sync::OnceLock;
 
-use crate::generated::{COMMAND_NODES, COMMAND_TREE_FEATURES, COMMAND_TREES, INTEGRATED_COMMAND_NODES, INTEGRATED_COMMAND_TREES};
+use crate::generated::{
+    COMMAND_NODES, COMMAND_TREE_FEATURES, COMMAND_TREES, INTEGRATED_COMMAND_NODES,
+    INTEGRATED_COMMAND_TREES,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommandNodeKind {
@@ -42,7 +45,9 @@ pub enum CommandSelection {
 static SELECTION: OnceLock<CommandSelection> = OnceLock::new();
 
 pub fn select_commands(selection: CommandSelection) {
-    SELECTION.set(selection).expect("commands are selected once, before their first use");
+    SELECTION
+        .set(selection)
+        .expect("commands are selected once, before their first use");
 }
 
 pub fn command_selection() -> CommandSelection {

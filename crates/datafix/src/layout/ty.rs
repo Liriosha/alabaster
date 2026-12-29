@@ -91,7 +91,10 @@ const NAMES: &[(Ty, &str)] = &[
     (Ty::Team, "team"),
     (Ty::Recipe, "recipe"),
     (Ty::Biome, "biome"),
-    (Ty::MultiNoiseBiomeSourceParameterList, "multi_noise_biome_source_parameter_list"),
+    (
+        Ty::MultiNoiseBiomeSourceParameterList,
+        "multi_noise_biome_source_parameter_list",
+    ),
     (Ty::WorldGenSettings, "world_gen_settings"),
     (Ty::SavedCommandStorage, "saved_data/command_storage"),
     (Ty::SavedCustomBossEvents, "saved_data/custom_boss_events"),
@@ -105,7 +108,10 @@ const NAMES: &[(Ty, &str)] = &[
     (Ty::SavedScheduledEvents, "saved_data/scheduled_events"),
     (Ty::SavedScoreboard, "saved_data/scoreboard"),
     (Ty::SavedStopwatches, "saved_data/stopwatches"),
-    (Ty::SavedStructureFeatureIndices, "saved_data/structure_feature_indices"),
+    (
+        Ty::SavedStructureFeatureIndices,
+        "saved_data/structure_feature_indices",
+    ),
     (Ty::SavedWanderingTrader, "saved_data/wandering_trader"),
     (Ty::SavedWeather, "saved_data/weather"),
     (Ty::SavedWorldBorder, "saved_data/world_border"),
@@ -119,6 +125,9 @@ impl Ty {
     }
 
     pub fn name(self) -> &'static str {
-        NAMES.iter().find(|(ty, _)| *ty == self).map_or("", |(_, n)| n)
+        NAMES
+            .iter()
+            .find(|(ty, _)| *ty == self)
+            .map_or("", |(_, n)| n)
     }
 }

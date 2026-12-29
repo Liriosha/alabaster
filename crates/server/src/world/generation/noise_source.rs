@@ -50,13 +50,22 @@ impl SharedNoise {
     }
 
     pub fn of_chunk(chunk: &Chunk) -> SharedNoise {
-        SharedNoise::Stored(chunk.sections.iter().map(|section| section.biomes.clone()).collect(), chunk.min_y)
+        SharedNoise::Stored(
+            chunk
+                .sections
+                .iter()
+                .map(|section| section.biomes.clone())
+                .collect(),
+            chunk.min_y,
+        )
     }
 
     fn noise_biome(&self, [x, y, z]: [i32; 3]) -> Biome {
         match self {
             SharedNoise::Grid(grid) => grid.noise_biome([x, y, z]),
-            SharedNoise::Sections(sections, min_y) => NoiseSource::Sections(sections, *min_y).noise_biome([x, y, z]),
+            SharedNoise::Sections(sections, min_y) => {
+                NoiseSource::Sections(sections, *min_y).noise_biome([x, y, z])
+            }
             SharedNoise::Drafted(view) => view.biome(x << 2, y << 2, z << 2),
             SharedNoise::Stored(sections, min_y) => {
                 let above_bottom = ((y << 2) - min_y).clamp(0, sections.len() as i32 * 16 - 1);
@@ -67,7 +76,12 @@ impl SharedNoise {
     }
 }
 
-pub fn noise_grid(pos: ChunkPos, min_section_y: i32, section_count: usize, around: &[SharedNoise; 9]) -> NoiseGrid {
+pub fn noise_grid(
+    pos: ChunkPos,
+    min_section_y: i32,
+    section_count: usize,
+    around: &[SharedNoise; 9],
+) -> NoiseGrid {
     NoiseGrid::gather([pos.0, pos.1], min_section_y, section_count, |quart| {
         let [x, _, z] = quart;
         let slot = ((z >> 2) - pos.1 + 1) * 3 + (x >> 2) - pos.0 + 1;

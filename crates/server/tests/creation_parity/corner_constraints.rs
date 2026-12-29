@@ -13,7 +13,8 @@ use super::{BASE_PROPERTIES, Case, PACK_META, Slot, Vanilla, launch, run_against
 const PROPERTIES: &str = "level-seed=5\nlevel-type=minecraft\\:flat\n";
 const THREADS: [&[&str]; 1] = [&["[Server thread/"]];
 const PACK: &str = "world/datapacks/corners";
-const GRAVEL_FUNCTION: &str = r#"{"type":"minecraft:noise","noise":"minecraft:gravel","xz_scale":8.0,"y_scale":8.0}"#;
+const GRAVEL_FUNCTION: &str =
+    r#"{"type":"minecraft:noise","noise":"minecraft:gravel","xz_scale":8.0,"y_scale":8.0}"#;
 const GRAVEL: &str = r#""calcite:gravel""#;
 const QUARTER: &str = r#""calcite:quarter""#;
 const OVERWORLD: &str = "minecraft:overworld";
@@ -23,7 +24,20 @@ const SECTION_BLOCKS: usize = 4096;
 const MIN_BITS: u32 = 4;
 const SHOWN_BLOCKS: usize = 8;
 const FORCED_CHUNKS: usize = 81;
-const POSITIONS: [[i32; 2]; 12] = [[0, 0], [20, 4], [40, 12], [60, 10], [10, 50], [8, 60], [55, 55], [-10, -10], [33, 33], [50, 0], [0, 40], [-5, 20]];
+const POSITIONS: [[i32; 2]; 12] = [
+    [0, 0],
+    [20, 4],
+    [40, 12],
+    [60, 10],
+    [10, 50],
+    [8, 60],
+    [55, 55],
+    [-10, -10],
+    [33, 33],
+    [50, 0],
+    [0, 40],
+    [-5, 20],
+];
 
 fn street_pool(gravel: &str) -> String {
     format!(
@@ -57,13 +71,19 @@ fn with_corner_pack(dir: &Path) {
 }
 
 fn with_inline_functions(dir: &Path) {
-    write_pack(dir, &street_pool(GRAVEL_FUNCTION), &decor_pool(GRAVEL_FUNCTION, "0.25"));
+    write_pack(
+        dir,
+        &street_pool(GRAVEL_FUNCTION),
+        &decor_pool(GRAVEL_FUNCTION, "0.25"),
+    );
 }
 
 fn scene() -> String {
     let mut scene = String::from("forceload add -48 -48 95 95\n");
     for [x, z] in POSITIONS {
-        scene.push_str(&format!("place jigsaw calcite:street minecraft:street 2 {x} -60 {z}\n"));
+        scene.push_str(&format!(
+            "place jigsaw calcite:street minecraft:street 2 {x} -60 {z}\n"
+        ));
     }
     scene.push_str("stop\n");
     scene
@@ -84,11 +104,22 @@ fn section_blocks(section: &Compound) -> Option<(i8, Vec<String>)> {
         Some(Tag::LongArray(data)) => {
             let bits = (usize::BITS - (names.len() - 1).leading_zeros()).max(MIN_BITS) as usize;
             let per_long = u64::BITS as usize / bits;
-            (0..SECTION_BLOCKS).map(|index| ((data[index / per_long] as u64 >> ((index % per_long) * bits)) & ((1 << bits) - 1)) as usize).collect()
+            (0..SECTION_BLOCKS)
+                .map(|index| {
+                    ((data[index / per_long] as u64 >> ((index % per_long) * bits))
+                        & ((1 << bits) - 1)) as usize
+                })
+                .collect()
         }
         _ => vec![0; SECTION_BLOCKS],
     };
-    Some((*y, indices.into_iter().map(|index| names[index].clone()).collect()))
+    Some((
+        *y,
+        indices
+            .into_iter()
+            .map(|index| names[index].clone())
+            .collect(),
+    ))
 }
 
 fn placed_blocks(chunk: &Compound) -> (Vec<(i8, Vec<String>)>, String) {
@@ -110,7 +141,10 @@ type Placed = (Vec<(i8, Vec<String>)>, String);
 fn full_chunks(dir: &Path) -> BTreeMap<(i32, i32), Placed> {
     let folder = dimension_folder(&dir.join("world"), OVERWORLD).join("region");
     let mut found = BTreeMap::new();
-    for entry in fs::read_dir(&folder).expect("the world has regions").flatten() {
+    for entry in fs::read_dir(&folder)
+        .expect("the world has regions")
+        .flatten()
+    {
         let name = entry.file_name().to_string_lossy().into_owned();
         let parts: Vec<&str> = name.split('.').collect();
         let [_, region_x, region_z, _] = parts[..] else {
@@ -118,9 +152,13 @@ fn full_chunks(dir: &Path) -> BTreeMap<(i32, i32), Placed> {
         };
         let region = |text: &str| -> i32 { text.parse().expect("region names hold numbers") };
         let (region_x, region_z) = (region(region_x), region(region_z));
-        let (mut file, _) = RegionFile::open(&entry.path(), Compression::Deflate).expect("the region file opens");
+        let (mut file, _) =
+            RegionFile::open(&entry.path(), Compression::Deflate).expect("the region file opens");
         for local in 0..REGION_CHUNKS * REGION_CHUNKS {
-            let (x, z) = (region_x * REGION_CHUNKS + local % REGION_CHUNKS, region_z * REGION_CHUNKS + local / REGION_CHUNKS);
+            let (x, z) = (
+                region_x * REGION_CHUNKS + local % REGION_CHUNKS,
+                region_z * REGION_CHUNKS + local / REGION_CHUNKS,
+            );
             let Ok(Some(bytes)) = file.read_chunk(x, z) else {
                 continue;
             };
@@ -138,31 +176,53 @@ pub(super) fn compare_full_chunks(vanilla: &Path, ours: &Path, least_shared: usi
     let mut failures = Vec::new();
     let shared = left.keys().filter(|pos| right.contains_key(pos)).count();
     if shared < least_shared {
-        let only = |side: &BTreeMap<(i32, i32), Placed>, other: &BTreeMap<(i32, i32), Placed>| -> Vec<(i32, i32)> { side.keys().filter(|pos| !other.contains_key(pos)).copied().collect() };
-        failures.push(format!("only {shared} chunks are full on both sides; vanilla alone {:?}, ours alone {:?}", only(&left, &right), only(&right, &left)));
+        let only = |side: &BTreeMap<(i32, i32), Placed>,
+                    other: &BTreeMap<(i32, i32), Placed>|
+         -> Vec<(i32, i32)> {
+            side.keys()
+                .filter(|pos| !other.contains_key(pos))
+                .copied()
+                .collect()
+        };
+        failures.push(format!(
+            "only {shared} chunks are full on both sides; vanilla alone {:?}, ours alone {:?}",
+            only(&left, &right),
+            only(&right, &left)
+        ));
     }
     for (pos, (sections, entities)) in &left {
         let Some((other_sections, other_entities)) = right.get(pos) else {
             continue;
         };
         if entities != other_entities {
-            failures.push(format!("chunk {pos:?} block entities differ
+            failures.push(format!(
+                "chunk {pos:?} block entities differ
   vanilla {entities}
-  ours    {other_entities}"));
+  ours    {other_entities}"
+            ));
         }
         for ((y, blocks), (_, other)) in sections.iter().zip(other_sections) {
             let differing: Vec<String> = (0..SECTION_BLOCKS)
                 .filter(|&index| blocks[index] != other[index])
                 .take(SHOWN_BLOCKS)
                 .map(|index| {
-                    let at = [pos.0 * 16 + (index & 15) as i32, i32::from(*y) * 16 + (index >> 8) as i32, pos.1 * 16 + ((index >> 4) & 15) as i32];
+                    let at = [
+                        pos.0 * 16 + (index & 15) as i32,
+                        i32::from(*y) * 16 + (index >> 8) as i32,
+                        pos.1 * 16 + ((index >> 4) & 15) as i32,
+                    ];
                     format!("{at:?} vanilla {} ours {}", blocks[index], other[index])
                 })
                 .collect();
             if !differing.is_empty() {
-                failures.push(format!("chunk {pos:?} blocks differ
-  {}", differing.join("
-  ")));
+                failures.push(format!(
+                    "chunk {pos:?} blocks differ
+  {}",
+                    differing.join(
+                        "
+  "
+                    )
+                ));
             }
         }
     }
@@ -172,23 +232,59 @@ pub(super) fn compare_full_chunks(vanilla: &Path, ours: &Path, least_shared: usi
 #[test]
 fn corner_constraints_filter_jigsaw_pieces() {
     let _slot = Slot::take();
-    let dirs = [scratch_dir("creation-corners-vanilla"), scratch_dir("creation-corners-ours")];
+    let dirs = [
+        scratch_dir("creation-corners-vanilla"),
+        scratch_dir("creation-corners-ours"),
+    ];
     for dir in &dirs {
         launch::prepare(dir, &format!("{BASE_PROPERTIES}{PROPERTIES}"));
         with_corner_pack(dir);
     }
     let scene = scene();
     thread::scope(|scope| {
-        scope.spawn(|| launch::start_and_type(launch::vanilla(&dirs[0], &["nogui"]), &dirs[0], "vanilla", true, &scene));
-        scope.spawn(|| launch::start_and_type(launch::ours(&dirs[1], &["nogui"]), &dirs[1], "our server", true, &scene));
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::vanilla(&dirs[0], &["nogui"]),
+                &dirs[0],
+                "vanilla",
+                true,
+                &scene,
+            )
+        });
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::ours(&dirs[1], &["nogui"]),
+                &dirs[1],
+                "our server",
+                true,
+                &scene,
+            )
+        });
     });
     let mut failures = startup::compare_after_ready(&dirs[0], &dirs[1], &THREADS);
     failures.extend(compare_full_chunks(&dirs[0], &dirs[1], FORCED_CHUNKS));
-    assert!(failures.is_empty(), "corner constraints: {} differences\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "corner constraints: {} differences\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 #[test]
 fn inline_corner_functions_stop_loading() {
-    let case = Case { name: "inline-corners", properties: PROPERTIES, args: &[], chunks: false, starts: false };
-    run_against(&case, with_inline_functions, &startup::ALL_THREADS, |_, _| Vec::new(), Vanilla::Live);
+    let case = Case {
+        name: "inline-corners",
+        properties: PROPERTIES,
+        args: &[],
+        chunks: false,
+        starts: false,
+    };
+    run_against(
+        &case,
+        with_inline_functions,
+        &startup::ALL_THREADS,
+        |_, _| Vec::new(),
+        Vanilla::Live,
+    );
 }

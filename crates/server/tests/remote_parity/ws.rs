@@ -13,13 +13,18 @@ pub struct Client {
 }
 
 pub fn connect(port: u16) -> TcpStream {
-    let stream = TcpStream::connect(("127.0.0.1", port)).expect("the management server accepts connections");
-    stream.set_read_timeout(Some(READ_LIMIT)).expect("the timeout is valid");
+    let stream =
+        TcpStream::connect(("127.0.0.1", port)).expect("the management server accepts connections");
+    stream
+        .set_read_timeout(Some(READ_LIMIT))
+        .expect("the timeout is valid");
     stream
 }
 
 pub fn upgrade_request(path: &str, headers: &[(&str, &str)]) -> String {
-    let mut request = format!("GET {path} HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {KEY}\r\nSec-WebSocket-Version: 13\r\n");
+    let mut request = format!(
+        "GET {path} HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {KEY}\r\nSec-WebSocket-Version: 13\r\n"
+    );
     for (name, value) in headers {
         request.push_str(&format!("{name}: {value}\r\n"));
     }
@@ -28,14 +33,18 @@ pub fn upgrade_request(path: &str, headers: &[(&str, &str)]) -> String {
 }
 
 pub fn http_exchange(stream: &mut TcpStream, request: &str) -> String {
-    stream.write_all(request.as_bytes()).expect("the server reads requests");
+    stream
+        .write_all(request.as_bytes())
+        .expect("the server reads requests");
     read_http(stream)
 }
 
 pub fn read_http(stream: &mut TcpStream) -> String {
     let mut bytes = Vec::new();
     let mut chunk = [0u8; 4096];
-    stream.set_read_timeout(Some(QUIET)).expect("the timeout is valid");
+    stream
+        .set_read_timeout(Some(QUIET))
+        .expect("the timeout is valid");
     loop {
         match stream.read(&mut chunk) {
             Ok(0) => {
@@ -53,7 +62,9 @@ pub fn read_http(stream: &mut TcpStream) -> String {
             }
         }
     }
-    stream.set_read_timeout(Some(READ_LIMIT)).expect("the timeout is valid");
+    stream
+        .set_read_timeout(Some(READ_LIMIT))
+        .expect("the timeout is valid");
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
@@ -71,20 +82,36 @@ pub fn frame(opcode: u8, fin: bool, payload: &[u8]) -> Vec<u8> {
         }
     }
     out.extend_from_slice(&MASK);
-    out.extend(payload.iter().enumerate().map(|(index, byte)| byte ^ MASK[index % 4]));
+    out.extend(
+        payload
+            .iter()
+            .enumerate()
+            .map(|(index, byte)| byte ^ MASK[index % 4]),
+    );
     out
 }
 
 impl Client {
     pub fn open(port: u16, secret: &str) -> Client {
         let mut stream = connect(port);
-        let answer = http_exchange(&mut stream, &upgrade_request("/", &[("Authorization", &format!("Bearer {secret}"))]));
-        assert!(answer.starts_with("HTTP/1.1 101"), "the upgrade succeeds: {answer}");
-        Client { stream, pending: Vec::new() }
+        let answer = http_exchange(
+            &mut stream,
+            &upgrade_request("/", &[("Authorization", &format!("Bearer {secret}"))]),
+        );
+        assert!(
+            answer.starts_with("HTTP/1.1 101"),
+            "the upgrade succeeds: {answer}"
+        );
+        Client {
+            stream,
+            pending: Vec::new(),
+        }
     }
 
     pub fn send_raw(&mut self, bytes: &[u8]) {
-        self.stream.write_all(bytes).expect("the server reads frames");
+        self.stream
+            .write_all(bytes)
+            .expect("the server reads frames");
     }
 
     pub fn send(&mut self, text: &str) {
@@ -137,7 +164,11 @@ impl Client {
 pub fn describe(opcode: u8, payload: &[u8]) -> String {
     match opcode {
         1 => String::from_utf8_lossy(payload).into_owned(),
-        8 if payload.len() >= 2 => format!("close {} {}", u16::from_be_bytes([payload[0], payload[1]]), String::from_utf8_lossy(&payload[2..])),
+        8 if payload.len() >= 2 => format!(
+            "close {} {}",
+            u16::from_be_bytes([payload[0], payload[1]]),
+            String::from_utf8_lossy(&payload[2..])
+        ),
         other => format!("opcode {other} {payload:?}"),
     }
 }
@@ -145,8 +176,14 @@ pub fn describe(opcode: u8, payload: &[u8]) -> String {
 fn parse(bytes: &[u8]) -> Option<(u8, Vec<u8>, usize)> {
     let (&first, &second) = (bytes.first()?, bytes.get(1)?);
     let (length, start) = match second & 0x7f {
-        126 => (usize::from(u16::from_be_bytes([*bytes.get(2)?, *bytes.get(3)?])), 4),
-        127 => (u64::from_be_bytes(bytes.get(2..10)?.try_into().ok()?) as usize, 10),
+        126 => (
+            usize::from(u16::from_be_bytes([*bytes.get(2)?, *bytes.get(3)?])),
+            4,
+        ),
+        127 => (
+            u64::from_be_bytes(bytes.get(2..10)?.try_into().ok()?) as usize,
+            10,
+        ),
         short => (usize::from(short), 2),
     };
     let payload = bytes.get(start..start + length)?.to_vec();

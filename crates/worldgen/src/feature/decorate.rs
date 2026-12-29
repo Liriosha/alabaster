@@ -19,7 +19,10 @@ const LAKES: usize = 1;
 const UNDERGROUND_STRUCTURES: usize = 3;
 const SURFACE_STRUCTURES: usize = 4;
 const TOP_LAYER_MODIFICATION: usize = 10;
-const FLAT_LAKES: [&str; 2] = ["minecraft:lake_lava_underground", "minecraft:lake_lava_surface"];
+const FLAT_LAKES: [&str; 2] = [
+    "minecraft:lake_lava_underground",
+    "minecraft:lake_lava_surface",
+];
 const UPDATE_CLIENTS: u32 = 2;
 const BIOME_DECORATION: &str = "Biome decoration";
 
@@ -42,7 +45,11 @@ pub struct Decorator {
 
 impl Decorator {
     pub fn new(source: &BiomeSource) -> Decorator {
-        let settings = source.possible_biomes().into_iter().map(|biome| (biome, biome_steps(biome))).collect();
+        let settings = source
+            .possible_biomes()
+            .into_iter()
+            .map(|biome| (biome, biome_steps(biome)))
+            .collect();
         Decorator::from_settings(settings, None)
     }
 
@@ -57,20 +64,26 @@ impl Decorator {
         };
         if terrain.lakes() {
             for lake in FLAT_LAKES {
-                let placed = placed_feature(lake).unwrap_or_else(|| panic!("{lake} is a placed feature"));
+                let placed =
+                    placed_feature(lake).unwrap_or_else(|| panic!("{lake} is a placed feature"));
                 add(LAKES, StepFeature::Placed(placed));
             }
         }
         if terrain.decorates() {
             for (step, features) in biome_steps(biome).into_iter().enumerate() {
-                let skipped = step == UNDERGROUND_STRUCTURES || step == SURFACE_STRUCTURES || terrain.lakes() && step == LAKES;
+                let skipped = step == UNDERGROUND_STRUCTURES
+                    || step == SURFACE_STRUCTURES
+                    || terrain.lakes() && step == LAKES;
                 for feature in features.into_iter().filter(|_| !skipped) {
                     add(step, feature);
                 }
             }
         }
         for (height, state) in terrain.fill_layers() {
-            add(TOP_LAYER_MODIFICATION, StepFeature::FillLayer { height, state });
+            add(
+                TOP_LAYER_MODIFICATION,
+                StepFeature::FillLayer { height, state },
+            );
         }
         let features = steps
             .iter()
@@ -83,9 +96,17 @@ impl Decorator {
         Decorator::from_settings(vec![(biome, steps)], Some(Adjusted { biome, features }))
     }
 
-    fn from_settings(settings: Vec<(Biome, Vec<Vec<StepFeature>>)>, adjusted: Option<Adjusted>) -> Decorator {
-        let lists: Vec<Vec<Vec<StepFeature>>> = settings.iter().map(|(_, steps)| steps.clone()).collect();
-        Decorator { order: FeatureOrder::new(&lists), settings, adjusted }
+    fn from_settings(
+        settings: Vec<(Biome, Vec<Vec<StepFeature>>)>,
+        adjusted: Option<Adjusted>,
+    ) -> Decorator {
+        let lists: Vec<Vec<Vec<StepFeature>>> =
+            settings.iter().map(|(_, steps)| steps.clone()).collect();
+        Decorator {
+            order: FeatureOrder::new(&lists),
+            settings,
+            adjusted,
+        }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -126,7 +147,13 @@ impl Decorator {
             .settings
             .iter()
             .filter(|(biome, _)| present.has(*biome))
-            .map(|(biome, steps)| if self.adjusted.is_none() && has_tagged_step(*biome) { Cow::Owned(biome_steps(*biome)) } else { Cow::Borrowed(steps) })
+            .map(|(biome, steps)| {
+                if self.adjusted.is_none() && has_tagged_step(*biome) {
+                    Cow::Owned(biome_steps(*biome))
+                } else {
+                    Cow::Borrowed(steps)
+                }
+            })
             .collect();
         let steps = self.order.steps();
         let has = |biome: Biome, placed: PlacedId| self.has_feature(biome, placed);
@@ -138,7 +165,11 @@ impl Decorator {
             let mut indices = BTreeSet::new();
             for listed in &biomes {
                 if let Some(listed) = listed.get(step) {
-                    indices.extend(listed.iter().map(|&feature| self.order.index(step, feature).unwrap_or_else(|| unsorted(features.len()))));
+                    indices.extend(listed.iter().map(|&feature| {
+                        self.order
+                            .index(step, feature)
+                            .unwrap_or_else(|| unsorted(features.len()))
+                    }));
                 }
             }
             for index in indices {
@@ -148,7 +179,9 @@ impl Decorator {
                         place(region, &mut random, placed, origin, Some(&has));
                         placed_one(step, placed, region);
                     }
-                    StepFeature::FillLayer { height, state } => fill_layer(region, origin, height, state),
+                    StepFeature::FillLayer { height, state } => {
+                        fill_layer(region, origin, height, state)
+                    }
                 }
             }
         }
@@ -156,7 +189,16 @@ impl Decorator {
 }
 
 fn biome_steps(biome: Biome) -> Vec<Vec<StepFeature>> {
-    biome_features(biome).steps.iter().map(|step| step.members().iter().map(|&placed| StepFeature::Placed(placed)).collect()).collect()
+    biome_features(biome)
+        .steps
+        .iter()
+        .map(|step| {
+            step.members()
+                .iter()
+                .map(|&placed| StepFeature::Placed(placed))
+                .collect()
+        })
+        .collect()
 }
 
 fn has_tagged_step(biome: Biome) -> bool {
@@ -164,7 +206,9 @@ fn has_tagged_step(biome: Biome) -> bool {
 }
 
 fn unsorted(sorted: usize) -> ! {
-    panic!("{BIOME_DECORATION}: java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length {sorted}")
+    panic!(
+        "{BIOME_DECORATION}: java.lang.IndexOutOfBoundsException: Index -1 out of bounds for length {sorted}"
+    )
 }
 
 fn fill_layer(region: &mut Region, origin: [i32; 3], height: usize, state: BlockState) {
@@ -180,9 +224,17 @@ fn fill_layer(region: &mut Region, origin: [i32; 3], height: usize, state: Block
 }
 
 pub fn placed_feature(name: &str) -> Option<PlacedId> {
-    placed_names().iter().position(|placed| *placed == name).map(|index| index as PlacedId)
+    placed_names()
+        .iter()
+        .position(|placed| *placed == name)
+        .map(|index| index as PlacedId)
 }
 
-pub fn place_feature<L: FeatureLevel>(level: &mut L, random: &mut L::Random, placed: PlacedId, origin: [i32; 3]) -> bool {
+pub fn place_feature<L: FeatureLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    placed: PlacedId,
+    origin: [i32; 3],
+) -> bool {
     place(level, random, placed, origin, None)
 }

@@ -95,22 +95,24 @@ impl Task {
 }
 
 pub fn spawn(mut tasks: Vec<Task>, max_backoff: u32) -> std::io::Result<()> {
-    thread::Builder::new().name(THREAD.to_owned()).spawn(move || {
-        loop {
-            let Some(task) = tasks.iter_mut().min_by_key(|task| task.due) else {
-                return;
-            };
-            thread::sleep(task.due.saturating_duration_since(Instant::now()));
-            let delay = if (task.attempt)() {
-                task.failures = 0;
-                task.refresh
-            } else {
-                let exponent = task.failures.min(max_backoff);
-                task.failures += 1;
-                task.retry * (1 << exponent)
-            };
-            task.due = Instant::now() + delay;
-        }
-    })?;
+    thread::Builder::new()
+        .name(THREAD.to_owned())
+        .spawn(move || {
+            loop {
+                let Some(task) = tasks.iter_mut().min_by_key(|task| task.due) else {
+                    return;
+                };
+                thread::sleep(task.due.saturating_duration_since(Instant::now()));
+                let delay = if (task.attempt)() {
+                    task.failures = 0;
+                    task.refresh
+                } else {
+                    let exponent = task.failures.min(max_backoff);
+                    task.failures += 1;
+                    task.retry * (1 << exponent)
+                };
+                task.due = Instant::now() + delay;
+            }
+        })?;
     Ok(())
 }

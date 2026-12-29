@@ -8,7 +8,11 @@ const MAX_NEIGHBORS: i32 = 26;
 impl<K: LayerStorage> SectionStorage<K> {
     pub(crate) fn update_section_status(&mut self, section: i64, empty: bool) {
         let state = self.section_state(section);
-        let new_state = if empty { state & !HAS_DATA } else { state | HAS_DATA };
+        let new_state = if empty {
+            state & !HAS_DATA
+        } else {
+            state | HAS_DATA
+        };
         if state == new_state {
             return;
         }
@@ -23,8 +27,14 @@ impl<K: LayerStorage> SectionStorage<K> {
                     let neighbor = section_offset(section, dx, dy, dz);
                     let neighbor_state = self.section_state(neighbor);
                     let count = i32::from(neighbor_state & NEIGHBOR_COUNT) + increment;
-                    assert!((0..=MAX_NEIGHBORS).contains(&count), "Neighbor count was not within range [0; 26]");
-                    self.put_section_state(neighbor, neighbor_state & !NEIGHBOR_COUNT | count as u8);
+                    assert!(
+                        (0..=MAX_NEIGHBORS).contains(&count),
+                        "Neighbor count was not within range [0; 26]"
+                    );
+                    self.put_section_state(
+                        neighbor,
+                        neighbor_state & !NEIGHBOR_COUNT | count as u8,
+                    );
                 }
             }
         }
@@ -88,7 +98,12 @@ impl<K: LayerStorage> SectionStorage<K> {
             K::on_node_removed(self, section);
         }
         self.to_remove.clear();
-        let installable: Vec<i64> = self.queued.keys().copied().filter(|&section| self.layer(section).is_some()).collect();
+        let installable: Vec<i64> = self
+            .queued
+            .keys()
+            .copied()
+            .filter(|&section| self.layer(section).is_some())
+            .collect();
         for section in installable {
             if let Some(Queued::Own(layer)) = self.queued.remove(&section) {
                 self.insert_layer(section, layer);

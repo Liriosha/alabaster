@@ -1,7 +1,7 @@
-use calcite_math::JavaFloat;
 use crate::components::id_of;
 use crate::stack::ItemStack;
 use crate::value::Value;
+use calcite_math::JavaFloat;
 
 const CONSUMABLE: &str = "minecraft:consumable";
 const DEATH_PROTECTION: &str = "minecraft:death_protection";
@@ -67,10 +67,16 @@ pub enum EffectSet<'a> {
 }
 
 pub enum ConsumeEffect<'a> {
-    ApplyEffects { effects: &'a [Value], probability: f32 },
+    ApplyEffects {
+        effects: &'a [Value],
+        probability: f32,
+    },
     RemoveEffects(EffectSet<'a>),
     ClearAllEffects,
-    TeleportRandomly { diameter: f32, directional: bool },
+    TeleportRandomly {
+        diameter: f32,
+        directional: bool,
+    },
     PlaySound(SoundRef<'a>),
 }
 
@@ -91,7 +97,11 @@ impl BlocksAttacks<'_> {
 
     pub fn disable_ticks(&self, base_seconds: f32) -> i32 {
         let seconds = base_seconds * self.disable_cooldown_scale;
-        if seconds > 0.0 { calcite_java::round_float(seconds * TICKS_PER_SECOND) } else { 0 }
+        if seconds > 0.0 {
+            calcite_java::round_float(seconds * TICKS_PER_SECOND)
+        } else {
+            0
+        }
     }
 
     pub fn bypassed_by(&self, damage_type: u32) -> bool {
@@ -99,19 +109,33 @@ impl BlocksAttacks<'_> {
     }
 
     pub fn blocked_damage(&self, damage_type: u32, dealt: f32, angle: f64) -> Option<f32> {
-        let blocked: f32 = self.reductions.iter().map(|reduction| reduce(reduction, damage_type, dealt, angle)).sum();
+        let blocked: f32 = self
+            .reductions
+            .iter()
+            .map(|reduction| reduce(reduction, damage_type, dealt, angle))
+            .sum();
         (blocked > 0.0).then(|| blocked.min(dealt))
     }
 
     pub fn item_damage(&self, dealt: f32) -> i32 {
-        let (threshold, base, factor) = (float(self.item_damage.field(0)), float(self.item_damage.field(1)), float(self.item_damage.field(2)));
-        if dealt < threshold { 0 } else { (base + factor * dealt).floor() as i32 }
+        let (threshold, base, factor) = (
+            float(self.item_damage.field(0)),
+            float(self.item_damage.field(1)),
+            float(self.item_damage.field(2)),
+        );
+        if dealt < threshold {
+            0
+        } else {
+            (base + factor * dealt).floor() as i32
+        }
     }
 }
 
 fn reduce(reduction: &Value, damage_type: u32, dealt: f32, angle: f64) -> f32 {
     let limit = calcite_java::mth::DEG_TO_RAD * float(reduction.field(0));
-    if angle > f64::from(limit) || damage_types_contain(reduction.field(1), damage_type) == Some(false) {
+    if angle > f64::from(limit)
+        || damage_types_contain(reduction.field(1), damage_type) == Some(false)
+    {
         return 0.0;
     }
     (float(reduction.field(2)) + float(reduction.field(3)) * dealt).java_clamp(0.0, dealt)
@@ -123,7 +147,10 @@ pub fn optional_sound(field: &Value) -> Option<SoundRef<'_>> {
 
 fn damage_types_contain(set: &Value, damage_type: u32) -> Option<bool> {
     match set {
-        Value::Named(tag) => Some(crate::registries::tag_entries(DAMAGE_TYPE, tag).is_some_and(|entries| entries.contains(&damage_type))),
+        Value::Named(tag) => Some(
+            crate::registries::tag_entries(DAMAGE_TYPE, tag)
+                .is_some_and(|entries| entries.contains(&damage_type)),
+        ),
         Value::List(entries) => Some(entries.contains(&Value::Reference(damage_type))),
         _ => None,
     }
@@ -299,7 +326,10 @@ impl ItemStack {
     }
 
     pub fn interact_vibrations(&self) -> bool {
-        !self.is_empty() && self.component(USE_EFFECTS).is_some_and(|value| boolean(value.field(INTERACT_VIBRATIONS_FIELD)))
+        !self.is_empty()
+            && self
+                .component(USE_EFFECTS)
+                .is_some_and(|value| boolean(value.field(INTERACT_VIBRATIONS_FIELD)))
     }
 
     pub fn food(&self) -> Option<Food> {
@@ -357,13 +387,22 @@ impl ItemStack {
     }
 
     pub fn consume_listeners(&self) -> Vec<ConsumeListener> {
-        let ids = CONSUME_LISTENERS.map(|(name, listener)| (id_of(name).expect("vanilla has the consume listener components"), listener));
+        let ids = CONSUME_LISTENERS.map(|(name, listener)| {
+            (
+                id_of(name).expect("vanilla has the consume listener components"),
+                listener,
+            )
+        });
         let mut listeners: Vec<ConsumeListener> = self
             .patch
             .0
             .iter()
             .filter(|(_, value)| value.is_some())
-            .filter_map(|(id, _)| ids.iter().find(|(listener_id, _)| listener_id == id).map(|(_, listener)| *listener))
+            .filter_map(|(id, _)| {
+                ids.iter()
+                    .find(|(listener_id, _)| listener_id == id)
+                    .map(|(_, listener)| *listener)
+            })
             .collect();
         for (id, listener) in ids {
             if !listeners.contains(&listener) && self.component_by_id(id).is_some() {

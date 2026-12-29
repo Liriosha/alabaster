@@ -2,11 +2,11 @@ use calcite_data::entity_type_id;
 
 use super::push::{Cart, Change, cart_shove};
 use super::{is_minecart, state};
+use crate::game::entities::Entities;
 use crate::game::entities::entity::Entity;
 use crate::game::entities::pushing::{Crowd, Pushee, shove};
 use crate::game::entities::riding::{can_add_passenger, can_ride, mount};
 use crate::game::entities::tick::Effect;
-use crate::game::entities::Entities;
 use crate::game::scoreboard::Scoreboard;
 use crate::world::World;
 
@@ -23,11 +23,22 @@ pub struct Contacts<'a> {
 
 impl Contacts<'_> {
     fn crowd<'c>(&'c self, world: &'c World, level: usize) -> Crowd<'c> {
-        Crowd { store: &*self.store, players: self.players, board: self.board, world, level }
+        Crowd {
+            store: &*self.store,
+            players: self.players,
+            board: self.board,
+            world,
+            level,
+        }
     }
 }
 
-pub fn push_and_pickup(cart: &mut Entity, contacts: &mut Contacts, (world, level): (&World, usize), effects: &mut Vec<Effect>) -> bool {
+pub fn push_and_pickup(
+    cart: &mut Entity,
+    contacts: &mut Contacts,
+    (world, level): (&World, usize),
+    effects: &mut Vec<Effect>,
+) -> bool {
     let picked_up = pick_up(cart, contacts, (world, level), effects);
     if !cart.body.horizontal_collision() && !cart.body.vertical_collision() {
         return false;
@@ -41,7 +52,12 @@ pub fn boards_on_contact(kind: usize) -> bool {
 }
 
 pub fn cart_of(entity: &Entity) -> Cart {
-    Cart { position: entity.body.position, delta: entity.body.delta, y_rot: entity.body.rotation[0], furnace: state(entity).is_some_and(|cart| cart.furnace()) }
+    Cart {
+        position: entity.body.position,
+        delta: entity.body.delta,
+        y_rot: entity.body.rotation[0],
+        furnace: state(entity).is_some_and(|cart| cart.furnace()),
+    }
 }
 
 fn is(kind: usize, name: &str) -> bool {
@@ -52,17 +68,28 @@ fn rideable(cart: &Entity) -> bool {
     state(cart).is_some_and(|state| state.rideable())
 }
 
-fn pick_up(cart: &mut Entity, contacts: &mut Contacts, (world, level): (&World, usize), effects: &mut Vec<Effect>) -> bool {
+fn pick_up(
+    cart: &mut Entity,
+    contacts: &mut Contacts,
+    (world, level): (&World, usize),
+    effects: &mut Vec<Effect>,
+) -> bool {
     if !rideable(cart) || !cart.passengers.is_empty() {
         return false;
     }
-    let area = cart.bounding_box().inflate([PICKUP_GROWTH, 0.0, PICKUP_GROWTH]);
+    let area = cart
+        .bounding_box()
+        .inflate([PICKUP_GROWTH, 0.0, PICKUP_GROWTH]);
     let found = {
         let crowd = contacts.crowd(world, level);
         crowd.pushable_by(&crowd.pusher(cart), &area)
     };
     for other in found {
-        if boards_on_contact(other.kind) && cart.passengers.is_empty() && !other.passenger && board(cart, contacts.store, other.id, effects) {
+        if boards_on_contact(other.kind)
+            && cart.passengers.is_empty()
+            && !other.passenger
+            && board(cart, contacts.store, other.id, effects)
+        {
             return true;
         }
     }
@@ -81,7 +108,12 @@ fn board(cart: &mut Entity, store: &mut Entities, rider: i32, effects: &mut Vec<
     true
 }
 
-fn push_entities(cart: &mut Entity, contacts: &mut Contacts, (world, level): (&World, usize), effects: &mut Vec<Effect>) -> bool {
+fn push_entities(
+    cart: &mut Entity,
+    contacts: &mut Contacts,
+    (world, level): (&World, usize),
+    effects: &mut Vec<Effect>,
+) -> bool {
     let area = cart.bounding_box().inflate([PUSH_GROWTH; 3]);
     if !rideable(cart) {
         let store = &*contacts.store;
@@ -89,7 +121,11 @@ fn push_entities(cart: &mut Entity, contacts: &mut Contacts, (world, level): (&W
             .search(&area)
             .into_iter()
             .filter(|other| *other != cart.id && !cart.passengers.contains(other))
-            .filter(|other| store.get(*other).is_some_and(|entity| state(entity).is_some() && entity.bounding_box().intersects(&area)))
+            .filter(|other| {
+                store.get(*other).is_some_and(|entity| {
+                    state(entity).is_some() && entity.bounding_box().intersects(&area)
+                })
+            })
             .collect();
         for &other in &carts {
             push_cart(cart, contacts.store, other);
@@ -102,7 +138,12 @@ fn push_entities(cart: &mut Entity, contacts: &mut Contacts, (world, level): (&W
     };
     let mut pushed = false;
     for other in found {
-        if is(other.kind, PLAYER) || is(other.kind, IRON_GOLEM) || is_minecart(other.kind) || !cart.passengers.is_empty() || other.passenger {
+        if is(other.kind, PLAYER)
+            || is(other.kind, IRON_GOLEM)
+            || is_minecart(other.kind)
+            || !cart.passengers.is_empty()
+            || other.passenger
+        {
             push_one(cart, contacts, (world, level), &other, effects);
             pushed = true;
         }
@@ -110,7 +151,13 @@ fn push_entities(cart: &mut Entity, contacts: &mut Contacts, (world, level): (&W
     pushed
 }
 
-fn push_one(cart: &mut Entity, contacts: &mut Contacts, (world, level): (&World, usize), other: &Pushee, effects: &mut Vec<Effect>) {
+fn push_one(
+    cart: &mut Entity,
+    contacts: &mut Contacts,
+    (world, level): (&World, usize),
+    other: &Pushee,
+    effects: &mut Vec<Effect>,
+) {
     if is_minecart(other.kind) {
         push_cart(cart, contacts.store, other.id);
         return;
@@ -138,7 +185,12 @@ fn push_cart(cart: &mut Entity, store: &mut Entities, other: i32) {
     if cart.no_physics || target.no_physics || target.passengers.contains(&cart.id) {
         return;
     }
-    let Some([on_target, on_cart]) = cart_shove(&cart_of(target), cart.body.position, Some(&cart_of(cart)), true) else {
+    let Some([on_target, on_cart]) = cart_shove(
+        &cart_of(target),
+        cart.body.position,
+        Some(&cart_of(cart)),
+        true,
+    ) else {
         return;
     };
     change_delta(target, on_target);

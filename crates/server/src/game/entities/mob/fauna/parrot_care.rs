@@ -19,7 +19,11 @@ const EAT_VOLUME: f32 = 1.0;
 const POISON_TICKS: i32 = 900;
 
 fn success(held: Held, effects: Vec<Effect>) -> Interacted {
-    Interacted { swing: Some(Swing::Predicted), held, effects }
+    Interacted {
+        swing: Some(Swing::Predicted),
+        held,
+        effects,
+    }
 }
 
 pub fn parrot_interact(entity: &mut Entity, player: &Interactor) -> Interacted {
@@ -44,8 +48,17 @@ fn try_to_tame(entity: &mut Entity, player: &Interactor) -> Vec<Effect> {
     let mut effects = Vec::new();
     if !entity.data.boolean(SILENT) {
         let pitch = parrot::pitch(&mut entity.random);
-        let sound = parrot::voice(super::super::voice::Voice::Eat).expect("parrots have an eating sound");
-        effects.push(Effect::Sound(Footstep { sound: sound.into(), volume: EAT_VOLUME, pitch, position: entity.body.position }, NEUTRAL));
+        let sound =
+            parrot::voice(super::super::voice::Voice::Eat).expect("parrots have an eating sound");
+        effects.push(Effect::Sound(
+            Footstep {
+                sound: sound.into(),
+                volume: EAT_VOLUME,
+                pitch,
+                position: entity.body.position,
+            },
+            NEUTRAL,
+        ));
     }
     let tamed = entity.random.next_int_bounded(TAMING_ODDS) == 0;
     if tamed {
@@ -53,13 +66,20 @@ fn try_to_tame(entity: &mut Entity, player: &Interactor) -> Vec<Effect> {
         set_owner(&mut entity.data, Some(player.uuid));
         effects.push(Effect::Tamed(player.uuid));
     }
-    effects.push(Effect::ToTrackers(play::entity_event(entity.id, pet::taming_event(tamed))));
+    effects.push(Effect::ToTrackers(play::entity_event(
+        entity.id,
+        pet::taming_event(tamed),
+    )));
     effects
 }
 
 fn poison(entity: &mut Entity, player: &Interactor) -> Interacted {
     let mut effects = Vec::new();
-    add_effect(entity, EffectInstance::new(POISON, POISON_TICKS, 0, false, true), &mut effects);
+    add_effect(
+        entity,
+        EffectInstance::new(POISON, POISON_TICKS, 0, false, true),
+        &mut effects,
+    );
     if player.infinite || !entity.invulnerable {
         effects.push(Effect::PlayerAttack(player.uuid, f32::MAX));
     }

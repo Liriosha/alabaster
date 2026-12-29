@@ -1,6 +1,6 @@
+use super::commands::selector::PLAYER_TYPE;
 use super::entities::boat;
 use super::play::{Broadcast, Scores, StoreFacts};
-use super::commands::selector::PLAYER_TYPE;
 use super::{Game, Listener};
 use crate::messages::ConnectionId;
 
@@ -112,7 +112,10 @@ impl Game {
     }
 
     pub(super) fn tick_listed_player(&mut self, level: usize, id: ConnectionId) {
-        let Some(player) = self.player(id).filter(|player| !player.is_removed() && player.level_index() == level) else {
+        let Some(player) = self
+            .player(id)
+            .filter(|player| !player.is_removed() && player.level_index() == level)
+        else {
             return;
         };
         if let Some(vehicle) = player.vehicle() {
@@ -133,7 +136,10 @@ impl Game {
     pub(super) fn tick_player_entity(&mut self, id: ConnectionId) -> Vec<Broadcast> {
         self.sync_vehicle_movement(id);
         self.tick_game_mode(id);
-        let cover = self.player(id).and_then(|player| self.entities[player.level_index()].get(player.vehicle()?)).and_then(boat::passenger_cover);
+        let cover = self
+            .player(id)
+            .and_then(|player| self.entities[player.level_index()].get(player.vehicle()?))
+            .and_then(boat::passenger_cover);
         if let Some(player) = self.player_mut(id) {
             player.set_vehicle_cover(cover);
         }
@@ -142,7 +148,10 @@ impl Game {
         let mut packets = Vec::new();
         let store_facts = self.store_facts(id, None, false);
         let trader = self.refresh_viewed_trader(id);
-        let vehicle_in_lava = self.player(id).and_then(|player| self.entities[player.level_index()].get(player.vehicle()?)).is_some_and(|vehicle| vehicle.in_lava());
+        let vehicle_in_lava = self
+            .player(id)
+            .and_then(|player| self.entities[player.level_index()].get(player.vehicle()?))
+            .is_some_and(|vehicle| vehicle.in_lava());
         if let Some(peer) = self.peers.get_mut(&id)
             && let Listener::Play(player) = &mut peer.listener
         {
@@ -151,7 +160,13 @@ impl Game {
                 board: &mut self.scoreboard,
                 to_others: &mut others,
             };
-            player.begin_entity_tick(&peer.commands, &mut self.shared, &mut scores, &mut packets, &mut followups);
+            player.begin_entity_tick(
+                &peer.commands,
+                &mut self.shared,
+                &mut scores,
+                &mut packets,
+                &mut followups,
+            );
         }
         self.sync_viewed_trader(id, trader);
         self.follow_camera(id);
@@ -162,7 +177,13 @@ impl Game {
                 board: &mut self.scoreboard,
                 to_others: &mut others,
             };
-            player.tick_entity(&peer.commands, &mut self.shared, &mut scores, &mut packets, vehicle_in_lava);
+            player.tick_entity(
+                &peer.commands,
+                &mut self.shared,
+                &mut scores,
+                &mut packets,
+                vehicle_in_lava,
+            );
             player.set_store_facts(StoreFacts::default());
         }
         self.flush_signals(id);

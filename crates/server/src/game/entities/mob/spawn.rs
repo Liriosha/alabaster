@@ -9,8 +9,8 @@ use calcite_worldgen::template::Conditions;
 
 use super::MobKind;
 use super::living::set_left_handed;
-use crate::game::entities::entity::{Behavior, Entity};
 use super::spawn_gear::Hazard;
+use crate::game::entities::entity::{Behavior, Entity};
 use crate::physics::Aabb;
 use crate::world::level_random::LevelRandom;
 use crate::world::{Level, StructureProbe, World, registry_id};
@@ -29,10 +29,14 @@ fn biome_matches(biomes: &[&str], biome: Option<u32>) -> bool {
     let Some(biome) = biome else {
         return false;
     };
-    biomes.iter().any(|entry| match entry.strip_prefix(TAG_PREFIX) {
-        Some(tag) => tags().get(BIOME_REGISTRY, tag).is_some_and(|members| members.contains(&biome)),
-        None => registry_id(BIOME_REGISTRY, entry) == Some(biome as i32),
-    })
+    biomes
+        .iter()
+        .any(|entry| match entry.strip_prefix(TAG_PREFIX) {
+            Some(tag) => tags()
+                .get(BIOME_REGISTRY, tag)
+                .is_some_and(|members| members.contains(&biome)),
+            None => registry_id(BIOME_REGISTRY, entry) == Some(biome as i32),
+        })
 }
 
 #[derive(Clone, Copy)]
@@ -58,34 +62,66 @@ pub struct Spot<'a> {
 }
 
 fn spawn_structures() -> impl Iterator<Item = &'static str> {
-    all_variant_spawns().flat_map(|variant| variant.selectors.iter()).flat_map(|selector| match selector.condition {
-        SpawnCondition::Structures(entries) => entries.iter().copied(),
-        _ => [].iter().copied(),
-    })
+    all_variant_spawns()
+        .flat_map(|variant| variant.selectors.iter())
+        .flat_map(|selector| match selector.condition {
+            SpawnCondition::Structures(entries) => entries.iter().copied(),
+            _ => [].iter().copied(),
+        })
 }
 
 impl<'a> Spot<'a> {
     pub fn at(level: &'a mut Level, block: [i32; 3]) -> (Spot<'a>, &'a mut LevelRandom) {
-        let moon_brightness = moon_brightness(level.block_attribute(MOON_PHASE, block).moon_phase());
+        let moon_brightness =
+            moon_brightness(level.block_attribute(MOON_PHASE, block).moon_phase());
         let (game_time, spawning_monsters) = (level.game_time(), level.spawning_monsters);
         let dimension = calcite_worldgen::names::name(calcite_worldgen::names::intern(&level.name));
         let (probe, random) = level.structure_probe_and_random();
-        (Spot { moon_brightness, game_time, camel_husk_room: false, spawning_monsters, dimension, structures: Structures::Probed(probe, block) }, random)
+        (
+            Spot {
+                moon_brightness,
+                game_time,
+                camel_husk_room: false,
+                spawning_monsters,
+                dimension,
+                structures: Structures::Probed(probe, block),
+            },
+            random,
+        )
     }
 
     pub fn placed(conditions: &Conditions, standing: &[usize]) -> Spot<'a> {
-        let Conditions { moon_brightness, game_time, spawning_monsters, dimension, .. } = *conditions;
+        let Conditions {
+            moon_brightness,
+            game_time,
+            spawning_monsters,
+            dimension,
+            ..
+        } = *conditions;
         let mut structures = [None; SPOT_STRUCTURES];
-        let inside = spawn_structures().filter(|entry| standing.iter().any(|&structure| crate::world::structure_listed(structure, entry)));
+        let inside = spawn_structures().filter(|entry| {
+            standing
+                .iter()
+                .any(|&structure| crate::world::structure_listed(structure, entry))
+        });
         for (slot, entry) in structures.iter_mut().zip(inside) {
             *slot = Some(entry);
         }
-        Spot { moon_brightness, game_time, camel_husk_room: false, spawning_monsters, dimension: calcite_worldgen::names::name(dimension), structures: Structures::Listed(structures) }
+        Spot {
+            moon_brightness,
+            game_time,
+            camel_husk_room: false,
+            spawning_monsters,
+            dimension: calcite_worldgen::names::name(dimension),
+            structures: Structures::Listed(structures),
+        }
     }
 
     fn in_structure(&self, entries: &[&str]) -> bool {
         match self.structures {
-            Structures::Listed(listed) => entries.iter().any(|&entry| listed.contains(&Some(entry))),
+            Structures::Listed(listed) => {
+                entries.iter().any(|&entry| listed.contains(&Some(entry)))
+            }
             Structures::Probed(probe, block) => probe.has_piece_of(block, entries),
         }
     }
@@ -99,19 +135,32 @@ pub struct SpawnContext<'a> {
 
 impl SpawnContext<'_> {
     fn passes(&self, condition: SpawnCondition) -> bool {
-        let in_range = |value: f64, min: Option<f64>, max: Option<f64>| min.is_none_or(|min| value >= min) && max.is_none_or(|max| value <= max);
+        let in_range = |value: f64, min: Option<f64>, max: Option<f64>| {
+            min.is_none_or(|min| value >= min) && max.is_none_or(|max| value <= max)
+        };
         match condition {
             SpawnCondition::Always => true,
             SpawnCondition::Biomes(biomes) => biome_matches(biomes, self.biome),
             SpawnCondition::Structures(structures) => self.spot.in_structure(structures),
-            SpawnCondition::MoonBrightness(min, max) => in_range(f64::from(self.spot.moon_brightness), min, max),
+            SpawnCondition::MoonBrightness(min, max) => {
+                in_range(f64::from(self.spot.moon_brightness), min, max)
+            }
         }
     }
 }
 
-pub fn select_variant(registry: &str, context: &SpawnContext, random: &mut impl RandomSource) -> Option<&'static str> {
+pub fn select_variant(
+    registry: &str,
+    context: &SpawnContext,
+    random: &mut impl RandomSource,
+) -> Option<&'static str> {
     let mut unpacked: Vec<(&'static str, i32, SpawnCondition)> = variant_spawns(registry)
-        .flat_map(|variant| variant.selectors.iter().map(move |selector| (variant.key, selector.priority, selector.condition)))
+        .flat_map(|variant| {
+            variant
+                .selectors
+                .iter()
+                .map(move |selector| (variant.key, selector.priority, selector.condition))
+        })
         .collect();
     unpacked.sort_by_key(|&(_, priority, _)| Reverse(priority));
     let mut highest = i32::MIN;
@@ -133,15 +182,42 @@ pub fn select_variant(registry: &str, context: &SpawnContext, random: &mut impl 
 }
 
 pub enum SpawnGroup {
-    Ageable { size: i32, babies: bool, baby_chance: f32 },
-    Zombie { baby: bool, jockey: bool },
-    Spider { effect: Option<usize> },
-    Pack { variant: &'static str, size: i32 },
-    School { variant: Option<i32>, leader: i32 },
-    Herd { variant: i32, size: i32 },
-    Llamas { variant: i32, size: i32 },
-    Rabbits { variant: i32, size: i32 },
-    Axolotl { variants: [i32; 2], size: i32 },
+    Ageable {
+        size: i32,
+        babies: bool,
+        baby_chance: f32,
+    },
+    Zombie {
+        baby: bool,
+        jockey: bool,
+    },
+    Spider {
+        effect: Option<usize>,
+    },
+    Pack {
+        variant: &'static str,
+        size: i32,
+    },
+    School {
+        variant: Option<i32>,
+        leader: i32,
+    },
+    Herd {
+        variant: i32,
+        size: i32,
+    },
+    Llamas {
+        variant: i32,
+        size: i32,
+    },
+    Rabbits {
+        variant: i32,
+        size: i32,
+    },
+    Axolotl {
+        variants: [i32; 2],
+        size: i32,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -174,19 +250,37 @@ pub struct Circumstances<'a> {
 
 impl<'a> Circumstances<'a> {
     pub fn unrated(biome: Option<u32>, reason: SpawnReason) -> Circumstances<'a> {
-        Circumstances { biome, reason, hazard: Hazard { difficulty: 0, effective: 0.0 }, spot: Spot::default() }
+        Circumstances {
+            biome,
+            reason,
+            hazard: Hazard {
+                difficulty: 0,
+                effective: 0.0,
+            },
+            spot: Spot::default(),
+        }
     }
 
     pub fn context(&self) -> SpawnContext<'a> {
-        SpawnContext { biome: self.biome, spot: self.spot }
+        SpawnContext {
+            biome: self.biome,
+            spot: self.spot,
+        }
     }
 }
 
 pub enum Jockey {
     Existing(i32),
     New(Box<Entity>),
-    Rider { rider: Box<Entity>, left: Option<Box<Jockey>> },
-    Caravan { left: Option<Box<Jockey>>, mount: Box<Entity>, behind: Box<Entity> },
+    Rider {
+        rider: Box<Entity>,
+        left: Option<Box<Jockey>>,
+    },
+    Caravan {
+        left: Option<Box<Jockey>>,
+        mount: Box<Entity>,
+        behind: Box<Entity>,
+    },
 }
 
 pub trait SpawnHost {
@@ -219,17 +313,43 @@ impl SpawnHost for NoHost {
     }
 }
 
-pub fn finalize_spawn(entity: &mut Entity, world: &mut World, level: usize, reason: SpawnReason, host: &mut dyn SpawnHost) {
+pub fn finalize_spawn(
+    entity: &mut Entity,
+    world: &mut World,
+    level: usize,
+    reason: SpawnReason,
+    host: &mut dyn SpawnHost,
+) {
     finalize_spawn_grouped(entity, (world, level), reason, None, host);
 }
 
-pub fn finalize_spawn_grouped(entity: &mut Entity, (world, level): (&mut World, usize), reason: SpawnReason, mut group: Option<SpawnGroup>, host: &mut dyn SpawnHost) {
+pub fn finalize_spawn_grouped(
+    entity: &mut Entity,
+    (world, level): (&mut World, usize),
+    reason: SpawnReason,
+    mut group: Option<SpawnGroup>,
+    host: &mut dyn SpawnHost,
+) {
     let block = entity.body.position.map(|value| value.floor() as i32);
-    let hazard = Hazard { difficulty: world.difficulty, effective: world.effective_difficulty(level, block) };
+    let hazard = Hazard {
+        difficulty: world.difficulty,
+        effective: world.effective_difficulty(level, block),
+    };
     let here = &mut world.levels[level];
     let biome = here.biome_id(block);
     let (spot, random) = Spot::at(here, block);
-    finalize_spawn_in(entity, &Circumstances { biome, reason, hazard, spot }, random, &mut group, host);
+    finalize_spawn_in(
+        entity,
+        &Circumstances {
+            biome,
+            reason,
+            hazard,
+            spot,
+        },
+        random,
+        &mut group,
+        host,
+    );
 }
 
 pub fn face(entity: &mut Entity, yaw: f32) {
@@ -244,7 +364,13 @@ pub fn spawns_in_liquid(kind: &MobKind) -> bool {
     matches!(kind, MobKind::Zombie(zombie) if zombie.drowned())
 }
 
-pub fn finalize_spawn_in(entity: &mut Entity, spawn: &Circumstances, random: &mut impl RandomSource, group: &mut Option<SpawnGroup>, host: &mut dyn SpawnHost) {
+pub fn finalize_spawn_in(
+    entity: &mut Entity,
+    spawn: &Circumstances,
+    random: &mut impl RandomSource,
+    group: &mut Option<SpawnGroup>,
+    host: &mut dyn SpawnHost,
+) {
     if super::aquatic::finalize_fish(entity, random, group) {
         return;
     }
@@ -352,18 +478,35 @@ pub fn finalize_spawn_in(entity: &mut Entity, spawn: &Circumstances, random: &mu
         return;
     };
     let babies = !matches!(mob.kind, MobKind::Villager(_) | MobKind::Trader(_));
-    let dolphin = matches!(mob.kind, MobKind::Aquatic(super::aquatic::Aquatic::Dolphin(_)));
-    let baby_chance = if dolphin { DOLPHIN_BABY_CHANCE } else { BABY_CHANCE };
+    let dolphin = matches!(
+        mob.kind,
+        MobKind::Aquatic(super::aquatic::Aquatic::Dolphin(_))
+    );
+    let baby_chance = if dolphin {
+        DOLPHIN_BABY_CHANCE
+    } else {
+        BABY_CHANCE
+    };
     if dolphin {
         entity.data.set_air(super::aquatic::DOLPHIN_MAX_AIR);
         entity.body.rotation[1] = 0.0;
     }
     if let Some(ageable) = mob.kind.ageable_mut()
-        && let SpawnGroup::Ageable { size, babies, baby_chance } =
-            group.get_or_insert(SpawnGroup::Ageable { size: 0, babies, baby_chance })
+        && let SpawnGroup::Ageable {
+            size,
+            babies,
+            baby_chance,
+        } = group.get_or_insert(SpawnGroup::Ageable {
+            size: 0,
+            babies,
+            baby_chance,
+        })
     {
         if *babies && *size > 0 && random.next_float() <= *baby_chance {
-            ageable.set_age(&mut entity.data, super::ageable::baby_start_age(entity.kind));
+            ageable.set_age(
+                &mut entity.data,
+                super::ageable::baby_start_age(entity.kind),
+            );
         }
         *size += 1;
     }
@@ -378,9 +521,17 @@ pub fn finalize_spawn_in(entity: &mut Entity, spawn: &Circumstances, random: &mu
 pub(super) fn finalize_mob(entity: &mut Entity, random: &mut impl RandomSource) {
     let mob = super::mob_mut(&mut entity.behavior);
     let attributes = &mut mob.living.attributes;
-    if attributes.modifier(FOLLOW_RANGE, RANDOM_SPAWN_BONUS).is_none() {
+    if attributes
+        .modifier(FOLLOW_RANGE, RANDOM_SPAWN_BONUS)
+        .is_none()
+    {
         let bonus = random.triangle(0.0, SPAWN_BONUS_SPREAD);
-        attributes.add_permanent_modifier(FOLLOW_RANGE, RANDOM_SPAWN_BONUS, bonus, ADD_MULTIPLIED_BASE);
+        attributes.add_permanent_modifier(
+            FOLLOW_RANGE,
+            RANDOM_SPAWN_BONUS,
+            bonus,
+            ADD_MULTIPLIED_BASE,
+        );
     }
     set_left_handed(&mut entity.data, random.next_float() < LEFT_HANDED_CHANCE);
 }

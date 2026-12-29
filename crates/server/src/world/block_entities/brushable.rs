@@ -30,8 +30,18 @@ impl Brushable {
             Some(Tag::String(table)) => identifier::parse(table),
             _ => None,
         };
-        let loot = table.map(|table| LootTable { table, seed: tag.get(LOOT_TABLE_SEED).and_then(Tag::long_value).unwrap_or(0) });
-        let item = if loot.is_some() { None } else { tag.get(ITEM).and_then(ItemStack::decode) };
+        let loot = table.map(|table| LootTable {
+            table,
+            seed: tag
+                .get(LOOT_TABLE_SEED)
+                .and_then(Tag::long_value)
+                .unwrap_or(0),
+        });
+        let item = if loot.is_some() {
+            None
+        } else {
+            tag.get(ITEM).and_then(ItemStack::decode)
+        };
         Brushable {
             loot,
             item,

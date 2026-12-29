@@ -12,7 +12,10 @@ pub(crate) struct OpenBlocks {
 impl OpenBlocks {
     pub(crate) fn all(columns: usize, size_y: usize) -> OpenBlocks {
         let per_column = size_y.div_ceil(WORD_BITS);
-        OpenBlocks { words: vec![u64::MAX; per_column * columns], per_column }
+        OpenBlocks {
+            words: vec![u64::MAX; per_column * columns],
+            per_column,
+        }
     }
 
     pub(crate) fn below_density(density: &[f32], size_y: usize) -> OpenBlocks {
@@ -29,7 +32,11 @@ impl OpenBlocks {
     }
 
     pub(crate) fn replace(&mut self, word: usize, open: &OpenBlocks) {
-        for (words, open) in self.words.chunks_exact_mut(self.per_column).zip(&open.words) {
+        for (words, open) in self
+            .words
+            .chunks_exact_mut(self.per_column)
+            .zip(&open.words)
+        {
             words[word] = *open;
         }
     }
@@ -42,12 +49,16 @@ impl OpenBlocks {
 #[inline(always)]
 fn mark<S: Simd>(simd: S, density: &[f32], size_y: usize, words: &mut [u64]) {
     let zero = f32x8::splat(simd, 0.0);
-    for (column, words) in density.chunks_exact(size_y).zip(words.chunks_exact_mut(size_y.div_ceil(WORD_BITS))) {
+    for (column, words) in density
+        .chunks_exact(size_y)
+        .zip(words.chunks_exact_mut(size_y.div_ceil(WORD_BITS)))
+    {
         for (word, densities) in words.iter_mut().zip(column.chunks(WORD_BITS)) {
             let mut solid = 0;
             let (groups, rest) = densities.as_chunks::<LANES>();
             for (group, lanes) in groups.iter().enumerate() {
-                solid |= f32x8::from_slice(simd, lanes).simd_gt(zero).to_bitmask() << (group * LANES);
+                solid |=
+                    f32x8::from_slice(simd, lanes).simd_gt(zero).to_bitmask() << (group * LANES);
             }
             for (at, &density) in rest.iter().enumerate() {
                 solid |= u64::from(density > 0.0) << (groups.len() * LANES + at);

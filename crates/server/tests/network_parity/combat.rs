@@ -82,16 +82,34 @@ const EFFECT_COMMANDS: &[&str] = &[
 ];
 
 pub fn compare_effects(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_parties((vanilla, None), (ours, None), "combat-effects", give_and_clear)
+    compare_parties(
+        (vanilla, None),
+        (ours, None),
+        "combat-effects",
+        give_and_clear,
+    )
 }
 
 pub fn compare_damage(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_parties((vanilla, None), (ours, None), "combat-damage", hurt_and_kill)
+    compare_parties(
+        (vanilla, None),
+        (ours, None),
+        "combat-damage",
+        hurt_and_kill,
+    )
 }
 
 pub fn command(party: &mut Party<'_>, actor: &str, commands: &[&str]) {
-    let packets: Vec<Vec<u8>> = commands.iter().map(|command| play::chat_command(command)).collect();
-    party.step_awaiting(actor, &format!("/{}", commands.join(" | ")), &packets, answered);
+    let packets: Vec<Vec<u8>> = commands
+        .iter()
+        .map(|command| play::chat_command(command))
+        .collect();
+    party.step_awaiting(
+        actor,
+        &format!("/{}", commands.join(" | ")),
+        &packets,
+        answered,
+    );
 }
 
 fn answered(_: &str) -> bool {
@@ -99,7 +117,11 @@ fn answered(_: &str) -> bool {
 }
 
 pub fn creep(party: &mut Party<'_>, walker: &str, stops: &[[f64; 2]]) {
-    party.step(walker, "sneaks", &[play::player_input(true), play::client_tick_end()]);
+    party.step(
+        walker,
+        "sneaks",
+        &[play::player_input(true), play::client_tick_end()],
+    );
     for &[x, z] in stops {
         let movement = MovePlayer {
             position: Some([x, GROUND, z]),
@@ -107,15 +129,27 @@ pub fn creep(party: &mut Party<'_>, walker: &str, stops: &[[f64; 2]]) {
             on_ground: true,
             horizontal_collision: false,
         };
-        party.step(walker, &format!("creeps to {x} {z}"), &[play::move_player(&movement), play::client_tick_end()]);
+        party.step(
+            walker,
+            &format!("creeps to {x} {z}"),
+            &[play::move_player(&movement), play::client_tick_end()],
+        );
     }
-    party.step(walker, "stands up", &[play::player_input(false), play::client_tick_end()]);
+    party.step(
+        walker,
+        "stands up",
+        &[play::player_input(false), play::client_tick_end()],
+    );
 }
 
 fn give_and_clear(party: &mut Party<'_>) {
     party.join(OPERATOR);
     party.step(OPERATOR, "shortens view", &[short_view()]);
-    command(party, OPERATOR, &["gamerule natural_health_regeneration false"]);
+    command(
+        party,
+        OPERATOR,
+        &["gamerule natural_health_regeneration false"],
+    );
     creep(party, OPERATOR, &OPERATOR_STOPS);
     party.join(MEDIC);
     party.step(MEDIC, "shortens view", &[short_view()]);
@@ -129,7 +163,11 @@ fn give_and_clear(party: &mut Party<'_>) {
 fn hurt_and_kill(party: &mut Party<'_>) {
     party.join(OPERATOR);
     party.step(OPERATOR, "shortens view", &[short_view()]);
-    command(party, OPERATOR, &["gamerule natural_health_regeneration false"]);
+    command(
+        party,
+        OPERATOR,
+        &["gamerule natural_health_regeneration false"],
+    );
     creep(party, OPERATOR, &OPERATOR_STOPS);
     party.join(VICTIM);
     party.step(VICTIM, "shortens view", &[short_view()]);
@@ -141,7 +179,11 @@ fn hurt_and_kill(party: &mut Party<'_>) {
             sprint(party, HURT_COOLDOWN_TICKS);
         }
     }
-    command(party, OPERATOR, &["damage Victim 1 minecraft:magic by Operator"]);
+    command(
+        party,
+        OPERATOR,
+        &["damage Victim 1 minecraft:magic by Operator"],
+    );
     command(party, OPERATOR, &["kill Victim"]);
     command(party, OPERATOR, &["damage Victim 1"]);
     sprint(party, HURT_MEMORY_TICKS);
@@ -150,16 +192,31 @@ fn hurt_and_kill(party: &mut Party<'_>) {
 
 pub fn sprint(party: &mut Party<'_>, ticks: u32) {
     let command = format!("tick sprint {ticks}");
-    party.step_awaiting(OPERATOR, &format!("/{command}"), &[play::chat_command(&command)], sprint_report);
+    party.step_awaiting(
+        OPERATOR,
+        &format!("/{command}"),
+        &[play::chat_command(&command)],
+        sprint_report,
+    );
 }
 
 pub fn sprinted(session: &mut Session, ticks: u32) {
     let command = format!("tick sprint {ticks}");
-    session.awaiting(&format!("/{command}"), &[play::chat_command(&command)], sprint_report, STEP);
+    session.awaiting(
+        &format!("/{command}"),
+        &[play::chat_command(&command)],
+        sprint_report,
+        STEP,
+    );
 }
 
 pub fn forgotten(session: &mut Session) {
-    session.awaiting("waits until the fight is forgotten", &[], combat_ended, STEP);
+    session.awaiting(
+        "waits until the fight is forgotten",
+        &[],
+        combat_ended,
+        STEP,
+    );
 }
 
 fn combat_ended(entry: &str) -> bool {
@@ -193,7 +250,10 @@ pub fn shown(id: i32, mut reader: Reader) -> String {
             let kind = reader.varint().expect("damage type");
             let cause = reader.varint().expect("cause") != 0;
             let direct = reader.varint().expect("direct") != 0;
-            format!("damage_event type {kind} cause {cause} direct {direct} position {}", hex(reader.rest()))
+            format!(
+                "damage_event type {kind} cause {cause} direct {direct} position {}",
+                hex(reader.rest())
+            )
         }
         _ => format!("{id:02x} own entity {}", hex(reader.rest())),
     }
@@ -204,7 +264,11 @@ pub fn particle_list(reader: &mut Reader) -> Option<String> {
     let mut particles = Vec::new();
     for _ in 0..count {
         let kind = reader.varint().ok()?;
-        let color = if kind == ENTITY_EFFECT_PARTICLE { Some(reader.i32().ok()?) } else { None };
+        let color = if kind == ENTITY_EFFECT_PARTICLE {
+            Some(reader.i32().ok()?)
+        } else {
+            None
+        };
         particles.push(format!("{kind}:{color:?}"));
     }
     particles.sort();
@@ -223,9 +287,13 @@ pub fn entity_data(rest: &[u8]) -> String {
         }
         let value = match reader.varint() {
             Ok(PARTICLES_SERIALIZER) => particle_list(&mut reader),
-            Ok(BYTE_SERIALIZER | BOOLEAN_SERIALIZER) => reader.u8().ok().map(|value| format!("{value:02x}")),
+            Ok(BYTE_SERIALIZER | BOOLEAN_SERIALIZER) => {
+                reader.u8().ok().map(|value| format!("{value:02x}"))
+            }
             Ok(FLOAT_SERIALIZER) => reader.f32().ok().map(|value| format!("{value}")),
-            Ok(INT_SERIALIZER | POSE_SERIALIZER | ARM_SERIALIZER) => reader.varint().ok().map(|value| format!("{value}")),
+            Ok(INT_SERIALIZER | POSE_SERIALIZER | ARM_SERIALIZER) => {
+                reader.varint().ok().map(|value| format!("{value}"))
+            }
             Ok(LONG_SERIALIZER) => reader.varlong().ok().map(|value| format!("{value}")),
             _ => None,
         };

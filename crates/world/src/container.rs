@@ -1,5 +1,7 @@
 use calcite_nbt::{Compound, Tag};
-use calcite_rows::{Folding, MAX_WORDS, SoleArc, ThinArc, folded_word, index_words, locate, pack_bytes};
+use calcite_rows::{
+    Folding, MAX_WORDS, SoleArc, ThinArc, folded_word, index_words, locate, pack_bytes,
+};
 
 const IDS_PER_WORD: usize = 4;
 const ID_BITS: usize = 16;
@@ -147,7 +149,9 @@ impl Row<'_> {
     pub fn get(self, at: usize) -> u32 {
         match self.content {
             Content::Single(value) => *value,
-            Content::Stored(stored) if stored.head.bits == 4 => value_of(stored, (self.word >> (at << 2) & 15) as u32),
+            Content::Stored(stored) if stored.head.bits == 4 => {
+                value_of(stored, (self.word >> (at << 2) & 15) as u32)
+            }
             Content::Stored(stored) => value_of(stored, read(stored, self.start | at)),
         }
     }
@@ -179,7 +183,11 @@ fn value_of(stored: &Stored, id: u32) -> u32 {
     if head.global {
         return id;
     }
-    if id < u32::from(head.palette_len) { entry(stored.slice(), id as usize) } else { 0 }
+    if id < u32::from(head.palette_len) {
+        entry(stored.slice(), id as usize)
+    } else {
+        0
+    }
 }
 
 fn assemble(bits: u8, palette: Option<&[u16]>, words: &[u64], fold: bool) -> Stored {
@@ -203,13 +211,22 @@ fn assemble(bits: u8, palette: Option<&[u16]>, words: &[u64], fold: bool) -> Sto
         global: palette.is_empty(),
         palette_len: palette.len() as u16,
         palette_words: palette_words as u16,
-        folded_words: if folded.is_some() { words.len() as u16 } else { 0 },
+        folded_words: if folded.is_some() {
+            words.len() as u16
+        } else {
+            0
+        },
     };
-    Stored { head, slice: ThinArc::from_header_and_slice((), &buffer[..len]) }
+    Stored {
+        head,
+        slice: ThinArc::from_header_and_slice((), &buffer[..len]),
+    }
 }
 
 fn palette_values(stored: &Stored) -> Vec<u16> {
-    (0..usize::from(stored.head.palette_len)).map(|id| entry(stored.slice(), id) as u16).collect()
+    (0..usize::from(stored.head.palette_len))
+        .map(|id| entry(stored.slice(), id) as u16)
+        .collect()
 }
 
 fn kept_palette<'a>(stored: &Stored, values: &'a [u16]) -> Option<&'a [u16]> {
@@ -234,12 +251,25 @@ fn with_words<R>(stored: &Stored, look: impl FnOnce(&[u64]) -> R) -> R {
 fn write_through(stored: &mut Stored, change: impl FnOnce(&mut u16, usize, &mut [u64])) {
     if stored.head.folded_words != 0 || ThinArc::strong_count(&stored.slice) != 1 {
         let palette = palette_values(stored);
-        *stored = with_words(stored, |words| assemble(stored.head.bits, kept_palette(stored, &palette), words, false));
+        *stored = with_words(stored, |words| {
+            assemble(
+                stored.head.bits,
+                kept_palette(stored, &palette),
+                words,
+                false,
+            )
+        });
     }
     let Stored { head, slice } = stored;
     slice.with_arc_mut(|slice| {
-        let slice = SoleArc::get_mut(slice).expect("a container being written has one owner").slice_mut();
-        change(&mut head.palette_len, usize::from(head.palette_words), slice);
+        let slice = SoleArc::get_mut(slice)
+            .expect("a container being written has one owner")
+            .slice_mut();
+        change(
+            &mut head.palette_len,
+            usize::from(head.palette_words),
+            slice,
+        );
     });
 }
 
@@ -249,10 +279,13 @@ fn position(stored: &Stored, value: u32) -> Option<usize> {
 
 fn placed(palette: &mut Vec<u16>, value: u32) -> u16 {
     let value = narrow(value);
-    let id = palette.iter().position(|&known| known == value).unwrap_or_else(|| {
-        palette.push(value);
-        palette.len() - 1
-    });
+    let id = palette
+        .iter()
+        .position(|&known| known == value)
+        .unwrap_or_else(|| {
+            palette.push(value);
+            palette.len() - 1
+        });
     id as u16
 }
 
@@ -284,7 +317,12 @@ impl Container {
         Container::from_ids(kind, None, bits, value)
     }
 
-    fn from_ids(kind: Kind, palette: Option<&[u16]>, bits: u8, id: impl Fn(usize) -> u32) -> Container {
+    fn from_ids(
+        kind: Kind,
+        palette: Option<&[u16]>,
+        bits: u8,
+        id: impl Fn(usize) -> u32,
+    ) -> Container {
         let entries = kind.entry_count();
         let width = usize::from(bits);
         let per_long = 64 / width;
@@ -297,7 +335,12 @@ impl Container {
                 index += 1;
             }
         }
-        Container(Content::Stored(assemble(bits, palette, &words[..longs], true)))
+        Container(Content::Stored(assemble(
+            bits,
+            palette,
+            &words[..longs],
+            true,
+        )))
     }
 
     #[inline(always)]
@@ -317,7 +360,10 @@ impl Container {
                 if head.global {
                     return Palette::Global;
                 }
-                Palette::Indirect(Entries { words: stored.slice(), len: usize::from(head.palette_len) })
+                Palette::Indirect(Entries {
+                    words: stored.slice(),
+                    len: usize::from(head.palette_len),
+                })
             }
         }
     }
@@ -346,14 +392,27 @@ impl Container {
         let words = &stored.slice()[usize::from(stored.head.palette_words)..];
         let out = out.as_chunks_mut::<8>().0;
         match usize::from(stored.head.folded_words) {
-            0 => out.iter_mut().zip(words).for_each(|(out, word)| *out = word.to_be_bytes()),
-            count => out.iter_mut().take(count).enumerate().for_each(|(at, out)| *out = folded_word(words, index_words(count), at).to_be_bytes()),
+            0 => out
+                .iter_mut()
+                .zip(words)
+                .for_each(|(out, word)| *out = word.to_be_bytes()),
+            count => out
+                .iter_mut()
+                .take(count)
+                .enumerate()
+                .for_each(|(at, out)| {
+                    *out = folded_word(words, index_words(count), at).to_be_bytes()
+                }),
         }
     }
 
     pub fn shared_with(self, other: &Container) -> Container {
         match (&self.0, &other.0) {
-            (Content::Stored(own), Content::Stored(others)) if own.head == others.head && own.slice() == others.slice() => other.clone(),
+            (Content::Stored(own), Content::Stored(others))
+                if own.head == others.head && own.slice() == others.slice() =>
+            {
+                other.clone()
+            }
             _ => self,
         }
     }
@@ -366,7 +425,14 @@ impl Container {
             return;
         }
         let palette = palette_values(stored);
-        let compacted = with_words(stored, |words| assemble(stored.head.bits, kept_palette(stored, &palette), words, true));
+        let compacted = with_words(stored, |words| {
+            assemble(
+                stored.head.bits,
+                kept_palette(stored, &palette),
+                words,
+                true,
+            )
+        });
         if compacted.head.folded_words != 0 {
             *stored = compacted;
         }
@@ -386,7 +452,11 @@ impl Container {
             Content::Stored(stored) if stored.head.bits == 4 => word(stored, at),
             _ => 0,
         };
-        Row { content: &self.0, word, start: at << 4 }
+        Row {
+            content: &self.0,
+            word,
+            start: at << 4,
+        }
     }
 
     pub fn read_layer(&self, y: usize, out: &mut [u32; 256]) {
@@ -401,7 +471,10 @@ impl Container {
                     }
                 }
             }
-            Content::Stored(_) => out.iter_mut().enumerate().for_each(|(at, out)| *out = self.get(y << 8 | at)),
+            Content::Stored(_) => out
+                .iter_mut()
+                .enumerate()
+                .for_each(|(at, out)| *out = self.get(y << 8 | at)),
         }
     }
 
@@ -423,7 +496,11 @@ impl Container {
         let mask = (1u64 << bits) - 1;
         let per_long = 64 / bits;
         let mut values = [0u32; 256];
-        for (id, value) in values.iter_mut().enumerate().take(usize::from(head.palette_len)) {
+        for (id, value) in values
+            .iter_mut()
+            .enumerate()
+            .take(usize::from(head.palette_len))
+        {
             *value = entry(stored.slice(), id);
         }
         with_words(stored, |words| {
@@ -431,14 +508,23 @@ impl Container {
                 let mut word = long;
                 for out in out {
                     let id = word & mask;
-                    *out = if head.global { id as u32 } else { values[id as usize & 0xFF] };
+                    *out = if head.global {
+                        id as u32
+                    } else {
+                        values[id as usize & 0xFF]
+                    };
                     word >>= bits;
                 }
             }
         });
     }
 
-    pub fn unpack(kind: Kind, global_bits: u8, palette: Vec<u32>, data: Option<&[i64]>) -> Result<Container, String> {
+    pub fn unpack(
+        kind: Kind,
+        global_bits: u8,
+        palette: Vec<u32>,
+        data: Option<&[i64]>,
+    ) -> Result<Container, String> {
         let entries = kind.entry_count();
         let (bits, global) = kind.memory_bits(palette.len(), global_bits);
         if bits == 0 {
@@ -457,7 +543,12 @@ impl Container {
         if !global {
             let palette: Vec<u16> = palette.into_iter().map(narrow).collect();
             let longs: Vec<u64> = data.iter().map(|&value| value as u64).collect();
-            return Ok(Container(Content::Stored(assemble(bits, Some(&palette), &longs, true))));
+            return Ok(Container(Content::Stored(assemble(
+                bits,
+                Some(&palette),
+                &longs,
+                true,
+            ))));
         }
         Ok(Container::global(kind, bits, |index| {
             let (long, shift) = locate(disk_bits, index);
@@ -522,7 +613,13 @@ impl Container {
         value_of(stored, old)
     }
 
-    pub fn fill(&mut self, kind: Kind, global_bits: u8, indices: std::ops::Range<usize>, value: u32) {
+    pub fn fill(
+        &mut self,
+        kind: Kind,
+        global_bits: u8,
+        indices: std::ops::Range<usize>,
+        value: u32,
+    ) {
         let Some(id) = self.id_for(kind, global_bits, value) else {
             return;
         };
@@ -543,7 +640,12 @@ impl Container {
             Content::Single(_) => return Some(self.resize(kind, global_bits, 1, value)),
             Content::Stored(stored) => stored,
         };
-        let Head { bits, global, palette_len, .. } = stored.head;
+        let Head {
+            bits,
+            global,
+            palette_len,
+            ..
+        } = stored.head;
         if global {
             return Some(value);
         }
@@ -567,7 +669,13 @@ impl Container {
         let mut palette: Vec<u16> = Vec::new();
         let mut words = [0u64; MOST_WORDS];
         let words = &mut words[..long_count(bits, entries)];
-        let mut new_id = |value: u32| if global { value } else { u32::from(placed(&mut palette, value)) };
+        let mut new_id = |value: u32| {
+            if global {
+                value
+            } else {
+                u32::from(placed(&mut palette, value))
+            }
+        };
         match &self.0 {
             Content::Single(value) => {
                 let id = new_id(*value);
@@ -591,7 +699,12 @@ impl Container {
         id
     }
 
-    fn pack_indirect(kind: Kind, known: Entries, width: usize, words: &[u64]) -> (Vec<u32>, Option<Vec<i64>>) {
+    fn pack_indirect(
+        kind: Kind,
+        known: Entries,
+        width: usize,
+        words: &[u64],
+    ) -> (Vec<u32>, Option<Vec<i64>>) {
         let entries = kind.entry_count();
         let mask = (1u64 << width) - 1;
         let per_long = 64 / width;
@@ -613,10 +726,13 @@ impl Container {
                 let id = (long >> (entry * width) & mask) as usize;
                 if slots[id] == u64::MAX {
                     let value = known.get(id).unwrap_or(0);
-                    slots[id] = palette.iter().position(|&placed| placed == value).unwrap_or_else(|| {
-                        palette.push(value);
-                        palette.len() - 1
-                    }) as u64;
+                    slots[id] = palette
+                        .iter()
+                        .position(|&placed| placed == value)
+                        .unwrap_or_else(|| {
+                            palette.push(value);
+                            palette.len() - 1
+                        }) as u64;
                 }
                 word |= slots[id] << (entry * width);
             }
@@ -630,7 +746,11 @@ impl Container {
         if usize::from(bits) == width {
             return (palette, Some(packed));
         }
-        let ids: Vec<u16> = (0..entries).map(|index| (packed[index / per_long] as u64 >> (index % per_long * width) & mask) as u16).collect();
+        let ids: Vec<u16> = (0..entries)
+            .map(|index| {
+                (packed[index / per_long] as u64 >> (index % per_long * width) & mask) as u16
+            })
+            .collect();
         (palette, Some(pack_u16_to_i64(&ids, bits)))
     }
 
@@ -638,7 +758,9 @@ impl Container {
         let width = usize::from(self.bits());
         match self.palette() {
             Palette::Single(value) => (vec![value], None),
-            Palette::Indirect(known) => self.with_words(|words| Container::pack_indirect(kind, known, width, words)),
+            Palette::Indirect(known) => {
+                self.with_words(|words| Container::pack_indirect(kind, known, width, words))
+            }
             Palette::Global => self.with_words(|words| Container::pack_global(kind, width, words)),
         }
     }
@@ -658,10 +780,13 @@ impl Container {
                 word >>= width;
                 if value != last {
                     last = value;
-                    written = palette.iter().position(|&known| known == value).unwrap_or_else(|| {
-                        palette.push(value);
-                        palette.len() - 1
-                    }) as u16;
+                    written = palette
+                        .iter()
+                        .position(|&known| known == value)
+                        .unwrap_or_else(|| {
+                            palette.push(value);
+                            palette.len() - 1
+                        }) as u16;
                 }
                 *content = written;
             }
@@ -705,7 +830,11 @@ impl Container {
                 }
             }
             if let Palette::Indirect(entries) = palette {
-                for (id, &count) in occurrences.iter().enumerate().filter(|(_, count)| **count > 0) {
+                for (id, &count) in occurrences
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, count)| **count > 0)
+                {
                     add(weigh(entries.get(id).unwrap_or(0)), count);
                 }
             }
@@ -752,7 +881,10 @@ mod tests {
         (0..kind.entry_count())
             .map(|index| match data {
                 None => palette[0],
-                Some(data) => palette[(data[index / (64 / bits)] as u64 >> (index % (64 / bits) * bits) & ((1 << bits) - 1)) as usize],
+                Some(data) => {
+                    palette[(data[index / (64 / bits)] as u64 >> (index % (64 / bits) * bits)
+                        & ((1 << bits) - 1)) as usize]
+                }
             })
             .collect()
     }
@@ -771,7 +903,10 @@ mod tests {
                 if random.next_int_bounded(run) == 0 {
                     value = random.next_int_bounded(kinds) as u32;
                 }
-                assert_eq!(container.get_and_set(kind, 15, index, value), std::mem::replace(kept, value));
+                assert_eq!(
+                    container.get_and_set(kind, 15, index, value),
+                    std::mem::replace(kept, value)
+                );
             }
             for _ in 0..3 {
                 let flat = container.clone();
@@ -788,11 +923,15 @@ mod tests {
                 for _ in 0..random.next_int_bounded(20) {
                     let index = random.next_int_bounded(kind.entry_count() as i32) as usize;
                     let value = random.next_int_bounded(900) as u32;
-                    assert_eq!(container.get_and_set(kind, 15, index, value), std::mem::replace(&mut values[index], value));
+                    assert_eq!(
+                        container.get_and_set(kind, 15, index, value),
+                        std::mem::replace(&mut values[index], value)
+                    );
                 }
             }
             let (palette, data) = container.pack(kind);
-            let read = Container::unpack(kind, 15, palette, data.as_deref()).expect("a packed container loads");
+            let read = Container::unpack(kind, 15, palette, data.as_deref())
+                .expect("a packed container loads");
             let mut unpacked = vec![0; kind.entry_count()];
             read.unpack_into(&mut unpacked);
             assert_eq!(unpacked, values);
@@ -803,12 +942,14 @@ mod tests {
     fn stray_bits_after_the_last_entry_are_not_saved() {
         let filled = (0..12).fold(0i64, |word, slot| word | 1 << (slot * 5));
         let palette: Vec<u32> = (0..20).collect();
-        let container = Container::unpack(Kind::Blocks, 15, palette, Some(&[filled; 342])).expect("a whole section");
+        let container = Container::unpack(Kind::Blocks, 15, palette, Some(&[filled; 342]))
+            .expect("a whole section");
         let (palette, data) = container.pack(Kind::Blocks);
         assert_eq!((palette, data), (vec![1], None));
         let mut mixed = vec![filled; 342];
         mixed[..20].copy_from_slice(&std::array::from_fn::<i64, 20, _>(|id| id as i64));
-        let container = Container::unpack(Kind::Blocks, 15, (0..20).collect(), Some(&mixed)).expect("a whole section");
+        let container = Container::unpack(Kind::Blocks, 15, (0..20).collect(), Some(&mixed))
+            .expect("a whole section");
         let (_, data) = container.pack(Kind::Blocks);
         let data = data.expect("several blocks");
         assert_eq!(data[341] as u64 >> 20, 0);
@@ -819,7 +960,11 @@ mod tests {
     fn a_packed_palette_is_in_first_met_order() {
         let mut random = LegacyRandom::new(3);
         for round in 0..400 {
-            let kind = if round % 3 == 0 { Kind::NoiseBiomes } else { Kind::Blocks };
+            let kind = if round % 3 == 0 {
+                Kind::NoiseBiomes
+            } else {
+                Kind::Blocks
+            };
             let kinds = 1 + random.next_int_bounded(40);
             let run = 1 + random.next_int_bounded(60);
             let mut container = Container::single(0);
@@ -830,7 +975,9 @@ mod tests {
                 }
                 container.get_and_set(kind, ceil_log2(1000), index, value);
             }
-            let values: Vec<u32> = (0..kind.entry_count()).map(|index| container.get(index)).collect();
+            let values: Vec<u32> = (0..kind.entry_count())
+                .map(|index| container.get(index))
+                .collect();
             let mut met: Vec<u32> = Vec::new();
             for value in &values {
                 if !met.contains(value) {
@@ -841,7 +988,9 @@ mod tests {
             assert_eq!(packed.0, met);
             assert_eq!(packed.1.is_none(), met.len() == 1);
             assert_eq!(unpacked(&packed, kind), values);
-            assert!(!matches!(container.palette(), Palette::Global) || kind.disk_bits(met.len()) > 3);
+            assert!(
+                !matches!(container.palette(), Palette::Global) || kind.disk_bits(met.len()) > 3
+            );
         }
     }
 }

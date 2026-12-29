@@ -42,7 +42,10 @@ const HURTS: &[&str] = &[
     "damage @e[tag=glow,limit=1] 1 minecraft:generic",
     "data get entity 00000001-0000-0002-0000-000300000040 DarkTicksRemaining",
 ];
-const KILLS: &[&str] = &["kill @e[tag=calf,limit=1]", "damage @e[tag=glow,limit=1] 5 minecraft:generic by @s"];
+const KILLS: &[&str] = &[
+    "kill @e[tag=calf,limit=1]",
+    "damage @e[tag=glow,limit=1] 5 minecraft:generic by @s",
+];
 const STRANDED: &[&str] = &[
     "summon squid 17.5 -60 3.5 {NoAI:1b,Silent:1b,Air:0s,Health:2f,Rotation:[0f,0f]}",
     "summon glow_squid 17.5 -60 -2.5 {NoAI:1b,Air:-10s,Health:2f,Rotation:[0f,0f]}",
@@ -67,7 +70,10 @@ fn each(session: &mut Session, lines: &[&str], wait: Duration) {
 
 fn pool(session: &mut Session) {
     session.transcript.confirm_teleports = true;
-    session.transcript.pulsing_kinds.extend(SQUID_KINDS.map(type_id));
+    session
+        .transcript
+        .pulsing_kinds
+        .extend(SQUID_KINDS.map(type_id));
     commands::run(session, POOL);
     each(session, SQUIDS, SETTLE);
     each(session, HURTS, SETTLE);
@@ -87,8 +93,14 @@ pub fn pulse(packet: &[u8], transcript: &Transcript) -> bool {
     let Ok(entity) = reader.i32() else {
         return false;
     };
-    let kind = transcript.spawned.iter().rev().find(|(id, _)| *id == entity).map(|(_, kind)| *kind);
-    reader.rest() == [PULSE_EVENT] && kind.is_some_and(|kind| transcript.pulsing_kinds.contains(&kind))
+    let kind = transcript
+        .spawned
+        .iter()
+        .rev()
+        .find(|(id, _)| *id == entity)
+        .map(|(_, kind)| *kind);
+    reader.rest() == [PULSE_EVENT]
+        && kind.is_some_and(|kind| transcript.pulsing_kinds.contains(&kind))
 }
 
 pub fn inked(packet: &[u8]) -> Option<String> {
@@ -101,5 +113,8 @@ pub fn inked(packet: &[u8]) -> Option<String> {
     }
     let position = hex(reader.bytes(POSITION_BYTES).ok()?);
     reader.bytes(SPREAD_BYTES).ok()?;
-    Some(format!("level_particles {name} {position} spread masked {}", hex(reader.rest())))
+    Some(format!(
+        "level_particles {name} {position} spread masked {}",
+        hex(reader.rest())
+    ))
 }

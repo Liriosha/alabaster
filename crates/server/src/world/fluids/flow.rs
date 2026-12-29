@@ -16,7 +16,12 @@ const FALLING_SPREAD: i32 = 7;
 const LAVA_SLOWDOWN: i32 = 4;
 const LAVA_SLOWDOWN_CHANCE: i32 = 4;
 const LAVA_REPLACEABLE_HEIGHT: f32 = 0.444_444_45;
-const SPREAD_ORDER: [Direction; 4] = [Direction::North, Direction::South, Direction::West, Direction::East];
+const SPREAD_ORDER: [Direction; 4] = [
+    Direction::North,
+    Direction::South,
+    Direction::West,
+    Direction::East,
+];
 
 static STONE: LazyLock<Block> = LazyLock::new(|| named("minecraft:stone"));
 
@@ -30,7 +35,13 @@ struct SpreadContext {
 
 impl SpreadContext {
     fn around([x, _, z]: Pos) -> SpreadContext {
-        SpreadContext { corner: [x - REACH, z - REACH], states: [BlockState::AIR; SPOTS], read: 0, checked: 0, holes: 0 }
+        SpreadContext {
+            corner: [x - REACH, z - REACH],
+            states: [BlockState::AIR; SPOTS],
+            read: 0,
+            checked: 0,
+            holes: 0,
+        }
     }
 
     fn spot(&self, [x, _, z]: Pos) -> usize {
@@ -77,14 +88,22 @@ impl Level {
             && !old.is_falling()
             && !new.is_falling()
             && self.fluid_height(new, pos) > self.fluid_height(old, pos);
-        if rises && self.random.next_int_bounded(LAVA_SLOWDOWN_CHANCE) != 0 { delay * LAVA_SLOWDOWN } else { delay }
+        if rises && self.random.next_int_bounded(LAVA_SLOWDOWN_CHANCE) != 0 {
+            delay * LAVA_SLOWDOWN
+        } else {
+            delay
+        }
     }
 
     pub(crate) fn fluid_height(&self, fluid: FluidState, pos: Pos) -> f32 {
         if fluid.is_empty() {
             return 0.0;
         }
-        if fluid.kind() == self.fluid(Direction::Up.relative(pos)).kind() { 1.0 } else { fluid.own_height() }
+        if fluid.kind() == self.fluid(Direction::Up.relative(pos)).kind() {
+            1.0
+        } else {
+            fluid.own_height()
+        }
     }
 
     fn spread(&mut self, kind: FluidType, pos: Pos, state: BlockState, fluid: FluidState) {
@@ -94,7 +113,8 @@ impl Level {
         let below = Direction::Down.relative(pos);
         let below_state = self.block(below);
         let below_fluid = below_state.fluid_state();
-        if self.can_maybe_pass_through(kind, pos, state, Direction::Down, below_state, below_fluid) {
+        if self.can_maybe_pass_through(kind, pos, state, Direction::Down, below_state, below_fluid)
+        {
             let new_below = self.new_liquid(kind, below, below_state);
             if self.can_be_replaced_with(below_fluid, below, new_below, Direction::Down)
                 && can_hold_specific_fluid(below_state, new_below)
@@ -150,14 +170,28 @@ impl Level {
         }
         let above = self.block(Direction::Up.relative(pos));
         let above_fluid = above.fluid_state();
-        if !above_fluid.is_empty() && above_fluid.kind() == kind && self.can_pass_through_wall(Direction::Up, pos, state, above) {
+        if !above_fluid.is_empty()
+            && above_fluid.kind() == kind
+            && self.can_pass_through_wall(Direction::Up, pos, state, above)
+        {
             return kind.flowing_state(FULL_AMOUNT);
         }
         let amount = highest - self.drop_off(kind);
-        if amount <= 0 { FluidState::EMPTY } else { kind.flowing_state(amount as u8) }
+        if amount <= 0 {
+            FluidState::EMPTY
+        } else {
+            kind.flowing_state(amount as u8)
+        }
     }
 
-    fn spread_to(&mut self, kind: FluidType, pos: Pos, state: BlockState, direction: Direction, target: FluidState) {
+    fn spread_to(
+        &mut self,
+        kind: FluidType,
+        pos: Pos,
+        state: BlockState,
+        direction: Direction,
+        target: FluidState,
+    ) {
         if direction == Direction::Down && kind == *LAVA && self.fluid(pos).kind().is_water() {
             if state.is_liquid_block() {
                 self.set_block(pos, STONE.default_state(), UPDATE_ALL);
@@ -178,7 +212,15 @@ impl Level {
         self.set_block(pos, target.legacy_block(), UPDATE_ALL);
     }
 
-    fn slope_distance(&self, kind: FluidType, pos: Pos, pass: i32, from: Direction, state: BlockState, context: &mut SpreadContext) -> i32 {
+    fn slope_distance(
+        &self,
+        kind: FluidType,
+        pos: Pos,
+        pass: i32,
+        from: Direction,
+        state: BlockState,
+        context: &mut SpreadContext,
+    ) -> i32 {
         let mut lowest = NO_SLOPE;
         for direction in HORIZONTAL {
             if direction == from {
@@ -193,7 +235,14 @@ impl Level {
                 return pass;
             }
             if pass < self.slope_find_distance(kind) {
-                lowest = lowest.min(self.slope_distance(kind, test, pass + 1, direction.opposite(), test_state, context));
+                lowest = lowest.min(self.slope_distance(
+                    kind,
+                    test,
+                    pass + 1,
+                    direction.opposite(),
+                    test_state,
+                    context,
+                ));
             }
         }
         lowest
@@ -204,25 +253,54 @@ impl Level {
         if context.checked >> spot & 1 == 0 {
             let state = context.state(self, pos);
             context.checked |= 1 << spot;
-            context.holes |= u128::from(self.is_water_hole(kind, pos, state, self.block(Direction::Down.relative(pos)))) << spot;
+            context.holes |= u128::from(self.is_water_hole(
+                kind,
+                pos,
+                state,
+                self.block(Direction::Down.relative(pos)),
+            )) << spot;
         }
         context.holes >> spot & 1 != 0
     }
 
-    fn is_water_hole(&self, kind: FluidType, pos: Pos, top: BlockState, bottom: BlockState) -> bool {
+    fn is_water_hole(
+        &self,
+        kind: FluidType,
+        pos: Pos,
+        top: BlockState,
+        bottom: BlockState,
+    ) -> bool {
         if !self.can_pass_through_wall(Direction::Down, pos, top, bottom) {
             return false;
         }
-        bottom.fluid_state().kind() == kind || can_hold_fluid(bottom, kind.flowing_state(FULL_AMOUNT))
+        bottom.fluid_state().kind() == kind
+            || can_hold_fluid(bottom, kind.flowing_state(FULL_AMOUNT))
     }
 
-    fn can_pass_through(&self, kind: FluidType, pos: Pos, source: BlockState, direction: Direction, test: BlockState) -> bool {
+    fn can_pass_through(
+        &self,
+        kind: FluidType,
+        pos: Pos,
+        source: BlockState,
+        direction: Direction,
+        test: BlockState,
+    ) -> bool {
         self.can_maybe_pass_through(kind, pos, source, direction, test, test.fluid_state())
             && can_hold_specific_fluid(test, kind.flowing_state(FULL_AMOUNT))
     }
 
-    fn can_maybe_pass_through(&self, kind: FluidType, pos: Pos, source: BlockState, direction: Direction, test: BlockState, test_fluid: FluidState) -> bool {
-        !is_source_of(kind, test_fluid) && can_hold_any_fluid(test) && self.can_pass_through_wall(direction, pos, source, test)
+    fn can_maybe_pass_through(
+        &self,
+        kind: FluidType,
+        pos: Pos,
+        source: BlockState,
+        direction: Direction,
+        test: BlockState,
+        test_fluid: FluidState,
+    ) -> bool {
+        !is_source_of(kind, test_fluid)
+            && can_hold_any_fluid(test)
+            && self.can_pass_through_wall(direction, pos, source, test)
     }
 
     fn source_neighbor_count(&self, kind: FluidType, pos: Pos) -> usize {
@@ -266,7 +344,13 @@ impl Level {
         result
     }
 
-    fn can_be_replaced_with(&self, fluid: FluidState, pos: Pos, other: FluidState, direction: Direction) -> bool {
+    fn can_be_replaced_with(
+        &self,
+        fluid: FluidState,
+        pos: Pos,
+        other: FluidState,
+        direction: Direction,
+    ) -> bool {
         if fluid.is_empty() {
             true
         } else if fluid.kind() == *LAVA {
@@ -290,7 +374,8 @@ fn is_source_of(kind: FluidType, fluid: FluidState) -> bool {
 }
 
 fn can_hold_any_fluid(state: BlockState) -> bool {
-    state.block().liquid_container() != LiquidContainer::None || state.block().is_washed_away_by_fluids()
+    state.block().liquid_container() != LiquidContainer::None
+        || state.block().is_washed_away_by_fluids()
 }
 
 fn can_hold_fluid(state: BlockState, fluid: FluidState) -> bool {
@@ -298,5 +383,6 @@ fn can_hold_fluid(state: BlockState, fluid: FluidState) -> bool {
 }
 
 fn can_hold_specific_fluid(state: BlockState, fluid: FluidState) -> bool {
-    state.block().liquid_container() == LiquidContainer::None || super::containers::can_place_liquid(state, fluid, false)
+    state.block().liquid_container() == LiquidContainer::None
+        || super::containers::can_place_liquid(state, fluid, false)
 }

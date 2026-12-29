@@ -6,18 +6,24 @@ use super::shared::{
 use crate::custom::{Container, DebugStick, TypedEntityData};
 use crate::json_length::json_length;
 use crate::schema::{
-    EnumWire, Preset, Schema, always, defaulted, inline, list, list_up_to, optional, required, string,
+    EnumWire, Preset, Schema, always, defaulted, inline, list, list_up_to, optional, required,
+    string,
 };
 use crate::value::Value;
 
 const BOOK_PAGE_LENGTH: usize = 32767;
 
 static PAGE: Schema = string(1024);
-static BOOK_TEXT: Schema = Schema::Checked { inner: &TEXT, check: fits_book_page };
+static BOOK_TEXT: Schema = Schema::Checked {
+    inner: &TEXT,
+    check: fits_book_page,
+};
 
 fn fits_book_page(text: &Value) -> Result<(), String> {
     match text {
-        Value::Nbt(text) if json_length(text) > BOOK_PAGE_LENGTH => Err(format!("Component was too large: greater than max size {BOOK_PAGE_LENGTH}")),
+        Value::Nbt(text) if json_length(text) > BOOK_PAGE_LENGTH => Err(format!(
+            "Component was too large: greater than max size {BOOK_PAGE_LENGTH}"
+        )),
         _ => Ok(()),
     }
 }
@@ -52,11 +58,18 @@ pub static WRITTEN_BOOK_CONTENT: Schema = Schema::Record(&[
         },
     ),
     required("author", &STRING),
-    defaulted("generation", &crate::schema::int_range(0, 3), Preset::Int(0)),
+    defaulted(
+        "generation",
+        &crate::schema::int_range(0, 3),
+        Preset::Int(0),
+    ),
     defaulted(
         "pages",
         &list(&Schema::Either {
-            first: &Schema::Record(&[required("raw", &BOOK_TEXT), optional("filtered", &BOOK_TEXT)]),
+            first: &Schema::Record(&[
+                required("raw", &BOOK_TEXT),
+                optional("filtered", &BOOK_TEXT),
+            ]),
             second: &Schema::Lift {
                 inner: &BOOK_TEXT,
                 into: unfiltered,
@@ -85,7 +98,10 @@ pub static TRIM_PATTERN: Schema = Schema::Holder {
     ]),
 };
 
-pub static TRIM: Schema = Schema::Record(&[required("material", &TRIM_MATERIAL), required("pattern", &TRIM_PATTERN)]);
+pub static TRIM: Schema = Schema::Record(&[
+    required("material", &TRIM_MATERIAL),
+    required("pattern", &TRIM_PATTERN),
+]);
 
 pub static DEBUG_STICK_STATE: Schema = Schema::Custom(&DebugStick);
 
@@ -118,7 +134,10 @@ pub static RECIPES: Schema = list(&IDENTIFIER);
 pub static LODESTONE_TRACKER: Schema = Schema::Record(&[
     optional(
         "target",
-        &Schema::Record(&[required("dimension", &IDENTIFIER), required("pos", &BLOCK_POS)]),
+        &Schema::Record(&[
+            required("dimension", &IDENTIFIER),
+            required("pos", &BLOCK_POS),
+        ]),
     ),
     defaulted("tracked", &BOOL, Preset::Bool(true)),
 ]);
@@ -126,13 +145,16 @@ pub static LODESTONE_TRACKER: Schema = Schema::Record(&[
 pub static FIREWORK_EXPLOSION: Schema = Schema::Record(&[
     required(
         "shape",
-        &Schema::Enum(&[
-            ("small_ball", 0),
-            ("large_ball", 1),
-            ("star", 2),
-            ("creeper", 3),
-            ("burst", 4),
-        ], EnumWire::Zero),
+        &Schema::Enum(
+            &[
+                ("small_ball", 0),
+                ("large_ball", 1),
+                ("star", 2),
+                ("creeper", 3),
+                ("burst", 4),
+            ],
+            EnumWire::Zero,
+        ),
     ),
     defaulted("colors", &list(&FIXED_INT), Preset::EmptyList),
     defaulted("fade_colors", &list(&FIXED_INT), Preset::EmptyList),
@@ -142,7 +164,11 @@ pub static FIREWORK_EXPLOSION: Schema = Schema::Record(&[
 
 pub static FIREWORKS: Schema = Schema::Record(&[
     defaulted("flight_duration", &UNSIGNED_BYTE, Preset::Int(0)),
-    defaulted("explosions", &list_up_to(&FIREWORK_EXPLOSION, 256), Preset::EmptyList),
+    defaulted(
+        "explosions",
+        &list_up_to(&FIREWORK_EXPLOSION, 256),
+        Preset::EmptyList,
+    ),
 ]);
 
 const MAX_PROPERTIES: usize = 16;
@@ -225,7 +251,10 @@ pub static PROFILE: Schema = Schema::Either {
             optional("texture", &IDENTIFIER),
             optional("cape", &IDENTIFIER),
             optional("elytra", &IDENTIFIER),
-            optional("model", &Schema::Enum(&[("wide", 0), ("slim", 1)], EnumWire::Bool)),
+            optional(
+                "model",
+                &Schema::Enum(&[("wide", 0), ("slim", 1)], EnumWire::Bool),
+            ),
         ])),
     ]),
     second: &Schema::Lift {
@@ -239,7 +268,11 @@ fn named_profile(name: Value) -> Result<Value, String> {
     Ok(Value::Record(vec![
         Value::Choice(
             1,
-            Box::new(Value::Record(vec![name, Value::Absent, Value::List(Vec::new())])),
+            Box::new(Value::Record(vec![
+                name,
+                Value::Absent,
+                Value::List(Vec::new()),
+            ])),
         ),
         Value::Record(vec![Value::Absent; 4]),
     ]))

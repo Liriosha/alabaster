@@ -21,8 +21,16 @@ pub enum Side {
 }
 
 impl Side {
-    pub const ALL: [Side; 8] =
-        [Side::North, Side::NorthEast, Side::East, Side::SouthEast, Side::South, Side::SouthWest, Side::West, Side::NorthWest];
+    pub const ALL: [Side; 8] = [
+        Side::North,
+        Side::NorthEast,
+        Side::East,
+        Side::SouthEast,
+        Side::South,
+        Side::SouthWest,
+        Side::West,
+        Side::NorthWest,
+    ];
 
     fn bit(self) -> u8 {
         1 << self as u8
@@ -80,7 +88,10 @@ impl UpgradeData {
         let mut tag = Compound::new();
         let mut indices = Compound::new();
         for (index, coordinates) in self.indices.iter().enumerate() {
-            if let Some(coordinates) = coordinates.as_ref().filter(|coordinates| !coordinates.is_empty()) {
+            if let Some(coordinates) = coordinates
+                .as_ref()
+                .filter(|coordinates| !coordinates.is_empty())
+            {
                 indices.insert(index.to_string(), Tag::IntArray(coordinates.clone()));
             }
         }
@@ -88,9 +99,15 @@ impl UpgradeData {
             tag.insert(INDICES.to_owned(), Tag::Compound(indices));
         }
         tag.insert(SIDES.to_owned(), Tag::Byte(self.sides as i8));
-        for (key, ticks) in [(BLOCK_TICKS, &self.block_ticks), (FLUID_TICKS, &self.fluid_ticks)] {
+        for (key, ticks) in [
+            (BLOCK_TICKS, &self.block_ticks),
+            (FLUID_TICKS, &self.fluid_ticks),
+        ] {
             if !ticks.is_empty() {
-                tag.insert(key.to_owned(), Tag::List(ticks.iter().map(write_tick).collect()));
+                tag.insert(
+                    key.to_owned(),
+                    Tag::List(ticks.iter().map(write_tick).collect()),
+                );
             }
         }
         tag.into_java_order()
@@ -101,12 +118,20 @@ fn read_ticks(saved: Option<&[Tag]>, types: (&str, &str)) -> Vec<NeighborTick> {
     let Some(saved) = saved else {
         return Vec::new();
     };
-    saved.iter().map(|tick| read_tick(tick, types)).collect::<Option<Vec<_>>>().unwrap_or_default()
+    saved
+        .iter()
+        .map(|tick| read_tick(tick, types))
+        .collect::<Option<Vec<_>>>()
+        .unwrap_or_default()
 }
 
 fn registered((registry_name, default): (&str, &str), name: &str) -> String {
-    let known = |name: &String| registry(registry_name).is_some_and(|entries| entries.id_of(name).is_some());
-    identifier::parse(name).filter(known).unwrap_or_else(|| default.to_owned())
+    let known = |name: &String| {
+        registry(registry_name).is_some_and(|entries| entries.id_of(name).is_some())
+    };
+    identifier::parse(name)
+        .filter(known)
+        .unwrap_or_else(|| default.to_owned())
 }
 
 fn read_tick(saved: &Tag, types: (&str, &str)) -> Option<NeighborTick> {
@@ -125,7 +150,13 @@ fn write_tick(tick: &NeighborTick) -> Tag {
     let mut tag = Compound::new();
     tag.insert("i".to_owned(), Tag::String(tick.kind.clone()));
     let [x, y, z] = tick.pos;
-    for (key, value) in [("x", x), ("y", y), ("z", z), ("t", tick.delay), ("p", tick.priority)] {
+    for (key, value) in [
+        ("x", x),
+        ("y", y),
+        ("z", z),
+        ("t", tick.delay),
+        ("p", tick.priority),
+    ] {
         tag.insert(key.to_owned(), Tag::Int(value));
     }
     Tag::Compound(tag)

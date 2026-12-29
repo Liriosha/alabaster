@@ -36,8 +36,12 @@ pub struct Food {
 impl Food {
     pub fn load(saved: Option<&SavedPlayer>, play: &Play) -> Food {
         Food {
-            level: saved.and_then(|saved| saved.food_level).unwrap_or(play.food),
-            saturation: saved.and_then(|saved| saved.saturation).unwrap_or(play.saturation),
+            level: saved
+                .and_then(|saved| saved.food_level)
+                .unwrap_or(play.food),
+            saturation: saved
+                .and_then(|saved| saved.saturation)
+                .unwrap_or(play.saturation),
             exhaustion: saved.and_then(|saved| saved.exhaustion).unwrap_or(0.0),
             tick_timer: saved.and_then(|saved| saved.food_tick_timer).unwrap_or(0),
         }
@@ -69,7 +73,9 @@ impl Food {
 
     pub fn add(&mut self, food: i32, saturation: f32) {
         self.level = (food + self.level).clamp(0, MAX_FOOD);
-        self.saturation = (saturation + self.saturation).max(0.0).min(self.level as f32);
+        self.saturation = (saturation + self.saturation)
+            .max(0.0)
+            .min(self.level as f32);
     }
 
     pub fn needs_food(&self) -> bool {
@@ -82,7 +88,13 @@ impl Food {
         }
     }
 
-    pub fn regenerate_peacefully(&mut self, tick_count: u32, regeneration: &Regeneration, max_health: f32, data: &mut EntityData) {
+    pub fn regenerate_peacefully(
+        &mut self,
+        tick_count: u32,
+        regeneration: &Regeneration,
+        max_health: f32,
+        data: &mut EntityData,
+    ) {
         if !regeneration.peaceful || !regeneration.natural {
             return;
         }
@@ -99,7 +111,12 @@ impl Food {
         }
     }
 
-    pub fn tick(&mut self, regeneration: &Regeneration, max_health: f32, data: &mut EntityData) -> bool {
+    pub fn tick(
+        &mut self,
+        regeneration: &Regeneration,
+        max_health: f32,
+        data: &mut EntityData,
+    ) -> bool {
         if self.exhaustion > EXHAUSTION_PER_POINT {
             self.exhaustion -= EXHAUSTION_PER_POINT;
             if self.saturation > 0.0 {

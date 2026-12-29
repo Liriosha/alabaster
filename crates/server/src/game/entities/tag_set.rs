@@ -11,7 +11,11 @@ pub struct TagSet {
 
 impl Default for TagSet {
     fn default() -> TagSet {
-        TagSet { names: Vec::new(), summary: 0, capacity: new_set_capacity() }
+        TagSet {
+            names: Vec::new(),
+            summary: 0,
+            capacity: new_set_capacity(),
+        }
     }
 }
 
@@ -19,7 +23,11 @@ fn bit(tag: &str) -> u64 {
     let bytes = tag.as_bytes();
     let first = bytes.first().map_or(0, |&byte| u64::from(byte));
     let last = bytes.last().map_or(0, |&byte| u64::from(byte));
-    1 << ((bytes.len() as u64).wrapping_mul(31).wrapping_add(first * 7).wrapping_add(last) & 63)
+    1 << ((bytes.len() as u64)
+        .wrapping_mul(31)
+        .wrapping_add(first * 7)
+        .wrapping_add(last)
+        & 63)
 }
 
 fn summary_of(names: &[String]) -> u64 {
@@ -43,7 +51,9 @@ impl TagSet {
 
     pub fn java_order(&self) -> impl Iterator<Item = &String> {
         let hashes: Vec<i32> = self.names.iter().map(JavaHash::java_hash).collect();
-        hash_map_order_in(&hashes, self.capacity).into_iter().map(|index| &self.names[index])
+        hash_map_order_in(&hashes, self.capacity)
+            .into_iter()
+            .map(|index| &self.names[index])
     }
 
     pub fn contains(&self, tag: &str) -> bool {

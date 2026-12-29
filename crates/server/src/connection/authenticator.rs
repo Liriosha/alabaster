@@ -24,11 +24,7 @@ pub struct Login {
     pub ip: Option<IpAddr>,
 }
 
-pub fn spawn(
-    login: Login,
-    state: &NetworkState,
-    commands: Outbox,
-) -> io::Result<()> {
+pub fn spawn(login: Login, state: &NetworkState, commands: Outbox) -> io::Result<()> {
     let thread_name = format!(
         "User Authenticator #{}",
         STARTED.fetch_add(1, Ordering::Relaxed) + 1
@@ -62,7 +58,10 @@ pub fn spawn(
                 }
                 Ok(None) => refuse(
                     "multiplayer.disconnect.unverified_username",
-                    &format!("Username '{}' tried to join with an invalid session", login.name),
+                    &format!(
+                        "Username '{}' tried to join with an invalid session",
+                        login.name
+                    ),
                 ),
                 Err(JoinFailure::Unavailable) => refuse(
                     "multiplayer.disconnect.authservers_down",

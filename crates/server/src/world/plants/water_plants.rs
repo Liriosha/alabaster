@@ -31,7 +31,10 @@ fn is_full_water(state: BlockState) -> bool {
 }
 
 fn random_tagged(tag: &str, random: &mut impl RandomSource) -> Option<BlockState> {
-    let members = tags().get(BLOCK_REGISTRY, tag).map(<[u32]>::to_vec).unwrap_or_default();
+    let members = tags()
+        .get(BLOCK_REGISTRY, tag)
+        .map(<[u32]>::to_vec)
+        .unwrap_or_default();
     if members.is_empty() {
         return None;
     }
@@ -40,7 +43,9 @@ fn random_tagged(tag: &str, random: &mut impl RandomSource) -> Option<BlockState
 }
 
 fn is_wall_coral(state: BlockState) -> bool {
-    tags().get(BLOCK_REGISTRY, WALL_CORALS).is_some_and(|members| members.contains(&u32::from(state.block().id())))
+    tags()
+        .get(BLOCK_REGISTRY, WALL_CORALS)
+        .is_some_and(|members| members.contains(&u32::from(state.block().id())))
         && state.block().property(FACING).is_some()
 }
 
@@ -49,11 +54,19 @@ impl Level {
         if !self.grow_water_plant(pos, clicked) {
             return false;
         }
-        self.level_event(super::bonemeal::GROWTH_EVENT, pos, super::bonemeal::GROWTH_PARTICLES);
+        self.level_event(
+            super::bonemeal::GROWTH_EVENT,
+            pos,
+            super::bonemeal::GROWTH_PARTICLES,
+        );
         true
     }
 
-    pub(in crate::world) fn grow_water_plant(&mut self, pos: Pos, clicked: Option<Direction>) -> bool {
+    pub(in crate::world) fn grow_water_plant(
+        &mut self,
+        pos: Pos,
+        clicked: Option<Direction>,
+    ) -> bool {
         if !is_full_water(self.block(pos)) {
             return false;
         }
@@ -61,7 +74,8 @@ impl Level {
             let mut test = pos;
             for _ in 0..attempt / ATTEMPTS_PER_STEP {
                 let dx = self.random.next_int_bounded(3) - 1;
-                let dy = (self.random.next_int_bounded(3) - 1) * self.random.next_int_bounded(3) / 2;
+                let dy =
+                    (self.random.next_int_bounded(3) - 1) * self.random.next_int_bounded(3) / 2;
                 let dz = self.random.next_int_bounded(3) - 1;
                 test = [test[0] + dx, test[1] + dy, test[2] + dz];
                 if self.collision_shape_full_block(self.block(test), test) {
@@ -74,10 +88,19 @@ impl Level {
         true
     }
 
-    fn water_plant_at(&mut self, test: Pos, attempt: i32, clicked: Option<Direction>) -> BlockState {
+    fn water_plant_at(
+        &mut self,
+        test: Pos,
+        attempt: i32,
+        clicked: Option<Direction>,
+    ) -> BlockState {
         let mut grown = SEAGRASS.default_state();
         let biome = self.biome_id(test);
-        let corals = biome.is_some_and(|biome| tags().get(BIOME_REGISTRY, CORAL_BIOMES).is_some_and(|members| members.contains(&biome)));
+        let corals = biome.is_some_and(|biome| {
+            tags()
+                .get(BIOME_REGISTRY, CORAL_BIOMES)
+                .is_some_and(|members| members.contains(&biome))
+        });
         if corals {
             match clicked.filter(|face| attempt == 0 && face.is_horizontal()) {
                 Some(face) => {
@@ -95,7 +118,8 @@ impl Level {
         if is_wall_coral(grown) {
             let mut tries = 0;
             while !can_survive(grown, self, test) && tries < FACING_TRIES {
-                let face = HORIZONTAL[self.random.next_int_bounded(HORIZONTAL.len() as i32) as usize];
+                let face =
+                    HORIZONTAL[self.random.next_int_bounded(HORIZONTAL.len() as i32) as usize];
                 grown = with(grown, FACING, face.name());
                 tries += 1;
             }
@@ -110,7 +134,10 @@ impl Level {
         let current = self.block(test);
         if is_full_water(current) {
             self.set_block(test, grown, UPDATE_ALL);
-        } else if current.block() == *SEAGRASS && self.seagrass_can_grow(test) && self.random.next_int_bounded(SEAGRASS_ODDS) == 0 {
+        } else if current.block() == *SEAGRASS
+            && self.seagrass_can_grow(test)
+            && self.random.next_int_bounded(SEAGRASS_ODDS) == 0
+        {
             self.grow_seagrass(test);
         }
     }

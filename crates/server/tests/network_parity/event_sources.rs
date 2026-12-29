@@ -38,7 +38,11 @@ const SHEARS: &[&str] = &["item replace entity @s weapon.mainhand with shears"];
 const LEAD: &[&str] = &["item replace entity @s weapon.mainhand with lead 8"];
 const HEN: &[&str] = &["summon chicken 44.5 -60 36.5 {NoAI:1b,Silent:1b,EggLayTime:20}"];
 const AWAY: &[&str] = &["tp @s 40.5 -60 47.5"];
-const CLEANUP: &[&str] = &["setblock 44 -60 44 air", "kill @e[type=item]", "kill @e[tag=weight]"];
+const CLEANUP: &[&str] = &[
+    "setblock 44 -60 44 air",
+    "kill @e[type=item]",
+    "kill @e[tag=weight]",
+];
 const SWINE: &[&str] = &["summon pig 38.5 -60 39.5 {NoAI:1b,Silent:1b}"];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
@@ -46,7 +50,12 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn use_on(target: i32) -> Vec<u8> {
-    play::interact(&play::InteractRequest { entity: target, hand: 0, location: [0.0, 0.5, 0.0], secondary: false })
+    play::interact(&play::InteractRequest {
+        entity: target,
+        hand: 0,
+        location: [0.0, 0.5, 0.0],
+        secondary: false,
+    })
 }
 
 fn listen(session: &mut Session) {
@@ -62,7 +71,11 @@ fn listen(session: &mut Session) {
     run(session, LEAVE);
     session.listen("the sensor hears the hooks click off", SETTLING);
     run(session, SHEARS);
-    session.step("carves a pumpkin", &[operator.click(MAIN_HAND, PUMPKIN, Direction::West, SIDE)], STEP);
+    session.step(
+        "carves a pumpkin",
+        &[operator.click(MAIN_HAND, PUMPKIN, Direction::West, SIDE)],
+        STEP,
+    );
     session.listen("the sensor hears the shears", SETTLING);
     run(session, HEN);
     session.listen("the sensor hears the hen lay an egg", SETTLING);
@@ -71,13 +84,24 @@ fn listen(session: &mut Session) {
     run(session, LEAD);
     run(session, SWINE);
     let kind = type_id(PIG);
-    let pig = session.transcript.spawned.iter().rev().find(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).expect("the pig was spawned");
+    let pig = session
+        .transcript
+        .spawned
+        .iter()
+        .rev()
+        .find(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .expect("the pig was spawned");
     session.step("leashes the pig", &[use_on(pig)], STEP);
     session.listen("a tied lead makes no event", SETTLING);
     session.step("unties the pig", &[use_on(pig)], STEP);
     session.listen("the sensor hears the lead come off", SETTLING);
     session.step("leashes the pig again", &[use_on(pig)], STEP);
-    session.step("ties it to the fence", &[operator.click(MAIN_HAND, FENCE, Direction::East, [1.0, 0.5, 0.5])], STEP);
+    session.step(
+        "ties it to the fence",
+        &[operator.click(MAIN_HAND, FENCE, Direction::East, [1.0, 0.5, 0.5])],
+        STEP,
+    );
     session.listen("the sensor hears the knot", SETTLING);
     run(session, AWAY);
     run(session, &["kill @e[type=pig]"]);

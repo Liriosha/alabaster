@@ -109,7 +109,12 @@ const RESIZED: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "displays", &[(OPERATOR, displays)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "displays",
+        &[(OPERATOR, displays)],
+    )
 }
 
 fn run(session: &mut Session, command: &str) {
@@ -120,13 +125,21 @@ fn displays(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     commands::run(session, SETUP);
     for command in DISPLAYS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
     for uuid in READS {
         run(session, &format!("data get entity {uuid}"));
     }
     for command in EDITS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
     step_ticks_at_once(session, VOID_TICKS);
     run(session, &format!("execute if entity {SUNK}"));
@@ -139,22 +152,62 @@ fn clicks(session: &mut Session) {
     run(session, CLICKABLE[1]);
     let quiet = last_spawned(session, INTERACTION);
     commands::run(session, &CLICKABLE[2..]);
-    let use_on = |entity: i32| play::interact(&play::InteractRequest { entity, hand: 0, location: [0.0, 0.5, 0.0], secondary: false });
-    session.step("attacks the interaction that responds", &[play::attack(answering), punch()], SETTLE);
+    let use_on = |entity: i32| {
+        play::interact(&play::InteractRequest {
+            entity,
+            hand: 0,
+            location: [0.0, 0.5, 0.0],
+            secondary: false,
+        })
+    };
+    session.step(
+        "attacks the interaction that responds",
+        &[play::attack(answering), punch()],
+        SETTLE,
+    );
     commands::check_granted(session, "clicks", &ADVANCEMENTS);
-    session.step("uses the interaction that responds", &[use_on(answering)], SETTLE);
+    session.step(
+        "uses the interaction that responds",
+        &[use_on(answering)],
+        SETTLE,
+    );
     commands::check_granted(session, "clicks", &ADVANCEMENTS);
-    session.step("attacks the interaction that doesn't respond", &[play::attack(quiet)], SETTLE);
+    session.step(
+        "attacks the interaction that doesn't respond",
+        &[play::attack(quiet)],
+        SETTLE,
+    );
     commands::check_granted(session, "clicks", &ADVANCEMENTS);
-    session.step("uses the interaction that doesn't respond", &[use_on(quiet)], SETTLE);
+    session.step(
+        "uses the interaction that doesn't respond",
+        &[use_on(quiet)],
+        SETTLE,
+    );
     commands::check_granted(session, "clicks", &ADVANCEMENTS);
     commands::run(session, ASKED);
-    run(session, r#"data merge entity 00000000-0000-0000-0000-00000000006c {attack:{player:[I;1,2,3,4],timestamp:5L},interaction:{player:[I;1,2,3,4],timestamp:6L}}"#);
+    run(
+        session,
+        r#"data merge entity 00000000-0000-0000-0000-00000000006c {attack:{player:[I;1,2,3,4],timestamp:5L},interaction:{player:[I;1,2,3,4],timestamp:6L}}"#,
+    );
     run(session, "gamemode spectator");
-    session.step("a spectator uses the interaction", &[use_on(answering)], SETTLE);
-    session.step("a spectator attacks the interaction", &[play::attack(answering)], SETTLE);
+    session.step(
+        "a spectator uses the interaction",
+        &[use_on(answering)],
+        SETTLE,
+    );
+    session.step(
+        "a spectator attacks the interaction",
+        &[play::attack(answering)],
+        SETTLE,
+    );
     run(session, "gamemode survival");
-    run(session, "data get entity 00000000-0000-0000-0000-00000000006c attack");
-    run(session, "data get entity 00000000-0000-0000-0000-00000000006c interaction");
+    run(
+        session,
+        "data get entity 00000000-0000-0000-0000-00000000006c attack",
+    );
+    run(
+        session,
+        "data get entity 00000000-0000-0000-0000-00000000006c interaction",
+    );
     commands::run(session, RESIZED);
 }

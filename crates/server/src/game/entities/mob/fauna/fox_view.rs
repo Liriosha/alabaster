@@ -1,11 +1,14 @@
-use calcite_ai::{CombatView, Combatant, FOX_CROUCHING, FOX_DEFENDING, FOX_FACEPLANTED, FOX_INTERESTED, FOX_POUNCING, FOX_SLEEPING, FoxSound, FoxView, MobView, Owner, SunView};
+use calcite_ai::{
+    CombatView, Combatant, FOX_CROUCHING, FOX_DEFENDING, FOX_FACEPLANTED, FOX_INTERESTED,
+    FOX_POUNCING, FOX_SLEEPING, FoxSound, FoxView, MobView, Owner, SunView,
+};
 use calcite_data::entity_data_ids::FOX_DATA_FLAGS_ID;
 use calcite_data::{BlockState, entity_is};
 use calcite_protocol::play::EntityValue;
 
 use super::super::hostility::mob_combatant;
-use super::super::view::MobCtx;
 use super::super::state;
+use super::super::view::MobCtx;
 use super::fox::{self, MAX_CROUCH};
 use super::keeper::{Sight, resolve};
 use super::pet::is_tame;
@@ -27,7 +30,9 @@ const ALERTING: [&str; 3] = ["Chicken", "Rabbit", "Monster"];
 
 fn ripe(state: BlockState) -> bool {
     if state.block().name() == SWEET_BERRY_BUSH {
-        return value(state, "age").and_then(|age| age.parse::<i32>().ok()).is_some_and(|age| age >= RIPE_AGE);
+        return value(state, "age")
+            .and_then(|age| age.parse::<i32>().ok())
+            .is_some_and(|age| age >= RIPE_AGE);
     }
     is_true(state, "berries")
 }
@@ -55,14 +60,21 @@ impl MobCtx<'_> {
         if self.data.boolean(SILENT) {
             return;
         }
-        let step = Footstep { sound: sound_id(name).into(), volume: 1.0, pitch: 1.0, position: self.me.body.position };
+        let step = Footstep {
+            sound: sound_id(name).into(),
+            volume: 1.0,
+            pitch: 1.0,
+            position: self.me.body.position,
+        };
         self.effects.push(Effect::Sound(step, NEUTRAL));
     }
 
     pub fn pause_fox_controls(&mut self) {
         let still = !self.can_move();
         let sleeping = self.has(FOX_SLEEPING);
-        let tilted = [FOX_POUNCING, FOX_CROUCHING, FOX_INTERESTED, FOX_FACEPLANTED].into_iter().any(|flag| self.has(flag));
+        let tilted = [FOX_POUNCING, FOX_CROUCHING, FOX_INTERESTED, FOX_FACEPLANTED]
+            .into_iter()
+            .any(|flag| self.has(flag));
         self.controls.move_paused = still;
         self.controls.look_paused = sleeping;
         self.me.keeps_x_rot = tilted;
@@ -117,13 +129,21 @@ impl FoxView for MobCtx<'_> {
         let mut found = Vec::new();
         for id in self.store.search_with_players(&area) {
             if let Some(player) = self.players.iter().find(|player| player.glimpse.id == id) {
-                let alerting = !player.spectator && !player.creative && !self.trusts(id) && !self.keeper_sleeping(id) && !player.discrete;
+                let alerting = !player.spectator
+                    && !player.creative
+                    && !self.trusts(id)
+                    && !self.keeper_sleeping(id)
+                    && !player.discrete;
                 if alerting {
                     found.push(Combatant::of_player(player));
                 }
                 continue;
             }
-            let Some(entity) = self.store.get(id).filter(|entity| entity.id != self.id && state(entity).is_some()) else {
+            let Some(entity) = self
+                .store
+                .get(id)
+                .filter(|entity| entity.id != self.id && state(entity).is_some())
+            else {
                 continue;
             };
             if !entity.bounding_box().intersects(&area) || !self.alerts(entity) {
@@ -135,22 +155,39 @@ impl FoxView for MobCtx<'_> {
     }
 
     fn trusted(&self) -> Vec<Owner> {
-        let sight = Sight { keepers: self.keepers, players: self.players, strays: &[], store: self.store, game_time: self.game_time() };
-        fox::trusted(self.data).into_iter().filter_map(|uuid| resolve(uuid, &sight)).collect()
+        let sight = Sight {
+            keepers: self.keepers,
+            players: self.players,
+            strays: &[],
+            store: self.store,
+            game_time: self.game_time(),
+        };
+        fox::trusted(self.data)
+            .into_iter()
+            .filter_map(|uuid| resolve(uuid, &sight))
+            .collect()
     }
 
     fn trusts(&self, id: i32) -> bool {
-        self.uuid_of(id).is_some_and(|uuid| fox::trusted(self.data).contains(&uuid))
+        self.uuid_of(id)
+            .is_some_and(|uuid| fox::trusted(self.data).contains(&uuid))
     }
 
     fn discrete(&self, id: i32) -> bool {
-        self.players.iter().find(|player| player.glimpse.id == id).is_some_and(|player| player.discrete)
+        self.players
+            .iter()
+            .find(|player| player.glimpse.id == id)
+            .is_some_and(|player| player.discrete)
     }
 
     fn hurt_something(&self, id: i32) -> bool {
         match self.keepers.iter().find(|keeper| keeper.id == id) {
             Some(keeper) => keeper.hurt.is_some(),
-            None => self.store.get(id).and_then(state).is_some_and(|mob| mob.combat.hurt_mob.is_some()),
+            None => self
+                .store
+                .get(id)
+                .and_then(state)
+                .is_some_and(|mob| mob.combat.hurt_mob.is_some()),
         }
     }
 
@@ -162,9 +199,17 @@ impl FoxView for MobCtx<'_> {
         for step in 0..PATH_STEPS {
             let fraction = f64::from(step as f32 / PATH_STEPS as f32);
             let dz = if slope == 0.0 { 0.0 } else { zdiff * fraction };
-            let dx = if slope == 0.0 { xdiff * fraction } else { dz / slope };
+            let dx = if slope == 0.0 {
+                xdiff * fraction
+            } else {
+                dz / slope
+            };
             for height in 1..PATH_HEIGHT {
-                let block = [(x + dx).floor() as i32, (y + f64::from(height)).floor() as i32, (z + dz).floor() as i32];
+                let block = [
+                    (x + dx).floor() as i32,
+                    (y + f64::from(height)).floor() as i32,
+                    (z + dz).floor() as i32,
+                ];
                 if !level.block(block).block().is_replaceable() {
                     return false;
                 }
@@ -174,11 +219,17 @@ impl FoxView for MobCtx<'_> {
     }
 
     fn on_snow(&self) -> bool {
-        self.me.world.levels[self.me.level].block(self.me.body.block_position()).block().name() == SNOW
+        self.me.world.levels[self.me.level]
+            .block(self.me.body.block_position())
+            .block()
+            .name()
+            == SNOW
     }
 
     fn mouth_empty(&self) -> bool {
-        self.equipment.get(calcite_items::EquipmentSlot::MainHand).is_none_or(calcite_items::ItemStack::is_empty)
+        self.equipment
+            .get(calcite_items::EquipmentSlot::MainHand)
+            .is_none_or(calcite_items::ItemStack::is_empty)
     }
 
     fn loose_items(&self) -> Vec<i32> {
@@ -187,10 +238,16 @@ impl FoxView for MobCtx<'_> {
             .search(&area)
             .into_iter()
             .filter(|&id| {
-                self.store.get(id).is_some_and(|entity| match &entity.behavior {
-                    Behavior::Item(item) => !entity.removed && item.pickup_delay == 0 && entity.bounding_box().intersects(&area),
-                    _ => false,
-                })
+                self.store
+                    .get(id)
+                    .is_some_and(|entity| match &entity.behavior {
+                        Behavior::Item(item) => {
+                            !entity.removed
+                                && item.pickup_delay == 0
+                                && entity.bounding_box().intersects(&area)
+                        }
+                        _ => false,
+                    })
             })
             .collect()
     }
@@ -217,7 +274,9 @@ impl FoxView for MobCtx<'_> {
     }
 
     fn fully_crouched(&self) -> bool {
-        self.fox_crouch.as_deref().is_some_and(|crouch| *crouch == MAX_CROUCH)
+        self.fox_crouch
+            .as_deref()
+            .is_some_and(|crouch| *crouch == MAX_CROUCH)
     }
 
     fn reset_crouch(&mut self) {
@@ -229,6 +288,9 @@ impl FoxView for MobCtx<'_> {
 
 impl MobCtx<'_> {
     fn keeper_sleeping(&self, id: i32) -> bool {
-        self.keepers.iter().find(|keeper| keeper.id == id).is_some_and(|keeper| keeper.sleeping)
+        self.keepers
+            .iter()
+            .find(|keeper| keeper.id == id)
+            .is_some_and(|keeper| keeper.sleeping)
     }
 }

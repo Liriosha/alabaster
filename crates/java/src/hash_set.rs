@@ -20,7 +20,10 @@ impl<T> Default for JavaHashSet<T> {
 
 impl<T: JavaHash> JavaHashSet<T> {
     pub fn with_table(capacity: usize) -> JavaHashSet<T> {
-        JavaHashSet { items: Vec::new(), capacity }
+        JavaHashSet {
+            items: Vec::new(),
+            capacity,
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -67,7 +70,10 @@ impl<T: JavaHash> JavaHashSet<T> {
     }
 
     pub fn drain(&mut self) -> Vec<T> {
-        let mut slots: Vec<Option<T>> = std::mem::take(&mut self.items).into_iter().map(Some).collect();
+        let mut slots: Vec<Option<T>> = std::mem::take(&mut self.items)
+            .into_iter()
+            .map(Some)
+            .collect();
         let hashes: Vec<i32> = slots.iter().flatten().map(JavaHash::java_hash).collect();
         hash_map_order_in(&hashes, self.capacity)
             .into_iter()

@@ -14,13 +14,26 @@ const TAMING_ODDS: i32 = 3;
 const HEALING_FACTOR: f32 = 2.0;
 const DEFAULT_HEAL: f32 = 1.0;
 
-fn done(swing: Swing, held: super::super::interact::Held, effects: Vec<Effect>) -> Option<Interacted> {
-    Some(Interacted { swing: Some(swing), held, effects })
+fn done(
+    swing: Swing,
+    held: super::super::interact::Held,
+    effects: Vec<Effect>,
+) -> Option<Interacted> {
+    Some(Interacted {
+        swing: Some(swing),
+        held,
+        effects,
+    })
 }
 
 fn eating_sound(entity: &mut Entity) -> Option<Effect> {
     let position = entity.body.position;
-    let Entity { data, random, behavior, .. } = entity;
+    let Entity {
+        data,
+        random,
+        behavior,
+        ..
+    } = entity;
     mob_mut(behavior).make_sound(data, random, (position, false), Voice::Eat)
 }
 
@@ -30,7 +43,11 @@ pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> 
     }
     let tame = is_tame(&entity.data);
     if tame && player.secondary {
-        return done(Swing::Predicted, super::super::interact::Held::Kept, vec![Effect::OpenMount(player.uuid)]);
+        return done(
+            Swing::Predicted,
+            super::super::interact::Held::Kept,
+            vec![Effect::OpenMount(player.uuid)],
+        );
     }
     let food = eats(entity, player.held);
     if !player.held.is_empty() {
@@ -42,7 +59,11 @@ pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> 
         if food && can_heal_naturally(&entity.data, &state(entity)?.living) {
             let held = used_food(player.held);
             feed_pet(entity, player.held, HEALING_FACTOR, DEFAULT_HEAL);
-            return done(Swing::Predicted, held, eating_sound(entity).into_iter().collect());
+            return done(
+                Swing::Predicted,
+                held,
+                eating_sound(entity).into_iter().collect(),
+            );
         }
         let equipped = equip_on_target(entity, player.held);
         if equipped.swing.is_some() {
@@ -50,7 +71,11 @@ pub fn interact(entity: &mut Entity, player: &Interactor) -> Option<Interacted> 
         }
     }
     if tame && !player.secondary && !food {
-        return done(Swing::Predicted, super::super::interact::Held::Kept, vec![Effect::Ride(player.uuid)]);
+        return done(
+            Swing::Predicted,
+            super::super::interact::Held::Kept,
+            vec![Effect::Ride(player.uuid)],
+        );
     }
     None
 }
@@ -64,7 +89,10 @@ fn try_to_tame(entity: &mut Entity, player: &Interactor) -> Vec<Effect> {
         effects.push(Effect::Tamed(player.uuid));
         mob_mut(&mut entity.behavior).navigation.path.stop();
     }
-    effects.push(Effect::ToTrackers(play::entity_event(entity.id, taming_event(tamed))));
+    effects.push(Effect::ToTrackers(play::entity_event(
+        entity.id,
+        taming_event(tamed),
+    )));
     effects.extend(eating_sound(entity));
     effects
 }

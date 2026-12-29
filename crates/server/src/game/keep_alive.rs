@@ -25,7 +25,13 @@ impl KeepAlive {
         self.closed_at = Some(now);
     }
 
-    pub fn tick(&mut self, now: u64, interval: u64, owner: bool, send: impl FnOnce(i64)) -> Option<Component> {
+    pub fn tick(
+        &mut self,
+        now: u64,
+        interval: u64,
+        owner: bool,
+        send: impl FnOnce(i64),
+    ) -> Option<Component> {
         if owner || now.saturating_sub(self.time) < interval {
             return None;
         }

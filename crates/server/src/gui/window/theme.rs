@@ -1,6 +1,9 @@
 use std::sync::Arc;
 
-use eframe::egui::{self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Frame, Margin, RichText, Stroke, TextStyle};
+use eframe::egui::{
+    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Frame, Margin,
+    RichText, Stroke, TextStyle,
+};
 
 use crate::gui::settings::{Colours, GuiSettings, Icons, Layout};
 
@@ -42,11 +45,17 @@ impl Theme {
     }
 
     pub fn card(&self) -> Frame {
-        Frame::NONE.fill(self.card).corner_radius(CornerRadius::same(self.layout.corner)).inner_margin(Margin::same(self.layout.padding))
+        Frame::NONE
+            .fill(self.card)
+            .corner_radius(CornerRadius::same(self.layout.corner))
+            .inner_margin(Margin::same(self.layout.padding))
     }
 
     pub fn well(&self) -> Frame {
-        Frame::NONE.fill(self.well).corner_radius(CornerRadius::same(self.layout.corner / 2)).inner_margin(Margin::same(self.layout.padding / 2))
+        Frame::NONE
+            .fill(self.well)
+            .corner_radius(CornerRadius::same(self.layout.corner / 2))
+            .inner_margin(Margin::same(self.layout.padding / 2))
     }
 
     pub fn bold(&self, size: f32) -> FontId {
@@ -59,7 +68,13 @@ impl Theme {
 
     pub fn search(&self, ui: &mut egui::Ui, salt: &str, text: &mut String, hint: &str, width: f32) {
         self.well().show(ui, |ui| {
-            ui.add(egui::TextEdit::singleline(text).id(ui.make_persistent_id(salt)).frame(Frame::NONE).hint_text(RichText::new(hint).color(self.dim)).desired_width(width));
+            ui.add(
+                egui::TextEdit::singleline(text)
+                    .id(ui.make_persistent_id(salt))
+                    .frame(Frame::NONE)
+                    .hint_text(RichText::new(hint).color(self.dim))
+                    .desired_width(width),
+            );
         });
     }
 
@@ -67,11 +82,21 @@ impl Theme {
         install_fonts(context, settings);
         let layout = &self.layout;
         context.all_styles_mut(|style| {
-            style.text_styles.insert(TextStyle::Body, FontId::proportional(layout.text_size));
-            style.text_styles.insert(TextStyle::Button, FontId::proportional(layout.text_size));
-            style.text_styles.insert(TextStyle::Small, FontId::proportional(layout.small_size));
-            style.text_styles.insert(TextStyle::Monospace, FontId::monospace(layout.log_size));
-            style.text_styles.insert(TextStyle::Heading, self.bold(layout.brand_size));
+            style
+                .text_styles
+                .insert(TextStyle::Body, FontId::proportional(layout.text_size));
+            style
+                .text_styles
+                .insert(TextStyle::Button, FontId::proportional(layout.text_size));
+            style
+                .text_styles
+                .insert(TextStyle::Small, FontId::proportional(layout.small_size));
+            style
+                .text_styles
+                .insert(TextStyle::Monospace, FontId::monospace(layout.log_size));
+            style
+                .text_styles
+                .insert(TextStyle::Heading, self.bold(layout.brand_size));
             let visuals = &mut style.visuals;
             visuals.dark_mode = true;
             visuals.panel_fill = self.ground;
@@ -86,7 +111,18 @@ impl Theme {
             visuals.text_cursor.stroke = Stroke::new(1.0, self.accent);
             let radius = CornerRadius::same(layout.corner / 2);
             let widgets = &mut visuals.widgets;
-            for (state, fill) in [(&mut widgets.noninteractive, self.card), (&mut widgets.inactive, self.border), (&mut widgets.hovered, self.border.gamma_multiply(HOVER_STRENGTH)), (&mut widgets.active, self.border.gamma_multiply(HOVER_STRENGTH * HOVER_STRENGTH))] {
+            for (state, fill) in [
+                (&mut widgets.noninteractive, self.card),
+                (&mut widgets.inactive, self.border),
+                (
+                    &mut widgets.hovered,
+                    self.border.gamma_multiply(HOVER_STRENGTH),
+                ),
+                (
+                    &mut widgets.active,
+                    self.border.gamma_multiply(HOVER_STRENGTH * HOVER_STRENGTH),
+                ),
+            ] {
                 state.bg_fill = fill;
                 state.weak_bg_fill = fill;
                 state.bg_stroke = Stroke::NONE;
@@ -99,25 +135,50 @@ impl Theme {
 
 fn install_fonts(context: &egui::Context, settings: &GuiSettings) {
     let fonts = &settings.fonts;
-    let loaded = [(TEXT_FONT, first_readable(&fonts.text)), (BOLD_FONT, first_readable(&fonts.bold)), (LOG_FONT, first_readable(&fonts.log))];
-    let found: Vec<&str> = loaded.iter().filter(|(_, data)| data.is_some()).map(|(name, _)| *name).collect();
+    let loaded = [
+        (TEXT_FONT, first_readable(&fonts.text)),
+        (BOLD_FONT, first_readable(&fonts.bold)),
+        (LOG_FONT, first_readable(&fonts.log)),
+    ];
+    let found: Vec<&str> = loaded
+        .iter()
+        .filter(|(_, data)| data.is_some())
+        .map(|(name, _)| *name)
+        .collect();
     if found.is_empty() {
         crate::log::error("Couldn't build server GUI: no font file found");
     }
     let mut definitions = FontDefinitions::default();
     for (name, data) in loaded {
         if let Some(data) = data {
-            definitions.font_data.insert(name.to_owned(), Arc::new(FontData::from_owned(data)));
+            definitions
+                .font_data
+                .insert(name.to_owned(), Arc::new(FontData::from_owned(data)));
         }
     }
     let family = |first: &str| -> Vec<String> {
-        let mut order: Vec<String> = found.iter().filter(|name| **name == first).map(|name| (*name).to_owned()).collect();
-        order.extend(found.iter().filter(|name| **name != first).map(|name| (*name).to_owned()));
+        let mut order: Vec<String> = found
+            .iter()
+            .filter(|name| **name == first)
+            .map(|name| (*name).to_owned())
+            .collect();
+        order.extend(
+            found
+                .iter()
+                .filter(|name| **name != first)
+                .map(|name| (*name).to_owned()),
+        );
         order
     };
-    definitions.families.insert(FontFamily::Proportional, family(TEXT_FONT));
-    definitions.families.insert(FontFamily::Monospace, family(LOG_FONT));
-    definitions.families.insert(FontFamily::Name(BOLD_FONT.into()), family(BOLD_FONT));
+    definitions
+        .families
+        .insert(FontFamily::Proportional, family(TEXT_FONT));
+    definitions
+        .families
+        .insert(FontFamily::Monospace, family(LOG_FONT));
+    definitions
+        .families
+        .insert(FontFamily::Name(BOLD_FONT.into()), family(BOLD_FONT));
     context.set_fonts(definitions);
 }
 

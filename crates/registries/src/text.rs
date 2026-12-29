@@ -6,7 +6,15 @@ use calcite_nbt::{Compound, Tag};
 
 use crate::decode::{Named, TextDecoder};
 
-const CONTENT_KEYS: [&str; 7] = ["text", "translate", "keybind", "selector", "nbt", "sprite", "player"];
+const CONTENT_KEYS: [&str; 7] = [
+    "text",
+    "translate",
+    "keybind",
+    "selector",
+    "nbt",
+    "sprite",
+    "player",
+];
 
 static INSTALLED: OnceLock<TextDecoder> = OnceLock::new();
 
@@ -31,7 +39,9 @@ fn valid(input: &JsonElement) -> bool {
         JsonElement::String(_) => true,
         JsonElement::Array(items) => !items.is_empty() && items.iter().all(valid),
         JsonElement::Object(members) => {
-            let has_content = members.iter().any(|(key, _)| CONTENT_KEYS.contains(&key.as_str()) || key == "score");
+            let has_content = members
+                .iter()
+                .any(|(key, _)| CONTENT_KEYS.contains(&key.as_str()) || key == "score");
             has_content && input.get("extra").is_none_or(|extra| matches!(extra, JsonElement::Array(items) if !items.is_empty() && items.iter().all(valid)))
         }
         _ => false,
@@ -53,7 +63,11 @@ fn canonical(input: &JsonElement) -> Tag {
         JsonElement::Object(members) => {
             let mut compound = Compound::new();
             for (key, value) in members {
-                let converted = if key == "extra" { extra(value) } else { converted(value) };
+                let converted = if key == "extra" {
+                    extra(value)
+                } else {
+                    converted(value)
+                };
                 compound.insert(key.clone(), converted);
             }
             collapsed(compound)
@@ -113,14 +127,22 @@ pub fn dynamic(value: &JsonElement) -> Tag {
     match value {
         JsonElement::Number(text) => number(text),
         JsonElement::Array(items) => Tag::List(items.iter().map(dynamic).collect()),
-        JsonElement::Object(members) => Tag::Compound(members.iter().map(|(key, value)| (key.clone(), dynamic(value))).collect()),
+        JsonElement::Object(members) => Tag::Compound(
+            members
+                .iter()
+                .map(|(key, value)| (key.clone(), dynamic(value)))
+                .collect(),
+        ),
         other => converted(other),
     }
 }
 
 fn number(text: &str) -> Tag {
     let value = text.parse::<f64>().unwrap_or(0.0);
-    let whole = text.parse::<i64>().ok().or_else(|| (value.fract() == 0.0 && value.abs() < 9.2e18).then_some(value as i64));
+    let whole = text
+        .parse::<i64>()
+        .ok()
+        .or_else(|| (value.fract() == 0.0 && value.abs() < 9.2e18).then_some(value as i64));
     match whole {
         Some(whole) if i8::try_from(whole).is_ok() => Tag::Byte(whole as i8),
         Some(whole) if i16::try_from(whole).is_ok() => Tag::Short(whole as i16),

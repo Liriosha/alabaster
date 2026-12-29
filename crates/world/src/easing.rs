@@ -12,7 +12,11 @@ struct Curve {
 
 impl Curve {
     fn from_controls(first: f32, second: f32) -> Curve {
-        Curve { a: 3.0 * first - 3.0 * second + 1.0, b: -6.0 * first + 3.0 * second, c: 3.0 * first }
+        Curve {
+            a: 3.0 * first - 3.0 * second + 1.0,
+            b: -6.0 * first + 3.0 * second,
+            c: 3.0 * first,
+        }
     }
 
     fn sample(self, t: f32) -> f32 {
@@ -100,14 +104,16 @@ fn in_elastic(x: f32) -> f32 {
     if x == 0.0 || x == 1.0 {
         return x;
     }
-    (-pow2(10.0 * f64::from(x) - 10.0) * calcite_math::sin((f64::from(x) * 10.0 - 10.75) * third_turn())) as f32
+    (-pow2(10.0 * f64::from(x) - 10.0)
+        * calcite_math::sin((f64::from(x) * 10.0 - 10.75) * third_turn())) as f32
 }
 
 fn out_elastic(x: f32) -> f32 {
     if x == 0.0 || x == 1.0 {
         return x;
     }
-    (pow2(-10.0 * f64::from(x)) * calcite_math::sin((f64::from(x) * 10.0 - 0.75) * third_turn()) + 1.0) as f32
+    (pow2(-10.0 * f64::from(x)) * calcite_math::sin((f64::from(x) * 10.0 - 0.75) * third_turn())
+        + 1.0) as f32
 }
 
 fn in_out_elastic(x: f32) -> f32 {
@@ -116,11 +122,19 @@ fn in_out_elastic(x: f32) -> f32 {
     }
     let x64 = f64::from(x);
     let sin = calcite_math::sin((20.0 * x64 - 11.125) * f64::from(PI) * 4.0 / 9.0);
-    if x < 0.5 { (-(pow2(20.0 * x64 - 10.0) * sin) / 2.0) as f32 } else { (pow2(-20.0 * x64 + 10.0) * sin / 2.0 + 1.0) as f32 }
+    if x < 0.5 {
+        (-(pow2(20.0 * x64 - 10.0) * sin) / 2.0) as f32
+    } else {
+        (pow2(-20.0 * x64 + 10.0) * sin / 2.0 + 1.0) as f32
+    }
 }
 
 fn in_out_power(x: f32, below: f32, power: f64) -> f32 {
-    if x < 0.5 { below } else { (1.0 - calcite_math::pow(-2.0 * f64::from(x) + 2.0, power) / 2.0) as f32 }
+    if x < 0.5 {
+        below
+    } else {
+        (1.0 - calcite_math::pow(-2.0 * f64::from(x) + 2.0, power) / 2.0) as f32
+    }
 }
 
 fn in_out_circ(x: f32) -> f32 {
@@ -135,7 +149,11 @@ fn in_out_circ(x: f32) -> f32 {
 fn in_out_expo(x: f32) -> f32 {
     let x64 = f64::from(x);
     if x < 0.5 {
-        if x == 0.0 { 0.0 } else { (pow2(20.0 * x64 - 10.0) / 2.0) as f32 }
+        if x == 0.0 {
+            0.0
+        } else {
+            (pow2(20.0 * x64 - 10.0) / 2.0) as f32
+        }
     } else if x == 1.0 {
         1.0
     } else {
@@ -159,13 +177,25 @@ pub fn named_ease(name: &str, x: f32) -> f32 {
         "in_circ" => (-f64::from(1.0 - x * x).sqrt()) as f32 + 1.0,
         "in_cubic" => cube(x),
         "in_elastic" => in_elastic(x),
-        "in_expo" => if x == 0.0 { 0.0 } else { pow2(10.0 * f64::from(x) - 10.0) as f32 },
+        "in_expo" => {
+            if x == 0.0 {
+                0.0
+            } else {
+                pow2(10.0 * f64::from(x) - 10.0) as f32
+            }
+        }
         "in_quad" => x * x,
         "in_quart" => square(square(x)),
         "in_quint" => square(square(x)) * x,
         "in_sine" => 1.0 - calcite_java::mth::cos(f64::from(x * HALF_PI)),
         "in_out_back" => in_out_back(x),
-        "in_out_bounce" => if x < 0.5 { (1.0 - out_bounce(1.0 - 2.0 * x)) / 2.0 } else { (1.0 + out_bounce(2.0 * x - 1.0)) / 2.0 },
+        "in_out_bounce" => {
+            if x < 0.5 {
+                (1.0 - out_bounce(1.0 - 2.0 * x)) / 2.0
+            } else {
+                (1.0 + out_bounce(2.0 * x - 1.0)) / 2.0
+            }
+        }
         "in_out_circ" => in_out_circ(x),
         "in_out_cubic" => in_out_power(x, 4.0 * cube(x), 3.0),
         "in_out_elastic" => in_out_elastic(x),
@@ -179,7 +209,13 @@ pub fn named_ease(name: &str, x: f32) -> f32 {
         "out_circ" => f64::from(1.0 - square(x - 1.0)).sqrt() as f32,
         "out_cubic" => 1.0 - cube(1.0 - x),
         "out_elastic" => out_elastic(x),
-        "out_expo" => if x == 1.0 { 1.0 } else { 1.0 - pow2(-10.0 * f64::from(x)) as f32 },
+        "out_expo" => {
+            if x == 1.0 {
+                1.0
+            } else {
+                1.0 - pow2(-10.0 * f64::from(x)) as f32
+            }
+        }
         "out_quad" => 1.0 - square(1.0 - x),
         "out_quart" => 1.0 - square(square(1.0 - x)),
         "out_quint" => 1.0 - calcite_math::pow(1.0 - f64::from(x), 5.0) as f32,

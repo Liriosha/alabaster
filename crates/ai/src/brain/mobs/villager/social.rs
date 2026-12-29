@@ -108,12 +108,20 @@ pub trait SocialView: VillagerView {
 }
 
 pub fn food_points(pantry: &Pantry) -> i32 {
-    pantry.stacks.iter().flatten().filter_map(|stack| stack.nutrition.map(|nutrition| stack.count * nutrition)).sum()
+    pantry
+        .stacks
+        .iter()
+        .flatten()
+        .filter_map(|stack| stack.nutrition.map(|nutrition| stack.count * nutrition))
+        .sum()
 }
 
 pub fn can_breed<C: SocialView>(mob: &C, villager: i32) -> bool {
-    mob.pantry(villager)
-        .is_some_and(|pantry| pantry.food_level + food_points(&pantry) >= BREEDING_FOOD_THRESHOLD && !pantry.sleeping && pantry.age == 0)
+    mob.pantry(villager).is_some_and(|pantry| {
+        pantry.food_level + food_points(&pantry) >= BREEDING_FOOD_THRESHOLD
+            && !pantry.sleeping
+            && pantry.age == 0
+    })
 }
 
 pub fn has_excess_food(pantry: &Pantry) -> bool {
@@ -131,7 +139,12 @@ pub fn eat_and_digest_food<C: SocialView>(mob: &mut C, villager: i32) {
     let mut food = pantry.food_level;
     if food < BREEDING_FOOD_THRESHOLD {
         for (slot, stack) in pantry.stacks.iter().enumerate() {
-            let Some(Stack { count, nutrition: Some(nutrition), .. }) = *stack else {
+            let Some(Stack {
+                count,
+                nutrition: Some(nutrition),
+                ..
+            }) = *stack
+            else {
                 continue;
             };
             let mut eaten = 0;
@@ -148,12 +161,18 @@ pub fn eat_and_digest_food<C: SocialView>(mob: &mut C, villager: i32) {
     mob.set_food_level(villager, food - BREEDING_FOOD_THRESHOLD);
 }
 
-pub fn throw_half_stack<C: SocialView>(mob: &mut C, wanted: impl Fn(&Stack) -> bool, target: [f64; 3]) {
+pub fn throw_half_stack<C: SocialView>(
+    mob: &mut C,
+    wanted: impl Fn(&Stack) -> bool,
+    target: [f64; 3],
+) {
     let Some(pantry) = mob.pantry(mob.me()) else {
         return;
     };
     let thrown = pantry.stacks.iter().enumerate().find_map(|(slot, stack)| {
-        let stack = stack.as_ref().filter(|stack| stack.count > 0 && wanted(stack))?;
+        let stack = stack
+            .as_ref()
+            .filter(|stack| stack.count > 0 && wanted(stack))?;
         if stack.count > stack.max_stack / 2 {
             Some((slot, stack.count / 2))
         } else if stack.count > THROW_KEEP {
@@ -175,7 +194,9 @@ pub fn target_is_valid<C: Seer>(mob: &mut C, memory: Memory<EntityRef>, kind: u3
     let Some(id) = remembered(mob, memory) else {
         return false;
     };
-    mob.living(id).is_some_and(|living| living.kind == kind && living.glimpse.alive) && is_visible(mob, id)
+    mob.living(id)
+        .is_some_and(|living| living.kind == kind && living.glimpse.alive)
+        && is_visible(mob, id)
 }
 
 pub struct LookChoices {
@@ -185,21 +206,55 @@ pub struct LookChoices {
 }
 
 pub fn full_look_choices(kinds: SocialKinds) -> LookChoices {
-    let categories = [Category::Creature, Category::WaterCreature, Category::Axolotls, Category::UndergroundWaterCreature, Category::WaterAmbient, Category::Monster];
-    let mut targets = vec![(Lookable::Kind(kinds.cat), 8), (Lookable::Kind(kinds.villager), 2), (Lookable::Kind(kinds.player), 2)];
-    targets.extend(categories.into_iter().map(|category| (Lookable::Category(category), 1)));
-    LookChoices { targets, idle: 2, distance: LOOK_DISTANCE }
+    let categories = [
+        Category::Creature,
+        Category::WaterCreature,
+        Category::Axolotls,
+        Category::UndergroundWaterCreature,
+        Category::WaterAmbient,
+        Category::Monster,
+    ];
+    let mut targets = vec![
+        (Lookable::Kind(kinds.cat), 8),
+        (Lookable::Kind(kinds.villager), 2),
+        (Lookable::Kind(kinds.player), 2),
+    ];
+    targets.extend(
+        categories
+            .into_iter()
+            .map(|category| (Lookable::Category(category), 1)),
+    );
+    LookChoices {
+        targets,
+        idle: 2,
+        distance: LOOK_DISTANCE,
+    }
 }
 
 pub fn minimal_look_choices(kinds: SocialKinds) -> LookChoices {
-    LookChoices { targets: vec![(Lookable::Kind(kinds.villager), 2), (Lookable::Kind(kinds.player), 2)], idle: 8, distance: LOOK_DISTANCE }
+    LookChoices {
+        targets: vec![
+            (Lookable::Kind(kinds.villager), 2),
+            (Lookable::Kind(kinds.player), 2),
+        ],
+        idle: 8,
+        distance: LOOK_DISTANCE,
+    }
 }
 
 fn looks<C: Seer + 'static>(choices: LookChoices) -> GateBehavior<dyn Behavior<C>> {
     let mut gated: Vec<(Box<dyn Behavior<C>>, i32)> = choices
         .targets
         .into_iter()
-        .map(|(lookable, weight)| (Box::new(OneShot::new(SetEntityLookTarget::new(lookable, choices.distance))) as Box<dyn Behavior<C>>, weight))
+        .map(|(lookable, weight)| {
+            (
+                Box::new(OneShot::new(SetEntityLookTarget::new(
+                    lookable,
+                    choices.distance,
+                ))) as Box<dyn Behavior<C>>,
+                weight,
+            )
+        })
         .collect();
     gated.push((Box::new(DoNothing::new(30, 60)), choices.idle));
     GateBehavior::run_one(&[], gated)

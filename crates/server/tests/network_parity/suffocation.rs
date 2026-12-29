@@ -16,7 +16,12 @@ const WALLS: &[&str] = &[
 
 pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
-    compare_scenarios((vanilla, None), (ours, None), "suffocation from tags", &[(OPERATOR, walls)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "suffocation from tags",
+        &[(OPERATOR, walls)],
+    )
 }
 
 fn walls(session: &mut Session) {

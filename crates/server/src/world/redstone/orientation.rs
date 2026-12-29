@@ -20,7 +20,10 @@ pub struct Orientation {
 }
 
 fn is_negative(direction: Direction) -> bool {
-    matches!(direction, Direction::Down | Direction::North | Direction::West)
+    matches!(
+        direction,
+        Direction::Down | Direction::North | Direction::West
+    )
 }
 
 fn toward(axis: usize, negative: bool) -> Direction {
@@ -51,7 +54,11 @@ impl Orientation {
         let up = Direction::ALL[(index >> 3) as usize];
         let front_key = index >> 1 & 3;
         let front = toward(front_axis(up, front_key >> 1 == 1), front_key & 1 == 1);
-        let bias = if index & 1 == 0 { SideBias::Left } else { SideBias::Right };
+        let bias = if index & 1 == 0 {
+            SideBias::Left
+        } else {
+            SideBias::Right
+        };
         Orientation { up, front, bias }
     }
 
@@ -63,7 +70,11 @@ impl Orientation {
         } else {
             self.front
         };
-        Orientation { up, front, bias: self.bias }
+        Orientation {
+            up,
+            front,
+            bias: self.bias,
+        }
     }
 
     pub fn with_front(self, front: Direction) -> Orientation {
@@ -74,11 +85,19 @@ impl Orientation {
         } else {
             self.up
         };
-        Orientation { up, front, bias: self.bias }
+        Orientation {
+            up,
+            front,
+            bias: self.bias,
+        }
     }
 
     pub fn with_front_preserve_up(self, front: Direction) -> Orientation {
-        if front.axis() == self.up.axis() { self } else { self.with_front(front) }
+        if front.axis() == self.up.axis() {
+            self
+        } else {
+            self.with_front(front)
+        }
     }
 
     pub fn with_side_bias(self, bias: SideBias) -> Orientation {
@@ -120,7 +139,11 @@ pub fn with_front(orientation: Option<Orientation>, front: Direction) -> Option<
 }
 
 impl Level {
-    pub(in crate::world) fn initial_orientation(&mut self, front: Option<Direction>, up: Option<Direction>) -> Option<Orientation> {
+    pub(in crate::world) fn initial_orientation(
+        &mut self,
+        front: Option<Direction>,
+        up: Option<Direction>,
+    ) -> Option<Orientation> {
         if !self.redstone.experimental {
             return None;
         }

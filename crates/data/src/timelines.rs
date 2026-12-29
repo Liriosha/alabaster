@@ -27,5 +27,7 @@ pub fn install_timelines(timelines: Vec<TimelineData>) {
 }
 
 pub fn timelines() -> &'static [TimelineData] {
-    TIMELINES.get().expect("the world registries are loaded before timelines are read")
+    TIMELINES
+        .get()
+        .expect("the world registries are loaded before timelines are read")
 }

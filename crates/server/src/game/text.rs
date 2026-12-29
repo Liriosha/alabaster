@@ -80,7 +80,10 @@ impl Text {
     }
 
     pub fn hover_text(self, text: Tag) -> Text {
-        let event = compound(vec![("action", Tag::String("show_text".to_owned())), ("value", text)]);
+        let event = compound(vec![
+            ("action", Tag::String("show_text".to_owned())),
+            ("value", text),
+        ]);
         self.with("hover_event", event)
     }
 

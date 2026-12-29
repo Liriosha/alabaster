@@ -1,10 +1,19 @@
 use calcite_ai::brain::sensors::ItemSeer;
-use calcite_ai::{CombatView, Controlled, PANDA_ROLLING, PANDA_SITTING, PANDA_SNEEZING, PandaGene, PandaView};
+use calcite_ai::{
+    CombatView, Controlled, PANDA_ROLLING, PANDA_SITTING, PANDA_SNEEZING, PandaGene, PandaView,
+};
 
 use super::world::World;
 
-pub const GENES: [PandaGene; 7] =
-    [PandaGene::Normal, PandaGene::Lazy, PandaGene::Worried, PandaGene::Playful, PandaGene::Brown, PandaGene::Weak, PandaGene::Aggressive];
+pub const GENES: [PandaGene; 7] = [
+    PandaGene::Normal,
+    PandaGene::Lazy,
+    PandaGene::Worried,
+    PandaGene::Playful,
+    PandaGene::Brown,
+    PandaGene::Weak,
+    PandaGene::Aggressive,
+];
 const SNEEZE_TICKS: i32 = 20;
 const ROLL_TICKS: i32 = 32;
 const STALK_HEIGHT: i32 = 2;
@@ -35,7 +44,10 @@ impl Grove {
 }
 
 pub fn bamboo(x: i32, z: i32) -> bool {
-    x.wrapping_mul(17).wrapping_add(z.wrapping_mul(5)).rem_euclid(331) == 3
+    x.wrapping_mul(17)
+        .wrapping_add(z.wrapping_mul(5))
+        .rem_euclid(331)
+        == 3
 }
 
 impl World {
@@ -125,7 +137,10 @@ impl PandaView for World {
         if !self.hunt.grove.item_ready {
             return Vec::new();
         }
-        self.items_near([inflate; 3]).into_iter().map(|item| item.id).collect()
+        self.items_near([inflate; 3])
+            .into_iter()
+            .map(|item| item.id)
+            .collect()
     }
 
     fn drop_held_item(&mut self) {

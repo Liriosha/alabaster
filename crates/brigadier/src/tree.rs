@@ -148,7 +148,13 @@ impl<P> Tree<P> {
         found
     }
 
-    fn find_path(&self, node: NodeId, target: NodeId, current: &mut Vec<NodeId>, found: &mut Vec<String>) -> bool {
+    fn find_path(
+        &self,
+        node: NodeId,
+        target: NodeId,
+        current: &mut Vec<NodeId>,
+        found: &mut Vec<String>,
+    ) -> bool {
         if node == target {
             *found = current
                 .iter()

@@ -1,6 +1,6 @@
+use calcite_ai::PlayerGlimpse;
 use calcite_data::damage_tags::AVOIDS_GUARDIAN_THORNS;
 use calcite_data::damage_type_ids::THORNS;
-use calcite_ai::PlayerGlimpse;
 use calcite_random::RandomSource;
 
 use super::super::tick::alive;
@@ -42,7 +42,11 @@ pub fn ai_step_start(entity: &mut Entity) {
         let dz = (random.next_float() * 2.0 - 1.0) * FLOP_SPREAD;
         let yaw = random.next_float() * FULL_TURN;
         let body = &mut entity.body;
-        body.delta = [body.delta[0] + f64::from(dx), body.delta[1] + FLOP_LIFT, body.delta[2] + f64::from(dz)];
+        body.delta = [
+            body.delta[0] + f64::from(dx),
+            body.delta[1] + FLOP_LIFT,
+            body.delta[2] + f64::from(dz),
+        ];
         body.rotation[0] = yaw;
         body.on_ground = false;
         body.needs_sync = true;
@@ -52,11 +56,19 @@ pub fn ai_step_start(entity: &mut Entity) {
     }
 }
 
-pub fn travel(entity: &mut Entity, around: (&Entities, &[PlayerGlimpse]), place: &Place, physique: &Physique, input: [f32; 3]) -> bool {
+pub fn travel(
+    entity: &mut Entity,
+    around: (&Entities, &[PlayerGlimpse]),
+    place: &Place,
+    physique: &Physique,
+    input: [f32; 3],
+) -> bool {
     if guardian(entity).is_none() || !entity.in_water() {
         return false;
     }
-    let idle = !moving(&entity.data) && super::super::hostility::checked_target(entity, around, place.world.difficulty).is_none();
+    let idle = !moving(&entity.data)
+        && super::super::hostility::checked_target(entity, around, place.world.difficulty)
+            .is_none();
     let body = &mut entity.body;
     body.move_relative(WATER_PUSH, input);
     let delta = body.delta;
@@ -70,8 +82,12 @@ pub fn travel(entity: &mut Entity, around: (&Entities, &[PlayerGlimpse]), place:
 
 pub fn thorns_target(entity: &Entity, source: &DamageSource) -> Option<i32> {
     guardian(entity)?;
-    let direct = source.direct.as_ref().filter(|direct| direct.mob || direct.player)?;
-    let spared = moving(&entity.data) || source.is(AVOIDS_GUARDIAN_THORNS) || source.kind == THORNS.get();
+    let direct = source
+        .direct
+        .as_ref()
+        .filter(|direct| direct.mob || direct.player)?;
+    let spared =
+        moving(&entity.data) || source.is(AVOIDS_GUARDIAN_THORNS) || source.kind == THORNS.get();
     (!spared).then_some(direct.entity_id)
 }
 

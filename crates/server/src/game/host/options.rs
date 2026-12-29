@@ -13,12 +13,16 @@ impl Game {
         let previous_simulation_distance = host.previous_simulation_distance;
         let current_view_distance = self.shared.properties.view_distance;
         if view_distance != current_view_distance {
-            log::info(&format!("Changing view distance to {view_distance}, from {current_view_distance}"));
+            log::info(&format!(
+                "Changing view distance to {view_distance}, from {current_view_distance}"
+            ));
             self.shared.properties.view_distance = view_distance;
             self.set_view_distance(view_distance);
         }
         if simulation_distance != previous_simulation_distance {
-            log::info(&format!("Changing simulation distance to {simulation_distance}, from {previous_simulation_distance}"));
+            log::info(&format!(
+                "Changing simulation distance to {simulation_distance}, from {previous_simulation_distance}"
+            ));
             self.shared.properties.simulation_distance = simulation_distance;
             self.set_simulation_distance(simulation_distance);
             if let Some(host) = &mut self.shared.host {

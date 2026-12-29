@@ -10,7 +10,7 @@ mod wither_skull;
 use std::borrow::Cow;
 
 use super::game_events::Context;
-use calcite_data::{BlockState, DispenseBehavior, Direction, dispense_behaviors, entry_id};
+use calcite_data::{BlockState, Direction, DispenseBehavior, dispense_behaviors, entry_id};
 use calcite_items::{DispenseHolder, ItemStack};
 use calcite_random::RandomSource;
 
@@ -75,7 +75,8 @@ pub struct DispenseRequest {
 
 fn behaviors_of(stack: &ItemStack, dropper: bool) -> Cow<'static, [DispenseBehavior]> {
     if dropper {
-        let id = entry_id(DISPENSE_BEHAVIOR_REGISTRY, DROPPER).expect("the dropper's dispense behavior is a required registry entry");
+        let id = entry_id(DISPENSE_BEHAVIOR_REGISTRY, DROPPER)
+            .expect("the dropper's dispense behavior is a required registry entry");
         return Cow::Borrowed(dispense_behaviors(id));
     }
     if !placing::item_enabled(stack) {
@@ -87,7 +88,9 @@ fn behaviors_of(stack: &ItemStack, dropper: bool) -> Cow<'static, [DispenseBehav
 pub fn item_dispense_behaviors(stack: &ItemStack) -> Cow<'static, [DispenseBehavior]> {
     match stack.dispense_behavior() {
         Some(DispenseHolder::Registered(id)) => Cow::Borrowed(dispense_behaviors(id)),
-        Some(DispenseHolder::Inline(tag)) => Cow::Owned(calcite_registries::parse_dispense_behaviors(&tag)),
+        Some(DispenseHolder::Inline(tag)) => {
+            Cow::Owned(calcite_registries::parse_dispense_behaviors(&tag))
+        }
         None => Cow::Borrowed(&[]),
     }
 }
@@ -122,7 +125,11 @@ impl Level {
         };
         let behaviors = behaviors_of(&stack, dropper);
         let source = Source { pos, facing, slot };
-        self.queue_effect(Effect::Dispense(Box::new(DispenseRequest { source, stack, behaviors })));
+        self.queue_effect(Effect::Dispense(Box::new(DispenseRequest {
+            source,
+            stack,
+            behaviors,
+        })));
     }
 
     pub fn store_dispensed(&mut self, source: Source, remaining: ItemStack) {
@@ -152,13 +159,24 @@ impl Level {
 
     pub(in crate::world) fn spawn_item(&mut self, pos: Pos, facing: Direction, stack: ItemStack) {
         let step = facing.offset().map(f64::from);
-        let position = std::array::from_fn(|axis| f64::from(pos[axis]) + CENTER + REACH * step[axis]);
+        let position =
+            std::array::from_fn(|axis| f64::from(pos[axis]) + CENTER + REACH * step[axis]);
         self.spawn_item_from(position, facing, ACCURACY, stack);
     }
 
-    pub(in crate::world) fn spawn_item_from(&mut self, mut position: [f64; 3], facing: Direction, accuracy: f64, stack: ItemStack) {
+    pub(in crate::world) fn spawn_item_from(
+        &mut self,
+        mut position: [f64; 3],
+        facing: Direction,
+        accuracy: f64,
+        stack: ItemStack,
+    ) {
         let step = facing.offset().map(f64::from);
-        position[1] -= if facing.is_horizontal() { HORIZONTAL_DROP } else { VERTICAL_DROP };
+        position[1] -= if facing.is_horizontal() {
+            HORIZONTAL_DROP
+        } else {
+            VERTICAL_DROP
+        };
         let speed = self.random.next_double() * SPEED_SPREAD + SPEED_BASE;
         let spread = DEVIATION * accuracy;
         let delta = [

@@ -17,15 +17,32 @@ const MAX_LIFT: f64 = 0.4;
 
 pub const ARMOR_EFFECTIVENESS: &str = "minecraft:armor_effectiveness";
 
-pub fn damage_after_armor(damage: f32, (armor, toughness): (f32, f32), (weapon, effectiveness): (Option<&ItemStack>, impl FnOnce(&[(u32, i32)], f32) -> f32)) -> f32 {
+pub fn damage_after_armor(
+    damage: f32,
+    (armor, toughness): (f32, f32),
+    (weapon, effectiveness): (Option<&ItemStack>, impl FnOnce(&[(u32, i32)], f32) -> f32),
+) -> f32 {
     let toughness = BASE_TOUGHNESS + toughness / TOUGHNESS_DIVIDER;
-    let real = java_clamp(armor - damage / toughness, armor * MIN_ARMOR_RATIO, MAX_ARMOR);
+    let real = java_clamp(
+        armor - damage / toughness,
+        armor * MIN_ARMOR_RATIO,
+        MAX_ARMOR,
+    );
     let fraction = real / ARMOR_DIVIDER;
-    let fraction = weapon.map_or(fraction, |weapon| java_clamp(effectiveness(&weapon.enchantments(), fraction), 0.0, 1.0));
+    let fraction = weapon.map_or(fraction, |weapon| {
+        java_clamp(effectiveness(&weapon.enchantments(), fraction), 0.0, 1.0)
+    });
     damage * (1.0 - fraction)
 }
 
-pub fn knockback(body: &mut Body, random: &mut impl RandomSource, resistance: f64, power: f64, mut xd: f64, mut zd: f64) {
+pub fn knockback(
+    body: &mut Body,
+    random: &mut impl RandomSource,
+    resistance: f64,
+    power: f64,
+    mut xd: f64,
+    mut zd: f64,
+) {
     let power = power * (1.0 - resistance);
     if power <= 0.0 {
         return;
@@ -42,7 +59,11 @@ pub fn knockback(body: &mut Body, random: &mut impl RandomSource, resistance: f6
         (xd / length * power, zd / length * power)
     };
     let [dx, dy, dz] = body.delta;
-    let y = if body.on_ground { MAX_LIFT.min(dy / 2.0 + power) } else { dy };
+    let y = if body.on_ground {
+        MAX_LIFT.min(dy / 2.0 + power)
+    } else {
+        dy
+    };
     body.delta = [dx / 2.0 - push_x, y, dz / 2.0 - push_z];
 }
 
@@ -50,8 +71,11 @@ pub fn decay_stuck_arrows(count: i32, remove_arrow_time: i32) -> (i32, i32) {
     if count <= 0 {
         return (count, remove_arrow_time);
     }
-    let mut time = if remove_arrow_time <= 0 { ARROW_DECAY_TICKS * (ARROW_DECAY_CAP - count) } else { remove_arrow_time };
+    let mut time = if remove_arrow_time <= 0 {
+        ARROW_DECAY_TICKS * (ARROW_DECAY_CAP - count)
+    } else {
+        remove_arrow_time
+    };
     time -= 1;
     (if time <= 0 { count - 1 } else { count }, time)
 }
-

@@ -19,16 +19,25 @@ pub(crate) struct SkyLayer {
 
 impl SkyLayer {
     pub(crate) fn new() -> SkyLayer {
-        SkyLayer { columns: NodeMap::default(), lowest_y: i32::MAX, gaps: 0 }
+        SkyLayer {
+            columns: NodeMap::default(),
+            lowest_y: i32::MAX,
+            gaps: 0,
+        }
     }
 
     fn top(&self, column: i64) -> i32 {
-        self.columns.get(&column).map_or(self.lowest_y, |column| column.top)
+        self.columns
+            .get(&column)
+            .map_or(self.lowest_y, |column| column.top)
     }
 
     fn change_column(&mut self, column: i64, change: impl FnOnce(&mut Column)) {
         let lowest_y = self.lowest_y;
-        let known = self.columns.entry(column).or_insert(Column { top: lowest_y, stored: 0 });
+        let known = self.columns.entry(column).or_insert(Column {
+            top: lowest_y,
+            stored: 0,
+        });
         let had_gap = known.has_gap(lowest_y);
         change(known);
         let has_gap = known.has_gap(lowest_y);
@@ -41,7 +50,11 @@ impl SkyLayer {
 
     fn lower_bottom(&mut self, y: i32) {
         self.lowest_y = y;
-        self.gaps = self.columns.values().filter(|column| column.has_gap(y)).count();
+        self.gaps = self
+            .columns
+            .values()
+            .filter(|column| column.has_gap(y))
+            .count();
     }
 }
 
@@ -63,11 +76,18 @@ impl LayerStorage for SkyLayer {
                 if let Some(layer) = storage.layer(above) {
                     return NewLayer::Fresh(layer.repeat_first_plane());
                 }
-                assert!(section_y(above) < top, "a sky column below its top section has a stored section above");
+                assert!(
+                    section_y(above) < top,
+                    "a sky column below its top section has a stored section above"
+                );
                 above = section_offset(above, 0, 1, 0);
             }
         }
-        let fill = if storage.light_on_in_section(section) { FULL } else { 0 };
+        let fill = if storage.light_on_in_section(section) {
+            FULL
+        } else {
+            0
+        };
         NewLayer::Fresh(DataLayer::filled(fill))
     }
 
@@ -87,7 +107,9 @@ impl LayerStorage for SkyLayer {
         let column = zero_node(section);
         let mut y = section_y(section);
         if storage.kind.top(column) != y + 1 {
-            storage.kind.change_column(column, |column| column.stored -= 1);
+            storage
+                .kind
+                .change_column(column, |column| column.stored -= 1);
             return;
         }
         let mut top = section;
@@ -95,7 +117,11 @@ impl LayerStorage for SkyLayer {
             y -= 1;
             top = section_offset(top, 0, -1, 0);
         }
-        let top = if storage.storing(top) { y + 1 } else { storage.kind.lowest_y };
+        let top = if storage.storing(top) {
+            y + 1
+        } else {
+            storage.kind.lowest_y
+        };
         storage.kind.change_column(column, |column| {
             column.top = top;
             column.stored -= 1;
@@ -127,7 +153,9 @@ impl SectionStorage<SkyLayer> {
 
     pub(crate) fn light_value(&self, node: i64) -> u8 {
         let top = self.kind.top(zero_node(block_to_section(node)));
-        sky_light_value(node, [top, self.kind.lowest_y], |section| self.layer(section))
+        sky_light_value(node, [top, self.kind.lowest_y], |section| {
+            self.layer(section)
+        })
     }
 
     pub(crate) fn column_bounds(&self, column: i64) -> [i32; 2] {
@@ -135,7 +163,11 @@ impl SectionStorage<SkyLayer> {
     }
 }
 
-pub(crate) fn sky_light_value<'l>(node: i64, [top, lowest_y]: [i32; 2], layer: impl Fn(i64) -> Option<&'l DataLayer>) -> u8 {
+pub(crate) fn sky_light_value<'l>(
+    node: i64,
+    [top, lowest_y]: [i32; 2],
+    layer: impl Fn(i64) -> Option<&'l DataLayer>,
+) -> u8 {
     let mut section = block_to_section(node);
     let mut y = section_y(section);
     if top == lowest_y || y >= top {

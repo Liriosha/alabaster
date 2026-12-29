@@ -21,7 +21,11 @@ impl BodyRotationControl {
         } else if is_moving(mob) {
             mob.set_y_body_rot(mob.y_rot());
             let limit = mob.max_head_y_rot() as f32;
-            mob.set_y_head_rot(rotate_if_necessary(mob.y_head_rot(), mob.y_body_rot(), limit));
+            mob.set_y_head_rot(rotate_if_necessary(
+                mob.y_head_rot(),
+                mob.y_body_rot(),
+                limit,
+            ));
             self.last_stable_y_head_rot = mob.y_head_rot();
             self.head_stable_time = 0;
         } else if !mob.carries_mob_passenger() {
@@ -29,7 +33,11 @@ impl BodyRotationControl {
                 self.head_stable_time = 0;
                 self.last_stable_y_head_rot = mob.y_head_rot();
                 let limit = mob.max_head_y_rot() as f32;
-                mob.set_y_body_rot(rotate_if_necessary(mob.y_body_rot(), mob.y_head_rot(), limit));
+                mob.set_y_body_rot(rotate_if_necessary(
+                    mob.y_body_rot(),
+                    mob.y_head_rot(),
+                    limit,
+                ));
             } else {
                 self.head_stable_time += 1;
                 if self.head_stable_time > DELAY_UNTIL_FACING_FORWARD {
@@ -43,7 +51,11 @@ impl BodyRotationControl {
         let since = self.head_stable_time - DELAY_UNTIL_FACING_FORWARD;
         let fraction = clamp_unit(since as f32 / TICKS_TO_FACE_FORWARD);
         let remaining = mob.max_head_y_rot() as f32 * (1.0 - fraction);
-        mob.set_y_body_rot(rotate_if_necessary(mob.y_body_rot(), mob.y_head_rot(), remaining));
+        mob.set_y_body_rot(rotate_if_necessary(
+            mob.y_body_rot(),
+            mob.y_head_rot(),
+            remaining,
+        ));
     }
 }
 

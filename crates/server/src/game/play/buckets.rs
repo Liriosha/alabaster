@@ -6,7 +6,6 @@ use calcite_physics::{BlockHitResult, ClipBlock, ClipContext};
 use calcite_protocol::play::{self, Sound};
 use calcite_random::RandomSource;
 
-
 use super::PlayListener;
 use super::advancements::Broadcast;
 use super::body::view_vector;
@@ -43,9 +42,16 @@ impl PlayListener {
     ) -> Filled {
         let mob = match bucket.kind {
             BucketKind::Plain => None,
-            BucketKind::Mob { entity, empty_sound } => Some((entity as usize, empty_sound)),
+            BucketKind::Mob {
+                entity,
+                empty_sound,
+            } => Some((entity as usize, empty_sound)),
         };
-        let fluid = if bucket.fluid.is_empty() && mob.is_none() { ClipFluid::SourceOnly } else { ClipFluid::None };
+        let fluid = if bucket.fluid.is_empty() && mob.is_none() {
+            ClipFluid::SourceOnly
+        } else {
+            ClipFluid::None
+        };
         let hit = self.pov_hit(shared, fluid);
         if hit.miss {
             return Filled::Pass;
@@ -56,8 +62,13 @@ impl PlayListener {
             return Filled::Fail;
         }
         let clicked = level.block(pos);
-        let into_container = clicked.block().liquid_container() != LiquidContainer::None && bucket.fluid == water();
-        let place_pos = if into_container { pos } else { direction.relative(pos) };
+        let into_container =
+            clicked.block().liquid_container() != LiquidContainer::None && bucket.fluid == water();
+        let place_pos = if into_container {
+            pos
+        } else {
+            direction.relative(pos)
+        };
         let emptying = Emptying {
             fluid: bucket.fluid,
             shift: self.entity_data.shift_key_down(),
@@ -68,7 +79,11 @@ impl PlayListener {
         let mut effects = Vec::new();
         let level = &mut shared.world.levels[self.level];
         let dry_mob = mob.is_some() && bucket.fluid.is_empty();
-        let poured = if dry_mob { Some(Poured::Placed) } else { level.empty_bucket(&emptying, place_pos, Some((pos, direction)), &mut effects) };
+        let poured = if dry_mob {
+            Some(Poured::Placed)
+        } else {
+            level.empty_bucket(&emptying, place_pos, Some((pos, direction)), &mut effects)
+        };
         if let Some(poured) = poured {
             self.apply_effects(commands, effects);
             if let Some((kind, sound)) = mob {
@@ -105,15 +120,35 @@ impl PlayListener {
             self.announce_pickup_sound(shared, sound);
         }
         let source = Some(self.vibration_source());
-        shared.world.levels[self.level].block_game_event(FLUID_PICKUP, pos, Context::of(source, None));
+        shared.world.levels[self.level].block_game_event(
+            FLUID_PICKUP,
+            pos,
+            Context::of(source, None),
+        );
         let taken = ItemStack::new(taken, 1, Patch::default());
-        let (filled, seen) = self.filled_result_with(stack, taken, FillRule::Limited, commands, followups);
-        self.trigger(&mut Arena { commands, shared, scores }, |advancements, rewards| advancements.filled_bucket(&seen, rewards));
+        let (filled, seen) =
+            self.filled_result_with(stack, taken, FillRule::Limited, commands, followups);
+        self.trigger(
+            &mut Arena {
+                commands,
+                shared,
+                scores,
+            },
+            |advancements, rewards| advancements.filled_bucket(&seen, rewards),
+        );
         filled
     }
 
-    pub(in crate::game::play) fn pov_hit(&self, shared: &Shared, fluid: ClipFluid) -> BlockHitResult {
-        self.clip_view(shared, self.attributes.value(BLOCK_INTERACTION_RANGE), fluid)
+    pub(in crate::game::play) fn pov_hit(
+        &self,
+        shared: &Shared,
+        fluid: ClipFluid,
+    ) -> BlockHitResult {
+        self.clip_view(
+            shared,
+            self.attributes.value(BLOCK_INTERACTION_RANGE),
+            fluid,
+        )
     }
 
     pub fn pick(&self, shared: &Shared, distance: f64) -> BlockHitResult {
@@ -126,12 +161,25 @@ impl PlayListener {
         let view = view_vector(x_rot, y_rot);
         let to = std::array::from_fn(|axis| from[axis] + view[axis] * distance);
         let collision = self.collision_context();
-        let context = ClipContext { from, to, block: ClipBlock::Outline, fluid, collision: &collision };
+        let context = ClipContext {
+            from,
+            to,
+            block: ClipBlock::Outline,
+            fluid,
+            collision: &collision,
+        };
         calcite_physics::clip(&shared.world.levels[self.level], &context)
     }
 
-    pub(in crate::game::play) fn filled_result(&mut self, stack: ItemStack, filled: ItemStack, commands: &Outbox, followups: &mut Vec<Followup>) -> Filled {
-        self.filled_result_with(stack, filled, FillRule::Limited, commands, followups).0
+    pub(in crate::game::play) fn filled_result(
+        &mut self,
+        stack: ItemStack,
+        filled: ItemStack,
+        commands: &Outbox,
+        followups: &mut Vec<Followup>,
+    ) -> Filled {
+        self.filled_result_with(stack, filled, FillRule::Limited, commands, followups)
+            .0
     }
 
     pub(in crate::game::play) fn filled_result_with(
@@ -172,7 +220,10 @@ impl PlayListener {
 
     fn announce_pickup_sound(&mut self, shared: &Shared, event: u32) {
         let position = self.position();
-        let seed = shared.world.levels[self.level].sound_seeds.borrow_mut().next_long();
+        let seed = shared.world.levels[self.level]
+            .sound_seeds
+            .borrow_mut()
+            .next_long();
         let sound = Sound {
             source: PLAYERS,
             position,

@@ -66,7 +66,13 @@ pub fn player_pose(surroundings: &Surroundings, stance: &Stance) -> Option<Pose>
     let size = |pose: Pose| pose.dimensions(surroundings.poses, surroundings.scale);
     let fits = |pose: Pose| {
         let area = size(pose).area(surroundings.position).deflate(FIT_MARGIN);
-        no_collision_at(surroundings.world, surroundings.level, (area, surroundings.position), surroundings.context, surroundings.colliders)
+        no_collision_at(
+            surroundings.world,
+            surroundings.level,
+            (area, surroundings.position),
+            surroundings.context,
+            surroundings.colliders,
+        )
     };
     let desired = if stance.sleeping {
         Pose::Sleeping
@@ -82,7 +88,8 @@ pub fn player_pose(surroundings: &Surroundings, stance: &Stance) -> Option<Pose>
         Pose::Standing
     };
     let roomless = stance.spectator || stance.passenger;
-    let covers_swimming = size(desired).width == size(Pose::Swimming).width && size(desired).height >= size(Pose::Swimming).height;
+    let covers_swimming = size(desired).width == size(Pose::Swimming).width
+        && size(desired).height >= size(Pose::Swimming).height;
     if !roomless && covers_swimming && fits(desired) {
         return Some(desired);
     }

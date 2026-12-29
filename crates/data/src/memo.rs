@@ -31,7 +31,12 @@ pub const DAMAGE_TYPE_NAMES: usize = 2;
 pub const MOB_EFFECT_NAMES: usize = 3;
 pub const ENTITY_TYPE_NAMES: usize = 4;
 
-pub fn remembered(owner: usize, name: &str, named: impl Fn(usize) -> bool, find: impl FnOnce() -> Option<usize>) -> Option<usize> {
+pub fn remembered(
+    owner: usize,
+    name: &str,
+    named: impl Fn(usize) -> bool,
+    find: impl FnOnce() -> Option<usize>,
+) -> Option<usize> {
     NAMES.with(|memo| {
         let slot = memo.slot(owner, name);
         let guess = slot.get() as usize;

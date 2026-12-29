@@ -1,5 +1,5 @@
-use calcite_worldgen::template::TemplateLevel;
 use crate::place::monument::{Monument, black, gray, lamp, light};
+use calcite_worldgen::template::TemplateLevel;
 
 const MIN_WATER_TOP: i32 = 64;
 const PILLARS: i32 = 7;
@@ -51,7 +51,11 @@ fn wing<L: TemplateLevel>(m: &mut Monument<L>, flipped: bool, x: i32) {
         m.fill([x + 17 - i, i + 5, i + 7], [x + 17 - i, i + 5, 20], light());
         m.fill([x + 24 - i, i + 1, i], [x + 24 - i, i + 1, 20], light());
         m.fill([x + i + 1, i + 1, i], [x + 23 - i, i + 1, i], light());
-        m.fill([x + i + 8, i + 5, i + 7], [x + 16 - i, i + 5, i + 7], light());
+        m.fill(
+            [x + i + 8, i + 5, i + 7],
+            [x + 16 - i, i + 5, i + 7],
+            light(),
+        );
     }
     m.fill([x + 4, 4, 4], [x + 6, 4, 20], gray());
     m.fill([x + 7, 4, 4], [x + 17, 4, 6], gray());
@@ -69,7 +73,11 @@ fn wing<L: TemplateLevel>(m: &mut Monument<L>, flipped: bool, x: i32) {
         m.place(light(), right, 5, z);
     }
     for i in 0..4 {
-        let pos = if flipped { x + 24 - (17 - i * 3) } else { x + 17 - i * 3 };
+        let pos = if flipped {
+            x + 24 - (17 - i * 3)
+        } else {
+            x + 17 - i * 3
+        };
         m.place(light(), pos, 5, 5);
     }
     m.place(light(), right, 5, 5);
@@ -104,15 +112,19 @@ fn entrance_wall<L: TemplateLevel>(m: &mut Monument<L>) {
     }
     m.fill([15, 0, 21], [42, 0, 21], gray());
     m.water([26, 1, 21], [31, 3, 21]);
-    for [x0, y, x1] in [
-        [21, 12, 36],
-        [17, 11, 40],
-        [16, 10, 41],
-    ] {
+    for [x0, y, x1] in [[21, 12, 36], [17, 11, 40], [16, 10, 41]] {
         m.fill([x0, y, 21], [x1, y, 21], gray());
     }
     m.fill([15, 7, 21], [42, 9, 21], gray());
-    for [x0, y, x1] in [[16, 6, 41], [17, 5, 40], [21, 4, 36], [22, 3, 26], [31, 3, 35], [23, 2, 25], [32, 2, 34]] {
+    for [x0, y, x1] in [
+        [16, 6, 41],
+        [17, 5, 40],
+        [21, 4, 36],
+        [22, 3, 26],
+        [31, 3, 35],
+        [23, 2, 25],
+        [32, 2, 34],
+    ] {
         m.fill([x0, y, 21], [x1, y, 21], gray());
     }
     m.fill([28, 4, 20], [29, 4, 21], light());
@@ -257,7 +269,18 @@ fn middle_wall<L: TemplateLevel>(m: &mut Monument<L>) {
             m.place(light(), x, 9, 45);
             m.place(light(), x, 9, 52);
             if [12, 18, 24, 33, 39, 45].contains(&x) {
-                for [y, z] in [[9, 47], [9, 50], [10, 45], [10, 46], [10, 51], [10, 52], [11, 47], [11, 50], [12, 48], [12, 49]] {
+                for [y, z] in [
+                    [9, 47],
+                    [9, 50],
+                    [10, 45],
+                    [10, 46],
+                    [10, 51],
+                    [10, 52],
+                    [11, 47],
+                    [11, 50],
+                    [12, 48],
+                    [12, 49],
+                ] {
                     m.place(light(), x, y, z);
                 }
             }

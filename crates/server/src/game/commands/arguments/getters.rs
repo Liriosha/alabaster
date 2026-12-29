@@ -82,7 +82,10 @@ pub fn message<'a>(context: &'a Ctx, name: &str) -> &'a MessageText {
     }
 }
 
-pub fn inline_feature<'a>(context: &'a Ctx, name: &str) -> Option<&'a calcite_registries::value::Value> {
+pub fn inline_feature<'a>(
+    context: &'a Ctx,
+    name: &str,
+) -> Option<&'a calcite_registries::value::Value> {
     match argument(context, name) {
         Value::Feature(feature) => Some(feature),
         _ => None,

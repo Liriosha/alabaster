@@ -9,7 +9,9 @@ use crate::brain::view::visible_all;
 
 use super::super::hoglin::{Kin, kin_of};
 use super::sensor::nearby_adult_piglins;
-use super::{NEARBY_ADULT_PIGLINS, NEAREST_VISIBLE_NEMESIS, PiglinSound, PiglinView, anger, angry_target};
+use super::{
+    NEARBY_ADULT_PIGLINS, NEAREST_VISIBLE_NEMESIS, PiglinSound, PiglinView, anger, angry_target,
+};
 
 const ACTIVITIES: [Activity; 2] = [Activity::Fight, Activity::Idle];
 const ACTIVITY_SOUND_CHANCE: f64 = 0.0125;
@@ -18,11 +20,18 @@ pub struct PiglinBruteSpecificSensor;
 
 impl<C: PiglinView> Sensor<C> for PiglinBruteSpecificSensor {
     fn requires(&self) -> Vec<MemoryKind> {
-        vec![MemoryKind::VisibleMobs, MemoryKind::NearestVisibleNemesis, MemoryKind::NearbyAdultPiglins]
+        vec![
+            MemoryKind::VisibleMobs,
+            MemoryKind::NearestVisibleNemesis,
+            MemoryKind::NearbyAdultPiglins,
+        ]
     }
 
     fn sense(&mut self, mob: &mut C) {
-        let nemesis = visible_all(mob, |_, _| true).into_iter().find(|living| mob.kin(living.kind) == Kin::Nemesis).map(|living| EntityRef(living.id()));
+        let nemesis = visible_all(mob, |_, _| true)
+            .into_iter()
+            .find(|living| mob.kin(living.kind) == Kin::Nemesis)
+            .map(|living| EntityRef(living.id()));
         let nearby = nearby_adult_piglins(mob);
         let memories = mob.memories_mut();
         memories.set_or_erase(NEAREST_VISIBLE_NEMESIS, nemesis);
@@ -39,7 +48,9 @@ pub fn find_nearest_valid_brute_target<C: PiglinView>(mob: &mut C) -> Option<i32
     if let Some(EntityRef(player)) = mob.memories().get_copy(NEAREST_VISIBLE_ATTACKABLE_PLAYER) {
         return Some(player);
     }
-    mob.memories().get_copy(NEAREST_VISIBLE_NEMESIS).map(|EntityRef(nemesis)| nemesis)
+    mob.memories()
+        .get_copy(NEAREST_VISIBLE_NEMESIS)
+        .map(|EntityRef(nemesis)| nemesis)
 }
 
 pub fn is_nearest_valid_brute_target<C: PiglinView>(mob: &mut C, target: i32) -> bool {
@@ -60,7 +71,8 @@ fn play_activity_sound<C: PiglinView>(mob: &mut C) {
 
 pub fn brute_update_activity<C: PiglinView>(mob: &mut C) {
     let old = mob.mind().active_non_core_activity();
-    mob.mind_mut().set_active_activity_to_first_valid(&ACTIVITIES);
+    mob.mind_mut()
+        .set_active_activity_to_first_valid(&ACTIVITIES);
     if old != mob.mind().active_non_core_activity() {
         play_activity_sound(mob);
     }

@@ -52,7 +52,14 @@ impl Output<'_> {
     }
 
     #[inline(always)]
-    fn set(&mut self, cell_column: usize, layer: usize, within: usize, values: &[f32; LAYERS], positive: u8) {
+    fn set(
+        &mut self,
+        cell_column: usize,
+        layer: usize,
+        within: usize,
+        values: &[f32; LAYERS],
+        positive: u8,
+    ) {
         let column = block_column(cell_column, within);
         self.mark(column, layer, positive);
         let bottom = self.bottom + (layer * LAYERS) as i32;
@@ -98,7 +105,11 @@ impl<'p> CellSampler<'p> {
         CellSampler {
             program,
             plan,
-            band: Band { layers: LAYERS, corners: vec![Corners::unknown(); plan.corners.len()], rows: vec![Rows::unknown(); plan.rows.len()] },
+            band: Band {
+                layers: LAYERS,
+                corners: vec![Corners::unknown(); plan.corners.len()],
+                rows: vec![Rows::unknown(); plan.rows.len()],
+            },
             tops: vec![None; plan.corners.len()],
             choices: Box::new([Choices::NONE; CELL_COLUMNS]),
         }
@@ -108,7 +119,14 @@ impl<'p> CellSampler<'p> {
         self.tops.fill(None);
     }
 
-    pub(crate) fn sample(&mut self, ctx: &mut SamplerContext, at: BandAt, wish: Wish, (values, volume): (&mut [f32], &Volume), positive: &mut Positive) -> bool {
+    pub(crate) fn sample(
+        &mut self,
+        ctx: &mut SamplerContext,
+        at: BandAt,
+        wish: Wish,
+        (values, volume): (&mut [f32], &Volume),
+        positive: &mut Positive,
+    ) -> bool {
         self.start(ctx, at);
         if wish == Wish::Sign && self.plan.first_bounds_all && self.none_positive(ctx, at) {
             return false;
@@ -117,29 +135,57 @@ impl<'p> CellSampler<'p> {
             let rows = self.rows(at, leaf);
             let volume = corner_volume(at, rows);
             let mut corners = ctx.take(volume.len());
-            self.program.sample_corners(ctx, self.plan.corners[leaf], &mut corners, &volume);
+            self.program
+                .sample_corners(ctx, self.plan.corners[leaf], &mut corners, &volume);
             self.keep_leaf(at, leaf, &corners, rows);
             ctx.give(corners);
         }
         for (top, corners) in self.tops.iter_mut().zip(&self.band.corners) {
             *top = corners.known.then(|| corners.below.map(|layers| layers[0]));
         }
-        let mut output = Output { values, size_y: volume.size_y as usize, bottom: at.min[1].wrapping_sub(volume.min_y), positive };
+        let mut output = Output {
+            values,
+            size_y: volume.size_y as usize,
+            bottom: at.min[1].wrapping_sub(volume.min_y),
+            positive,
+        };
         fill::fill(self.plan, &self.band, &self.choices, &mut output);
         true
     }
 
-    pub(crate) fn sample_positive(&mut self, ctx: &mut SamplerContext, values: &mut [f32], volume: &Volume) -> bool {
+    pub(crate) fn sample_positive(
+        &mut self,
+        ctx: &mut SamplerContext,
+        values: &mut [f32],
+        volume: &Volume,
+    ) -> bool {
         values.fill(0.0);
         let cell_y = |y: i32| y.div_euclid(CELL[1]);
-        let (lowest, mut layers) = (cell_y(volume.min_y), (cell_y(volume.max_y()) - cell_y(volume.min_y) + 1) as usize);
+        let (lowest, mut layers) = (
+            cell_y(volume.min_y),
+            (cell_y(volume.max_y()) - cell_y(volume.min_y) + 1) as usize,
+        );
         let mut ends_on_corners = volume.max_y().rem_euclid(CELL[1]) == 0;
         let mut positive = POSITIVE_NOWHERE;
         while layers > 0 {
             let band = (layers - 1) % LAYERS + 1;
             layers -= band;
-            let min = [volume.min_x, (lowest + layers as i32) * CELL[1], volume.min_z];
-            self.sample(ctx, BandAt { min, layers: band, ends_on_corners }, Wish::Positive, (values, volume), &mut positive);
+            let min = [
+                volume.min_x,
+                (lowest + layers as i32) * CELL[1],
+                volume.min_z,
+            ];
+            self.sample(
+                ctx,
+                BandAt {
+                    min,
+                    layers: band,
+                    ends_on_corners,
+                },
+                Wish::Positive,
+                (values, volume),
+                &mut positive,
+            );
             ends_on_corners = false;
         }
         positive != POSITIVE_NOWHERE && values.iter().any(|&value| value > 0.0)
@@ -149,7 +195,9 @@ impl<'p> CellSampler<'p> {
         let rows = self.rows(at, 0);
         let volume = corner_volume(at, rows);
         let mut values = ctx.take(volume.len());
-        let none = self.program.sample_or_all_nonpositive(ctx, self.plan.corners[0], &mut values, &volume);
+        let none =
+            self.program
+                .sample_or_all_nonpositive(ctx, self.plan.corners[0], &mut values, &volume);
         let none_above = self.tops[0].is_none_or(|top| top.iter().all(|&value| value <= 0.0));
         if none && none_above {
             self.skip();
@@ -160,7 +208,15 @@ impl<'p> CellSampler<'p> {
         none && none_above
     }
 
-    fn start(&mut self, ctx: &mut SamplerContext, BandAt { min: [x, y, z], layers, .. }: BandAt) {
+    fn start(
+        &mut self,
+        ctx: &mut SamplerContext,
+        BandAt {
+            min: [x, y, z],
+            layers,
+            ..
+        }: BandAt,
+    ) {
         self.band.layers = layers;
         self.band.corners.iter_mut().for_each(Corners::forget);
         if self.plan.rows.is_empty() {
@@ -190,5 +246,9 @@ impl<'p> CellSampler<'p> {
 }
 
 fn corner_volume(at: BandAt, rows: usize) -> Volume {
-    Volume::stepped([CORNER_SIDE as i32, rows as i32, CORNER_SIDE as i32], at.min, CELL)
+    Volume::stepped(
+        [CORNER_SIDE as i32, rows as i32, CORNER_SIDE as i32],
+        at.min,
+        CELL,
+    )
 }

@@ -1,4 +1,6 @@
-use calcite_ai::brain::mobs::sniffer::{DIGGING, FEELING_HAPPY, IDLING, RISING, SCENTING, SEARCHING, SNIFFING, SnifferView};
+use calcite_ai::brain::mobs::sniffer::{
+    DIGGING, FEELING_HAPPY, IDLING, RISING, SCENTING, SEARCHING, SNIFFING, SnifferView,
+};
 
 use super::world::{World, grass_column};
 
@@ -33,7 +35,8 @@ impl SnifferView for World {
 
     fn transition_to(&mut self, state: i32) {
         self.thinking.burrow.state = state;
-        self.events.push(format!("transition {}", state_name(state)));
+        self.events
+            .push(format!("transition {}", state_name(state)));
     }
 
     fn passenger(&self) -> bool {
@@ -50,6 +53,10 @@ impl SnifferView for World {
 
     fn on_pos(&self) -> [i32; 3] {
         let [x, y, z] = self.body.position;
-        [x.floor() as i32, (y - f64::from(ON_POS_OFFSET)).floor() as i32, z.floor() as i32]
+        [
+            x.floor() as i32,
+            (y - f64::from(ON_POS_OFFSET)).floor() as i32,
+            z.floor() as i32,
+        ]
     }
 }

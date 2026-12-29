@@ -67,7 +67,12 @@ pub(super) fn cast_failure(from: &str, to: &str) -> String {
     )
 }
 
-fn recipe_matches_cast(data: &RecipeData, kind: Kind, recipe: u16, placement: &Placement) -> Result<(), String> {
+fn recipe_matches_cast(
+    data: &RecipeData,
+    kind: Kind,
+    recipe: u16,
+    placement: &Placement,
+) -> Result<(), String> {
     let (family, class) = menu_family(kind);
     if placement.family == family {
         return Ok(());
@@ -125,10 +130,20 @@ fn positions(placement: &Placement, size: usize) -> Vec<(Option<usize>, usize)> 
 }
 
 impl PlayListener {
-    pub(super) fn place_recipe(&mut self, container: i32, display: i32, use_max_items: bool, now: u64, acting: &mut Acting) {
+    pub(super) fn place_recipe(
+        &mut self,
+        container: i32,
+        display: i32,
+        use_max_items: bool,
+        now: u64,
+        acting: &mut Acting,
+    ) {
         self.last_action = now;
         let menu = self.menus.active();
-        if self.game_mode == SPECTATOR || container != menu.id || !self.menu_still_valid(acting.shared) {
+        if self.game_mode == SPECTATOR
+            || container != menu.id
+            || !self.menu_still_valid(acting.shared)
+        {
             return;
         }
         let (id, kind) = (menu.id, menu.kind);
@@ -150,8 +165,19 @@ impl PlayListener {
         };
         let creative = self.game_mode == CREATIVE;
         self.menus.active_mut().contents.placing = kind.crafts();
-        let placed = self.handle_placement((recipe, kind), &board, &placement, use_max_items, creative, acting);
-        let finished = if kind.crafts() { self.finish_recipe_placement(recipe, &placement, acting) } else { Ok(()) };
+        let placed = self.handle_placement(
+            (recipe, kind),
+            &board,
+            &placement,
+            use_max_items,
+            creative,
+            acting,
+        );
+        let finished = if kind.crafts() {
+            self.finish_recipe_placement(recipe, &placement, acting)
+        } else {
+            Ok(())
+        };
         match finished.and(placed) {
             Err(problem) => self.fail_packet(
                 &format!("ServerboundPlaceRecipePacket[containerId={container}, recipe=RecipeDisplayId[index={display}], useMaxItems={use_max_items}]"),
@@ -190,7 +216,14 @@ impl PlayListener {
         }
         if available.try_pick(&placement.ingredients, 1, None) {
             recipe_matches_cast(&recipes(), kind, recipe, placement)?;
-            self.place(recipe, board, placement, &mut available, use_max_items, acting);
+            self.place(
+                recipe,
+                board,
+                placement,
+                &mut available,
+                use_max_items,
+                acting,
+            );
             Ok(Placed::Nothing)
         } else {
             self.clear_grid(board, acting);
@@ -203,11 +236,18 @@ impl PlayListener {
         match menu.kind {
             Kind::Furnace { .. } => {
                 let input = self.menu_item(acting, FURNACE_INPUT);
-                recipes().cooking_recipe(recipe).zip(input).is_some_and(|(cooking, input)| matches(cooking, input.item))
+                recipes()
+                    .cooking_recipe(recipe)
+                    .zip(input)
+                    .is_some_and(|(cooking, input)| matches(cooking, input.item))
             }
             kind => {
                 let size = kind.grid_size();
-                crafting::recipe_matches(recipe, &crafting::grid(&menu.contents.craft, size, size), &mut *acting.shared.world.maps.lock())
+                crafting::recipe_matches(
+                    recipe,
+                    &crafting::grid(&menu.contents.craft, size, size),
+                    &mut *acting.shared.world.maps.lock(),
+                )
             }
         }
     }
@@ -223,14 +263,26 @@ impl PlayListener {
     ) {
         let placed = self.recipe_placed(recipe, acting);
         let biggest = available.try_pick_all(&placement.ingredients, i32::MAX, None);
-        let stacks: Vec<ItemStack> = board.inputs.iter().filter_map(|&index| self.menu_item(acting, index).cloned()).collect();
-        if placed && stacks.iter().any(|stack| biggest.min(stack.max_stack_size()) < stack.count + 1) {
+        let stacks: Vec<ItemStack> = board
+            .inputs
+            .iter()
+            .filter_map(|&index| self.menu_item(acting, index).cloned())
+            .collect();
+        if placed
+            && stacks
+                .iter()
+                .any(|stack| biggest.min(stack.max_stack_size()) < stack.count + 1)
+        {
             return;
         }
         let amount = if use_max_items {
             biggest
         } else if placed {
-            stacks.iter().map(|stack| stack.count).min().map_or(i32::MAX, |smallest| smallest + 1)
+            stacks
+                .iter()
+                .map(|stack| stack.count)
+                .min()
+                .map_or(i32::MAX, |smallest| smallest + 1)
         } else {
             1
         };
@@ -238,7 +290,9 @@ impl PlayListener {
         if !available.try_pick(&placement.ingredients, amount, Some(&mut used)) {
             return;
         }
-        let adjusted = used.iter().fold(amount, |value, &item| value.min(item_max_stack_size(item)));
+        let adjusted = used
+            .iter()
+            .fold(amount, |value, &item| value.min(item_max_stack_size(item)));
         if adjusted != amount {
             used.clear();
             if !available.try_pick(&placement.ingredients, adjusted, Some(&mut used)) {
@@ -252,21 +306,42 @@ impl PlayListener {
             };
             let mut remaining = adjusted;
             while remaining > 0 {
-                remaining = self.move_item_to_grid(board.inputs[grid_index], used[ingredient], remaining, acting);
+                remaining = self.move_item_to_grid(
+                    board.inputs[grid_index],
+                    used[ingredient],
+                    remaining,
+                    acting,
+                );
             }
         }
     }
 
-    fn move_item_to_grid(&mut self, index: usize, item: u32, count: i32, acting: &mut Acting) -> i32 {
+    fn move_item_to_grid(
+        &mut self,
+        index: usize,
+        item: u32,
+        count: i32,
+        acting: &mut Acting,
+    ) -> i32 {
         let existing = self.menu_item(acting, index).cloned();
-        let Some(slot) = self.inventory.find_crafting_ingredient(item, existing.as_ref()) else {
+        let Some(slot) = self
+            .inventory
+            .find_crafting_ingredient(item, existing.as_ref())
+        else {
             return -1;
         };
         let available = self.inventory.get(slot).map_or(0, |stack| stack.count);
         let taken = if count < available {
-            self.inventory.get_mut(slot).expect("the slot was found").split(count)
+            self.inventory
+                .get_mut(slot)
+                .expect("the slot was found")
+                .split(count)
         } else {
-            let whole = self.inventory.get(slot).cloned().expect("the slot was found");
+            let whole = self
+                .inventory
+                .get(slot)
+                .cloned()
+                .expect("the slot was found");
             self.inventory.set(slot, None);
             whole
         };
@@ -283,16 +358,25 @@ impl PlayListener {
     }
 
     fn test_clear_grid(&self, board: &Board, acting: &Acting) -> bool {
-        let free_slots = (0..MAIN_SLOTS).filter(|&slot| self.inventory.get(slot).is_none()).count();
+        let free_slots = (0..MAIN_SLOTS)
+            .filter(|&slot| self.inventory.get(slot).is_none())
+            .count();
         let mut free: Vec<ItemStack> = Vec::new();
-        let stacks: Vec<&ItemStack> = board.inputs.iter().filter_map(|&index| self.menu_item(acting, index)).collect();
+        let stacks: Vec<&ItemStack> = board
+            .inputs
+            .iter()
+            .filter_map(|&index| self.menu_item(acting, index))
+            .collect();
         for stack in stacks {
             let mut copy = stack.clone();
             let room = self.inventory.slot_with_room(&copy);
             if room.is_none() && free.len() <= free_slots {
                 for listed in &mut free {
                     let max = listed.max_stack_size();
-                    if listed.item == copy.item && listed.count != max && listed.count + copy.count <= max {
+                    if listed.item == copy.item
+                        && listed.count != max
+                        && listed.count + copy.count <= max
+                    {
                         listed.count += copy.count;
                         copy.count = 0;
                         break;

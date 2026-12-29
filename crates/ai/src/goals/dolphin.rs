@@ -61,11 +61,15 @@ pub struct BreathAirGoal;
 impl BreathAirGoal {
     fn find_air_position<C: DolphinView>(mob: &mut C) {
         let [x, y, z] = mob.body().block_position();
-        let mut column = AIR_STEPS.iter().flat_map(|&[dx, dz]| (0..=AIR_SEARCH_HEIGHT).map(move |dy| [x + dx, y + dy, z + dz]));
-        let destination = column.find(|&block| mob.gives_air(block)).unwrap_or_else(|| {
-            let [x, y, z] = mob.body().position();
-            [x, y + f64::from(AIR_SEARCH_HEIGHT), z].map(floor)
-        });
+        let mut column = AIR_STEPS
+            .iter()
+            .flat_map(|&[dx, dz]| (0..=AIR_SEARCH_HEIGHT).map(move |dy| [x + dx, y + dy, z + dz]));
+        let destination = column
+            .find(|&block| mob.gives_air(block))
+            .unwrap_or_else(|| {
+                let [x, y, z] = mob.body().position();
+                [x, y + f64::from(AIR_SEARCH_HEIGHT), z].map(floor)
+            });
         let [x, y, z] = destination;
         mob.move_to([f64::from(x), f64::from(y + 1), f64::from(z)], 1.0);
     }
@@ -114,10 +118,14 @@ impl<C: DolphinView> Goal<C> for TryFindLiquidGoal {
         let [max_x, max_z] = [x, z].map(|axis| floor(axis + LIQUID_SEARCH));
         let max_y = mob.body().block_position()[1];
         let found = (min_z..=max_z)
-            .flat_map(|z| (min_y..=max_y).flat_map(move |y| (min_x..=max_x).map(move |x| [x, y, z])))
+            .flat_map(|z| {
+                (min_y..=max_y).flat_map(move |y| (min_x..=max_x).map(move |x| [x, y, z]))
+            })
             .find(|&block| mob.liquid_to_find(block));
         if let Some(block) = found {
-            mob.controls().movement.set_wanted_position(block.map(f64::from), 1.0);
+            mob.controls()
+                .movement
+                .set_wanted_position(block.map(f64::from), 1.0);
         }
     }
 }
@@ -129,15 +137,28 @@ pub struct DolphinJumpGoal {
 
 impl DolphinJumpGoal {
     pub fn new(interval: i32) -> DolphinJumpGoal {
-        DolphinJumpGoal { interval: reduced_tick_delay(interval), breached: false }
+        DolphinJumpGoal {
+            interval: reduced_tick_delay(interval),
+            breached: false,
+        }
     }
 
-    fn water_is_clear<C: DolphinView>(mob: &C, [x, y, z]: [i32; 3], [step_x, step_z]: [i32; 2], step: i32) -> bool {
+    fn water_is_clear<C: DolphinView>(
+        mob: &C,
+        [x, y, z]: [i32; 3],
+        [step_x, step_z]: [i32; 2],
+        step: i32,
+    ) -> bool {
         let next = [x + step_x * step, y, z + step_z * step];
         mob.is_water(next) && !mob.blocks_jump(next)
     }
 
-    fn surface_is_clear<C: DolphinView>(mob: &C, [x, y, z]: [i32; 3], [step_x, step_z]: [i32; 2], step: i32) -> bool {
+    fn surface_is_clear<C: DolphinView>(
+        mob: &C,
+        [x, y, z]: [i32; 3],
+        [step_x, step_z]: [i32; 2],
+        step: i32,
+    ) -> bool {
         let [x, z] = [x + step_x * step, z + step_z * step];
         mob.is_air([x, y + 1, z]) && mob.is_air([x, y + 2, z])
     }
@@ -164,14 +185,18 @@ impl<C: DolphinView> Goal<C> for DolphinJumpGoal {
         }
         let step = motion_step(mob.body().y_rot());
         let block = mob.body().block_position();
-        JUMP_STEPS.iter().all(|&i| DolphinJumpGoal::water_is_clear(mob, block, step, i) && DolphinJumpGoal::surface_is_clear(mob, block, step, i))
+        JUMP_STEPS.iter().all(|&i| {
+            DolphinJumpGoal::water_is_clear(mob, block, step, i)
+                && DolphinJumpGoal::surface_is_clear(mob, block, step, i)
+        })
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
         let body = mob.body();
         let y = body.delta_movement()[1];
         let x_rot = body.x_rot();
-        (y * y >= LEVEL_FLIGHT || x_rot == 0.0 || x_rot.abs() >= LEVEL_PITCH || !body.in_water()) && !body.on_ground()
+        (y * y >= LEVEL_FLIGHT || x_rot == 0.0 || x_rot.abs() >= LEVEL_PITCH || !body.in_water())
+            && !body.on_ground()
     }
 
     fn is_interruptable(&self) -> bool {
@@ -181,7 +206,11 @@ impl<C: DolphinView> Goal<C> for DolphinJumpGoal {
     fn start(&mut self, mob: &mut C) {
         let [step_x, step_z] = motion_step(mob.body().y_rot());
         let (body, _) = mob.parts();
-        body.push([f64::from(step_x) * JUMP_PUSH, JUMP_LIFT, f64::from(step_z) * JUMP_PUSH]);
+        body.push([
+            f64::from(step_x) * JUMP_PUSH,
+            JUMP_LIFT,
+            f64::from(step_z) * JUMP_PUSH,
+        ]);
         mob.stop_navigation();
     }
 
@@ -212,12 +241,18 @@ pub struct DolphinSwimWithPlayerGoal {
 
 impl DolphinSwimWithPlayerGoal {
     pub fn new(speed_modifier: f64) -> DolphinSwimWithPlayerGoal {
-        DolphinSwimWithPlayerGoal { speed_modifier, player: None }
+        DolphinSwimWithPlayerGoal {
+            speed_modifier,
+            player: None,
+        }
     }
 
     fn player<C: DolphinView>(&self, mob: &C) -> Option<PlayerGlimpse> {
         let id = self.player?;
-        mob.players().iter().find(|player| player.glimpse.id == id).copied()
+        mob.players()
+            .iter()
+            .find(|player| player.glimpse.id == id)
+            .copied()
     }
 }
 
@@ -227,14 +262,22 @@ impl<C: DolphinView> Goal<C> for DolphinSwimWithPlayerGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        let conditions = Targeting::non_combat().range(SWIM_RANGE).ignore_line_of_sight();
+        let conditions = Targeting::non_combat()
+            .range(SWIM_RANGE)
+            .ignore_line_of_sight();
         let at = origin(mob);
-        self.player = conditions.nearest_player(mob, at, |_| true).map(|player| player.glimpse.id);
-        self.player.is_some_and(|id| mob.swimming(id) && mob.target() != Some(id))
+        self.player = conditions
+            .nearest_player(mob, at, |_| true)
+            .map(|player| player.glimpse.id);
+        self.player
+            .is_some_and(|id| mob.swimming(id) && mob.target() != Some(id))
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        self.player(mob).is_some_and(|player| mob.swimming(player.glimpse.id) && mob.distance_to_sqr(player.glimpse.position) < SWIM_LEAVE_DISTANCE_SQR)
+        self.player(mob).is_some_and(|player| {
+            mob.swimming(player.glimpse.id)
+                && mob.distance_to_sqr(player.glimpse.position) < SWIM_LEAVE_DISTANCE_SQR
+        })
     }
 
     fn start(&mut self, mob: &mut C) {
@@ -255,7 +298,11 @@ impl<C: DolphinView> Goal<C> for DolphinSwimWithPlayerGoal {
         let glimpse = player.glimpse;
         let y_max = (mob.body().max_head_y_rot() + SWIM_LOOK_EXTRA) as f32;
         let x_max = mob.body().max_head_x_rot() as f32;
-        mob.controls().look.set_look_at_with([glimpse.position[0], glimpse.eye_y, glimpse.position[2]], y_max, x_max);
+        mob.controls().look.set_look_at_with(
+            [glimpse.position[0], glimpse.eye_y, glimpse.position[2]],
+            y_max,
+            x_max,
+        );
         if mob.distance_to_sqr(glimpse.position) < SWIM_CLOSE_DISTANCE_SQR {
             mob.stop_navigation();
         } else {
@@ -266,4 +313,3 @@ impl<C: DolphinView> Goal<C> for DolphinSwimWithPlayerGoal {
         }
     }
 }
-

@@ -6,7 +6,10 @@ use crate::fixes::v3818_items::componentize;
 use crate::id::namespaced;
 use crate::layout::Ty;
 use crate::read::{reread, typed};
-use crate::tag::{compound, get, list_of, number_int, remove, rename_and_fix, rename_field, set, string, text, update};
+use crate::tag::{
+    compound, get, list_of, number_int, remove, rename_and_fix, rename_field, set, string, text,
+    update,
+};
 
 const PATTERN_IDS: [(&str, &str); 41] = [
     ("b", "minecraft:base"),
@@ -55,11 +58,15 @@ const PATTERN_IDS: [(&str, &str); 41] = [
 pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((38180, beehive_fields));
     out.push((38180, empty_hotbar_items));
-    out.push((38181, |cx| cx.block_entity("minecraft:banner", banner_patterns)));
+    out.push((38181, |cx| {
+        cx.block_entity("minecraft:banner", banner_patterns)
+    }));
     out.push((38182, tipped_arrow_potion));
     out.push((38183, |cx| {
         let output = cx.output();
-        cx.each(Ty::DataComponents, |components| reread(output, Ty::DataComponents, components));
+        cx.each(Ty::DataComponents, |components| {
+            reread(output, Ty::DataComponents, components)
+        });
     }));
     out.push((38184, |cx| {
         let output = cx.output();
@@ -71,7 +78,9 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
         });
     }));
     out.push((38185, componentize));
-    out.push((38186, |cx| cx.entity("minecraft:area_effect_cloud", cloud_potion)));
+    out.push((38186, |cx| {
+        cx.entity("minecraft:area_effect_cloud", cloud_potion)
+    }));
 }
 
 pub fn dye_color_name(id: i32) -> &'static str {
@@ -102,7 +111,8 @@ fn beehive_fields(cx: &mut Cx) {
             let bees = bees
                 .into_iter()
                 .map(|mut bee| {
-                    let data = remove(&mut bee, "EntityData").filter(|data| typed(input, Ty::EntityTree, data));
+                    let data = remove(&mut bee, "EntityData")
+                        .filter(|data| typed(input, Ty::EntityTree, data));
                     rename_field(&mut bee, "TicksInHive", "ticks_in_hive");
                     rename_field(&mut bee, "MinOccupationTicks", "min_ticks_in_hive");
                     if let Some(data) = data {
@@ -132,12 +142,24 @@ fn empty_hotbar_items(cx: &mut Cx) {
 }
 
 fn banner_patterns(banner: &mut Tag) {
-    rename_and_fix(banner, "Patterns", "patterns", |patterns| Tag::List(list_of(Some(&patterns)).into_iter().map(banner_layer).collect()));
+    rename_and_fix(banner, "Patterns", "patterns", |patterns| {
+        Tag::List(
+            list_of(Some(&patterns))
+                .into_iter()
+                .map(banner_layer)
+                .collect(),
+        )
+    });
 }
 
 fn banner_layer(mut layer: Tag) -> Tag {
     rename_and_fix(&mut layer, "Pattern", "pattern", |pattern| match &pattern {
-        Tag::String(id) => string(PATTERN_IDS.iter().find(|(short, _)| short == id).map_or(id.as_str(), |(_, full)| full)),
+        Tag::String(id) => string(
+            PATTERN_IDS
+                .iter()
+                .find(|(short, _)| short == id)
+                .map_or(id.as_str(), |(_, full)| full),
+        ),
         _ => pattern,
     });
     let color = dye_color_name(number_int(get(&layer, "Color"), 0));
@@ -149,11 +171,20 @@ fn banner_layer(mut layer: Tag) -> Tag {
 fn tipped_arrow_potion(cx: &mut Cx) {
     let output = cx.output();
     cx.entity("minecraft:arrow", |arrow| {
-        let moved = [("Potion", "Potion"), ("custom_potion_effects", "custom_potion_effects"), ("Color", "CustomPotionColor")];
-        let values: Vec<(&str, Tag)> = moved.iter().filter_map(|&(from, to)| remove(arrow, from).map(|value| (to, value))).collect();
+        let moved = [
+            ("Potion", "Potion"),
+            ("custom_potion_effects", "custom_potion_effects"),
+            ("Color", "CustomPotionColor"),
+        ];
+        let values: Vec<(&str, Tag)> = moved
+            .iter()
+            .filter_map(|&(from, to)| remove(arrow, from).map(|value| (to, value)))
+            .collect();
         if !values.is_empty() {
             update(arrow, "item", |mut stack| {
-                let mut tag = get(&stack, "tag").cloned().unwrap_or_else(|| Tag::Compound(Compound::new()));
+                let mut tag = get(&stack, "tag")
+                    .cloned()
+                    .unwrap_or_else(|| Tag::Compound(Compound::new()));
                 for (key, value) in values {
                     set(&mut tag, key, value);
                 }
@@ -173,7 +204,11 @@ fn cloud_potion(cloud: &mut Tag) {
         return;
     }
     let mut contents = Tag::Compound(Compound::new());
-    for (key, value) in [("custom_color", color), ("custom_effects", effects), ("potion", potion)] {
+    for (key, value) in [
+        ("custom_color", color),
+        ("custom_effects", effects),
+        ("potion", potion),
+    ] {
         if let Some(value) = value {
             set(&mut contents, key, value);
         }
@@ -188,10 +223,15 @@ fn unflatten_particle(description: &str) -> Tag {
     };
     let id = namespaced(head);
     let mut result = compound([("type", string(&id))]);
-    let Some(options) = options else { return result };
+    let Some(options) = options else {
+        return result;
+    };
     match id.as_str() {
         "minecraft:item" => set(&mut result, "item", particle_item(options)),
-        "minecraft:block" | "minecraft:block_marker" | "minecraft:falling_dust" | "minecraft:dust_pillar" => set(&mut result, "block_state", particle_block(options)),
+        "minecraft:block"
+        | "minecraft:block_marker"
+        | "minecraft:falling_dust"
+        | "minecraft:dust_pillar" => set(&mut result, "block_state", particle_block(options)),
         "minecraft:dust" => {
             if let Some(fields) = dust(options) {
                 set_all(&mut result, fields);
@@ -281,7 +321,11 @@ fn vector(reader: &mut StringReader) -> Option<Tag> {
     let y = reader.read_float::<BuiltIn>().ok()?;
     reader.expect::<BuiltIn>(' ').ok()?;
     let z = reader.read_float::<BuiltIn>().ok()?;
-    Some(Tag::List(vec![Tag::from_float(x), Tag::from_float(y), Tag::from_float(z)]))
+    Some(Tag::List(vec![
+        Tag::from_float(x),
+        Tag::from_float(y),
+        Tag::from_float(z),
+    ]))
 }
 
 fn dust(options: &str) -> Option<Vec<(&'static str, Tag)>> {
@@ -299,7 +343,11 @@ fn dust_transition(options: &str) -> Option<Vec<(&'static str, Tag)>> {
     let scale = reader.read_float::<BuiltIn>().ok()?;
     reader.expect::<BuiltIn>(' ').ok()?;
     let to = vector(&mut reader)?;
-    Some(vec![("from_color", from), ("to_color", to), ("scale", Tag::from_float(scale))])
+    Some(vec![
+        ("from_color", from),
+        ("to_color", to),
+        ("scale", Tag::from_float(scale)),
+    ])
 }
 
 fn vibration(options: &str) -> Option<Vec<(&'static str, Tag)>> {
@@ -313,7 +361,15 @@ fn vibration(options: &str) -> Option<Vec<(&'static str, Tag)>> {
     }
     reader.expect::<BuiltIn>(' ').ok()?;
     let ticks = reader.read_int::<BuiltIn>().ok()?;
-    let pos = Tag::IntArray(position.iter().map(|&axis| calcite_java::mth::floor(f64::from(axis))).collect());
+    let pos = Tag::IntArray(
+        position
+            .iter()
+            .map(|&axis| calcite_java::mth::floor(f64::from(axis)))
+            .collect(),
+    );
     let destination = compound([("type", string("minecraft:block")), ("pos", pos)]);
-    Some(vec![("destination", destination), ("arrival_in_ticks", Tag::Int(ticks))])
+    Some(vec![
+        ("destination", destination),
+        ("arrival_in_ticks", Tag::Int(ticks)),
+    ])
 }

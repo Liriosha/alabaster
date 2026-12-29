@@ -36,7 +36,13 @@ fn generation(stack: &ItemStack) -> Option<i32> {
     }
 }
 
-fn explosion(shape: u16, colors: Vec<Value>, fades: Vec<Value>, trail: bool, twinkle: bool) -> Value {
+fn explosion(
+    shape: u16,
+    colors: Vec<Value>,
+    fades: Vec<Value>,
+    trail: bool,
+    twinkle: bool,
+) -> Value {
     Value::Record(vec![
         Value::Enum(shape),
         Value::List(colors),
@@ -70,7 +76,12 @@ pub(super) fn rocket_matches(shell: &[u32], fuel: &[u32], star: &[u32], grid: &G
     has_shell && fuel_count >= 1
 }
 
-pub(super) fn rocket(fuel: &[u32], star: &[u32], result: &CraftedStack, grid: &Grid) -> Option<ItemStack> {
+pub(super) fn rocket(
+    fuel: &[u32],
+    star: &[u32],
+    result: &CraftedStack,
+    grid: &Grid,
+) -> Option<ItemStack> {
     let mut explosions = Vec::new();
     let mut fuel_count = 0;
     for stack in grid.stacks() {
@@ -96,14 +107,18 @@ pub struct StarIngredients<'a> {
 }
 
 fn shape_of(shapes: &[(u16, Ingredient)], stack: &ItemStack) -> Option<u16> {
-    shapes.iter().find(|(_, ingredient)| test(ingredient, stack)).map(|(shape, _)| *shape)
+    shapes
+        .iter()
+        .find(|(_, ingredient)| test(ingredient, stack))
+        .map(|(shape, _)| *shape)
 }
 
 pub(super) fn star_matches(star: &StarIngredients, grid: &Grid) -> bool {
     if grid.ingredient_count() < 2 {
         return false;
     }
-    let (mut fuel, mut dye, mut shape, mut trail, mut twinkle) = (false, false, false, false, false);
+    let (mut fuel, mut dye, mut shape, mut trail, mut twinkle) =
+        (false, false, false, false, false);
     for stack in grid.stacks() {
         let once = |seen: &mut bool| !std::mem::replace(seen, true);
         let fits = if test(star.twinkle, stack) {
@@ -125,7 +140,11 @@ pub(super) fn star_matches(star: &StarIngredients, grid: &Grid) -> bool {
     fuel && dye
 }
 
-pub(super) fn star(star: &StarIngredients, result: &CraftedStack, grid: &Grid) -> Option<ItemStack> {
+pub(super) fn star(
+    star: &StarIngredients,
+    result: &CraftedStack,
+    grid: &Grid,
+) -> Option<ItemStack> {
     let mut shape = SMALL_BALL;
     let (mut twinkle, mut trail) = (false, false);
     let mut colors = Vec::new();
@@ -141,7 +160,10 @@ pub(super) fn star(star: &StarIngredients, result: &CraftedStack, grid: &Grid) -
         }
     }
     let mut made = created(result)?;
-    made.set_component(FIREWORK_EXPLOSION, explosion(shape, colors, Vec::new(), trail, twinkle));
+    made.set_component(
+        FIREWORK_EXPLOSION,
+        explosion(shape, colors, Vec::new(), trail, twinkle),
+    );
     Some(made)
 }
 
@@ -160,7 +182,12 @@ pub(super) fn fade_matches(target: &[u32], dye: &[u32], grid: &Grid) -> bool {
     has_target && has_dye
 }
 
-pub(super) fn faded(target: &[u32], dye: &[u32], result: &CraftedStack, grid: &Grid) -> Option<ItemStack> {
+pub(super) fn faded(
+    target: &[u32],
+    dye: &[u32],
+    result: &CraftedStack,
+    grid: &Grid,
+) -> Option<ItemStack> {
     let mut fades = Vec::new();
     let mut found = None;
     for stack in grid.stacks() {
@@ -184,14 +211,20 @@ pub(super) fn faded(target: &[u32], dye: &[u32], result: &CraftedStack, grid: &G
     Some(made)
 }
 
-pub(super) fn book_matches(source: &[u32], material: &[u32], generations: (i32, i32), grid: &Grid) -> bool {
+pub(super) fn book_matches(
+    source: &[u32],
+    material: &[u32],
+    generations: (i32, i32),
+    grid: &Grid,
+) -> bool {
     if grid.ingredient_count() < 2 {
         return false;
     }
     let (mut has_source, mut has_material) = (false, false);
     for stack in grid.stacks() {
         if test(source, stack) {
-            let copyable = generation(stack).is_some_and(|generation| (generations.0..=generations.1).contains(&generation));
+            let copyable = generation(stack)
+                .is_some_and(|generation| (generations.0..=generations.1).contains(&generation));
             if !copyable || std::mem::replace(&mut has_source, true) {
                 return false;
             }
@@ -204,7 +237,12 @@ pub(super) fn book_matches(source: &[u32], material: &[u32], generations: (i32, 
     has_source && has_material
 }
 
-pub(super) fn book(source: &[u32], material: &[u32], result: &CraftedStack, grid: &Grid) -> Option<ItemStack> {
+pub(super) fn book(
+    source: &[u32],
+    material: &[u32],
+    result: &CraftedStack,
+    grid: &Grid,
+) -> Option<ItemStack> {
     let mut count = 0;
     let mut found: Option<&ItemStack> = None;
     for stack in grid.stacks() {
@@ -257,14 +295,22 @@ pub(super) fn shield_matches(banner: &[u32], target: &[u32], grid: &Grid) -> boo
             if std::mem::replace(&mut has_banner, true) {
                 return false;
             }
-        } else if !test(target, stack) || std::mem::replace(&mut has_target, true) || pattern_count(stack) > 0 {
+        } else if !test(target, stack)
+            || std::mem::replace(&mut has_target, true)
+            || pattern_count(stack) > 0
+        {
             return false;
         }
     }
     has_target && has_banner
 }
 
-pub(super) fn shield(banner: &[u32], target: &[u32], result: &CraftedStack, grid: &Grid) -> Option<ItemStack> {
+pub(super) fn shield(
+    banner: &[u32],
+    target: &[u32],
+    result: &CraftedStack,
+    grid: &Grid,
+) -> Option<ItemStack> {
     let mut patterns = None;
     let mut base = WHITE;
     let mut found = None;
@@ -302,7 +348,11 @@ pub(super) fn banner_matches(banner: &[u32], grid: &Grid) -> bool {
         if count > MAX_COPIED_PATTERNS {
             return false;
         }
-        let seen = if count > 0 { &mut has_source } else { &mut has_target };
+        let seen = if count > 0 {
+            &mut has_source
+        } else {
+            &mut has_target
+        };
         if std::mem::replace(seen, true) {
             return false;
         }

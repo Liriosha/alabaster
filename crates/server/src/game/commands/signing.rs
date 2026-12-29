@@ -35,12 +35,24 @@ fn signable_arguments(parse: &Parse, command: &str) -> Vec<SignableArgument> {
     arguments
 }
 
-fn visit_node_arguments(context: &ContextBuilder<Source, Value>, command: &str, arguments: &mut Vec<SignableArgument>) {
+fn visit_node_arguments(
+    context: &ContextBuilder<Source, Value>,
+    command: &str,
+    arguments: &mut Vec<SignableArgument>,
+) {
     for parsed in &context.nodes {
-        let Kind::Argument { name, parser: Parser::Message } = &COMMANDS.tree.node(parsed.node).kind else {
+        let Kind::Argument {
+            name,
+            parser: Parser::Message,
+        } = &COMMANDS.tree.node(parsed.node).kind
+        else {
             continue;
         };
-        if let Some((_, value)) = context.arguments.iter().find(|(argument, _)| argument == name) {
+        if let Some((_, value)) = context
+            .arguments
+            .iter()
+            .find(|(argument, _)| argument == name)
+        {
             arguments.push(SignableArgument {
                 name: name.to_string(),
                 value: value.range.get(command).to_owned(),
@@ -50,15 +62,28 @@ fn visit_node_arguments(context: &ContextBuilder<Source, Value>, command: &str, 
 }
 
 impl Game {
-    pub(in crate::game) fn perform_unsigned_player_command(&mut self, id: ConnectionId, source: Source, command: &str) {
+    pub(in crate::game) fn perform_unsigned_player_command(
+        &mut self,
+        id: ConnectionId,
+        source: Source,
+        command: &str,
+    ) {
         let parse = parse_command(source, command);
-        let enforced = self.shared.services.enforces_secure_profile(&self.shared.properties);
+        let enforced = self
+            .shared
+            .services
+            .enforces_secure_profile(&self.shared.properties);
         if enforced && !signable_arguments(&parse, command).is_empty() {
-            let name = self.player(id).map(|player| player.profile.name.clone()).unwrap_or_default();
+            let name = self
+                .player(id)
+                .map(|player| player.profile.name.clone())
+                .unwrap_or_default();
             log::error(&format!(
                 "Received unsigned command packet from {name}, but the command requires signable arguments: {command}"
             ));
-            let message = Text::translatable(INVALID_COMMAND_SIGNATURE, Vec::new()).color("red").into_tag();
+            let message = Text::translatable(INVALID_COMMAND_SIGNATURE, Vec::new())
+                .color("red")
+                .into_tag();
             self.tell(Origin::Player(id), &message);
             return;
         }
@@ -96,7 +121,8 @@ impl Game {
         request: &SignedCommandRequest,
         expected: &[SignableArgument],
     ) -> Result<Vec<(String, PlayerChatMessage)>, ChainProblem> {
-        let Some(Listener::Play(player)) = self.peers.get_mut(&id).map(|peer| &mut peer.listener) else {
+        let Some(Listener::Play(player)) = self.peers.get_mut(&id).map(|peer| &mut peer.listener)
+        else {
             return Ok(Vec::new());
         };
         let shared = &self.shared;
@@ -144,8 +170,15 @@ impl Game {
 }
 
 fn mismatch(request: &SignedCommandRequest, expected: &[SignableArgument]) -> ChainProblem {
-    let client: Vec<&str> = request.arguments.iter().map(|(name, _)| name.as_str()).collect();
-    let server: Vec<&str> = expected.iter().map(|argument| argument.name.as_str()).collect();
+    let client: Vec<&str> = request
+        .arguments
+        .iter()
+        .map(|(name, _)| name.as_str())
+        .collect();
+    let server: Vec<&str> = expected
+        .iter()
+        .map(|argument| argument.name.as_str())
+        .collect();
     log::error(&format!(
         "Signed command mismatch between server and client ('{}'): got [{}] from client, but expected [{}]",
         request.command,

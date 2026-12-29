@@ -10,10 +10,10 @@ use calcite_nbt::{Compound, Tag};
 use super::commands::nbt_path::NbtPath;
 use super::commands::selector::EntitySelector;
 
-pub use decode::{Decoding, decode};
-pub use items::{install_text_codecs, registry_text};
-pub use encode::{encode, encode_style};
 pub use calcite_items::json_length;
+pub use decode::{Decoding, decode};
+pub use encode::{encode, encode_style};
+pub use items::{install_text_codecs, registry_text};
 pub use style::{NAMED_COLORS, decode_style};
 
 pub const PLAYER_ENTITY: &str = "minecraft:player";
@@ -159,7 +159,10 @@ impl Component {
         Component {
             contents: self.contents.clone(),
             siblings: self.siblings.iter().map(Component::without_click).collect(),
-            style: Style { click_event: None, ..self.style.clone() },
+            style: Style {
+                click_event: None,
+                ..self.style.clone()
+            },
         }
     }
 
@@ -215,7 +218,9 @@ impl Style {
 
 pub fn decorate_player_name(component: Component, name: &str, uuid: u128) -> Component {
     let style = Style {
-        click_event: Some(ClickEvent::SuggestCommand(format!("{TELL_COMMAND} {name} "))),
+        click_event: Some(ClickEvent::SuggestCommand(format!(
+            "{TELL_COMMAND} {name} "
+        ))),
         hover_event: Some(Box::new(HoverEvent::Entity {
             id: PLAYER_ENTITY.to_owned(),
             uuid,

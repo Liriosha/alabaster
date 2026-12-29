@@ -48,7 +48,11 @@ pub struct Witch {
 
 impl Default for Witch {
     fn default() -> Witch {
-        Witch { using_time: 0, heal_cooldown: 0, may_attack_players: true }
+        Witch {
+            using_time: 0,
+            heal_cooldown: 0,
+            may_attack_players: true,
+        }
     }
 }
 
@@ -71,9 +75,19 @@ fn witch_mut(entity: &mut Entity) -> Option<&mut Witch> {
 }
 
 pub fn potion_stack(item: &str, potion: &str) -> ItemStack {
-    let id = registry(POTIONS).and_then(|potions| potions.id_of(potion)).unwrap_or_else(|| panic!("{potion} is a vanilla potion")) as u32;
+    let id = registry(POTIONS)
+        .and_then(|potions| potions.id_of(potion))
+        .unwrap_or_else(|| panic!("{potion} is a vanilla potion")) as u32;
     let mut stack = stack_of(item);
-    stack.set_component(POTION_CONTENTS, Value::Record(vec![Value::Reference(id), Value::Absent, Value::List(Vec::new()), Value::Absent]));
+    stack.set_component(
+        POTION_CONTENTS,
+        Value::Record(vec![
+            Value::Reference(id),
+            Value::Absent,
+            Value::List(Vec::new()),
+            Value::Absent,
+        ]),
+    );
     stack
 }
 
@@ -92,7 +106,10 @@ pub fn drink_step(entity: &mut Entity, drinker: &Drinker, effects: &mut Vec<Effe
         start_drinking(entity, potion, effects);
     }
     if entity.random.next_float() < MAGIC_CHANCE {
-        effects.push(Effect::ToTrackers(play::entity_event(entity.id, MAGIC_EVENT)));
+        effects.push(Effect::ToTrackers(play::entity_event(
+            entity.id,
+            MAGIC_EVENT,
+        )));
     }
 }
 
@@ -105,8 +122,13 @@ fn finish_drinking(entity: &mut Entity, effects: &mut Vec<Effect>) {
     if left > 0 {
         return;
     }
-    entity.data.set(WITCH_DATA_USING_ITEM, EntityValue::Bool(false));
-    let held = mob_mut(&mut entity.behavior).equipment.get(EquipmentSlot::MainHand).cloned();
+    entity
+        .data
+        .set(WITCH_DATA_USING_ITEM, EntityValue::Bool(false));
+    let held = mob_mut(&mut entity.behavior)
+        .equipment
+        .get(EquipmentSlot::MainHand)
+        .cloned();
     set_item_slot(entity, EquipmentSlot::MainHand, None, effects);
     if let Some(stack) = held.filter(|stack| stack.item == stack_of(POTION).item)
         && let Some(contents) = stack.component(POTION_CONTENTS)
@@ -117,14 +139,21 @@ fn finish_drinking(entity: &mut Entity, effects: &mut Vec<Effect>) {
         }
     }
     effects.push(game_event(entity, DRINK_EVENT));
-    mob_mut(&mut entity.behavior).living.attributes.remove_modifier(MOVEMENT_SPEED, DRINKING);
+    mob_mut(&mut entity.behavior)
+        .living
+        .attributes
+        .remove_modifier(MOVEMENT_SPEED, DRINKING);
 }
 
 fn wanted_potion(entity: &mut Entity, drinker: &Drinker) -> Option<&'static str> {
     let mob = state(entity)?;
     let has = |effect: usize| mob.living.effects.has(effect);
-    let (breathing, fire_resistant, swift) = (has(WATER_BREATHING), has(FIRE_RESISTANCE), has(SPEED));
-    let burnt = mob.combat.recent_damage(drinker.game_time).is_some_and(|damage| damage_types()[damage].is(IS_FIRE));
+    let (breathing, fire_resistant, swift) =
+        (has(WATER_BREATHING), has(FIRE_RESISTANCE), has(SPEED));
+    let burnt = mob
+        .combat
+        .recent_damage(drinker.game_time)
+        .is_some_and(|damage| damage_types()[damage].is(IS_FIRE));
     let hurt = health(&entity.data) < mob.living.max_health();
     let random = &mut entity.random;
     if random.next_float() < BREATHING_CHANCE && drinker.eyes_in_water && !breathing {
@@ -136,8 +165,14 @@ fn wanted_potion(entity: &mut Entity, drinker: &Drinker) -> Option<&'static str>
     if random.next_float() < HEALING_CHANCE && hurt {
         return Some("minecraft:healing");
     }
-    let far = drinker.target_distance_sqr.is_some_and(|distance| distance > SWIFTNESS_DISTANCE_SQR);
-    if random.next_float() < SWIFTNESS_CHANCE && drinker.target_distance_sqr.is_some() && !swift && far {
+    let far = drinker
+        .target_distance_sqr
+        .is_some_and(|distance| distance > SWIFTNESS_DISTANCE_SQR);
+    if random.next_float() < SWIFTNESS_CHANCE
+        && drinker.target_distance_sqr.is_some()
+        && !swift
+        && far
+    {
         return Some("minecraft:swiftness");
     }
     None
@@ -150,22 +185,41 @@ fn start_drinking(entity: &mut Entity, potion: &str, effects: &mut Vec<Effect>) 
     if let Some(witch) = witch_mut(entity) {
         witch.using_time = duration;
     }
-    entity.data.set(WITCH_DATA_USING_ITEM, EntityValue::Bool(true));
+    entity
+        .data
+        .set(WITCH_DATA_USING_ITEM, EntityValue::Bool(true));
     if !entity.data.boolean(SILENT) {
         let pitch = PITCH_BASE + entity.random.next_float() * PITCH_SPREAD;
-        let step = Footstep { sound: sound_id(DRINK_SOUND).into(), volume: 1.0, pitch, position: entity.body.position };
-        effects.push(Effect::Sound(step, mob_mut(&mut entity.behavior).sound_source()));
+        let step = Footstep {
+            sound: sound_id(DRINK_SOUND).into(),
+            volume: 1.0,
+            pitch,
+            position: entity.body.position,
+        };
+        effects.push(Effect::Sound(
+            step,
+            mob_mut(&mut entity.behavior).sound_source(),
+        ));
     }
     let attributes = &mut mob_mut(&mut entity.behavior).living.attributes;
     attributes.replace_modifier(MOVEMENT_SPEED, DRINKING, DRINKING_SPEED, ADD_VALUE);
 }
 
-pub fn absorbed_by_witch(mob: &crate::game::entities::mob::MobState, own: u128, source: &DamageSource, damage: f32) -> f32 {
+pub fn absorbed_by_witch(
+    mob: &crate::game::entities::mob::MobState,
+    own: u128,
+    source: &DamageSource,
+    damage: f32,
+) -> f32 {
     if !matches!(&mob.kind, MobKind::Raider(raider) if raider.witch().is_some()) {
         return damage;
     }
     let mut damage = damage;
-    if source.causing.as_ref().is_some_and(|culprit| culprit.uuid == own) {
+    if source
+        .causing
+        .as_ref()
+        .is_some_and(|culprit| culprit.uuid == own)
+    {
         damage = 0.0;
     }
     if source.is(WITCH_RESISTANT_TO) {

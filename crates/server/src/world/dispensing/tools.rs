@@ -15,11 +15,16 @@ const GROWTH_EVENT: i32 = 1505;
 const GROWTH_PARTICLES: i32 = 15;
 
 const SHEAR: &str = "minecraft:shear";
-static RESPAWN_ANCHOR: LazyLock<calcite_data::Block> = LazyLock::new(|| named("minecraft:respawn_anchor"));
+static RESPAWN_ANCHOR: LazyLock<calcite_data::Block> =
+    LazyLock::new(|| named("minecraft:respawn_anchor"));
 static SHEAR_SOUND: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.beehive.shear"));
 
 impl Level {
-    pub fn charge_anchor_from_dispenser(&mut self, source: Source, stack: &mut ItemStack) -> Outcome {
+    pub fn charge_anchor_from_dispenser(
+        &mut self,
+        source: Source,
+        stack: &mut ItemStack,
+    ) -> Outcome {
         let target = source.target();
         let state = self.block(target);
         if state.block() != *RESPAWN_ANCHOR {

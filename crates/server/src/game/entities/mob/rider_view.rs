@@ -27,7 +27,12 @@ impl RiderView for MobCtx<'_> {
         let Some(carrier) = self.store.get(vehicle) else {
             return;
         };
-        if self.vehicle == Some(vehicle) || !could_accept_passenger(carrier) || carried_by(self, vehicle) || self.boarding_cooldown > 0 || !can_add_passenger(carrier) {
+        if self.vehicle == Some(vehicle)
+            || !could_accept_passenger(carrier)
+            || carried_by(self, vehicle)
+            || self.boarding_cooldown > 0
+            || !can_add_passenger(carrier)
+        {
             return;
         }
         if self.vehicle.is_some() {

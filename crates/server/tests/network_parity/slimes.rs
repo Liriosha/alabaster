@@ -33,7 +33,9 @@ const CUBES: &[&str] = &[
     r#"summon magma_cube -6.5 -60 4.5 {NoAI:1b,Size:1,UUID:[I;7,9,1,7],Rotation:[0f,0f],DeathLootTableSeed:25L,Tags:["coal"]}"#,
     r#"summon magma_cube -6.5 -60 9.5 {NoAI:1b,Size:3,UUID:[I;7,9,1,8],Rotation:[270f,0f],DeathLootTableSeed:26L,Tags:["lump"]}"#,
 ];
-const TAGS: [&str; 8] = ["tiny", "small", "big", "huge", "shrunk", "ember", "coal", "lump"];
+const TAGS: [&str; 8] = [
+    "tiny", "small", "big", "huge", "shrunk", "ember", "coal", "lump",
+];
 const LOOKS: [&str; 6] = [
     "data get entity @e[tag={},limit=1] Size",
     "data get entity @e[tag={},limit=1] Health",
@@ -86,7 +88,11 @@ const SLAIN_NEAR: &[&str] = &[
     "damage @e[tag=shrunk,limit=1] 100 minecraft:player_attack by @s",
     "damage @e[tag=ember,limit=1] 100 minecraft:generic",
 ];
-const NEAR_GONE: &[&str] = &["gamerule mob_drops false", "kill @e[type=item]", "kill @e[type=experience_orb]"];
+const NEAR_GONE: &[&str] = &[
+    "gamerule mob_drops false",
+    "kill @e[type=item]",
+    "kill @e[type=experience_orb]",
+];
 const AWAY: &[&str] = &["tp @s 0.5 -60 300.5 0 0"];
 const SLAIN_FAR: &[&str] = &[
     "damage @e[tag=small,limit=1] 100 minecraft:generic",
@@ -114,7 +120,10 @@ const HUSHED: &[&str] = &[
 ];
 const CULL: &[&str] = &["kill @e[type=slime]", "kill @e[type=magma_cube]"];
 const CULLS: usize = 4;
-const UNHUSHED: &[&str] = &["gamerule log_admin_commands true", "gamerule send_command_feedback true"];
+const UNHUSHED: &[&str] = &[
+    "gamerule log_admin_commands true",
+    "gamerule send_command_feedback true",
+];
 const BACK: &[&str] = &["forceload remove -16 -16 15 15", HOME];
 
 const STOW: &[&str] = &[
@@ -152,7 +161,11 @@ const TOUCHER: &[&str] = &[
 ];
 const EXPOSED: &[&str] = &["gamemode survival"];
 const RECOVER: &[&str] = &["gamemode creative", "tick unfreeze"];
-const TOUCHERS_GONE: &[&str] = &["data merge entity @e[tag=toucher,limit=1] {Size:0}", "kill @e[type=slime]", "kill @e[type=magma_cube]"];
+const TOUCHERS_GONE: &[&str] = &[
+    "data merge entity @e[tag=toucher,limit=1] {Size:0}",
+    "kill @e[type=slime]",
+    "kill @e[type=magma_cube]",
+];
 const SECOND_ARENA: &[&str] = &["tp @s 24.5 -60 216.5 0 0", "tick freeze"];
 const BURNER: &[&str] = &[
     r#"summon magma_cube 24.5 -60 216.8 {Size:0,UUID:[I;7,9,2,2],Rotation:[0f,0f],Tags:["burner"],attributes:[{id:"minecraft:attack_damage",base:100.0d}]}"#,
@@ -170,7 +183,11 @@ const RIDDEN: &[&str] = &[
     "data merge entity @e[tag=mount,limit=1] {Size:0}",
     "kill @e[tag=mount]",
 ];
-const ARENA_GONE: &[&str] = &["forceload remove 0 192 31 223", "gamerule natural_health_regeneration true", HOME];
+const ARENA_GONE: &[&str] = &[
+    "forceload remove 0 192 31 223",
+    "gamerule natural_health_regeneration true",
+    HOME,
+];
 
 const FORGE: &[&str] = &[
     "gamerule random_tick_speed 0",
@@ -201,7 +218,11 @@ const SOAKED: &[&str] = &[
     "damage @e[tag=kindled,limit=1] 4 minecraft:on_fire",
     "data get entity @e[tag=kindled,limit=1] Health",
 ];
-const QUENCH: &[&str] = &["fill 8 -60 -2 12 -60 2 minecraft:air", "data merge entity @e[tag=kindled,limit=1] {Size:0}", "kill @e[type=magma_cube]"];
+const QUENCH: &[&str] = &[
+    "fill 8 -60 -2 12 -60 2 minecraft:air",
+    "data merge entity @e[tag=kindled,limit=1] {Size:0}",
+    "kill @e[type=magma_cube]",
+];
 const DYING_TICKS: u64 = 35;
 const FORGE_GONE: &[&str] = &["tick unfreeze"];
 
@@ -210,12 +231,19 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
         (vanilla, None),
         (ours, None),
         GROUP,
-        &[(OPERATOR, stowed), (OPERATOR, touch), (OPERATOR, forge), (OPERATOR, sizes)],
+        &[
+            (OPERATOR, stowed),
+            (OPERATOR, touch),
+            (OPERATOR, forge),
+            (OPERATOR, sizes),
+        ],
     )
 }
 
 fn looks() -> Vec<String> {
-    TAGS.iter().flat_map(|tag| LOOKS.iter().map(move |look| look.replace("{}", tag))).collect()
+    TAGS.iter()
+        .flat_map(|tag| LOOKS.iter().map(move |look| look.replace("{}", tag)))
+        .collect()
 }
 
 fn run_owned(session: &mut Session, commands: &[String]) {
@@ -225,7 +253,11 @@ fn run_owned(session: &mut Session, commands: &[String]) {
 
 fn commands_settled(session: &mut Session, commands: &[&str], quiet: Duration) {
     for command in commands {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], quiet);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            quiet,
+        );
     }
 }
 
@@ -262,7 +294,15 @@ fn sizes(session: &mut Session) {
 
 fn stowed(session: &mut Session) {
     session.transcript.confirm_teleports = true;
-    commands::run(session, &["gamerule random_tick_speed 0", "gamerule mob_drops false", "difficulty normal", HOME]);
+    commands::run(
+        session,
+        &[
+            "gamerule random_tick_speed 0",
+            "gamerule mob_drops false",
+            "difficulty normal",
+            HOME,
+        ],
+    );
     commands::run(session, &STOW[..STOW.len() - 1]);
     commands_settled(session, &STOW[STOW.len() - 1..], SETTLE);
     session.step("waits for the chunk to unload", &[], UNLOADING);
@@ -278,7 +318,11 @@ fn touch(session: &mut Session) {
     commands::run(session, ARENA);
     commands_settled(session, EXPOSED, SETTLE);
     commands_settled(session, TOUCHER, SETTLE);
-    session.step("respawns after the slime's blow", &[play::client_command(PERFORM_RESPAWN)], SETTLE);
+    session.step(
+        "respawns after the slime's blow",
+        &[play::client_command(PERFORM_RESPAWN)],
+        SETTLE,
+    );
     commands::run(session, RECOVER);
     session.transcript.hide_system_chat = true;
     commands_settled(session, TOUCHERS_GONE, SETTLE);
@@ -287,7 +331,11 @@ fn touch(session: &mut Session) {
     commands::run(session, SECOND_ARENA);
     commands_settled(session, EXPOSED, SETTLE);
     commands_settled(session, BURNER, SETTLE);
-    session.step("respawns after the magma cube's blow", &[play::client_command(PERFORM_RESPAWN)], SETTLE);
+    session.step(
+        "respawns after the magma cube's blow",
+        &[play::client_command(PERFORM_RESPAWN)],
+        SETTLE,
+    );
     commands::run(session, RECOVER);
     session.transcript.hide_system_chat = true;
     commands_settled(session, TOUCHERS_GONE, SETTLE);

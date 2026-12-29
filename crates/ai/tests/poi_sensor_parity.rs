@@ -1,7 +1,9 @@
 use std::collections::HashSet;
 
 use calcite_ai::brain::keys::{NEAREST_BED, SECONDARY_JOB_SITE};
-use calcite_ai::brain::poi_sensors::{BedSeer, NearestBedSensor, SecondaryPoiSeer, SecondaryPoiSensor};
+use calcite_ai::brain::poi_sensors::{
+    BedSeer, NearestBedSensor, SecondaryPoiSeer, SecondaryPoiSensor,
+};
 use calcite_ai::brain::{BrainBody, BrainView, MemoryKind, Mind, Sensor};
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -77,7 +79,11 @@ impl BedSeer for Sleeper {
         let mut found = Vec::new();
         for z in chunk(cz) - reach..=chunk(cz) + reach {
             for x in chunk(cx) - reach..=chunk(cx) + reach {
-                let mut in_chunk: Vec<&Poi> = self.pois.iter().filter(|poi| chunk(poi.pos[0]) == x && chunk(poi.pos[2]) == z).collect();
+                let mut in_chunk: Vec<&Poi> = self
+                    .pois
+                    .iter()
+                    .filter(|poi| chunk(poi.pos[0]) == x && chunk(poi.pos[2]) == z)
+                    .collect();
                 in_chunk.sort_by_key(|poi| chunk(poi.pos[1]));
                 for poi in in_chunk.into_iter().filter(|poi| poi.kind == HOME) {
                     let [dx, dy, dz] = [0, 1, 2].map(|axis| poi.pos[axis] - self.block[axis]);
@@ -94,7 +100,10 @@ impl BedSeer for Sleeper {
     fn path_to_any(&mut self, targets: &[[i32; 3]], reach: i32) -> Option<([i32; 3], bool)> {
         let mut targets = targets.to_vec();
         targets.sort();
-        let listed: Vec<String> = targets.iter().map(|[x, y, z]| format!("{x},{y},{z}")).collect();
+        let listed: Vec<String> = targets
+            .iter()
+            .map(|[x, y, z]| format!("{x},{y},{z}"))
+            .collect();
         let outcome = self.path_script.next_int_bounded(4);
         let mut line = format!("path {reach}");
         for target in &listed {
@@ -174,9 +183,16 @@ fn change(script: &mut LegacyRandom, body: &mut Sleeper) {
 }
 
 fn memories(mind: &Mind) -> String {
-    let bed = mind.memories.get_copy(NEAREST_BED).map_or("-".to_owned(), |[x, y, z]| format!("{x},{y},{z}"));
+    let bed = mind
+        .memories
+        .get_copy(NEAREST_BED)
+        .map_or("-".to_owned(), |[x, y, z]| format!("{x},{y},{z}"));
     let sites = match mind.memories.get(SECONDARY_JOB_SITE) {
-        Some(sites) => sites.0.iter().map(|site| format!("{},{},{};", site.pos[0], site.pos[1], site.pos[2])).collect(),
+        Some(sites) => sites
+            .0
+            .iter()
+            .map(|site| format!("{},{},{};", site.pos[0], site.pos[1], site.pos[2]))
+            .collect(),
         None => "-".to_owned(),
     };
     format!("{bed} {sites}")
@@ -211,7 +227,11 @@ fn ours(seed: i64) -> Vec<String> {
         }
         Sensor::<Sleeper>::sense(&mut beds, &mut body);
         Sensor::<Sleeper>::sense(&mut sites, &mut body);
-        lines.push(format!("{seed} {tick} {} | {}", memories(&body.mind), body.log.join(";")));
+        lines.push(format!(
+            "{seed} {tick} {} | {}",
+            memories(&body.mind),
+            body.log.join(";")
+        ));
         body.log.clear();
     }
     lines
@@ -222,9 +242,21 @@ fn poi_sensors_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/PoiSensorParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/PoiSensorParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
-    assert!(ours.iter().any(|line| line.contains("-> 3")), "no path ever reached a bed");
-    assert!(ours.iter().any(|line| line.contains(';') && !line.contains(" - ")), "no secondary job site was ever seen");
+    assert!(
+        ours.iter().any(|line| line.contains("-> 3")),
+        "no path ever reached a bed"
+    );
+    assert!(
+        ours.iter()
+            .any(|line| line.contains(';') && !line.contains(" - ")),
+        "no secondary job site was ever seen"
+    );
     compare_lines(&vanilla, &ours);
 }

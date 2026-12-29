@@ -12,7 +12,11 @@ pub struct SlotRead<'a> {
 }
 
 impl Level {
-    fn with_slot_params<T>(&self, read: &SlotRead<'_>, run: impl FnOnce(&LootParams<'_>) -> T) -> T {
+    fn with_slot_params<T>(
+        &self,
+        read: &SlotRead<'_>,
+        run: impl FnOnce(&LootParams<'_>) -> T,
+    ) -> T {
         let params = LootParams {
             state: None,
             origin: read.origin,
@@ -31,7 +35,9 @@ impl Level {
     }
 
     pub fn slot_copies(&self, read: &SlotRead<'_>) -> Vec<ItemStack> {
-        self.with_slot_params(read, |params| calcite_loot::slot_copies(read.source, params))
+        self.with_slot_params(read, |params| {
+            calcite_loot::slot_copies(read.source, params)
+        })
     }
 
     pub fn slot_count(&self, read: &SlotRead<'_>) -> usize {
@@ -39,7 +45,9 @@ impl Level {
     }
 
     pub fn reads_slot_container(&self, read: &SlotRead<'_>, counting: bool) -> bool {
-        self.with_slot_params(read, |params| calcite_loot::reads_container(read.source, params, counting))
+        self.with_slot_params(read, |params| {
+            calcite_loot::reads_container(read.source, params, counting)
+        })
     }
 
     pub fn container_slots(&self, pos: Pos) -> SlotItems {

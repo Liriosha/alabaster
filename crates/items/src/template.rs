@@ -22,7 +22,10 @@ pub fn validated(stack: ItemStack, item: u32, count: i32, template: &Patch) -> O
         Ok(()) => Some(stack),
         Err(message) => {
             if let Some(logger) = LOGGER.get() {
-                (logger.warn)(&format!("Can't create item stack with properties {}, error: {message}", text(item, count, template)));
+                (logger.warn)(&format!(
+                    "Can't create item stack with properties {}, error: {message}",
+                    text(item, count, template)
+                ));
             }
             None
         }
@@ -35,7 +38,10 @@ impl ItemStack {
         self.apply_components(patch);
         if let Err(message) = self.validate_strict() {
             if let Some(logger) = LOGGER.get() {
-                (logger.error)(&format!("Failed to apply component patch '{}' to item: '{message}'", patch_text(patch)));
+                (logger.error)(&format!(
+                    "Failed to apply component patch '{}' to item: '{message}'",
+                    patch_text(patch)
+                ));
             }
             self.patch = old;
         }
@@ -44,16 +50,29 @@ impl ItemStack {
 
 impl ItemStack {
     pub(crate) fn from_template(value: &Value) -> ItemStack {
-        let (Value::Reference(item), Value::Int(count), Value::Patch(template)) = (value.field(0), value.field(1), value.field(2)) else {
+        let (Value::Reference(item), Value::Int(count), Value::Patch(template)) =
+            (value.field(0), value.field(1), value.field(2))
+        else {
             unreachable!("a template holds an item, a count and a patch");
         };
-        validated(ItemStack::from_value(value.clone()), *item, *count, template).unwrap_or_else(ItemStack::empty)
+        validated(
+            ItemStack::from_value(value.clone()),
+            *item,
+            *count,
+            template,
+        )
+        .unwrap_or_else(ItemStack::empty)
     }
 }
 
 fn text(item: u32, count: i32, template: &Patch) -> String {
-    let name = calcite_data::registry(ITEMS).and_then(|items| items.name_of(item as usize)).unwrap_or_default();
-    format!("ItemStackTemplate[item=Reference{{ResourceKey[{ITEMS} / {name}]={name}}}, count={count}, components={}]", patch_text(template))
+    let name = calcite_data::registry(ITEMS)
+        .and_then(|items| items.name_of(item as usize))
+        .unwrap_or_default();
+    format!(
+        "ItemStackTemplate[item=Reference{{ResourceKey[{ITEMS} / {name}]={name}}}, count={count}, components={}]",
+        patch_text(template)
+    )
 }
 
 fn patch_text(patch: &Patch) -> String {

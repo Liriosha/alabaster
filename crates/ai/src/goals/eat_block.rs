@@ -46,8 +46,16 @@ impl<C: GrazerView> Goal<C> for EatBlockGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        let chance = if mob.age() < 0 { BABY_CHANCE } else { ADULT_CHANCE };
-        if mob.random().next_int_bounded(adjusted_tick_delay(false, chance)) != 0 {
+        let chance = if mob.age() < 0 {
+            BABY_CHANCE
+        } else {
+            ADULT_CHANCE
+        };
+        if mob
+            .random()
+            .next_int_bounded(adjusted_tick_delay(false, chance))
+            != 0
+        {
             return false;
         }
         let block = block_position(mob);
@@ -55,7 +63,10 @@ impl<C: GrazerView> Goal<C> for EatBlockGoal {
     }
 
     fn opening(&self) -> Opening {
-        Opening::Roll { adult: adjusted_tick_delay(false, ADULT_CHANCE) as u16, baby: adjusted_tick_delay(false, BABY_CHANCE) as u16 }
+        Opening::Roll {
+            adult: adjusted_tick_delay(false, ADULT_CHANCE) as u16,
+            baby: adjusted_tick_delay(false, BABY_CHANCE) as u16,
+        }
     }
 
     fn can_continue_to_use(&mut self, _mob: &mut C) -> bool {

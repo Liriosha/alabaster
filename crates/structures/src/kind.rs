@@ -66,13 +66,31 @@ const IDS: [(PieceKind, &str); 56] = [
     (PieceKind::NetherFortressBridgeCrossing, "minecraft:nebcr"),
     (PieceKind::NetherFortressBridgeEndFiller, "minecraft:nebef"),
     (PieceKind::NetherFortressBridgeStraight, "minecraft:nebs"),
-    (PieceKind::NetherFortressCastleCorridorStairs, "minecraft:neccs"),
-    (PieceKind::NetherFortressCastleCorridorTBalcony, "minecraft:nectb"),
+    (
+        PieceKind::NetherFortressCastleCorridorStairs,
+        "minecraft:neccs",
+    ),
+    (
+        PieceKind::NetherFortressCastleCorridorTBalcony,
+        "minecraft:nectb",
+    ),
     (PieceKind::NetherFortressCastleEntrance, "minecraft:nece"),
-    (PieceKind::NetherFortressCastleSmallCorridorCrossing, "minecraft:nescsc"),
-    (PieceKind::NetherFortressCastleSmallCorridorLeftTurn, "minecraft:nesclt"),
-    (PieceKind::NetherFortressCastleSmallCorridor, "minecraft:nesc"),
-    (PieceKind::NetherFortressCastleSmallCorridorRightTurn, "minecraft:nescrt"),
+    (
+        PieceKind::NetherFortressCastleSmallCorridorCrossing,
+        "minecraft:nescsc",
+    ),
+    (
+        PieceKind::NetherFortressCastleSmallCorridorLeftTurn,
+        "minecraft:nesclt",
+    ),
+    (
+        PieceKind::NetherFortressCastleSmallCorridor,
+        "minecraft:nesc",
+    ),
+    (
+        PieceKind::NetherFortressCastleSmallCorridorRightTurn,
+        "minecraft:nescrt",
+    ),
     (PieceKind::NetherFortressCastleStalkRoom, "minecraft:necsr"),
     (PieceKind::NetherFortressMonsterThrone, "minecraft:nemt"),
     (PieceKind::NetherFortressRoomCrossing, "minecraft:nerc"),
@@ -116,7 +134,12 @@ const IDS: [(PieceKind, &str); 56] = [
     (PieceKind::NetherFossil, "minecraft:nefos"),
     (PieceKind::Jigsaw, "minecraft:jigsaw"),
 ];
-const RENAMED_TO_JIGSAW: [&str; 4] = ["minecraft:nvi", "minecraft:pcp", "minecraft:bastionremnant", "minecraft:runtime"];
+const RENAMED_TO_JIGSAW: [&str; 4] = [
+    "minecraft:nvi",
+    "minecraft:pcp",
+    "minecraft:bastionremnant",
+    "minecraft:runtime",
+];
 
 impl PieceKind {
     pub fn id(self) -> &'static str {
@@ -125,10 +148,16 @@ impl PieceKind {
 
     pub fn from_id(id: &str) -> Option<PieceKind> {
         let id = id.to_lowercase();
-        let id = if id.contains(':') { id } else { format!("minecraft:{id}") };
+        let id = if id.contains(':') {
+            id
+        } else {
+            format!("minecraft:{id}")
+        };
         if RENAMED_TO_JIGSAW.contains(&id.as_str()) {
             return Some(PieceKind::Jigsaw);
         }
-        IDS.iter().find(|(_, each)| *each == id).map(|(kind, _)| *kind)
+        IDS.iter()
+            .find(|(_, each)| *each == id)
+            .map(|(kind, _)| *kind)
     }
 }

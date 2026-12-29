@@ -32,10 +32,14 @@ impl SpawnHost for StoreHost<'_> {
 }
 
 pub(super) fn unridden(store: &Entities, kind: usize, area: &Aabb) -> Option<i32> {
-    store
-        .search(area)
-        .into_iter()
-        .find(|id| store.get(*id).is_some_and(|entity| entity.kind == kind && entity.passengers.is_empty() && !mob::dead_or_dying(entity) && !entity.removed))
+    store.search(area).into_iter().find(|id| {
+        store.get(*id).is_some_and(|entity| {
+            entity.kind == kind
+                && entity.passengers.is_empty()
+                && !mob::dead_or_dying(entity)
+                && !entity.removed
+        })
+    })
 }
 
 #[derive(Default)]
@@ -68,7 +72,10 @@ pub fn seat(store: &mut Entities, finalized: &mut Entity, jockey: Option<Jockey>
         }
         Some(Jockey::New(mut chicken)) => {
             super::riding::mount(finalized, &mut chicken);
-            Seated { before: vec![*chicken], after: None }
+            Seated {
+                before: vec![*chicken],
+                after: None,
+            }
         }
         Some(Jockey::Rider { mut rider, left }) => {
             let mut before = Vec::new();
@@ -76,9 +83,16 @@ pub fn seat(store: &mut Entities, finalized: &mut Entity, jockey: Option<Jockey>
                 abandon(store, *left, &mut before);
             }
             super::riding::mount(&mut rider, finalized);
-            Seated { before, after: Some(*rider) }
+            Seated {
+                before,
+                after: Some(*rider),
+            }
         }
-        Some(Jockey::Caravan { left, mut mount, mut behind }) => {
+        Some(Jockey::Caravan {
+            left,
+            mut mount,
+            mut behind,
+        }) => {
             let mut before = Vec::new();
             if let Some(left) = left {
                 abandon(store, *left, &mut before);
@@ -87,13 +101,21 @@ pub fn seat(store: &mut Entities, finalized: &mut Entity, jockey: Option<Jockey>
             super::riding::mount(&mut behind, &mut mount);
             before.push(*mount);
             before.push(*behind);
-            Seated { before, after: None }
+            Seated {
+                before,
+                after: None,
+            }
         }
     }
 }
 
 impl Game {
-    pub(in crate::game) fn seat_jockey(&mut self, level: usize, finalized: &mut Entity, jockey: Option<Jockey>) -> Option<Entity> {
+    pub(in crate::game) fn seat_jockey(
+        &mut self,
+        level: usize,
+        finalized: &mut Entity,
+        jockey: Option<Jockey>,
+    ) -> Option<Entity> {
         let seated = seat(&mut self.entities[level], finalized, jockey);
         for mount in seated.before {
             self.spawn_entity(level, mount);

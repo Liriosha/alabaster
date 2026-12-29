@@ -29,13 +29,21 @@ impl KindSet {
     pub fn named(names: &'static [&'static str]) -> KindSet {
         thread_local!(static KNOWN: RefCell<PosMap<(usize, usize), KindSet>> = RefCell::default());
         let key = (names.as_ptr() as usize, names.len());
-        KNOWN.with_borrow_mut(|known| *known.entry(key).or_insert_with(|| KindSet::of(|kind| names.contains(&entity_types()[kind].name))))
+        KNOWN.with_borrow_mut(|known| {
+            *known
+                .entry(key)
+                .or_insert_with(|| KindSet::of(|kind| names.contains(&entity_types()[kind].name)))
+        })
     }
 
     pub fn of_class(class: &'static str) -> KindSet {
         thread_local!(static KNOWN: RefCell<PosMap<(usize, usize), KindSet>> = RefCell::default());
         let key = (class.as_ptr() as usize, class.len());
-        KNOWN.with_borrow_mut(|known| *known.entry(key).or_insert_with(|| KindSet::of(|kind| calcite_data::entity_is(kind, class))))
+        KNOWN.with_borrow_mut(|known| {
+            *known
+                .entry(key)
+                .or_insert_with(|| KindSet::of(|kind| calcite_data::entity_is(kind, class)))
+        })
     }
 
     pub fn insert(&mut self, kind: usize) {
@@ -47,7 +55,9 @@ impl KindSet {
     }
 
     pub fn contains(&self, kind: usize) -> bool {
-        self.0.get(kind / WORD_BITS).is_some_and(|word| word >> (kind % WORD_BITS) & 1 != 0)
+        self.0
+            .get(kind / WORD_BITS)
+            .is_some_and(|word| word >> (kind % WORD_BITS) & 1 != 0)
     }
 
     pub fn without(mut self, kind: usize) -> KindSet {
@@ -61,7 +71,10 @@ impl KindSet {
 
     pub fn iter(self) -> impl Iterator<Item = usize> {
         self.0.into_iter().enumerate().flat_map(|(at, word)| {
-            std::iter::successors((word != 0).then_some(word), |word| Some(word & (word - 1)).filter(|&word| word != 0)).map(move |word| at * WORD_BITS + word.trailing_zeros() as usize)
+            std::iter::successors((word != 0).then_some(word), |word| {
+                Some(word & (word - 1)).filter(|&word| word != 0)
+            })
+            .map(move |word| at * WORD_BITS + word.trailing_zeros() as usize)
         })
     }
 }
@@ -82,7 +95,10 @@ mod tests {
     fn every_entity_kind_fits() {
         assert!(calcite_data::entity_types().len() <= WORDS * WORD_BITS);
         let every = KindSet::of(|_| true);
-        assert_eq!(every.iter().collect::<Vec<_>>(), (0..calcite_data::entity_types().len()).collect::<Vec<_>>());
+        assert_eq!(
+            every.iter().collect::<Vec<_>>(),
+            (0..calcite_data::entity_types().len()).collect::<Vec<_>>()
+        );
     }
 
     #[test]
@@ -91,7 +107,10 @@ mod tests {
         let named = KindSet::named(NAMES);
         for (kind, entity) in calcite_data::entity_types().iter().enumerate() {
             assert_eq!(named.contains(kind), NAMES.contains(&entity.name));
-            assert_eq!(KindSet::of_class("Monster").contains(kind), calcite_data::entity_is(kind, "Monster"));
+            assert_eq!(
+                KindSet::of_class("Monster").contains(kind),
+                calcite_data::entity_is(kind, "Monster")
+            );
         }
         assert!((named & KindSet::default()).is_empty());
     }

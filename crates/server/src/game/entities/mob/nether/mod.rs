@@ -21,13 +21,13 @@ use super::view::MobCtx;
 use super::voice::Voice;
 use super::{MobKind, MobState};
 use crate::game::entities::Entities;
+use crate::game::entities::data::SynchedData;
 use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::Effect;
 use crate::game::play::DamageSource;
-use crate::game::play::body::{Physique, Place};
-use crate::game::play::body::StepSound;
-use crate::game::entities::data::SynchedData;
 use crate::game::play::attributes::Attributes;
+use crate::game::play::body::StepSound;
+use crate::game::play::body::{Physique, Place};
 use crate::game::spawning::SpawnView;
 use crate::physics::Dimensions;
 use crate::world::World;
@@ -39,10 +39,16 @@ pub use brute_brain::make_brute_brain;
 pub use brute_view::{after_brute_brain, seeing as brute_seeing};
 pub use fireball::Fireball;
 pub use ghast::Ghast;
-pub use hoglin::{throw_push, throw_power, is_hoglin, pacified as pacified_hoglin, Hoglin, Tusks, Zoglin, finalize as finalize_boar, follow_age as follow_boar_age};
+pub use hoglin::{
+    Hoglin, Tusks, Zoglin, finalize as finalize_boar, follow_age as follow_boar_age, is_hoglin,
+    pacified as pacified_hoglin, throw_power, throw_push,
+};
 pub use hoglin_brain::{make_hoglin_brain, make_zoglin_brain};
 pub use hoglin_view::{after_hoglin_brain, after_zoglin_brain, ambient_voice, hurt_target};
-pub use piglin::{BARTERING_TABLE, Piglin, can_replace as piglin_can_replace, is_safe_armor as piglin_safe_armor, seat as piglin_seat};
+pub use piglin::{
+    BARTERING_TABLE, Piglin, can_replace as piglin_can_replace, is_safe_armor as piglin_safe_armor,
+    seat as piglin_seat,
+};
 pub use piglin_brain::make_piglin_brain;
 pub use piglin_items::{
     drop_inventory as drop_piglin_inventory, finalize as finalize_piglin,
@@ -50,11 +56,15 @@ pub use piglin_items::{
     wants_to_pick_up as piglin_wants_to_pick_up,
 };
 pub use piglin_view::{
-    after_piglin_brain, holds_non_melee_weapon as piglin_holds_non_melee_weapon, swing_off_hand as piglin_swing_off_hand, throw_leftover as piglin_throw_leftover, ranged_range as piglin_ranged_range,
-    seeing as piglin_seeing, wants_item as piglin_wants_item,
+    after_piglin_brain, holds_non_melee_weapon as piglin_holds_non_melee_weapon,
+    ranged_range as piglin_ranged_range, seeing as piglin_seeing,
+    swing_off_hand as piglin_swing_off_hand, throw_leftover as piglin_throw_leftover,
+    wants_item as piglin_wants_item,
 };
 pub use strider::{BOOST_SLOT, Strider, accepts_passenger, eat_sound, float, is_ghast, is_strider};
-pub use strider_spawn::{dismount_location as strider_dismount_location, finalize as finalize_strider};
+pub use strider_spawn::{
+    dismount_location as strider_dismount_location, finalize as finalize_strider,
+};
 
 const NEUTRAL: i32 = 6;
 
@@ -72,7 +82,10 @@ pub enum NetherCtx<'a> {
     Blaze(&'a mut Blaze),
     Ghast(&'a mut Ghast),
     ZombifiedPiglin(&'a mut super::zombified_piglin::Alarm),
-    Boar { tusks: &'a mut Tusks, overworld: Option<&'a mut i32> },
+    Boar {
+        tusks: &'a mut Tusks,
+        overworld: Option<&'a mut i32>,
+    },
     Piglin(&'a mut Piglin),
     Brute(&'a mut Brute),
 }
@@ -107,7 +120,11 @@ impl Nether {
         match self {
             Nether::Strider(strider) => Some(&strider.animal),
             Nether::Hoglin(hoglin) => Some(&hoglin.animal),
-            Nether::Blaze(_) | Nether::Ghast(_) | Nether::Zoglin(_) | Nether::Piglin(_) | Nether::Brute(_) => None,
+            Nether::Blaze(_)
+            | Nether::Ghast(_)
+            | Nether::Zoglin(_)
+            | Nether::Piglin(_)
+            | Nether::Brute(_) => None,
         }
     }
 
@@ -120,8 +137,25 @@ impl Nether {
             Nether::Strider(strider) => (Some(&mut strider.animal), None),
             Nether::Blaze(blaze) => (None, Some(NetherCtx::Blaze(blaze))),
             Nether::Ghast(ghast) => (None, Some(NetherCtx::Ghast(ghast))),
-            Nether::Hoglin(Hoglin { animal, tusks, time_in_overworld, .. }) => (Some(animal), Some(NetherCtx::Boar { tusks, overworld: Some(time_in_overworld) })),
-            Nether::Zoglin(Zoglin { tusks, .. }) => (None, Some(NetherCtx::Boar { tusks, overworld: None })),
+            Nether::Hoglin(Hoglin {
+                animal,
+                tusks,
+                time_in_overworld,
+                ..
+            }) => (
+                Some(animal),
+                Some(NetherCtx::Boar {
+                    tusks,
+                    overworld: Some(time_in_overworld),
+                }),
+            ),
+            Nether::Zoglin(Zoglin { tusks, .. }) => (
+                None,
+                Some(NetherCtx::Boar {
+                    tusks,
+                    overworld: None,
+                }),
+            ),
             Nether::Piglin(piglin) => (None, Some(NetherCtx::Piglin(piglin))),
             Nether::Brute(brute) => (None, Some(NetherCtx::Brute(brute))),
         }
@@ -179,18 +213,31 @@ impl Nether {
     pub fn ambient_interval(&self) -> i32 {
         match self {
             Nether::Strider(_) | Nether::Hoglin(_) => super::ANIMAL_AMBIENT_INTERVAL,
-            Nether::Blaze(_) | Nether::Ghast(_) | Nether::Zoglin(_) | Nether::Piglin(_) | Nether::Brute(_) => super::MOB_AMBIENT_INTERVAL,
+            Nether::Blaze(_)
+            | Nether::Ghast(_)
+            | Nether::Zoglin(_)
+            | Nether::Piglin(_)
+            | Nether::Brute(_) => super::MOB_AMBIENT_INTERVAL,
         }
     }
 
     pub fn sound_source(&self) -> i32 {
-        if self.enemy() { super::monster::HOSTILE } else { NEUTRAL }
+        if self.enemy() {
+            super::monster::HOSTILE
+        } else {
+            NEUTRAL
+        }
     }
 
     pub fn sound_volume(&self) -> Option<f32> {
         match self {
             Nether::Ghast(_) => Some(ghast::VOLUME),
-            Nether::Strider(_) | Nether::Blaze(_) | Nether::Hoglin(_) | Nether::Zoglin(_) | Nether::Piglin(_) | Nether::Brute(_) => None,
+            Nether::Strider(_)
+            | Nether::Blaze(_)
+            | Nether::Hoglin(_)
+            | Nether::Zoglin(_)
+            | Nether::Piglin(_)
+            | Nether::Brute(_) => None,
         }
     }
 
@@ -214,7 +261,11 @@ impl Nether {
         match self {
             Nether::Strider(_) => strider::is_food(item),
             Nether::Hoglin(_) => hoglin::is_food(item),
-            Nether::Blaze(_) | Nether::Ghast(_) | Nether::Zoglin(_) | Nether::Piglin(_) | Nether::Brute(_) => false,
+            Nether::Blaze(_)
+            | Nether::Ghast(_)
+            | Nether::Zoglin(_)
+            | Nether::Piglin(_)
+            | Nether::Brute(_) => false,
         }
     }
 
@@ -225,7 +276,12 @@ impl Nether {
     pub fn equip_sound(&self, slot: EquipmentSlot) -> Option<u32> {
         match self {
             Nether::Strider(_) => strider::equip_sound(slot),
-            Nether::Blaze(_) | Nether::Ghast(_) | Nether::Hoglin(_) | Nether::Zoglin(_) | Nether::Piglin(_) | Nether::Brute(_) => None,
+            Nether::Blaze(_)
+            | Nether::Ghast(_)
+            | Nether::Hoglin(_)
+            | Nether::Zoglin(_)
+            | Nether::Piglin(_)
+            | Nether::Brute(_) => None,
         }
     }
 
@@ -233,7 +289,9 @@ impl Nether {
         match self {
             Nether::Strider(strider) if strider.in_lava => strider::walk_target_value_in_lava,
             Nether::Strider(_) => strider::walk_target_value,
-            Nether::Blaze(_) | Nether::Zoglin(_) | Nether::Piglin(_) | Nether::Brute(_) => super::monster::walk_target_value,
+            Nether::Blaze(_) | Nether::Zoglin(_) | Nether::Piglin(_) | Nether::Brute(_) => {
+                super::monster::walk_target_value
+            }
             Nether::Ghast(_) => ghast::walk_target_value,
             Nether::Hoglin(_) => hoglin::walk_target_value,
         }
@@ -242,14 +300,23 @@ impl Nether {
     pub fn stride(&self) -> Option<f32> {
         match self {
             Nether::Strider(_) => Some(strider::STRIDE),
-            Nether::Blaze(_) | Nether::Ghast(_) | Nether::Hoglin(_) | Nether::Zoglin(_) | Nether::Piglin(_) | Nether::Brute(_) => None,
+            Nether::Blaze(_)
+            | Nether::Ghast(_)
+            | Nether::Hoglin(_)
+            | Nether::Zoglin(_)
+            | Nether::Piglin(_)
+            | Nether::Brute(_) => None,
         }
     }
 
     pub fn sensitive_to_water(&self) -> bool {
         match self {
             Nether::Strider(_) | Nether::Blaze(_) => true,
-            Nether::Ghast(_) | Nether::Hoglin(_) | Nether::Zoglin(_) | Nether::Piglin(_) | Nether::Brute(_) => false,
+            Nether::Ghast(_)
+            | Nether::Hoglin(_)
+            | Nether::Zoglin(_)
+            | Nether::Piglin(_)
+            | Nether::Brute(_) => false,
         }
     }
 
@@ -260,7 +327,12 @@ impl Nether {
     pub fn max_cluster_size(&self) -> Option<i32> {
         match self {
             Nether::Ghast(_) => Some(ghast::MAX_CLUSTER_SIZE),
-            Nether::Strider(_) | Nether::Blaze(_) | Nether::Hoglin(_) | Nether::Zoglin(_) | Nether::Piglin(_) | Nether::Brute(_) => None,
+            Nether::Strider(_)
+            | Nether::Blaze(_)
+            | Nether::Hoglin(_)
+            | Nether::Zoglin(_)
+            | Nether::Piglin(_)
+            | Nether::Brute(_) => None,
         }
     }
 
@@ -279,7 +351,12 @@ impl Nether {
         }
     }
 
-    pub fn load(&mut self, tag: &calcite_nbt::Compound, data: &mut SynchedData, attributes: &mut Attributes) {
+    pub fn load(
+        &mut self,
+        tag: &calcite_nbt::Compound,
+        data: &mut SynchedData,
+        attributes: &mut Attributes,
+    ) {
         match self {
             Nether::Ghast(ghast) => ghast.load(tag),
             Nether::Hoglin(hoglin) => hoglin.load(tag, data, attributes),
@@ -353,7 +430,12 @@ pub fn nether_mut(entity: &mut Entity) -> Option<&mut Nether> {
     }
 }
 
-pub fn tick_start(entity: &mut Entity, store: &Entities, (world, level): (&World, usize), effects: &mut Vec<Effect>) {
+pub fn tick_start(
+    entity: &mut Entity,
+    store: &Entities,
+    (world, level): (&World, usize),
+    effects: &mut Vec<Effect>,
+) {
     if is_strider(entity) {
         strider::tick_start(entity, store, world, level, effects);
     }
@@ -384,7 +466,10 @@ pub fn brain_hurt_by(ctx: &mut MobCtx<'_>, attacker: i32) {
 }
 
 pub fn hurt_in_brain(entity: &Entity) -> bool {
-    matches!(nether(entity), Some(Nether::Piglin(_) | Nether::Brute(_) | Nether::Hoglin(_) | Nether::Zoglin(_)))
+    matches!(
+        nether(entity),
+        Some(Nether::Piglin(_) | Nether::Brute(_) | Nether::Hoglin(_) | Nether::Zoglin(_))
+    )
 }
 
 pub fn reflected_fireball(entity: &Entity, source: &DamageSource) -> bool {
@@ -392,7 +477,11 @@ pub fn reflected_fireball(entity: &Entity, source: &DamageSource) -> bool {
 }
 
 pub fn reflected_damage(entity: &Entity, source: &DamageSource, amount: f32) -> f32 {
-    if reflected_fireball(entity, source) { ghast::REFLECTED_DAMAGE } else { amount }
+    if reflected_fireball(entity, source) {
+        ghast::REFLECTED_DAMAGE
+    } else {
+        amount
+    }
 }
 
 pub fn travel(entity: &mut Entity, place: &Place, physique: &Physique, input: [f32; 3]) -> bool {

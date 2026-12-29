@@ -10,7 +10,8 @@ const BEES: &str = "minecraft:bees";
 const CONTAINER: &str = "minecraft:container";
 const NO_SELECTED_ITEM: i32 = -1;
 const EXCESSIVE_WEIGHT: &str = "Excessive total bundle weight";
-const EXCESSIVE_WEIGHT_THROWN: &str = "java.lang.IllegalStateException: Excessive total bundle weight";
+const EXCESSIVE_WEIGHT_THROWN: &str =
+    "java.lang.IllegalStateException: Excessive total bundle weight";
 const EMPTY_STACK_THROWN: &str = "java.lang.IllegalStateException: Stack must be non-empty";
 const ARITHMETIC_THROWN: &str = "java.lang.ArithmeticException";
 const BUNDLE_IN_BUNDLE_WEIGHT: Fraction = Fraction::new(1, 16);
@@ -29,11 +30,19 @@ fn templates_of(stack: &ItemStack) -> Option<&[Value]> {
 }
 
 fn contents_of(stack: &ItemStack) -> Option<Vec<ItemStack>> {
-    Some(templates_of(stack)?.iter().map(ItemStack::from_template).collect())
+    Some(
+        templates_of(stack)?
+            .iter()
+            .map(ItemStack::from_template)
+            .collect(),
+    )
 }
 
 fn template_weight(templates: &[Value]) -> Result<Fraction, Overflow> {
-    let items: Vec<ItemStack> = templates.iter().map(|template| ItemStack::from_value(template.clone())).collect();
+    let items: Vec<ItemStack> = templates
+        .iter()
+        .map(|template| ItemStack::from_value(template.clone()))
+        .collect();
     content_weight(&items)
 }
 
@@ -57,7 +66,9 @@ fn item_weight(stack: &ItemStack) -> Result<Fraction, Overflow> {
 
 pub(crate) fn check_weight(stack: &ItemStack) -> Result<(), String> {
     match templates_of(stack) {
-        Some(templates) => template_weight(templates).map(|_| ()).map_err(|_| EXCESSIVE_WEIGHT.to_owned()),
+        Some(templates) => template_weight(templates)
+            .map(|_| ())
+            .map_err(|_| EXCESSIVE_WEIGHT.to_owned()),
         None => Ok(()),
     }
 }
@@ -72,7 +83,11 @@ pub fn can_be_in_bundle(stack: &ItemStack) -> bool {
 
 impl Bundle {
     pub fn empty() -> Bundle {
-        Bundle { items: Vec::new(), weight: Fraction::ZERO, selected: NO_SELECTED_ITEM }
+        Bundle {
+            items: Vec::new(),
+            weight: Fraction::ZERO,
+            selected: NO_SELECTED_ITEM,
+        }
     }
 
     fn outside(&self, index: i32) -> bool {
@@ -96,18 +111,27 @@ impl Bundle {
     }
 
     pub(crate) fn from_parts(items: Vec<ItemStack>, weight: Fraction, selected: i32) -> Bundle {
-        Bundle { items, weight, selected }
+        Bundle {
+            items,
+            weight,
+            selected,
+        }
     }
 
     fn find_stack(&self, stack: &ItemStack) -> Option<usize> {
         if !stack.is_stackable() {
             return None;
         }
-        self.items.iter().position(|held| held.same_item_same_components(stack))
+        self.items
+            .iter()
+            .position(|held| held.same_item_same_components(stack))
     }
 
     pub fn max_amount_to_add(&self, weight: Fraction) -> Result<i32, &'static str> {
-        let room = Fraction::ONE.minus(self.weight).and_then(|room| room.divide_by(weight)).map_err(arithmetic)?;
+        let room = Fraction::ONE
+            .minus(self.weight)
+            .and_then(|room| room.divide_by(weight))
+            .map_err(arithmetic)?;
         Ok(room.int_value().max(0))
     }
 
@@ -126,7 +150,10 @@ impl Bundle {
         if amount == 0 {
             return Ok(0);
         }
-        self.weight = weight.multiply_by(Fraction::new(amount, 1)).and_then(|added| self.weight.plus(added)).map_err(arithmetic)?;
+        self.weight = weight
+            .multiply_by(Fraction::new(amount, 1))
+            .and_then(|added| self.weight.plus(added))
+            .map_err(arithmetic)?;
         match self.find_stack(stack) {
             Some(index) => {
                 let removed = self.items.remove(index);
@@ -140,17 +167,28 @@ impl Bundle {
     }
 
     pub fn toggle_selected(&mut self, index: i32) {
-        self.selected = if self.selected != index && !self.outside(index) { index } else { NO_SELECTED_ITEM };
+        self.selected = if self.selected != index && !self.outside(index) {
+            index
+        } else {
+            NO_SELECTED_ITEM
+        };
     }
 
     pub fn remove_one(&mut self) -> Result<Option<ItemStack>, &'static str> {
         if self.items.is_empty() {
             return Ok(None);
         }
-        let index = if self.outside(self.selected) { 0 } else { self.selected as usize };
+        let index = if self.outside(self.selected) {
+            0
+        } else {
+            self.selected as usize
+        };
         let stack = self.items.remove(index);
         let weight = item_weight(&stack).map_err(|_| EXCESSIVE_WEIGHT_THROWN)?;
-        self.weight = weight.multiply_by(Fraction::new(stack.count, 1)).and_then(|removed| self.weight.minus(removed)).map_err(arithmetic)?;
+        self.weight = weight
+            .multiply_by(Fraction::new(stack.count, 1))
+            .and_then(|removed| self.weight.minus(removed))
+            .map_err(arithmetic)?;
         self.toggle_selected(NO_SELECTED_ITEM);
         Ok(Some(stack))
     }
@@ -160,8 +198,16 @@ impl ItemStack {
     pub fn bundle(&self) -> Option<Bundle> {
         let templates = templates_of(self)?;
         Some(match template_weight(templates) {
-            Ok(weight) => Bundle { items: templates.iter().map(ItemStack::from_template).collect(), weight, selected: self.bundle_selection },
-            Err(Overflow) => Bundle { items: Vec::new(), weight: Fraction::ZERO, selected: NO_SELECTED_ITEM },
+            Ok(weight) => Bundle {
+                items: templates.iter().map(ItemStack::from_template).collect(),
+                weight,
+                selected: self.bundle_selection,
+            },
+            Err(Overflow) => Bundle {
+                items: Vec::new(),
+                weight: Fraction::ZERO,
+                selected: NO_SELECTED_ITEM,
+            },
         })
     }
 
@@ -195,7 +241,11 @@ impl ItemStack {
             }
             DestroyedRule::Container => {
                 let slots = match self.component(CONTAINER) {
-                    Some(Value::List(slots)) => slots.iter().filter(|slot| !slot.is_absent()).map(ItemStack::from_template).collect(),
+                    Some(Value::List(slots)) => slots
+                        .iter()
+                        .filter(|slot| !slot.is_absent())
+                        .map(ItemStack::from_template)
+                        .collect(),
                     _ => Vec::new(),
                 };
                 self.set_component(CONTAINER, Value::List(Vec::new()));

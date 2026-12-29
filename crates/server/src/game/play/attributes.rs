@@ -1,8 +1,9 @@
 use std::cell::Cell;
 
 use calcite_data::attribute_ids::{
-    AIR_DRAG_MODIFIER, BLOCK_INTERACTION_RANGE, BOUNCINESS, ENTITY_INTERACTION_RANGE, FRICTION_MODIFIER, GRAVITY, JUMP_STRENGTH, MOVEMENT_EFFICIENCY, MOVEMENT_SPEED, SCALE, STEP_HEIGHT,
-    WATER_MOVEMENT_EFFICIENCY, WAYPOINT_RECEIVE_RANGE, WAYPOINT_TRANSMIT_RANGE,
+    AIR_DRAG_MODIFIER, BLOCK_INTERACTION_RANGE, BOUNCINESS, ENTITY_INTERACTION_RANGE,
+    FRICTION_MODIFIER, GRAVITY, JUMP_STRENGTH, MOVEMENT_EFFICIENCY, MOVEMENT_SPEED, SCALE,
+    STEP_HEIGHT, WATER_MOVEMENT_EFFICIENCY, WAYPOINT_RECEIVE_RANGE, WAYPOINT_TRANSMIT_RANGE,
 };
 use calcite_data::{attribute_supplier, attributes, entity_type_id};
 use calcite_protocol::play::{self, AttributeModifier, AttributeSnapshot};
@@ -68,7 +69,10 @@ impl Attributes {
     }
 
     pub fn of_kind(kind: usize, saved: &[SavedAttribute]) -> Attributes {
-        assert!(attributes().len() <= u64::BITS as usize, "an attribute's change bit fits in a u64");
+        assert!(
+            attributes().len() <= u64::BITS as usize,
+            "an attribute's change bit fits in a u64"
+        );
         let mut loaded = Attributes {
             instances: Instances::default(),
             bases: attribute_supplier(kind),
@@ -117,7 +121,12 @@ impl Attributes {
             for (id, old) in self.instances.present() {
                 let permanent = old.modifiers().iter().filter(|modifier| modifier.permanent);
                 for modifier in permanent {
-                    fresh.add_permanent_modifier(id, &modifier.id, modifier.amount, modifier.operation);
+                    fresh.add_permanent_modifier(
+                        id,
+                        &modifier.id,
+                        modifier.amount,
+                        modifier.operation,
+                    );
                 }
             }
         }
@@ -137,7 +146,10 @@ impl Attributes {
         let definition = &attributes()[id];
         let base = self.supplied(id)?;
         self.watch(id);
-        Some(self.instances.get_or_insert_with(id, || Instance::new(base, definition.syncable)))
+        Some(
+            self.instances
+                .get_or_insert_with(id, || Instance::new(base, definition.syncable)),
+        )
     }
 
     #[inline]
@@ -174,7 +186,10 @@ impl Attributes {
         if let Some(ranges) = self.signal_ranges.get() {
             return ranges;
         }
-        let ranges = SignalRanges { transmit: self.value(WAYPOINT_TRANSMIT_RANGE), receive: self.value(WAYPOINT_RECEIVE_RANGE) };
+        let ranges = SignalRanges {
+            transmit: self.value(WAYPOINT_TRANSMIT_RANGE),
+            receive: self.value(WAYPOINT_RECEIVE_RANGE),
+        };
         self.signal_ranges.set(Some(ranges));
         ranges
     }
@@ -203,7 +218,9 @@ impl Attributes {
 
     pub fn ensure(&mut self, id: usize) -> bool {
         let unwatched = (self.may_sync | self.may_update) >> id & 1 == 0;
-        self.instances.holds(id) && unwatched || self.instances.get(id).is_some_and(Instance::is_settled) || self.summoned(id).is_some()
+        self.instances.holds(id) && unwatched
+            || self.instances.get(id).is_some_and(Instance::is_settled)
+            || self.summoned(id).is_some()
     }
 
     pub fn base(&self, id: usize) -> f64 {
@@ -233,18 +250,33 @@ impl Attributes {
 
     pub fn modifier(&self, attribute: usize, id: &str) -> Option<f64> {
         let instance = self.instances.get(attribute)?;
-        instance.modifiers().iter().find(|modifier| modifier.id == id).map(|modifier| modifier.amount)
+        instance
+            .modifiers()
+            .iter()
+            .find(|modifier| modifier.id == id)
+            .map(|modifier| modifier.amount)
     }
 
     pub fn modifier_ids(&self, attribute: usize) -> Vec<&str> {
         self.instances
             .get(attribute)
             .into_iter()
-            .flat_map(|instance| instance.modifiers().iter().map(|modifier| modifier.id.as_str()))
+            .flat_map(|instance| {
+                instance
+                    .modifiers()
+                    .iter()
+                    .map(|modifier| modifier.id.as_str())
+            })
             .collect()
     }
 
-    pub fn add_permanent_modifier(&mut self, attribute: usize, id: &str, amount: f64, operation: u8) {
+    pub fn add_permanent_modifier(
+        &mut self,
+        attribute: usize,
+        id: &str,
+        amount: f64,
+        operation: u8,
+    ) {
         if let Some(instance) = self.instance(attribute) {
             instance.put(Modifier {
                 id: id.to_owned(),
@@ -259,21 +291,19 @@ impl Attributes {
     pub fn saved(&self) -> Vec<SavedAttribute> {
         self.instances
             .present()
-            .map(|(attribute, instance)| {
-                SavedAttribute {
-                    attribute,
-                    base: instance.base,
-                    modifiers: instance
-                        .modifiers()
-                        .iter()
-                        .filter(|modifier| modifier.permanent)
-                        .map(|modifier| SavedModifier {
-                            id: modifier.id.clone(),
-                            amount: modifier.amount,
-                            operation: modifier.operation,
-                        })
-                        .collect(),
-                }
+            .map(|(attribute, instance)| SavedAttribute {
+                attribute,
+                base: instance.base,
+                modifiers: instance
+                    .modifiers()
+                    .iter()
+                    .filter(|modifier| modifier.permanent)
+                    .map(|modifier| SavedModifier {
+                        id: modifier.id.clone(),
+                        amount: modifier.amount,
+                        operation: modifier.operation,
+                    })
+                    .collect(),
             })
             .collect()
     }
@@ -312,17 +342,29 @@ impl Attributes {
         }
     }
 
-    pub fn add_or_update_transient_modifier(&mut self, attribute: usize, id: &str, amount: f64, operation: u8) {
+    pub fn add_or_update_transient_modifier(
+        &mut self,
+        attribute: usize,
+        id: &str,
+        amount: f64,
+        operation: u8,
+    ) {
         if let Some(instance) = self.instance(attribute) {
             instance.add_or_update(id, amount, operation);
         }
     }
 
     pub fn remove_modifier(&mut self, attribute: usize, id: &str) -> bool {
-        if self.instances.get(attribute).is_some_and(|instance| instance.is_settled() && !instance.has_modifier(id)) {
+        if self
+            .instances
+            .get(attribute)
+            .is_some_and(|instance| instance.is_settled() && !instance.has_modifier(id))
+        {
             return false;
         }
-        let removed = self.summoned(attribute).is_some_and(|instance| instance.remove(id));
+        let removed = self
+            .summoned(attribute)
+            .is_some_and(|instance| instance.remove(id));
         if removed {
             self.forget_reads(attribute);
         }
@@ -390,7 +432,10 @@ impl Attributes {
                 changed_ids.push(id);
             }
         }
-        let changed: Vec<(usize, &Instance)> = changed_ids.into_iter().filter_map(|id| Some((id, self.instances.get(id)?))).collect();
+        let changed: Vec<(usize, &Instance)> = changed_ids
+            .into_iter()
+            .filter_map(|id| Some((id, self.instances.get(id)?)))
+            .collect();
         snapshot(entity_id, &changed)
     }
 

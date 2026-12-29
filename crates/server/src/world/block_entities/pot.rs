@@ -44,7 +44,10 @@ impl DecoratedPot {
         };
         match table {
             Some(table) => {
-                let seed = tag.get(LOOT_TABLE_SEED).and_then(Tag::long_value).unwrap_or(0);
+                let seed = tag
+                    .get(LOOT_TABLE_SEED)
+                    .and_then(Tag::long_value)
+                    .unwrap_or(0);
                 pot.contents.loot = Some(LootTable { table, seed });
             }
             None => pot.contents.items[0] = tag.get(ITEM).and_then(ItemStack::decode),
@@ -102,6 +105,7 @@ impl DecoratedPot {
 
 fn decorations(sherds: &Compound) -> Option<(u16, Value)> {
     let id = component_id(POT_DECORATIONS)?;
-    let value = decode_component(&Stored, id, &Tag::Compound(sherds.clone())).result_or_partial()?;
+    let value =
+        decode_component(&Stored, id, &Tag::Compound(sherds.clone())).result_or_partial()?;
     Some((id, value))
 }

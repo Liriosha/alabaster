@@ -3,8 +3,9 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, Controlled, Controls, Goal, Hops, LookAtPlayerGoal, Passenger, RandomLookAroundGoal, RandomStandGoal, RandomStrollGoal,
-    RunAroundLikeCrazyGoal, Selectors, Sensing, UseItemGoal, server_ai_step,
+    BodyRotationControl, Controlled, Controls, Goal, Hops, LookAtPlayerGoal, Passenger,
+    RandomLookAroundGoal, RandomStandGoal, RandomStrollGoal, RunAroundLikeCrazyGoal, Selectors,
+    Sensing, UseItemGoal, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -14,7 +15,15 @@ use support::{TestMob, angle, bits, offset};
 
 const SEEDS: [i64; 4] = [12, 404, 7070, -9119];
 const TICKS: i32 = 3000;
-const GOALS: [&str; 7] = ["drink", "drinkQuietly", "crazy", "stroll", "lookAtPlayer", "lookAround", "stand"];
+const GOALS: [&str; 7] = [
+    "drink",
+    "drinkQuietly",
+    "crazy",
+    "stroll",
+    "lookAtPlayer",
+    "lookAround",
+    "stand",
+];
 const FOLLOW_RANGE: f64 = 16.0;
 
 fn shift(position: [f64; 3], script: &mut LegacyRandom, spread: f64) -> [f64; 3] {
@@ -112,7 +121,10 @@ fn setup(seed: i64) -> World {
         placed: HashMap::new(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { follow_range: Some(FOLLOW_RANGE), ..Hunt::default() },
+        hunt: Hunt {
+            follow_range: Some(FOLLOW_RANGE),
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -128,8 +140,14 @@ fn drinks_quietly(world: &World) -> bool {
 fn selectors() -> Selectors<dyn Goal<World>> {
     let mut selectors: Selectors<dyn Goal<World>> = Selectors::default();
     let goals = &mut selectors.goals;
-    goals.add_goal(0, Box::new(UseItemGoal::new(MILK, Some(REAPPEARED), drinks)));
-    goals.add_goal(0, Box::new(UseItemGoal::<_, &str, _>::new(MILK, None, drinks_quietly)));
+    goals.add_goal(
+        0,
+        Box::new(UseItemGoal::new(MILK, Some(REAPPEARED), drinks)),
+    );
+    goals.add_goal(
+        0,
+        Box::new(UseItemGoal::<_, &str, _>::new(MILK, None, drinks_quietly)),
+    );
     goals.add_goal(1, Box::new(RunAroundLikeCrazyGoal::new(1.2)));
     goals.add_goal(6, Box::new(RandomStrollGoal::water_avoiding(0.7)));
     goals.add_goal(7, Box::new(LookAtPlayerGoal::new(6.0)));
@@ -139,7 +157,10 @@ fn selectors() -> Selectors<dyn Goal<World>> {
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>) -> Vec<&'static str> {
-    (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]).collect()
+    (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| GOALS[index])
+        .collect()
 }
 
 fn ours(seed: i64) -> Vec<String> {
@@ -185,7 +206,12 @@ fn horse_and_item_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/HorseGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/HorseGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

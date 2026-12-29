@@ -26,27 +26,80 @@ impl Level {
         self.generator.worldgen().is_some()
     }
 
-    pub fn generate_structure_anywhere(&self, structure: usize, [x, _, z]: Pos) -> Result<Option<StructureStart>, String> {
+    pub fn generate_structure_anywhere(
+        &self,
+        structure: usize,
+        [x, _, z]: Pos,
+    ) -> Result<Option<StructureStart>, String> {
         match self.generator.worldgen() {
-            Some(worldgen) => worldgen.generate_structure_anywhere(self.level_index(), structure, [x >> 4, z >> 4]),
+            Some(worldgen) => worldgen.generate_structure_anywhere(
+                self.level_index(),
+                structure,
+                [x >> 4, z >> 4],
+            ),
             None => Ok(None),
         }
     }
 
-    pub fn place_structure_start(&mut self, start: &mut StructureStart, bystanders: &dyn Bystanders) -> Result<(), JavaException> {
-        let Some(finalize) = self.generator.worldgen().map(|worldgen| worldgen.finalize().under(self.placing_conditions())) else {
+    pub fn place_structure_start(
+        &mut self,
+        start: &mut StructureStart,
+        bystanders: &dyn Bystanders,
+    ) -> Result<(), JavaException> {
+        let Some(finalize) = self
+            .generator
+            .worldgen()
+            .map(|worldgen| worldgen.finalize().under(self.placing_conditions()))
+        else {
             return Ok(());
         };
         let (seed, heights) = (self.world_seed, [self.min_y(), self.max_y()]);
-        self.grow_among(bystanders, |level, random| JavaException::catching(|| place_in_chunks(start, LiveTarget { level, random, finalize, seed }, heights)).map(drop))
+        self.grow_among(bystanders, |level, random| {
+            JavaException::catching(|| {
+                place_in_chunks(
+                    start,
+                    LiveTarget {
+                        level,
+                        random,
+                        finalize,
+                        seed,
+                    },
+                    heights,
+                )
+            })
+            .map(drop)
+        })
     }
 
-    pub fn place_jigsaw(&mut self, request: &JigsawRequest, bystanders: &dyn Bystanders) -> Result<Result<(), JavaException>, Unplaced> {
+    pub fn place_jigsaw(
+        &mut self,
+        request: &JigsawRequest,
+        bystanders: &dyn Bystanders,
+    ) -> Result<Result<(), JavaException>, Unplaced> {
         let Some(worldgen) = self.generator.worldgen().cloned() else {
             return Err(Unplaced::Nothing);
         };
         let pieces = worldgen.jigsaw_pieces(self.level_index(), request)?;
-        let (seed, finalize, position) = (self.world_seed, worldgen.finalize().under(self.placing_conditions()), request.position);
-        Ok(self.grow_among(bystanders, |level, random| JavaException::catching(|| place_jigsaw(&pieces, LiveTarget { level, random, finalize, seed }, position, request.keep_jigsaws)).map(drop)))
+        let (seed, finalize, position) = (
+            self.world_seed,
+            worldgen.finalize().under(self.placing_conditions()),
+            request.position,
+        );
+        Ok(self.grow_among(bystanders, |level, random| {
+            JavaException::catching(|| {
+                place_jigsaw(
+                    &pieces,
+                    LiveTarget {
+                        level,
+                        random,
+                        finalize,
+                        seed,
+                    },
+                    position,
+                    request.keep_jigsaws,
+                )
+            })
+            .map(drop)
+        }))
     }
 }

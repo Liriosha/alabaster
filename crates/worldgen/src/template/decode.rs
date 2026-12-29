@@ -30,7 +30,9 @@ pub struct Decoded {
 
 pub fn decode_file(compressed: &[u8]) -> Result<Decoded, String> {
     let mut raw = Vec::new();
-    GzDecoder::new(compressed).read_to_end(&mut raw).map_err(|error| error.to_string())?;
+    GzDecoder::new(compressed)
+        .read_to_end(&mut raw)
+        .map_err(|error| error.to_string())?;
     let tag = read_named(&raw, &mut Accounter::unlimited()).map_err(|error| error.to_string())?;
     Ok(decode(&upgraded(tag)))
 }
@@ -55,14 +57,24 @@ pub fn decode(tag: &Compound) -> Decoded {
     let entities = compounds(tag.list(ENTITIES))
         .filter_map(|entity| {
             let nbt = entity.compound(NBT)?.clone();
-            Some(TemplateEntity { pos: doubles(entity.list(POS)), block_pos: ints(entity.list(BLOCK_POS)), nbt })
+            Some(TemplateEntity {
+                pos: doubles(entity.list(POS)),
+                block_pos: ints(entity.list(BLOCK_POS)),
+                nbt,
+            })
         })
         .collect();
-    Decoded { size: ints(tag.list(SIZE)), palettes, entities, warnings }
+    Decoded {
+        size: ints(tag.list(SIZE)),
+        palettes,
+        entities,
+        warnings,
+    }
 }
 
 pub fn ordered(blocks: Vec<TemplateBlock>) -> Vec<TemplateBlock> {
-    let (with_entities, plain): (Vec<_>, Vec<_>) = blocks.into_iter().partition(|block| block.nbt.is_some());
+    let (with_entities, plain): (Vec<_>, Vec<_>) =
+        blocks.into_iter().partition(|block| block.nbt.is_some());
     let (mut full, mut other): (Vec<_>, Vec<_>) = plain.into_iter().partition(is_full_block);
     let mut with_entities = with_entities;
     let key = |block: &TemplateBlock| (block.pos[1], block.pos[0], block.pos[2]);
@@ -94,7 +106,11 @@ fn compounds(list: Option<&[Tag]>) -> impl Iterator<Item = &Compound> {
 }
 
 fn read_state(tag: &Compound, warnings: &mut Vec<String>) -> BlockState {
-    let Some(block) = tag.string(ID).and_then(identifier::parse).and_then(|name| Block::from_name(&name)) else {
+    let Some(block) = tag
+        .string(ID)
+        .and_then(identifier::parse)
+        .and_then(|name| Block::from_name(&name))
+    else {
         return BlockState::AIR;
     };
     let mut state = block.default_state();
@@ -106,14 +122,22 @@ fn read_state(tag: &Compound, warnings: &mut Vec<String>) -> BlockState {
             continue;
         }
         match value {
-            Tag::String(text) if state.with_named(key, text).is_some() => state = state.with_named(key, text).unwrap_or(state),
-            _ => warnings.push(format!("Unable to read property: {key} with value: {value} for blockstate: {tag}")),
+            Tag::String(text) if state.with_named(key, text).is_some() => {
+                state = state.with_named(key, text).unwrap_or(state)
+            }
+            _ => warnings.push(format!(
+                "Unable to read property: {key} with value: {value} for blockstate: {tag}"
+            )),
         }
     }
     state
 }
 
-fn load_palette(palette: Option<&[Tag]>, blocks: Option<&[Tag]>, warnings: &mut Vec<String>) -> Vec<TemplateBlock> {
+fn load_palette(
+    palette: Option<&[Tag]>,
+    blocks: Option<&[Tag]>,
+    warnings: &mut Vec<String>,
+) -> Vec<TemplateBlock> {
     let states: Vec<BlockState> = palette
         .unwrap_or_default()
         .iter()
@@ -125,8 +149,16 @@ fn load_palette(palette: Option<&[Tag]>, blocks: Option<&[Tag]>, warnings: &mut 
     let infos = compounds(blocks)
         .map(|block| {
             let index = block.int(STATE).unwrap_or(0);
-            let state = usize::try_from(index).ok().and_then(|index| states.get(index)).copied().unwrap_or(BlockState::AIR);
-            TemplateBlock { pos: ints(block.list(POS)), state, nbt: block.compound(NBT).cloned() }
+            let state = usize::try_from(index)
+                .ok()
+                .and_then(|index| states.get(index))
+                .copied()
+                .unwrap_or(BlockState::AIR);
+            TemplateBlock {
+                pos: ints(block.list(POS)),
+                state,
+                nbt: block.compound(NBT).cloned(),
+            }
         })
         .collect();
     ordered(infos)

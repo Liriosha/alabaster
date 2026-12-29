@@ -85,7 +85,10 @@ impl Ground {
     fn follow_border(&mut self, [min_x, max_x, min_z, max_z]: [f64; 4]) {
         let (x, z) = (f64::from(self.pos.0 << 4), f64::from(self.pos.1 << 4));
         let within = |x: f64, z: f64| within_edges(([min_x, max_x], [min_z, max_z]), x, z);
-        self.set(WITHIN_BORDER, within(x, z) && within(x + LAST_COLUMN, z + LAST_COLUMN));
+        self.set(
+            WITHIN_BORDER,
+            within(x, z) && within(x + LAST_COLUMN, z + LAST_COLUMN),
+        );
     }
 
     pub fn can_spawn_entities(&self) -> bool {
@@ -121,7 +124,10 @@ impl Ground {
     }
 
     pub fn is_even(&self, y: i32) -> bool {
-        self.has(WITHIN_BORDER) && self.lacks_structures() && self.floor != 0 && self.surface() == Some(y)
+        self.has(WITHIN_BORDER)
+            && self.lacks_structures()
+            && self.floor != 0
+            && self.surface() == Some(y)
     }
 
     pub fn is_bright(&self, y: i32) -> bool {
@@ -145,7 +151,9 @@ impl Ground {
             return None;
         }
         let layer = 1u16 << (y & 15);
-        (self.solid_layers & layer != 0).then_some(true).or_else(|| (self.open_layers & layer != 0).then_some(false))
+        (self.solid_layers & layer != 0)
+            .then_some(true)
+            .or_else(|| (self.open_layers & layer != 0).then_some(false))
     }
 
     fn read_sections(&mut self, chunk: &Chunk) {
@@ -154,11 +162,18 @@ impl Ground {
             self.solid |= u32::from(section.conducts_everywhere()) << index;
             self.open |= u32::from(section.has_only_air()) << index;
         }
-        self.biome = chunk.uniform_biome().and_then(|biome| u16::try_from(biome).ok()).unwrap_or(NO_BIOME);
+        self.biome = chunk
+            .uniform_biome()
+            .and_then(|biome| u16::try_from(biome).ok())
+            .unwrap_or(NO_BIOME);
     }
 
     fn read_surface(&mut self, chunk: &Chunk) {
-        let Some(top) = chunk.uniform_height(HeightmapKind::WorldSurface).map(|height| height + 1).and_then(|top| i16::try_from(top).ok()) else {
+        let Some(top) = chunk
+            .uniform_height(HeightmapKind::WorldSurface)
+            .map(|height| height + 1)
+            .and_then(|top| i16::try_from(top).ok())
+        else {
             return;
         };
         self.top = top;
@@ -167,14 +182,24 @@ impl Ground {
         self.solid_layers = 0;
         self.open_layers = 0;
         let below = i32::from(top) - 1;
-        let Some(section) = chunk.section_index(below).and_then(|index| chunk.sections.get(index)) else {
+        let Some(section) = chunk
+            .section_index(below)
+            .and_then(|index| chunk.sections.get(index))
+        else {
             return;
         };
         for y in 0..=(below & 15) as usize {
-            let Some(state) = section.uniform_layer(y).filter(|state| !state.has_dynamic_shape()) else {
+            let Some(state) = section
+                .uniform_layer(y)
+                .filter(|state| !state.has_dynamic_shape())
+            else {
                 continue;
             };
-            let layers = if state.is_redstone_conductor() { &mut self.solid_layers } else { &mut self.open_layers };
+            let layers = if state.is_redstone_conductor() {
+                &mut self.solid_layers
+            } else {
+                &mut self.open_layers
+            };
             *layers |= 1 << y;
             if y == (below & 15) as usize {
                 self.floor = state.id();
@@ -192,17 +217,26 @@ pub struct SpawnGrid {
 
 impl Default for SpawnGrid {
     fn default() -> SpawnGrid {
-        SpawnGrid { order: None, edges: NO_EDGES, grounds: Vec::new(), index: PosMap::default() }
+        SpawnGrid {
+            order: None,
+            edges: NO_EDGES,
+            grounds: Vec::new(),
+            index: PosMap::default(),
+        }
     }
 }
 
 impl SpawnGrid {
     fn at(&self, pos: ChunkPos) -> Option<&Ground> {
-        self.index.get(&pos).and_then(|&at| self.grounds.get(at as usize))
+        self.index
+            .get(&pos)
+            .and_then(|&at| self.grounds.get(at as usize))
     }
 
     fn at_mut(&mut self, pos: ChunkPos) -> Option<&mut Ground> {
-        self.index.get(&pos).and_then(|&at| self.grounds.get_mut(at as usize))
+        self.index
+            .get(&pos)
+            .and_then(|&at| self.grounds.get_mut(at as usize))
     }
 
     fn reorder(&mut self, chunk_map: &ChunkMap) -> Vec<Ground> {
@@ -213,7 +247,10 @@ impl SpawnGrid {
         chunk_map.each_spawn_candidate(|pos| {
             let kept = index.get(&pos).and_then(|&at| old.get_mut(at as usize));
             let ground = match kept {
-                Some(kept) => Ground { inhabited: std::mem::take(&mut kept.inhabited), ..*kept },
+                Some(kept) => Ground {
+                    inhabited: std::mem::take(&mut kept.inhabited),
+                    ..*kept
+                },
                 None => {
                     let mut ground = Ground::unread(pos);
                     ground.follow(chunk_map);
@@ -235,10 +272,17 @@ impl Level {
         let edges = [min_x, max_x, min_z, max_z];
         if self.spawn_grid.edges != edges {
             self.spawn_grid.edges = edges;
-            self.spawn_grid.grounds.iter_mut().for_each(|ground| ground.follow_border(edges));
+            self.spawn_grid
+                .grounds
+                .iter_mut()
+                .for_each(|ground| ground.follow_border(edges));
         }
         match self.chunk_map.take_spawn_news() {
-            SpawnNews::Everything => self.spawn_grid.grounds.iter_mut().for_each(|ground| ground.follow(&self.chunk_map)),
+            SpawnNews::Everything => self
+                .spawn_grid
+                .grounds
+                .iter_mut()
+                .for_each(|ground| ground.follow(&self.chunk_map)),
             SpawnNews::Chunks(chunks) => {
                 for pos in chunks {
                     if let Some(ground) = self.spawn_grid.at_mut(pos) {
@@ -257,11 +301,16 @@ impl Level {
     }
 
     pub fn spawn_chunks(&self, mut wanted: impl FnMut(ChunkPos) -> bool) -> Vec<u32> {
-        (0..).zip(&self.spawn_grid.grounds).filter(|(_, ground)| ground.has(TICKING) && wanted(ground.pos)).map(|(at, _)| at).collect()
+        (0..)
+            .zip(&self.spawn_grid.grounds)
+            .filter(|(_, ground)| ground.has(TICKING) && wanted(ground.pos))
+            .map(|(at, _)| at)
+            .collect()
     }
 
     fn ground_holds(&self, ground: &Ground) -> bool {
-        self.chunks.quiet_since(ground.pos, ground.writes) && self.light.quiet_since(ground.pos, ground.lights)
+        self.chunks.quiet_since(ground.pos, ground.writes)
+            && self.light.quiet_since(ground.pos, ground.lights)
     }
 
     pub fn enter_spawn_chunk(&mut self, at: u32, look: bool) -> Ground {
@@ -308,21 +357,36 @@ impl Level {
     #[cfg(test)]
     pub fn survey_spawn_chunks(&mut self) {
         let chunks: Vec<ChunkPos> = self.chunks.keys().copied().collect();
-        let grounds: Vec<Ground> = chunks.into_iter().map(|pos| self.fresh_ground(pos)).collect();
-        let index = (0..).zip(&grounds).map(|(at, ground)| (ground.pos, at)).collect();
-        self.spawn_grid = SpawnGrid { grounds, index, ..SpawnGrid::default() };
+        let grounds: Vec<Ground> = chunks
+            .into_iter()
+            .map(|pos| self.fresh_ground(pos))
+            .collect();
+        let index = (0..)
+            .zip(&grounds)
+            .map(|(at, ground)| (ground.pos, at))
+            .collect();
+        self.spawn_grid = SpawnGrid {
+            grounds,
+            index,
+            ..SpawnGrid::default()
+        };
     }
 
     fn read_ground(&self, ground: &mut Ground) {
         let inside = |axis: i32| (-WORLD_BOUND >> 4..WORLD_BOUND >> 4).contains(&axis);
-        let Some(chunk) = self.loaded_chunk(ground.pos.0, ground.pos.1).filter(|_| inside(ground.pos.0) && inside(ground.pos.1)) else {
+        let Some(chunk) = self
+            .loaded_chunk(ground.pos.0, ground.pos.1)
+            .filter(|_| inside(ground.pos.0) && inside(ground.pos.1))
+        else {
             return;
         };
         ground.set(KNOWN, true);
         ground.set(STRUCTURES, !self.structures.lacks_references(ground.pos));
         ground.read_sections(chunk);
         ground.read_surface(chunk);
-        let bright = ground.surface().is_some_and(|top| self.is_bright_layer(ground.pos, top));
+        let bright = ground
+            .surface()
+            .is_some_and(|top| self.is_bright_layer(ground.pos, top));
         ground.set(BRIGHT, bright);
     }
 
@@ -331,7 +395,8 @@ impl Level {
             && self.light.column((x, z)).is_none_or(|column| {
                 (0..256).all(|at| {
                     let block = [(x << 4) + (at & 15), y, (z << 4) + (at >> 4)];
-                    i32::from(column.light_value(LightLayer::Sky, block)) == OPEN_SKY && column.light_value(LightLayer::Block, block) == 0
+                    i32::from(column.light_value(LightLayer::Sky, block)) == OPEN_SKY
+                        && column.light_value(LightLayer::Block, block) == 0
                 })
             })
     }
@@ -345,6 +410,8 @@ impl Level {
 
     pub fn inhabited_time(&self, pos: ChunkPos) -> Option<i64> {
         let waiting = self.spawn_grid.at(pos).map_or(0, |ground| ground.inhabited);
-        self.chunks.get(&pos).map(|slot| slot.inhabited_time + i64::from(waiting))
+        self.chunks
+            .get(&pos)
+            .map(|slot| slot.inhabited_time + i64::from(waiting))
     }
 }

@@ -1,14 +1,14 @@
 use calcite_nbt::Tag;
 
 use super::super::Game;
+use super::super::play::PlayListener;
 use super::super::text::Text;
 use super::arguments::{entity, identifier};
 use super::message::{CommandError, Message, failure, string as string_tag};
 use super::suggestions::{Builder, Suggester};
-use calcite_brigadier::Suggestions;
 use super::{Ctx, Executor};
-use super::super::play::PlayListener;
 use crate::messages::ConnectionId;
+use calcite_brigadier::Suggestions;
 
 const TARGETS: &str = "targets";
 const TARGET: &str = "target";
@@ -21,7 +21,10 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
     ("posteffect remove targets posteffect", remove),
 ];
 
-pub const SUGGESTERS: &[(&str, Suggester)] = &[("posteffect add targets posteffect", suggest_none), ("posteffect remove targets posteffect", suggest_none)];
+pub const SUGGESTERS: &[(&str, Suggester)] = &[
+    ("posteffect add targets posteffect", suggest_none),
+    ("posteffect remove targets posteffect", suggest_none),
+];
 
 fn suggest_none(_: &Game, _: &Ctx, builder: Builder) -> Suggestions<Message> {
     builder.build()
@@ -33,7 +36,11 @@ struct Messages {
     multiple: &'static str,
 }
 
-fn track(game: &mut Game, context: &Ctx, change: impl Fn(&mut PlayListener) -> bool) -> Result<Vec<(ConnectionId, i32)>, CommandError> {
+fn track(
+    game: &mut Game,
+    context: &Ctx,
+    change: impl Fn(&mut PlayListener) -> bool,
+) -> Result<Vec<(ConnectionId, i32)>, CommandError> {
     let targets = game.get_players(entity(context, TARGETS), &context.source)?;
     let mut tracked = Vec::new();
     for target in targets {
@@ -43,7 +50,13 @@ fn track(game: &mut Game, context: &Ctx, change: impl Fn(&mut PlayListener) -> b
     Ok(tracked)
 }
 
-fn feedback(game: &Game, context: &Ctx, tracked: &[(ConnectionId, i32)], messages: &Messages, effect: Option<&str>) -> Result<i32, CommandError> {
+fn feedback(
+    game: &Game,
+    context: &Ctx,
+    tracked: &[(ConnectionId, i32)],
+    messages: &Messages,
+    effect: Option<&str>,
+) -> Result<i32, CommandError> {
     if tracked.iter().all(|(_, changed)| *changed == 0) {
         return Err(failure(messages.failed, Vec::new()));
     }
@@ -51,8 +64,20 @@ fn feedback(game: &Game, context: &Ctx, tracked: &[(ConnectionId, i32)], message
     Ok(game.send_tracked_values(
         &context.source,
         tracked,
-        |name, _| Text::translatable(messages.single, shown.iter().cloned().chain([name]).collect()).into_tag(),
-        |count, _| Text::translatable(messages.multiple, shown.iter().cloned().chain([Tag::Int(count)]).collect()).into_tag(),
+        |name, _| {
+            Text::translatable(
+                messages.single,
+                shown.iter().cloned().chain([name]).collect(),
+            )
+            .into_tag()
+        },
+        |count, _| {
+            Text::translatable(
+                messages.multiple,
+                shown.iter().cloned().chain([Tag::Int(count)]).collect(),
+            )
+            .into_tag()
+        },
     ))
 }
 
@@ -90,12 +115,19 @@ fn remove(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 
 fn list(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let target = game.get_players(entity(context, TARGET), &context.source)?[0];
-    let effects: Vec<String> = game.player(target).map(|player| player.post_effects().to_vec()).unwrap_or_default();
+    let effects: Vec<String> = game
+        .player(target)
+        .map(|player| player.post_effects().to_vec())
+        .unwrap_or_default();
     let name = game.display_name_of(target.into());
     let message = if effects.is_empty() {
         Text::translatable("commands.posteffect.list.empty", vec![name])
     } else {
-        let arguments = vec![name, Tag::Int(effects.len() as i32), string_tag(&effects.join(", "))];
+        let arguments = vec![
+            name,
+            Tag::Int(effects.len() as i32),
+            string_tag(&effects.join(", ")),
+        ];
         Text::translatable("commands.posteffect.list.success", arguments)
     };
     game.send_success(&context.source, || message.into_tag(), false);

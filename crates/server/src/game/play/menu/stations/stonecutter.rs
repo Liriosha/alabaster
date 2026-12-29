@@ -9,7 +9,10 @@ const NOT_SELECTED: i32 = -1;
 const TAKE_RESULT: &str = "minecraft:ui.stonecutter.take_result";
 
 pub(super) fn accepts(stack: &ItemStack) -> bool {
-    recipes().stonecutter.iter().any(|recipe| recipe.input.contains(&stack.item))
+    recipes()
+        .stonecutter
+        .iter()
+        .any(|recipe| recipe.input.contains(&stack.item))
 }
 
 fn recipes_for(stack: Option<&ItemStack>) -> Vec<usize> {
@@ -41,10 +44,19 @@ impl PlayListener {
 
     fn setup_cut(&mut self, index: i32) {
         let choices = &self.menus.active().contents.station.choices;
-        let chosen = usize::try_from(index).ok().and_then(|index| choices.get(index)).copied();
+        let chosen = usize::try_from(index)
+            .ok()
+            .and_then(|index| choices.get(index))
+            .copied();
         match chosen {
             Some(choice) => {
-                let data = self.menus.active().contents.recipe_set.clone().unwrap_or_else(recipes);
+                let data = self
+                    .menus
+                    .active()
+                    .contents
+                    .recipe_set
+                    .clone()
+                    .unwrap_or_else(recipes);
                 let recipe = &data.stonecutter[choice];
                 self.state().recipe = Some(recipe.recipe);
                 self.set_product(created(&recipe.result));
@@ -60,7 +72,8 @@ impl PlayListener {
         if self.state().selected == button {
             return false;
         }
-        let valid = usize::try_from(button).is_ok_and(|index| index < self.menus.active().contents.station.choices.len());
+        let valid = usize::try_from(button)
+            .is_ok_and(|index| index < self.menus.active().contents.station.choices.len());
         if valid {
             self.state().selected = button;
             self.setup_cut(button);

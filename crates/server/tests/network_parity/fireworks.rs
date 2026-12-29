@@ -41,9 +41,18 @@ const SHOTS: &[(&str, &str)] = &[
         "a rocket shot at an angle hits a pig and explodes with two stars",
         r#"summon firework_rocket 0.5 -59.5 -5.5 {ShotAtAngle:1b,Motion:[0.6d,0.0d,0.0d],LifeTime:40,FireworksItem:{id:"minecraft:firework_rocket",count:1,components:{"minecraft:fireworks":{explosions:[{shape:"large_ball",colors:[I;255]},{shape:"creeper",colors:[I;65280],fade_colors:[I;16777215],has_twinkle:1b}]}}}}"#,
     ),
-    ("a plain rocket bumps into the ceiling and pops", r#"summon firework_rocket 7.5 -60 -2.5 {LifeTime:20}"#),
-    ("a silent rocket rises without its launch sound", r#"summon firework_rocket -4.5 -60 4.5 {LifeTime:5,Silent:1b}"#),
-    ("a dispenser shoots a rocket up", "setblock -4 -60 -3 redstone_block"),
+    (
+        "a plain rocket bumps into the ceiling and pops",
+        r#"summon firework_rocket 7.5 -60 -2.5 {LifeTime:20}"#,
+    ),
+    (
+        "a silent rocket rises without its launch sound",
+        r#"summon firework_rocket -4.5 -60 4.5 {LifeTime:5,Silent:1b}"#,
+    ),
+    (
+        "a dispenser shoots a rocket up",
+        "setblock -4 -60 -3 redstone_block",
+    ),
     ("shrinks the world border", "worldborder set 24"),
     (
         "a rocket shot at an angle hits the world border and explodes",
@@ -53,26 +62,68 @@ const SHOTS: &[(&str, &str)] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "fireworks", &[(OPERATOR, launch)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "fireworks",
+        &[(OPERATOR, launch)],
+    )
 }
 
 fn launch(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     for command in SCENE {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands still", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands still",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
     for (label, command) in SHOTS {
         session.step(label, &[play::chat_command(command)], FLIGHT);
     }
     let hand = Sequence::default();
-    session.step("launches a rocket from the floor", &[hand.click(MAIN_HAND, FLOOR, Direction::Up, CLICK)], FLIGHT);
+    session.step(
+        "launches a rocket from the floor",
+        &[hand.click(MAIN_HAND, FLOOR, Direction::Up, CLICK)],
+        FLIGHT,
+    );
     for command in CROSSBOW {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    session.step("loads the crossbow with the rocket in its other hand", &[hand.use_item(MAIN_HAND, UP)], SETTLE);
-    session.step("lets go of the loaded crossbow", &[single(ItemAction::ReleaseUseItem)], SETTLE);
-    session.step("shoots the rocket straight up", &[hand.use_item(MAIN_HAND, UP)], FLIGHT);
-    session.step("kills the pigs", &[play::chat_command("kill @e[type=!player]")], SETTLE);
+    session.step(
+        "loads the crossbow with the rocket in its other hand",
+        &[hand.use_item(MAIN_HAND, UP)],
+        SETTLE,
+    );
+    session.step(
+        "lets go of the loaded crossbow",
+        &[single(ItemAction::ReleaseUseItem)],
+        SETTLE,
+    );
+    session.step(
+        "shoots the rocket straight up",
+        &[hand.use_item(MAIN_HAND, UP)],
+        FLIGHT,
+    );
+    session.step(
+        "kills the pigs",
+        &[play::chat_command("kill @e[type=!player]")],
+        SETTLE,
+    );
 }

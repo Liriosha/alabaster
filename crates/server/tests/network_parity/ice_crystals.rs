@@ -32,13 +32,20 @@ const PLACED: &[&str] = &[
     "execute if block 1 -59 2 ice_crystal[facing=east]",
     "execute if block -2 -60 2 ice_crystal[waterlogged=true]",
 ];
-const UNSUPPORTED: &[&str] = &["setblock 0 -59 2 air", "execute if block 0 -58 2 ice_crystal", "execute if block 0 -59 1 air"];
+const UNSUPPORTED: &[&str] = &[
+    "setblock 0 -59 2 air",
+    "execute if block 0 -58 2 ice_crystal",
+    "execute if block 0 -59 1 air",
+];
 const PUSHED: &[&str] = &[
     "setblock 2 -59 1 ice_crystal[facing=up]",
     "setblock 2 -59 0 sticky_piston[facing=south]",
     "setblock 2 -59 -1 redstone_block",
 ];
-const PUSH_LOOKS: &[&str] = &["execute if block 2 -59 1 piston_head", "execute if block 2 -59 2 air"];
+const PUSH_LOOKS: &[&str] = &[
+    "execute if block 2 -59 1 piston_head",
+    "execute if block 2 -59 2 air",
+];
 const SHOTS: &[&str] = &[
     "fill 2 -59 -1 2 -59 2 air",
     "setblock 2 -59 3 ice_crystal[facing=up]",
@@ -48,10 +55,20 @@ const SHOTS: &[&str] = &[
     "summon arrow 2.5 -58.6 0.5 {Motion:[0d,0d,1d],NoGravity:1b,pickup:0b}",
     "summon arrow -1.5 -58.6 0.5 {Motion:[0d,0d,1d],NoGravity:1b,pickup:0b}",
 ];
-const CLEANUP: &[&str] = &["kill @e[type=arrow]", "fill -3 -61 -1 3 -57 4 air", "fill -3 -61 -1 3 -61 4 stone", "gamerule block_drops true"];
+const CLEANUP: &[&str] = &[
+    "kill @e[type=arrow]",
+    "fill -3 -61 -1 3 -57 4 air",
+    "fill -3 -61 -1 3 -61 4 stone",
+    "gamerule block_drops true",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, crystals)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, crystals)],
+    )
 }
 
 fn crystals(session: &mut Session) {
@@ -70,7 +87,11 @@ fn crystals(session: &mut Session) {
     }
     run(session, PUSH_LOOKS);
     for command in SHOTS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], FLIGHT);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            FLIGHT,
+        );
     }
     run(session, CLEANUP);
 }

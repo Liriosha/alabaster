@@ -31,7 +31,10 @@ impl Drop for Server {
 }
 
 pub fn free_port() -> u16 {
-    TcpListener::bind(("127.0.0.1", 0)).and_then(|listener| listener.local_addr()).expect("a local port is free").port()
+    TcpListener::bind(("127.0.0.1", 0))
+        .and_then(|listener| listener.local_addr())
+        .expect("a local port is free")
+        .port()
 }
 
 pub fn prepare(dir: &Path, properties: &str) {
@@ -53,7 +56,12 @@ pub fn ours(dir: &Path) -> Command {
 impl Server {
     pub fn start(mut command: Command, dir: &Path) -> Server {
         let log = File::create(dir.join(STDOUT_LOG)).expect("the log is writable");
-        let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().expect("the server starts");
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("the server starts");
         let stdout = child.stdout.take().expect("stdout is piped");
         let (sender, lines) = mpsc::channel();
         thread::spawn(move || {
@@ -70,7 +78,10 @@ impl Server {
         let deadline = Instant::now() + STARTUP_LIMIT;
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
-            let line = self.lines.recv_timeout(left).unwrap_or_else(|_| panic!("the server never printed {text}"));
+            let line = self
+                .lines
+                .recv_timeout(left)
+                .unwrap_or_else(|_| panic!("the server never printed {text}"));
             writeln!(self.log, "{line}").expect("the log is writable");
             if line.contains(text) {
                 return;
@@ -80,9 +91,14 @@ impl Server {
 
     pub fn stop(mut self) {
         let mut stdin = self.child.stdin.take().expect("stdin is piped");
-        stdin.write_all(b"stop\n").expect("the server reads its console");
+        stdin
+            .write_all(b"stop\n")
+            .expect("the server reads its console");
         let deadline = Instant::now() + STOP_LIMIT;
-        while let Ok(line) = self.lines.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+        while let Ok(line) = self
+            .lines
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+        {
             writeln!(self.log, "{line}").expect("the log is writable");
         }
         drop(stdin);

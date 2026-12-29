@@ -18,7 +18,11 @@ impl AvoiderView for World {
         let low = [0, 1, 2].map(|axis| low[axis] - inflate[axis]);
         let high = [0, 1, 2].map(|axis| high[axis] + inflate[axis]);
         if threats == Threats::Monsters && self.hunt.grove.on {
-            let monsters = self.hunt.monsters.iter().filter(|monster| monster.enemy && monster.intersects(low, high));
+            let monsters = self
+                .hunt
+                .monsters
+                .iter()
+                .filter(|monster| monster.enemy && monster.intersects(low, high));
             return monsters.map(super::snow::Monster::combatant).collect();
         }
         if threats != Threats::Players {
@@ -29,7 +33,11 @@ impl AvoiderView for World {
             .filter(|player| {
                 let [x, y, z] = player.position;
                 let min = [x - PLAYER_HALF_WIDTH, y, z - PLAYER_HALF_WIDTH];
-                let max = [x + PLAYER_HALF_WIDTH, y + PLAYER_HEIGHT, z + PLAYER_HALF_WIDTH];
+                let max = [
+                    x + PLAYER_HALF_WIDTH,
+                    y + PLAYER_HEIGHT,
+                    z + PLAYER_HALF_WIDTH,
+                ];
                 overlaps(low, high, min, max)
             })
             .map(|player| Combatant::of_player(&player.glimpse()))
@@ -39,7 +47,8 @@ impl AvoiderView for World {
     fn create_path_to_point(&mut self, target: [f64; 3], accuracy: i32) -> bool {
         let found = self.script.next_int_bounded(5) != 0;
         let [x, y, z] = target.map(|axis| axis.floor() as i32);
-        self.events.push(format!("createPath {x} {y} {z} {accuracy} {found}"));
+        self.events
+            .push(format!("createPath {x} {y} {z} {accuracy} {found}"));
         if found {
             self.target = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
         }
@@ -93,12 +102,14 @@ impl HopperView for World {
     }
 
     fn raid_carrot(&mut self, [x, y, z]: [i32; 3], age: i32) {
-        self.events.push(format!("setBlock {x} {y} {z} {BLOCK_CLIENTS}"));
+        self.events
+            .push(format!("setBlock {x} {y} {z} {BLOCK_CLIENTS}"));
         if age == 0 {
             self.placed.insert([x, y, z], None);
             return;
         }
         self.placed.insert([x, y, z], Some(age - 1));
-        self.events.push(format!("levelEvent {GRASS_EVENT} {x} {y} {z}"));
+        self.events
+            .push(format!("levelEvent {GRASS_EVENT} {x} {y} {z}"));
     }
 }

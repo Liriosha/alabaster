@@ -27,7 +27,9 @@ pub fn initialize_border(border: &Border) -> Vec<u8> {
 }
 
 pub fn set_border_size(size: f64) -> Vec<u8> {
-    PacketWriter::new(clientbound::SET_BORDER_SIZE).f64(size).finish()
+    PacketWriter::new(clientbound::SET_BORDER_SIZE)
+        .f64(size)
+        .finish()
 }
 
 pub fn set_border_lerp_size(old_size: f64, new_size: f64, lerp_time: i64) -> Vec<u8> {
@@ -39,13 +41,20 @@ pub fn set_border_lerp_size(old_size: f64, new_size: f64, lerp_time: i64) -> Vec
 }
 
 pub fn set_border_center(x: f64, z: f64) -> Vec<u8> {
-    PacketWriter::new(clientbound::SET_BORDER_CENTER).f64(x).f64(z).finish()
+    PacketWriter::new(clientbound::SET_BORDER_CENTER)
+        .f64(x)
+        .f64(z)
+        .finish()
 }
 
 pub fn set_border_warning_delay(ticks: i32) -> Vec<u8> {
-    PacketWriter::new(clientbound::SET_BORDER_WARNING_DELAY).varint(ticks).finish()
+    PacketWriter::new(clientbound::SET_BORDER_WARNING_DELAY)
+        .varint(ticks)
+        .finish()
 }
 
 pub fn set_border_warning_distance(blocks: i32) -> Vec<u8> {
-    PacketWriter::new(clientbound::SET_BORDER_WARNING_DISTANCE).varint(blocks).finish()
+    PacketWriter::new(clientbound::SET_BORDER_WARNING_DISTANCE)
+        .varint(blocks)
+        .finish()
 }

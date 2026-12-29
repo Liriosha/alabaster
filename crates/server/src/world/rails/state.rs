@@ -4,7 +4,12 @@ use super::super::Level;
 use super::super::blocks::{Pos, UPDATE_ALL};
 use super::shape::{Shape, is_rail_at, is_straight};
 
-const HORIZONTAL: [Direction; 4] = [Direction::North, Direction::East, Direction::South, Direction::West];
+const HORIZONTAL: [Direction; 4] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
 
 pub struct RailState {
     pub pos: Pos,
@@ -24,16 +29,22 @@ impl RailState {
     }
 
     fn at(level: &Level, pos: Pos) -> Option<RailState> {
-        [pos, Direction::Up.relative(pos), Direction::Down.relative(pos)]
-            .into_iter()
-            .find(|&candidate| is_rail_at(level, candidate))
-            .map(|found| RailState::new(found, level.block(found)))
+        [
+            pos,
+            Direction::Up.relative(pos),
+            Direction::Down.relative(pos),
+        ]
+        .into_iter()
+        .find(|&candidate| is_rail_at(level, candidate))
+        .map(|found| RailState::new(found, level.block(found)))
     }
 
     fn remove_soft_connections(&mut self, level: &Level) {
         let mut index = 0;
         while index < self.connections.len() {
-            match RailState::at(level, self.connections[index]).filter(|rail| rail.has_connection(self.pos)) {
+            match RailState::at(level, self.connections[index])
+                .filter(|rail| rail.has_connection(self.pos))
+            {
                 Some(rail) => {
                     self.connections[index] = rail.pos;
                     index += 1;
@@ -46,13 +57,19 @@ impl RailState {
     }
 
     fn has_rail(level: &Level, pos: Pos) -> bool {
-        [pos, Direction::Up.relative(pos), Direction::Down.relative(pos)]
-            .into_iter()
-            .any(|candidate| is_rail_at(level, candidate))
+        [
+            pos,
+            Direction::Up.relative(pos),
+            Direction::Down.relative(pos),
+        ]
+        .into_iter()
+        .any(|candidate| is_rail_at(level, candidate))
     }
 
     fn has_connection(&self, [x, _, z]: Pos) -> bool {
-        self.connections.iter().any(|&[cx, _, cz]| cx == x && cz == z)
+        self.connections
+            .iter()
+            .any(|&[cx, _, cz]| cx == x && cz == z)
     }
 
     pub fn count_potential_connections(&self, level: &Level) -> usize {
@@ -68,8 +85,13 @@ impl RailState {
 
     fn connect_to(&mut self, level: &mut Level, rail: &RailState) {
         self.connections.push(rail.pos);
-        let [n, s, w, e] = [Direction::North, Direction::South, Direction::West, Direction::East]
-            .map(|direction| self.has_connection(direction.relative(self.pos)));
+        let [n, s, w, e] = [
+            Direction::North,
+            Direction::South,
+            Direction::West,
+            Direction::East,
+        ]
+        .map(|direction| self.has_connection(direction.relative(self.pos)));
         let mut shape = None;
         if n || s {
             shape = Some(Shape::NorthSouth);
@@ -86,7 +108,9 @@ impl RailState {
     }
 
     fn ascend(&self, level: &Level, shape: Option<Shape>) -> Option<Shape> {
-        let raised = |direction: Direction| is_rail_at(level, Direction::Up.relative(direction.relative(self.pos)));
+        let raised = |direction: Direction| {
+            is_rail_at(level, Direction::Up.relative(direction.relative(self.pos)))
+        };
         let mut shape = shape;
         if shape == Some(Shape::NorthSouth) {
             if raised(Direction::North) {
@@ -115,9 +139,20 @@ impl RailState {
         neighbor.can_connect_to(self)
     }
 
-    pub fn place(mut self, level: &mut Level, has_signal: bool, first: bool, default: Shape) -> RailState {
-        let [n, s, w, e] = [Direction::North, Direction::South, Direction::West, Direction::East]
-            .map(|direction| self.has_neighbor_rail(level, direction.relative(self.pos)));
+    pub fn place(
+        mut self,
+        level: &mut Level,
+        has_signal: bool,
+        first: bool,
+        default: Shape,
+    ) -> RailState {
+        let [n, s, w, e] = [
+            Direction::North,
+            Direction::South,
+            Direction::West,
+            Direction::East,
+        ]
+        .map(|direction| self.has_neighbor_rail(level, direction.relative(self.pos)));
         let (north_or_south, west_or_east) = (n || s, w || e);
         let mut shape = None;
         if north_or_south && !west_or_east {
@@ -183,9 +218,13 @@ fn powered_curve(shape: Option<Shape>, has_signal: bool, [n, s, w, e]: [bool; 4]
         (n && e, Shape::NorthEast),
         (n && w, Shape::NorthWest),
     ];
-    let order: [usize; 4] = if has_signal { [0, 1, 2, 3] } else { [3, 2, 1, 0] };
-    order
-        .iter()
-        .map(|&index| corners[index])
-        .fold(shape, |shape, (joined, corner)| if joined { Some(corner) } else { shape })
+    let order: [usize; 4] = if has_signal {
+        [0, 1, 2, 3]
+    } else {
+        [3, 2, 1, 0]
+    };
+    order.iter().map(|&index| corners[index]).fold(
+        shape,
+        |shape, (joined, corner)| if joined { Some(corner) } else { shape },
+    )
 }

@@ -20,7 +20,9 @@ pub struct Folding {
 
 impl Folding {
     pub const fn new() -> Folding {
-        Folding { folded: [0; index_words(MAX_WORDS) + MAX_DISTINCT] }
+        Folding {
+            folded: [0; index_words(MAX_WORDS) + MAX_DISTINCT],
+        }
     }
 
     pub fn fold(&mut self, words: &[u64]) -> Option<&[u64]> {
@@ -47,7 +49,9 @@ impl Folding {
                                 slots[slot] = distinct as u16;
                                 break distinct - 1;
                             }
-                            taken if self.folded[index + usize::from(taken) - 1] == word => break usize::from(taken) - 1,
+                            taken if self.folded[index + usize::from(taken) - 1] == word => {
+                                break usize::from(taken) - 1;
+                            }
                             _ => slot = (slot + 1) % SLOTS,
                         }
                     }

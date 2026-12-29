@@ -19,11 +19,20 @@ pub struct UserBanEntry<'a> {
 }
 
 fn ban_json(details: &BanDetails) -> dto::Ban<'_> {
-    dto::Ban { reason: details.reason.as_deref(), source: &details.source, expires: details.expires.map(JavaInstant::of_date) }
+    dto::Ban {
+        reason: details.reason.as_deref(),
+        source: &details.source,
+        expires: details.expires.map(JavaInstant::of_date),
+    }
 }
 
 fn op_json(op: &Op) -> JsonElement {
-    dto::operator(op.user().id, &op.user().name, op.level(), op.bypasses_player_limit)
+    dto::operator(
+        op.user().id,
+        &op.user().name,
+        op.level(),
+        op.bypasses_player_limit,
+    )
 }
 
 impl PlayerLists {
@@ -41,7 +50,11 @@ impl PlayerLists {
 
     pub fn op_with(&mut self, user: &Profile, level: u8, bypasses: Option<bool>) {
         let key = uuid_to_string(user.id);
-        let bypasses = bypasses.unwrap_or_else(|| self.ops.get(&key).is_some_and(|op| op.bypasses_player_limit));
+        let bypasses = bypasses.unwrap_or_else(|| {
+            self.ops
+                .get(&key)
+                .is_some_and(|op| op.bypasses_player_limit)
+        });
         let op = Op::new(name_and_id_of(user), level, bypasses);
         let notice = op_json(&op);
         self.ops.add(key, op);
@@ -71,14 +84,22 @@ impl PlayerLists {
         self.ops
             .entries()
             .into_iter()
-            .map(|(_, op)| OpEntry { user: op.user().clone(), level: op.level(), bypasses_player_limit: op.bypasses_player_limit })
+            .map(|(_, op)| OpEntry {
+                user: op.user().clone(),
+                level: op.level(),
+                bypasses_player_limit: op.bypasses_player_limit,
+            })
             .collect()
     }
 
     pub fn ban(&mut self, user: &Profile, details: BanDetails) -> bool {
         let key = uuid_to_string(user.id);
         let user = name_and_id_of(user);
-        if self.bans.get(&key).is_some_and(|known| known.user == user && known.details.same_ban(&details)) {
+        if self
+            .bans
+            .get(&key)
+            .is_some_and(|known| known.user == user && known.details.same_ban(&details))
+        {
             return false;
         }
         let notice = dto::user_ban(user.id, &user.name, &ban_json(&details));
@@ -91,23 +112,38 @@ impl PlayerLists {
         if !self.bans.remove(&uuid_to_string(user.id)) {
             return false;
         }
-        self.notifier.notify("bans/removed", Some(dto::player(user.id, &user.name)));
+        self.notifier
+            .notify("bans/removed", Some(dto::player(user.id, &user.name)));
         true
     }
 
     pub fn clear_bans(&mut self) {
         for (_, ban) in self.bans.entries() {
-            self.notifier.notify("bans/removed", Some(dto::player(ban.user.id, &ban.user.name)));
+            self.notifier.notify(
+                "bans/removed",
+                Some(dto::player(ban.user.id, &ban.user.name)),
+            );
         }
         self.bans.clear();
     }
 
     pub fn user_ban_entries(&self) -> Vec<UserBanEntry<'_>> {
-        self.bans.entries().into_iter().map(|(_, ban)| UserBanEntry { user: &ban.user, details: &ban.details }).collect()
+        self.bans
+            .entries()
+            .into_iter()
+            .map(|(_, ban)| UserBanEntry {
+                user: &ban.user,
+                details: &ban.details,
+            })
+            .collect()
     }
 
     pub fn ban_ip(&mut self, ip: &str, details: BanDetails) -> bool {
-        if self.ip_bans.get(ip).is_some_and(|known| known.details.same_ban(&details)) {
+        if self
+            .ip_bans
+            .get(ip)
+            .is_some_and(|known| known.details.same_ban(&details))
+        {
             return false;
         }
         let notice = dto::ip_ban(ip, &ban_json(&details));
@@ -120,19 +156,25 @@ impl PlayerLists {
         if !self.ip_bans.remove(ip) {
             return false;
         }
-        self.notifier.notify("ip_bans/removed", Some(JsonElement::String(ip.to_owned())));
+        self.notifier
+            .notify("ip_bans/removed", Some(JsonElement::String(ip.to_owned())));
         true
     }
 
     pub fn clear_ip_bans(&mut self) {
         for (ip, _) in self.ip_bans.entries() {
-            self.notifier.notify("ip_bans/removed", Some(JsonElement::String(ip.to_owned())));
+            self.notifier
+                .notify("ip_bans/removed", Some(JsonElement::String(ip.to_owned())));
         }
         self.ip_bans.clear();
     }
 
     pub fn ip_ban_entries(&self) -> Vec<(&str, &BanDetails)> {
-        self.ip_bans.entries().into_iter().map(|(ip, ban)| (ip, &ban.details)).collect()
+        self.ip_bans
+            .entries()
+            .into_iter()
+            .map(|(ip, ban)| (ip, &ban.details))
+            .collect()
     }
 
     pub fn add_to_whitelist(&mut self, user: &Profile) {
@@ -146,19 +188,25 @@ impl PlayerLists {
         if !self.whitelist.remove(&uuid_to_string(user.id)) {
             return false;
         }
-        self.notifier.notify("allowlist/removed", Some(dto::player(user.id, &user.name)));
+        self.notifier
+            .notify("allowlist/removed", Some(dto::player(user.id, &user.name)));
         true
     }
 
     pub fn clear_whitelist(&mut self) {
         for (_, user) in self.whitelist.entries() {
-            self.notifier.notify("allowlist/removed", Some(dto::player(user.id, &user.name)));
+            self.notifier
+                .notify("allowlist/removed", Some(dto::player(user.id, &user.name)));
         }
         self.whitelist.clear();
     }
 
     pub fn whitelist_entries(&self) -> Vec<Profile> {
-        self.whitelist.entries().into_iter().map(|(_, user)| user.clone()).collect()
+        self.whitelist
+            .entries()
+            .into_iter()
+            .map(|(_, user)| user.clone())
+            .collect()
     }
 }
 

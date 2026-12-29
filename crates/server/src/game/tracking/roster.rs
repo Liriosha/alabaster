@@ -68,7 +68,18 @@ pub struct Roster {
 
 impl Row {
     pub fn new(id: i32, owner: Owner, slot: u32, range: i32, position: [f64; 3]) -> Row {
-        Row { id, slot, range, section: section_of(position), owner, section_changed: false, ticking: false, ticking_at: None, steady_left: 0, steady_owed: 0 }
+        Row {
+            id,
+            slot,
+            range,
+            section: section_of(position),
+            owner,
+            section_changed: false,
+            ticking: false,
+            ticking_at: None,
+            steady_left: 0,
+            steady_owed: 0,
+        }
     }
 
     pub fn chunk(&self) -> (i32, i32) {
@@ -94,7 +105,9 @@ impl Row {
 
     pub fn wake(&mut self, tracked: &mut Tracked) {
         self.steady_left = 0;
-        tracked.synced.catch_up(std::mem::take(&mut self.steady_owed));
+        tracked
+            .synced
+            .catch_up(std::mem::take(&mut self.steady_owed));
     }
 
     pub fn rest(&mut self, tracked: &Tracked) {
@@ -104,7 +117,15 @@ impl Row {
 
 impl Block {
     fn empty() -> Block {
-        Block { x: [NOWHERE; BLOCK], z: [NOWHERE; BLOCK], reach: [0.0; BLOCK], carrying: 0, strayed: 0, players: 0, crossed: 0 }
+        Block {
+            x: [NOWHERE; BLOCK],
+            z: [NOWHERE; BLOCK],
+            reach: [0.0; BLOCK],
+            carrying: 0,
+            strayed: 0,
+            players: 0,
+            crossed: 0,
+        }
     }
 
     pub fn near(&self, [x, _, z]: [f64; 3]) -> u64 {
@@ -119,10 +140,15 @@ impl Block {
 
 fn packed(flags: &[bool; BLOCK]) -> u64 {
     const GATHER: u64 = 0x0102_0408_1020_4080;
-    flags.as_chunks::<8>().0.iter().enumerate().fold(0, |bits, (at, flags)| {
-        let byte = u64::from_le_bytes(flags.map(u8::from)).wrapping_mul(GATHER) >> 56;
-        bits | byte << (at * 8)
-    })
+    flags
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .enumerate()
+        .fold(0, |bits, (at, flags)| {
+            let byte = u64::from_le_bytes(flags.map(u8::from)).wrapping_mul(GATHER) >> 56;
+            bits | byte << (at * 8)
+        })
 }
 
 fn bits(mut word: u64) -> impl Iterator<Item = usize> {
@@ -134,12 +160,17 @@ fn bits(mut word: u64) -> impl Iterator<Item = usize> {
 }
 
 pub fn seats(blocks: impl Iterator<Item = u64>) -> impl Iterator<Item = u32> {
-    blocks.enumerate().flat_map(|(block, word)| bits(word).map(move |at| (block * BLOCK + at) as u32))
+    blocks
+        .enumerate()
+        .flat_map(|(block, word)| bits(word).map(move |at| (block * BLOCK + at) as u32))
 }
 
 impl Reaches {
     fn scaled(&self, range: i32) -> Option<i32> {
-        self.ranges.iter().find(|(known, _)| *known == range).map(|&(_, scaled)| scaled)
+        self.ranges
+            .iter()
+            .find(|(known, _)| *known == range)
+            .map(|&(_, scaled)| scaled)
     }
 
     fn squared(&self, range: i32) -> f64 {
@@ -148,7 +179,11 @@ impl Reaches {
     }
 
     fn hold(&self, shared: &Shared, view_blocks: i32) -> bool {
-        self.view_blocks == view_blocks && self.ranges.iter().all(|&(range, scaled)| shared.scaled_tracking_range(range) == scaled)
+        self.view_blocks == view_blocks
+            && self
+                .ranges
+                .iter()
+                .all(|&(range, scaled)| shared.scaled_tracking_range(range) == scaled)
     }
 }
 
@@ -171,7 +206,11 @@ impl Roster {
 
     pub fn at(&mut self, seat: u32) -> Option<(&mut Row, &mut Tracked, &mut Viewers)> {
         let at = seat as usize;
-        Some((&mut self.rows[at], self.tracked[at].as_mut()?, &mut self.viewers))
+        Some((
+            &mut self.rows[at],
+            self.tracked[at].as_mut()?,
+            &mut self.viewers,
+        ))
     }
 
     pub fn blocks(&self) -> &[Block] {
@@ -217,7 +256,8 @@ impl Roster {
             self.blocks.push(Block::empty());
             self.viewers.reach(self.blocks.len());
         }
-        self.rows.push(Row::new(0, Owner::Entity, NO_SLOT, 0, [0.0; 3]));
+        self.rows
+            .push(Row::new(0, Owner::Entity, NO_SLOT, 0, [0.0; 3]));
         self.tracked.push(None);
         (self.rows.len() - 1) as u32
     }
@@ -279,7 +319,11 @@ impl Roster {
         for (block, rows) in self.blocks.iter_mut().zip(self.rows.chunks(BLOCK)) {
             (block.carrying, block.strayed, block.crossed) = (0, 0, 0);
             for (at, row) in rows.iter().enumerate() {
-                let spot = if row.slot == NO_SLOT { None } else { entities.spot_in_slot(row.id, row.slot) };
+                let spot = if row.slot == NO_SLOT {
+                    None
+                } else {
+                    entities.spot_in_slot(row.id, row.slot)
+                };
                 let Some(spot) = spot else {
                     (block.x[at], block.z[at]) = (NOWHERE, NOWHERE);
                     continue;
@@ -311,7 +355,10 @@ impl Roster {
                 continue;
             };
             tracked.seen_by.retain(|&other| other != viewer.id);
-            lost.push((self.rows[seat as usize].id, tracked.boss_bar.as_deref().copied()));
+            lost.push((
+                self.rows[seat as usize].id,
+                tracked.boss_bar.as_deref().copied(),
+            ));
         }
         lost
     }

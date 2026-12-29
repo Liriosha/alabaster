@@ -6,7 +6,11 @@ use super::players::OPERATOR;
 use super::scenario::compare_scattered_scenarios;
 use super::spawned::type_id;
 
-const MOVERS: [&str; 3] = ["minecraft:chest_minecart", "minecraft:hopper_minecart", "minecraft:oak_chest_boat"];
+const MOVERS: [&str; 3] = [
+    "minecraft:chest_minecart",
+    "minecraft:hopper_minecart",
+    "minecraft:oak_chest_boat",
+];
 const TRANSFER_TICKS: u64 = 30;
 const DROP_TICKS: u64 = 6;
 
@@ -62,7 +66,12 @@ const READ: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "cart-hoppers", &[(OPERATOR, hoppers)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "cart-hoppers",
+        &[(OPERATOR, hoppers)],
+    )
 }
 
 fn hoppers(session: &mut Session) {
@@ -77,5 +86,12 @@ fn hoppers(session: &mut Session) {
     commands::run(session, DROPPING);
     step_ticks_at_once(session, DROP_TICKS);
     commands::run(session, READ);
-    commands::run(session, &["kill @e[type=!player]", "kill @e[type=item]", "tick unfreeze"]);
+    commands::run(
+        session,
+        &[
+            "kill @e[type=!player]",
+            "kill @e[type=item]",
+            "tick unfreeze",
+        ],
+    );
 }

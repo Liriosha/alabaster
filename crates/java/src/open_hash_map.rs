@@ -114,7 +114,9 @@ impl<K: JavaHash, V> OpenHashMap<K, V> {
 
     pub fn try_capacity(&mut self, capacity: usize) {
         self.table();
-        let needed = ((capacity as f32 / self.load_factor).ceil() as usize).next_power_of_two().max(MIN_TABLE);
+        let needed = ((capacity as f32 / self.load_factor).ceil() as usize)
+            .next_power_of_two()
+            .max(MIN_TABLE);
         if needed > self.n() {
             self.rehash(needed, usize::MAX);
         }
@@ -148,7 +150,10 @@ impl<K: JavaHash, V> OpenHashMap<K, V> {
     }
 
     pub fn value_at(&self, position: usize) -> Option<&V> {
-        self.slots.get(position)?.as_ref().map(|(_, value, _)| value)
+        self.slots
+            .get(position)?
+            .as_ref()
+            .map(|(_, value, _)| value)
     }
 
     pub fn get_mut_hashed(&mut self, key: &str, hash: i32) -> Option<&mut V>
@@ -159,7 +164,12 @@ impl<K: JavaHash, V> OpenHashMap<K, V> {
         self.slots[pos].as_mut().map(|(_, value, _)| value)
     }
 
-    pub fn get_or_insert_hashed(&mut self, key: &str, hash: i32, create: impl FnOnce() -> (K, V)) -> &mut V
+    pub fn get_or_insert_hashed(
+        &mut self,
+        key: &str,
+        hash: i32,
+        create: impl FnOnce() -> (K, V),
+    ) -> &mut V
     where
         K: Borrow<str>,
     {
@@ -172,7 +182,10 @@ impl<K: JavaHash, V> OpenHashMap<K, V> {
                 self.grow(pos)
             }
         };
-        self.slots[pos].as_mut().map(|(_, value, _)| value).expect("the slot was just filled")
+        self.slots[pos]
+            .as_mut()
+            .map(|(_, value, _)| value)
+            .expect("the slot was just filled")
     }
 
     pub fn get_mut<Q: JavaHash + ?Sized>(&mut self, key: &Q) -> Option<&mut V>
@@ -201,7 +214,9 @@ impl<K: JavaHash, V> OpenHashMap<K, V> {
     pub fn insert(&mut self, key: K, value: V) -> Option<V> {
         self.table();
         match self.find(&key) {
-            Ok(pos) => self.slots[pos].as_mut().map(|(_, old, _)| mem::replace(old, value)),
+            Ok(pos) => self.slots[pos]
+                .as_mut()
+                .map(|(_, old, _)| mem::replace(old, value)),
             Err(pos) => {
                 let slot = key.slot();
                 self.slots[pos] = Some((key, value, slot));
@@ -221,10 +236,17 @@ impl<K: JavaHash, V> OpenHashMap<K, V> {
                 self.grow(pos)
             }
         };
-        self.slots[pos].as_mut().map(|(_, value, _)| value).expect("the slot was just filled")
+        self.slots[pos]
+            .as_mut()
+            .map(|(_, value, _)| value)
+            .expect("the slot was just filled")
     }
 
-    pub fn get_or_insert_by<Q: JavaHash + ?Sized>(&mut self, key: &Q, create: impl FnOnce() -> (K, V)) -> &mut V
+    pub fn get_or_insert_by<Q: JavaHash + ?Sized>(
+        &mut self,
+        key: &Q,
+        create: impl FnOnce() -> (K, V),
+    ) -> &mut V
     where
         K: Borrow<Q>,
     {
@@ -237,7 +259,10 @@ impl<K: JavaHash, V> OpenHashMap<K, V> {
                 self.grow(pos)
             }
         };
-        self.slots[pos].as_mut().map(|(_, value, _)| value).expect("the slot was just filled")
+        self.slots[pos]
+            .as_mut()
+            .map(|(_, value, _)| value)
+            .expect("the slot was just filled")
     }
 
     pub fn remove<Q: JavaHash + ?Sized>(&mut self, key: &Q) -> Option<V>
@@ -255,16 +280,27 @@ impl<K: JavaHash, V> OpenHashMap<K, V> {
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&K, &V)> {
-        self.slots.iter().rev().flatten().map(|(key, value, _)| (key, value))
+        self.slots
+            .iter()
+            .rev()
+            .flatten()
+            .map(|(key, value, _)| (key, value))
     }
 
     pub fn stream(&self) -> impl Iterator<Item = (&K, &V)> {
         let (table, null) = self.slots.split_at(self.slots.len().saturating_sub(1));
-        null.iter().chain(table).flatten().map(|(key, value, _)| (key, value))
+        null.iter()
+            .chain(table)
+            .flatten()
+            .map(|(key, value, _)| (key, value))
     }
 
     pub fn iter_mut(&mut self) -> impl Iterator<Item = (&K, &mut V)> {
-        self.slots.iter_mut().rev().flatten().map(|(key, value, _)| (&*key, value))
+        self.slots
+            .iter_mut()
+            .rev()
+            .flatten()
+            .map(|(key, value, _)| (&*key, value))
     }
 
     pub fn keys(&self) -> impl Iterator<Item = &K> {
@@ -305,7 +341,9 @@ impl<K: JavaHash, V> OpenHashMap<K, V> {
                     }
                 }
             };
-            let Some((key, value, _)) = self.slots[index].as_mut() else { continue };
+            let Some((key, value, _)) = self.slots[index].as_mut() else {
+                continue;
+            };
             if keep(key, value) {
                 continue;
             }
@@ -338,7 +376,8 @@ impl<K: JavaHash, V> OpenHashMap<K, V> {
 
     fn shrink(&mut self, tracked: usize) {
         let n = self.n();
-        if n > self.min_n && self.size < self.max_fill / SHRINK_DIVISOR && n > DEFAULT_INITIAL_SIZE {
+        if n > self.min_n && self.size < self.max_fill / SHRINK_DIVISOR && n > DEFAULT_INITIAL_SIZE
+        {
             self.rehash(n / 2, tracked);
         }
     }
@@ -352,7 +391,11 @@ impl<K: JavaHash, V> OpenHashMap<K, V> {
         }
         if key.is_null_key() {
             let n = self.n();
-            return if self.slots[n].is_some() { Ok(n) } else { Err(n) };
+            return if self.slots[n].is_some() {
+                Ok(n)
+            } else {
+                Err(n)
+            };
         }
         self.find_in_slot(key, key.slot())
     }
@@ -369,7 +412,9 @@ impl<K: JavaHash, V> OpenHashMap<K, V> {
         loop {
             match &self.slots[pos] {
                 None => return Err(pos),
-                Some((found, _, stored)) if *stored == slot && found.borrow() == key => return Ok(pos),
+                Some((found, _, stored)) if *stored == slot && found.borrow() == key => {
+                    return Ok(pos);
+                }
                 Some(_) => pos = (pos + 1) & mask,
             }
         }

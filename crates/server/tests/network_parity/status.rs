@@ -120,9 +120,12 @@ pub fn compare(vanilla_address: SocketAddr, our_address: SocketAddr) -> Vec<Stri
         let vanilla_sent = sent.clone();
         let label = format!("status {name}");
         let vanilla = thread::spawn(move || {
-            on_vanilla(vanilla_address, &label, || exchange(vanilla_address, &vanilla_sent, STEP).expect("vanilla answers"))
+            on_vanilla(vanilla_address, &label, || {
+                exchange(vanilla_address, &vanilla_sent, STEP).expect("vanilla answers")
+            })
         });
-        let our = exchange(our_address, &sent, clock::scaled(our_address, STEP)).expect("our server answers");
+        let our = exchange(our_address, &sent, clock::scaled(our_address, STEP))
+            .expect("our server answers");
         let vanilla = vanilla.join().expect("vanilla exchange thread");
         if vanilla != our {
             failures.push(format!(

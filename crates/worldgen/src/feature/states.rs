@@ -1,5 +1,5 @@
-use calcite_math::JavaFloat;
 use calcite_data::{BlockState, Direction, Property};
+use calcite_math::JavaFloat;
 
 use calcite_random::RandomSource;
 
@@ -8,11 +8,16 @@ use crate::feature::defs::{IntDef, ProviderDef, ProviderNoise, StateId};
 use crate::feature::level::LevelReader;
 
 impl ProviderDef {
-    pub fn state<L: LevelReader + ?Sized>(&self, region: &mut L, random: &mut impl RandomSource, position: [i32; 3]) -> BlockState {
+    pub fn state<L: LevelReader + ?Sized>(
+        &self,
+        region: &mut L,
+        random: &mut impl RandomSource,
+        position: [i32; 3],
+    ) -> BlockState {
         match self {
-            ProviderDef::RuleBased { .. } => {
-                self.optional_state(region, random, position).unwrap_or_else(|| region.block(position))
-            }
+            ProviderDef::RuleBased { .. } => self
+                .optional_state(region, random, position)
+                .unwrap_or_else(|| region.block(position)),
             _ => self
                 .optional_state(region, random, position)
                 .expect("only rule based providers can come up empty"),
@@ -27,7 +32,11 @@ impl ProviderDef {
     ) -> Option<BlockState> {
         match self {
             ProviderDef::Simple(state) => Some(state.get()),
-            ProviderDef::CopyProperties(source) => Some(source.state(region, random, position).with_properties_of(region.block(position))),
+            ProviderDef::CopyProperties(source) => Some(
+                source
+                    .state(region, random, position)
+                    .with_properties_of(region.block(position)),
+            ),
             ProviderDef::RuleBased { fallback, rules } => {
                 for (test, then) in rules.iter() {
                     if test.test(&*region, position)
@@ -40,7 +49,8 @@ impl ProviderDef {
             }
             ProviderDef::Weighted(list) => Some(list.pick(random).get()),
             ProviderDef::Rotated { state, direction } => {
-                let direction = direction.unwrap_or_else(|| Direction::ALL[random.next_int_bounded(6) as usize]);
+                let direction = direction
+                    .unwrap_or_else(|| Direction::ALL[random.next_int_bounded(6) as usize]);
                 Some(rotated(state.state(region, random, position), direction))
             }
             ProviderDef::RandomBlock(blocks) => {
@@ -48,10 +58,28 @@ impl ProviderDef {
                 if blocks.is_empty() {
                     return None;
                 }
-                Some(blocks[random.next_int_bounded(blocks.len() as i32) as usize].get().default_state())
+                Some(
+                    blocks[random.next_int_bounded(blocks.len() as i32) as usize]
+                        .get()
+                        .default_state(),
+                )
             }
-            ProviderDef::Noise { noise, scale, states } => Some(by_noise(states, noise_at(noise, position, f64::from(*scale)))),
-            ProviderDef::DualNoise { noise, scale, states, variety, slow_noise, slow_scale } => {
+            ProviderDef::Noise {
+                noise,
+                scale,
+                states,
+            } => Some(by_noise(
+                states,
+                noise_at(noise, position, f64::from(*scale)),
+            )),
+            ProviderDef::DualNoise {
+                noise,
+                scale,
+                states,
+                variety,
+                slow_noise,
+                slow_scale,
+            } => {
                 let slow = |at: [i32; 3]| {
                     let [x, y, z] = at.map(|value| f64::from(value as f32 * slow_scale));
                     slow_noise.stack().get(x, y, z)
@@ -72,9 +100,20 @@ impl ProviderDef {
                         states[state_index(states.len(), value)]
                     })
                     .collect();
-                Some(by_noise(&possible, noise_at(noise, position, f64::from(*scale))))
+                Some(by_noise(
+                    &possible,
+                    noise_at(noise, position, f64::from(*scale)),
+                ))
             }
-            ProviderDef::NoiseThreshold { noise, scale, threshold, high_chance, default, low, high } => {
+            ProviderDef::NoiseThreshold {
+                noise,
+                scale,
+                threshold,
+                high_chance,
+                default,
+                low,
+                high,
+            } => {
                 let value = noise_at(noise, position, f64::from(*scale));
                 Some(if f64::from(value) < f64::from(*threshold) {
                     low[random.next_int_bounded(low.len() as i32) as usize].get()
@@ -84,7 +123,11 @@ impl ProviderDef {
                     default.get()
                 })
             }
-            ProviderDef::RandomizedInt { source, property, values } => {
+            ProviderDef::RandomizedInt {
+                source,
+                property,
+                values,
+            } => {
                 let state = source.state(region, random, position);
                 Some(randomized(region, state, (property, values), random))
             }
@@ -92,21 +135,35 @@ impl ProviderDef {
     }
 }
 
-fn randomized<L: LevelReader + ?Sized>(region: &mut L, state: BlockState, (name, values): (&str, &IntDef), random: &mut impl RandomSource) -> BlockState {
+fn randomized<L: LevelReader + ?Sized>(
+    region: &mut L,
+    state: BlockState,
+    (name, values): (&str, &IntDef),
+    random: &mut impl RandomSource,
+) -> BlockState {
     let Some(property) = state.block().property(name) else {
         return state;
     };
-    if !property.values().iter().all(|value| value.parse::<i32>().is_ok()) {
+    if !property
+        .values()
+        .iter()
+        .all(|value| value.parse::<i32>().is_ok())
+    {
         return state;
     }
-    if let Some(unsupported) = (values.min_inclusive()..=values.max_inclusive()).find(|&value| int_index(property, value).is_none()) {
+    if let Some(unsupported) = (values.min_inclusive()..=values.max_inclusive())
+        .find(|&value| int_index(property, value).is_none())
+    {
         let range = values.java_text();
         region.log_error(format!("Tried to randomize int for property {name} that does not support value {unsupported} in randomized range {range}"));
         return state;
     }
     let value = values.sample(random);
-    let index = int_index(property, value).unwrap_or_else(|| panic!("{} can't set {name} to {value}", state.block().name()));
-    state.with(property, index).expect("the block has the property")
+    let index = int_index(property, value)
+        .unwrap_or_else(|| panic!("{} can't set {name} to {value}", state.block().name()));
+    state
+        .with(property, index)
+        .expect("the block has the property")
 }
 
 fn int_index(property: Property, value: i32) -> Option<usize> {
@@ -114,11 +171,20 @@ fn int_index(property: Property, value: i32) -> Option<usize> {
     let values = property.values();
     let first: i32 = values.first()?.parse().ok()?;
     let expected = value.wrapping_sub(first) as usize;
-    if values.get(expected).is_some_and(is_value) { Some(expected) } else { values.iter().position(is_value) }
+    if values.get(expected).is_some_and(is_value) {
+        Some(expected)
+    } else {
+        values.iter().position(is_value)
+    }
 }
 
 fn rotated(state: BlockState, direction: Direction) -> BlockState {
-    let values = |name: &str| state.block().property(name).map_or(0, |property| property.values().len());
+    let values = |name: &str| {
+        state
+            .block()
+            .property(name)
+            .map_or(0, |property| property.values().len())
+    };
     let mut state = state;
     if values("axis") == 3 {
         state = with(state, "axis", axis_name(direction));
@@ -130,7 +196,11 @@ fn rotated(state: BlockState, direction: Direction) -> BlockState {
 }
 
 fn noise_at(noise: &'static ProviderNoise, [x, y, z]: [i32; 3], scale: f64) -> f32 {
-    noise.stack().get(f64::from(x) * scale, f64::from(y) * scale, f64::from(z) * scale)
+    noise.stack().get(
+        f64::from(x) * scale,
+        f64::from(y) * scale,
+        f64::from(z) * scale,
+    )
 }
 
 fn state_index(count: usize, value: f32) -> usize {

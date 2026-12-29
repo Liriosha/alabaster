@@ -44,7 +44,9 @@ impl ArrayKind {
         match (self, element) {
             (ArrayKind::Byte, None | Some(Width::Byte)) => Some(Width::Byte),
             (ArrayKind::Int, None) => Some(Width::Int),
-            (ArrayKind::Int, Some(width @ (Width::Byte | Width::Short | Width::Int))) => Some(width),
+            (ArrayKind::Int, Some(width @ (Width::Byte | Width::Short | Width::Int))) => {
+                Some(width)
+            }
             (ArrayKind::Long, None) => Some(Width::Long),
             (ArrayKind::Long, Some(width)) => Some(width),
             _ => None,
@@ -250,7 +252,10 @@ fn builtin(contents: &str, arguments: Option<Vec<Tag>>) -> Result<Tag, Problem> 
                 .ok_or(Problem::Plain(EXPECTED_STRING_UUID)),
             _ => Err(Problem::Plain(EXPECTED_STRING_UUID)),
         },
-        _ => Err(Problem::With(NO_SUCH_OPERATION, format!("{contents}/{}", arguments.len()))),
+        _ => Err(Problem::With(
+            NO_SUCH_OPERATION,
+            format!("{contents}/{}", arguments.len()),
+        )),
     }
 }
 
@@ -265,4 +270,3 @@ fn number(tag: &Tag) -> Option<f64> {
         _ => None,
     }
 }
-

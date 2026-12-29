@@ -20,11 +20,29 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 
 fn batches(session: &mut Session) {
     session.transcript.confirm_teleports = true;
-    session.step("lies dead until its body is gone", &[play::chat_command(KILL)], SETTLE);
-    respawn(session, "asks its health and respawns in one write", &[play::chat_command(HEALTH), play::client_command(PERFORM_RESPAWN)]);
+    session.step(
+        "lies dead until its body is gone",
+        &[play::chat_command(KILL)],
+        SETTLE,
+    );
+    respawn(
+        session,
+        "asks its health and respawns in one write",
+        &[
+            play::chat_command(HEALTH),
+            play::client_command(PERFORM_RESPAWN),
+        ],
+    );
     commands::run(session, &[HEALTH]);
     session.step("lies dead again", &[play::chat_command(KILL)], SETTLE);
-    respawn(session, "respawns and asks its health in one write", &[play::client_command(PERFORM_RESPAWN), play::chat_command(HEALTH)]);
+    respawn(
+        session,
+        "respawns and asks its health in one write",
+        &[
+            play::client_command(PERFORM_RESPAWN),
+            play::chat_command(HEALTH),
+        ],
+    );
     commands::run(session, &[HEALTH]);
 }
 

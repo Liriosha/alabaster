@@ -3,10 +3,10 @@ use calcite_java::uuid::uuid_to_string;
 
 use super::create_entity;
 use super::entity::{Behavior, Entity};
-use super::tick::Effect;
+use super::mob::{self, Conversion};
 use super::resize::fudge_position_after_size_change;
 use super::riding::mount;
-use super::mob::{self, Conversion};
+use super::tick::Effect;
 use crate::game::Game;
 use crate::game::mounting::Mount;
 use crate::game::scoreboard::Packets;
@@ -19,9 +19,20 @@ pub(super) struct Converting {
 }
 
 impl Game {
-    pub(super) fn pass_team(&mut self, team: &str, parent: &str, child: u128, packets: &mut Packets) {
-        self.scoreboard.add_to_team(&uuid_to_string(child), team, packets);
-        if self.scoreboard.team_of(parent).is_some_and(|current| current.name == team) {
+    pub(super) fn pass_team(
+        &mut self,
+        team: &str,
+        parent: &str,
+        child: u128,
+        packets: &mut Packets,
+    ) {
+        self.scoreboard
+            .add_to_team(&uuid_to_string(child), team, packets);
+        if self
+            .scoreboard
+            .team_of(parent)
+            .is_some_and(|current| current.name == team)
+        {
             self.scoreboard.remove_from_team(parent, packets);
         }
     }
@@ -59,7 +70,11 @@ impl Game {
             to.leash = leash;
         }
         let holder = uuid_to_string(uuid);
-        if let Some(team) = self.scoreboard.team_of(&holder).map(|team| team.name.clone()) {
+        if let Some(team) = self
+            .scoreboard
+            .team_of(&holder)
+            .map(|team| team.name.clone())
+        {
             let mut packets = Vec::new();
             self.pass_team(&team, &holder, to.uuid, &mut packets);
             self.scoreboard_packets(packets);
@@ -79,7 +94,13 @@ impl Game {
         self.discard_entity(level, id);
     }
 
-    pub(super) fn begin_conversion(&mut self, level: usize, id: i32, kind: &str, keep: bool) -> Option<Converting> {
+    pub(super) fn begin_conversion(
+        &mut self,
+        level: usize,
+        id: i32,
+        kind: &str,
+        keep: bool,
+    ) -> Option<Converting> {
         let mut from = self.entities[level].take(id)?;
         if from.removed {
             self.entities[level].restore(from);
@@ -96,14 +117,28 @@ impl Game {
         Some(Converting { to, after, rider })
     }
 
-    pub(super) fn convert_mob(&mut self, level: usize, id: i32, position: [f64; 3], conversion: Conversion) {
-        let Some(mut converting) = self.begin_conversion(level, id, conversion.kind, conversion.keep) else {
+    pub(super) fn convert_mob(
+        &mut self,
+        level: usize,
+        id: i32,
+        position: [f64; 3],
+        conversion: Conversion,
+    ) {
+        let Some(mut converting) =
+            self.begin_conversion(level, id, conversion.kind, conversion.keep)
+        else {
             return;
         };
         let mut after = std::mem::take(&mut converting.after);
         let to = &mut converting.to;
         if conversion.finalized {
-            mob::finalize_spawn(to, &mut self.shared.world, level, mob::SpawnReason::Conversion, &mut mob::NoHost);
+            mob::finalize_spawn(
+                to,
+                &mut self.shared.world,
+                level,
+                mob::SpawnReason::Conversion,
+                &mut mob::NoHost,
+            );
             if let Behavior::Mob(mob) = &mut to.behavior {
                 mob.persistence_required = true;
             }

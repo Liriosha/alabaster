@@ -10,7 +10,12 @@ const HALF_TURN: f32 = 180.0;
 const FULL_TURN: f32 = 360.0;
 const X_AXIS: usize = 0;
 const Z_AXIS: usize = 2;
-const FLAT_ORDER: [Direction; 4] = [Direction::South, Direction::West, Direction::North, Direction::East];
+const FLAT_ORDER: [Direction; 4] = [
+    Direction::South,
+    Direction::West,
+    Direction::North,
+    Direction::East,
+];
 
 #[derive(Clone, Copy)]
 enum Hanger {
@@ -45,12 +50,17 @@ impl Hanger {
         let value = tag.get(self.key()).and_then(Tag::byte_value).map(i32::from);
         match self {
             Hanger::Frame => Direction::ALL[(value.unwrap_or(0) % 6).unsigned_abs() as usize],
-            Hanger::Painting => value.map_or(Direction::South, |value| FLAT_ORDER[(value % 4).unsigned_abs() as usize]),
+            Hanger::Painting => value.map_or(Direction::South, |value| {
+                FLAT_ORDER[(value % 4).unsigned_abs() as usize]
+            }),
         }
     }
 
     fn encode(self, direction: Direction) -> i8 {
-        self.order().iter().position(|&known| known == direction).expect("a painting faces sideways") as i8
+        self.order()
+            .iter()
+            .position(|&known| known == direction)
+            .expect("a painting faces sideways") as i8
     }
 
     fn snapped_yaw(self, rotated_yaw: f32, mirrored_yaw: f32, yaw: f32) -> f32 {
@@ -73,7 +83,10 @@ fn wrap_degrees(degrees: f32) -> f32 {
 }
 
 fn facing_yaw(direction: Direction) -> f32 {
-    FLAT_ORDER.iter().position(|&known| known == direction).map_or(0.0, |index| index as f32 * QUARTER_TURN)
+    FLAT_ORDER
+        .iter()
+        .position(|&known| known == direction)
+        .map_or(0.0, |index| index as f32 * QUARTER_TURN)
 }
 
 fn turn_delta(rotation: Rotation) -> f32 {

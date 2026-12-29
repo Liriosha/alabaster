@@ -1,11 +1,11 @@
 use calcite_data::{Block, BlockState};
 use calcite_lighting::light_dampening_into;
 use calcite_lighting::pos::Direction;
-use calcite_random::{LegacyRandom, Leap, RandomSource};
+use calcite_random::{Leap, LegacyRandom, RandomSource};
 
-use super::super::{Level, LightReader};
 use super::super::blocks::{Pos, UPDATE_ALL};
 use super::super::interaction::{value, with_bool};
+use super::super::{Level, LightReader};
 use super::known;
 
 const SNOWY: &str = "snowy";
@@ -18,7 +18,9 @@ const OPAQUE: u8 = 15;
 const OPEN_SKY: i32 = 15;
 const ACROSS: i32 = 3;
 const UPWARD: i32 = 5;
-const ATTEMPT_DRAWS: Leap<12> = Leap::over([ACROSS, UPWARD, ACROSS, ACROSS, UPWARD, ACROSS, ACROSS, UPWARD, ACROSS, ACROSS, UPWARD, ACROSS]);
+const ATTEMPT_DRAWS: Leap<12> = Leap::over([
+    ACROSS, UPWARD, ACROSS, ACROSS, UPWARD, ACROSS, ACROSS, UPWARD, ACROSS, ACROSS, UPWARD, ACROSS,
+]);
 const LOWEST: i32 = -3;
 
 impl Level {
@@ -55,17 +57,29 @@ impl Level {
         };
         let spread = block.default_state();
         let read = |[x, y, z]: Pos| chunk.block((x & 15) as usize, y, (z & 15) as usize);
-        targets.iter().all(|&[x, y, z]| read([x, y, z]).block() != base || !can_carry(spread, read([x, y + 1, z])))
+        targets.iter().all(|&[x, y, z]| {
+            read([x, y, z]).block() != base || !can_carry(spread, read([x, y + 1, z]))
+        })
     }
 
     #[inline(always)]
-    pub(in crate::world) fn passes_quiet_turf(&self, [x, y, z]: Pos, open: bool, random: &mut LegacyRandom) -> bool {
+    pub(in crate::world) fn passes_quiet_turf(
+        &self,
+        [x, y, z]: Pos,
+        open: bool,
+        random: &mut LegacyRandom,
+    ) -> bool {
         self.touch_ticking_chunk((x >> 4, z >> 4));
-        !self.lights_turf([x, y, z], open) || is_inner(x) && is_inner(z) && random.leap(&ATTEMPT_DRAWS)
+        !self.lights_turf([x, y, z], open)
+            || is_inner(x) && is_inner(z) && random.leap(&ATTEMPT_DRAWS)
     }
 
     fn lights_turf(&self, [x, y, z]: Pos, open: bool) -> bool {
-        let light = if open { OPEN_SKY - self.sky_darken } else { self.max_local_raw_brightness([x, y + 1, z]) };
+        let light = if open {
+            OPEN_SKY - self.sky_darken
+        } else {
+            self.max_local_raw_brightness([x, y + 1, z])
+        };
         light >= SPREAD_LIGHT
     }
 
@@ -87,7 +101,10 @@ impl Level {
                 }
                 continue;
             }
-            let turf = *spreading.get_or_insert_with(|| self.loaded_chunk(chunk.0, chunk.1).map(|own| own.block((x & 15) as usize, y, (z & 15) as usize).block()));
+            let turf = *spreading.get_or_insert_with(|| {
+                self.loaded_chunk(chunk.0, chunk.1)
+                    .map(|own| own.block((x & 15) as usize, y, (z & 15) as usize).block())
+            });
             if let Some((block, base)) = turf.and_then(|block| Some((block, block.base_block()?))) {
                 self.grow_over(block, base, target);
             }

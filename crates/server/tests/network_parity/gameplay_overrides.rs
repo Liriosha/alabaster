@@ -45,13 +45,22 @@ const LOOKS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, overrides)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, overrides)],
+    )
 }
 
 fn overrides(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
-    session.step("uses the straw bed", &[Sequence::default().click(MAIN_HAND, STRAW_FOOT, Direction::Up, TOP)], STEP);
+    session.step(
+        "uses the straw bed",
+        &[Sequence::default().click(MAIN_HAND, STRAW_FOOT, Direction::Up, TOP)],
+        STEP,
+    );
     let begun = synced_command(session, BEGIN, SETTLE);
     step_ticks_in_phase(session, begun, OVERRIDE_TICKS);
     run(session, LOOKS);

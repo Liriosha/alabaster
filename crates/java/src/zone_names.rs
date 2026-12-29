@@ -79,7 +79,11 @@ impl ZoneRow {
 
 pub(crate) fn find_name(text: &[char], preferred: [Option<usize>; 2]) -> Option<NameMatch> {
     let rows = rows().ok()?;
-    let in_row = |row: usize| rows.get(row)?.matching_name(text).map(|(index, length)| NameMatch { row, index, length });
+    let in_row = |row: usize| {
+        rows.get(row)?
+            .matching_name(text)
+            .map(|(index, length)| NameMatch { row, index, length })
+    };
     preferred
         .into_iter()
         .flatten()
@@ -92,7 +96,11 @@ fn starts_without_case(text: &[char], name: &[char]) -> bool {
 }
 
 fn equal_without_case(left: &[char], right: &[char]) -> bool {
-    left.len() == right.len() && left.iter().zip(right).all(|(&left, &right)| same_letter(left, right))
+    left.len() == right.len()
+        && left
+            .iter()
+            .zip(right)
+            .all(|(&left, &right)| same_letter(left, right))
 }
 
 fn same_letter(left: char, right: char) -> bool {

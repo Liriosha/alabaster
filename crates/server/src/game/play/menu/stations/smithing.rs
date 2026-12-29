@@ -5,15 +5,22 @@ use super::super::super::PlayListener;
 use super::super::Acting;
 use crate::crafting::with_original;
 
-const PROPERTY_SETS: [&str; 3] = ["minecraft:smithing_template", "minecraft:smithing_base", "minecraft:smithing_addition"];
+const PROPERTY_SETS: [&str; 3] = [
+    "minecraft:smithing_template",
+    "minecraft:smithing_base",
+    "minecraft:smithing_addition",
+];
 const TRIM: &str = "minecraft:trim";
 const PROVIDES_TRIM_MATERIAL: &str = "minecraft:provides_trim_material";
 const SMITHING_USED: i32 = 1044;
 
 pub(super) fn may_place(slot: usize, stack: &ItemStack) -> bool {
-    PROPERTY_SETS
-        .get(slot)
-        .is_some_and(|set| recipes().property_set(set).binary_search(&stack.item).is_ok())
+    PROPERTY_SETS.get(slot).is_some_and(|set| {
+        recipes()
+            .property_set(set)
+            .binary_search(&stack.item)
+            .is_ok()
+    })
 }
 
 fn tests(ingredient: &[u32], stack: Option<&ItemStack>) -> bool {
@@ -40,7 +47,10 @@ fn assemble(recipe: &SmithingRecipe, inputs: &[Option<ItemStack>]) -> Option<Ite
     match &recipe.result {
         SmithingResult::Transform(result) => with_original(result, base, 0),
         SmithingResult::Trim(pattern) => {
-            let material = inputs[2].as_ref()?.component(PROVIDES_TRIM_MATERIAL)?.clone();
+            let material = inputs[2]
+                .as_ref()?
+                .component(PROVIDES_TRIM_MATERIAL)?
+                .clone();
             let pattern = decode_trim_pattern(pattern).into_result().ok()?;
             let trim = Value::Record(vec![material, pattern]);
             if base.component(TRIM) == Some(&trim) {
@@ -63,12 +73,24 @@ impl PlayListener {
         self.menus.active_mut().contents.recipe_set = Some(data.clone());
         let missing = result.is_none();
         self.set_product(result);
-        let full = self.menus.active().contents.craft.iter().all(Option::is_some);
+        let full = self
+            .menus
+            .active()
+            .contents
+            .craft
+            .iter()
+            .all(Option::is_some);
         self.state().recipe_error = i32::from(full && missing);
     }
 
     pub(in super::super) fn refresh_smithing_error(&mut self) {
-        let full = self.menus.active().contents.craft.iter().all(Option::is_some);
+        let full = self
+            .menus
+            .active()
+            .contents
+            .craft
+            .iter()
+            .all(Option::is_some);
         let missing = self.menus.active().contents.result.is_none();
         self.state().recipe_error = i32::from(full && missing);
     }

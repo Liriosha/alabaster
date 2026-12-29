@@ -6,7 +6,10 @@ use serde_json::Value;
 
 use crate::extractor::Extraction;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/CommandTrees.java", outputs: &["."] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/CommandTrees.java",
+    outputs: &["."],
+};
 const PERMISSION_LEVELS: usize = 5;
 const TREE_FILE: &str = "command_tree.json";
 const FEATURES_FILE: &str = "command_features.txt";
@@ -29,34 +32,59 @@ struct Flat {
 pub fn generate(out_dir: &Path, out: &mut String) {
     let features_text = fs::read_to_string(out_dir.join(FEATURES_FILE))
         .unwrap_or_else(|error| panic!("{} wrote no {FEATURES_FILE}: {error}", EXTRACTION.source));
-    let features: Vec<&str> = features_text.lines().filter(|line| !line.is_empty()).collect();
-    writeln!(out, "pub static COMMAND_TREE_FEATURES: &[&str] = &{features:?};").unwrap();
+    let features: Vec<&str> = features_text
+        .lines()
+        .filter(|line| !line.is_empty())
+        .collect();
+    writeln!(
+        out,
+        "pub static COMMAND_TREE_FEATURES: &[&str] = &{features:?};"
+    )
+    .unwrap();
     for (file_prefix, name_prefix) in SELECTIONS {
         generate_selection(out_dir, out, features.len(), (file_prefix, name_prefix));
     }
 }
 
-fn generate_selection(out_dir: &Path, out: &mut String, feature_count: usize, (file_prefix, name_prefix): (&str, &str)) {
+fn generate_selection(
+    out_dir: &Path,
+    out: &mut String,
+    feature_count: usize,
+    (file_prefix, name_prefix): (&str, &str),
+) {
     let sets: Vec<String> = (0..1usize << feature_count)
         .map(|mask| {
             let trees: Vec<String> = (0..PERMISSION_LEVELS)
                 .map(|level| {
                     let file = format!("{file_prefix}commands_{mask}_{level}.bin");
-                    assert!(out_dir.join(&file).is_file(), "{} wrote no tree {file}", EXTRACTION.source);
+                    assert!(
+                        out_dir.join(&file).is_file(),
+                        "{} wrote no tree {file}",
+                        EXTRACTION.source
+                    );
                     format!("include_bytes!(concat!(env!(\"OUT_DIR\"), \"/{file}\"))")
                 })
                 .collect();
             format!("[{}]", trees.join(", "))
         })
         .collect();
-    writeln!(out, "pub static {name_prefix}COMMAND_TREES: &[[&[u8]; {PERMISSION_LEVELS}]] = &[{}];", sets.join(", ")).unwrap();
+    writeln!(
+        out,
+        "pub static {name_prefix}COMMAND_TREES: &[[&[u8]; {PERMISSION_LEVELS}]] = &[{}];",
+        sets.join(", ")
+    )
+    .unwrap();
     let tree_file = format!("{file_prefix}{TREE_FILE}");
     let text = fs::read_to_string(out_dir.join(&tree_file))
         .unwrap_or_else(|error| panic!("{} wrote no {tree_file}: {error}", EXTRACTION.source));
     let tree: Value = serde_json::from_str(&text).expect("the command tree is JSON");
     let mut nodes = Vec::new();
     flatten(&tree, &mut nodes);
-    writeln!(out, "pub static {name_prefix}COMMAND_NODES: &[crate::CommandNodeData] = &[").unwrap();
+    writeln!(
+        out,
+        "pub static {name_prefix}COMMAND_NODES: &[crate::CommandNodeData] = &["
+    )
+    .unwrap();
     for node in &nodes {
         let redirect = match &node.redirect {
             None => "None".to_owned(),
@@ -88,7 +116,11 @@ fn generate_selection(out_dir: &Path, out: &mut String, feature_count: usize, (f
 
 fn flatten(value: &Value, nodes: &mut Vec<Flat>) -> usize {
     let field = |key: &str| &value[key];
-    let flag = |key: &str| field(key).as_bool().unwrap_or_else(|| panic!("command node {key} is a bool"));
+    let flag = |key: &str| {
+        field(key)
+            .as_bool()
+            .unwrap_or_else(|| panic!("command node {key} is a bool"))
+    };
     let kind = match field("type").as_str() {
         Some("root") => "Root",
         Some("literal") => "Literal",
@@ -113,7 +145,10 @@ fn flatten(value: &Value, nodes: &mut Vec<Flat>) -> usize {
     let id = nodes.len();
     nodes.push(Flat {
         kind,
-        name: field("name").as_str().expect("command node name").to_owned(),
+        name: field("name")
+            .as_str()
+            .expect("command node name")
+            .to_owned(),
         parser: field("parser").as_str().unwrap_or_default().to_owned(),
         properties,
         children: Vec::new(),

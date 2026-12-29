@@ -2,11 +2,13 @@ use calcite_java::mth::floor;
 use calcite_nbt::Tag;
 
 use super::super::Game;
-use super::super::component::{ClickEvent, Component, Contents, HoverEvent, NAMED_COLORS, Style, TextColor, encode};
+use super::super::component::{
+    ClickEvent, Component, Contents, HoverEvent, NAMED_COLORS, Style, TextColor, encode,
+};
 use super::super::entities::Behavior;
 use super::super::play::{LocatorIcon, read_locator_icon};
-use super::super::tracking::Transmitter;
 use super::super::text::Text;
+use super::super::tracking::Transmitter;
 use super::arguments::{entity, identifier, integer, team_color};
 use super::list::format_list;
 use super::message::{CommandError, failure};
@@ -33,7 +35,9 @@ fn list(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let dimension = game.shared.world.levels[source.level].name.clone();
     let transmitters = game.waypoint_transmitters(source.level);
     if transmitters.is_empty() {
-        let message = Text::translatable("commands.waypoint.list.empty", vec![Tag::String(dimension)]).into_tag();
+        let message =
+            Text::translatable("commands.waypoint.list.empty", vec![Tag::String(dimension)])
+                .into_tag();
         game.send_success(source, || message, false);
         return Ok(0);
     }
@@ -47,7 +51,9 @@ fn list(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
             name.style.click_event = Some(ClickEvent::SuggestCommand(format!(
                 "/execute in {dimension} run tp @s {x} {y} {z}"
             )));
-            name.style.hover_event = Some(Box::new(HoverEvent::Text(translatable("chat.coordinates.tooltip"))));
+            name.style.hover_event = Some(Box::new(HoverEvent::Text(translatable(
+                "chat.coordinates.tooltip",
+            ))));
             let color = icon_of(view, style).color.unwrap_or(NO_COLOR);
             name.style.color = Some(TextColor::Rgb(color & RGB));
             encode(&name)
@@ -55,7 +61,11 @@ fn list(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         .collect();
     let count = transmitters.len() as i32;
     let arguments = vec![Tag::Int(count), Tag::String(dimension), format_list(names)];
-    game.send_success(source, || Text::translatable("commands.waypoint.list.success", arguments).into_tag(), false);
+    game.send_success(
+        source,
+        || Text::translatable("commands.waypoint.list.success", arguments).into_tag(),
+        false,
+    );
     Ok(count)
 }
 
@@ -79,7 +89,12 @@ fn color_hex(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 fn color_reset(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let id = waypoint(game, context)?;
     change(game, context, id, |icon| icon.color = None);
-    modified(game, context, "commands.waypoint.modify.color.reset", Vec::new())
+    modified(
+        game,
+        context,
+        "commands.waypoint.modify.color.reset",
+        Vec::new(),
+    )
 }
 
 fn style_reset(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -91,9 +106,15 @@ fn style_reset(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 fn style_set(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let id = waypoint(game, context)?;
     let style = identifier(context, STYLE);
-    let style = if style.contains(':') { style.to_owned() } else { format!("{NAMESPACE}{style}") };
+    let style = if style.contains(':') {
+        style.to_owned()
+    } else {
+        format!("{NAMESPACE}{style}")
+    };
     let default = game.shared.settings.tracking.waypoint_style.clone();
-    change(game, context, id, |icon| icon.style = (style != default).then_some(style));
+    change(game, context, id, |icon| {
+        icon.style = (style != default).then_some(style)
+    });
     modified(game, context, "commands.waypoint.modify.style", Vec::new())
 }
 
@@ -126,12 +147,23 @@ fn waypoint(game: &Game, context: &Ctx) -> Result<Target, CommandError> {
 fn change(game: &mut Game, context: &Ctx, target: Target, edit: impl FnOnce(&mut LocatorIcon)) {
     match target {
         Target::Player(id) => game.change_locator_icon(context.source.level, id, edit),
-        Target::Entity(level, id) => game.change_entity_locator_icon(context.source.level, (level, id), edit),
+        Target::Entity(level, id) => {
+            game.change_entity_locator_icon(context.source.level, (level, id), edit)
+        }
     }
 }
 
-fn modified(game: &Game, context: &Ctx, key: &str, arguments: Vec<Tag>) -> Result<i32, CommandError> {
-    game.send_success(&context.source, || Text::translatable(key, arguments).into_tag(), false);
+fn modified(
+    game: &Game,
+    context: &Ctx,
+    key: &str,
+    arguments: Vec<Tag>,
+) -> Result<i32, CommandError> {
+    game.send_success(
+        &context.source,
+        || Text::translatable(key, arguments).into_tag(),
+        false,
+    );
     Ok(0)
 }
 

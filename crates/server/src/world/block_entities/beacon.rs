@@ -10,7 +10,12 @@ use super::{custom_name, lock};
 use crate::game::component::{self, Component};
 
 const CUSTOM_NAME_COMPONENT: &str = "minecraft:custom_name";
-pub const BEACON_EFFECTS: [&[usize]; 4] = [&[SPEED, HASTE], &[RESISTANCE, JUMP_BOOST], &[STRENGTH], &[REGENERATION]];
+pub const BEACON_EFFECTS: [&[usize]; 4] = [
+    &[SPEED, HASTE],
+    &[RESISTANCE, JUMP_BOOST],
+    &[STRENGTH],
+    &[REGENERATION],
+];
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Beacon {
@@ -33,7 +38,10 @@ fn load_effect(tag: &Compound, key: &str) -> Option<usize> {
         return None;
     };
     let full = identifier::parse(name)?;
-    mob_effects().iter().position(|effect| effect.name == full).filter(|&effect| valid_effect(effect))
+    mob_effects()
+        .iter()
+        .position(|effect| effect.name == full)
+        .filter(|&effect| valid_effect(effect))
 }
 
 impl Beacon {
@@ -58,9 +66,15 @@ impl Beacon {
     }
 
     pub fn save(&self, tag: &mut Compound) {
-        for (key, effect) in [("primary_effect", self.primary), ("secondary_effect", self.secondary)] {
+        for (key, effect) in [
+            ("primary_effect", self.primary),
+            ("secondary_effect", self.secondary),
+        ] {
             if let Some(effect) = effect {
-                tag.insert(key.to_owned(), Tag::String(mob_effects()[effect].name.to_owned()));
+                tag.insert(
+                    key.to_owned(),
+                    Tag::String(mob_effects()[effect].name.to_owned()),
+                );
             }
         }
         tag.insert("Levels".to_owned(), Tag::Int(self.levels));

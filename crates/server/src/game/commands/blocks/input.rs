@@ -3,13 +3,14 @@ use calcite_nbt::Compound;
 
 use super::super::nbt_path::compounds_match;
 use super::parser::{BlockInput, BlockPredicate, property_value};
-use crate::world::Level;
-use crate::world::block_entities::Loading;
 use crate::game::problem_tree;
 use crate::log;
+use crate::world::Level;
+use crate::world::block_entities::Loading;
 use crate::world::blocks::{Pos, UPDATE_KNOWN_SHAPE};
 
-const PLACE_PROBLEMS: &str = "[net.minecraft.commands.arguments.blocks.BlockInput] Serialization errors:";
+const PLACE_PROBLEMS: &str =
+    "[net.minecraft.commands.arguments.blocks.BlockInput] Serialization errors:";
 
 impl BlockInput {
     pub fn air() -> BlockInput {
@@ -42,7 +43,8 @@ impl BlockInput {
             level.update_from_neighbour_shapes_ticking(self.state, pos)
         };
         let state = if shaped.is_air() { self.state } else { shaped };
-        let mut affected = level.set_block(pos, self.overwrite_with_defined_properties(state), flags);
+        let mut affected =
+            level.set_block(pos, self.overwrite_with_defined_properties(state), flags);
         if let Some(nbt) = &self.nbt
             && let Some(entity) = level.block_entity_mut(pos)
         {
@@ -57,8 +59,11 @@ impl BlockInput {
                 level.send_block_updated(pos);
             }
             if !problems.is_empty() {
-                log::warn(&format!("{PLACE_PROBLEMS}
-{}", problem_tree("", &problems)));
+                log::warn(&format!(
+                    "{PLACE_PROBLEMS}
+{}",
+                    problem_tree("", &problems)
+                ));
             }
         }
         affected
@@ -81,7 +86,11 @@ impl BlockPredicate {
     pub fn test(&self, level: &Level, pos: Pos) -> bool {
         let (entries, properties, nbt) = match self {
             BlockPredicate::Block(input) => return input.test(level, pos),
-            BlockPredicate::Tag { entries, properties, nbt } => (entries, properties, nbt),
+            BlockPredicate::Tag {
+                entries,
+                properties,
+                nbt,
+            } => (entries, properties, nbt),
         };
         let state = level.block(pos);
         if !entries.contains(&u32::from(state.block().id())) {
@@ -91,7 +100,9 @@ impl BlockPredicate {
             let Some(property) = state.block().property(key) else {
                 return false;
             };
-            if property_value(property, raw).is_none_or(|value| state.value(property) != Some(value)) {
+            if property_value(property, raw)
+                .is_none_or(|value| state.value(property) != Some(value))
+            {
                 return false;
             }
         }
@@ -103,5 +114,7 @@ fn nbt_matches(nbt: Option<&Compound>, level: &Level, pos: Pos) -> bool {
     let Some(nbt) = nbt else {
         return true;
     };
-    level.block_entity(pos).is_some_and(|entity| compounds_match(nbt, &entity.save_with_full_metadata()))
+    level
+        .block_entity(pos)
+        .is_some_and(|entity| compounds_match(nbt, &entity.save_with_full_metadata()))
 }

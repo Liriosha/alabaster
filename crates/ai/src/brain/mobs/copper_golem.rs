@@ -1,6 +1,8 @@
 use crate::brain::Activity;
 use crate::brain::behavior::BrainView;
-use crate::brain::behaviors::{Interaction, TARGET_INTERACTION_TIME, TransportTarget, TransportView};
+use crate::brain::behaviors::{
+    Interaction, TARGET_INTERACTION_TIME, TransportTarget, TransportView,
+};
 
 pub const PANIC_SPEED: f32 = 1.5;
 pub const IDLE_SPEED: f32 = 1.0;
@@ -47,7 +49,8 @@ pub trait CopperGolemView: TransportView {
 }
 
 pub fn update_activity<C: BrainView>(mob: &mut C) {
-    mob.mind_mut().set_active_activity_to_first_valid(&[Activity::Idle]);
+    mob.mind_mut()
+        .set_active_activity_to_first_valid(&[Activity::Idle]);
 }
 
 fn reaction(interaction: Interaction) -> (GolemState, GolemSound) {
@@ -59,7 +62,12 @@ fn reaction(interaction: Interaction) -> (GolemState, GolemSound) {
     }
 }
 
-pub fn on_target_interaction<C: CopperGolemView>(mob: &mut C, interaction: Interaction, target: &TransportTarget, ticks: i32) {
+pub fn on_target_interaction<C: CopperGolemView>(
+    mob: &mut C,
+    interaction: Interaction,
+    target: &TransportTarget,
+    ticks: i32,
+) {
     let Some(container) = mob.target_container(target) else {
         return;
     };

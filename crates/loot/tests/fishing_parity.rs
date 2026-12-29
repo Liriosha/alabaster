@@ -1,9 +1,11 @@
 use std::fmt::Write;
 
 use calcite_data::{BlockState, entity_type_id, registry};
-use calcite_loot::loot_table;
 use calcite_items::{ItemStack, Patch, Value};
-use calcite_loot::{BlockSource, EntityFacts, EntityParams, ExplorationRequest, FoundMap, LootParams, roll};
+use calcite_loot::loot_table;
+use calcite_loot::{
+    BlockSource, EntityFacts, EntityParams, ExplorationRequest, FoundMap, LootParams, roll,
+};
 use calcite_parity::{compare_lines, run_java};
 use calcite_world::RandomSequences;
 
@@ -55,8 +57,15 @@ impl BlockSource for Shell {
 }
 
 fn biome(name: &str) -> u32 {
-    let biomes = calcite_data::synchronized_registries().iter().find(|synced| synced.name == "minecraft:worldgen/biome").expect("biomes are synchronized");
-    biomes.entries.iter().position(|entry| *entry == name).expect("a vanilla biome") as u32
+    let biomes = calcite_data::synchronized_registries()
+        .iter()
+        .find(|synced| synced.name == "minecraft:worldgen/biome")
+        .expect("biomes are synchronized");
+    biomes
+        .entries
+        .iter()
+        .position(|entry| *entry == name)
+        .expect("a vanilla biome") as u32
 }
 
 fn hex(stack: &ItemStack) -> String {
@@ -92,7 +101,9 @@ fn hex(stack: &ItemStack) -> String {
 
 fn ours() -> Vec<String> {
     calcite_loot::decode::load_vanilla();
-    let rod_id = registry("minecraft:item").and_then(|items| items.id_of("minecraft:fishing_rod")).expect("vanilla has rods") as u32;
+    let rod_id = registry("minecraft:item")
+        .and_then(|items| items.id_of("minecraft:fishing_rod"))
+        .expect("vanilla has rods") as u32;
     let rod = ItemStack::new(rod_id, 1, Patch::default());
     let table = loot_table("minecraft:gameplay/fishing").expect("the fishing table is ported");
     let hook = entity_type_id("minecraft:fishing_bobber").expect("vanilla has bobbers") as u32;
@@ -100,7 +111,11 @@ fn ours() -> Vec<String> {
     let mut lines = Vec::new();
     for (c, &(luck, open_water, jungle)) in CONTEXTS.iter().enumerate() {
         let shell = Shell {
-            biome: biome(if jungle { "minecraft:jungle" } else { "minecraft:plains" }),
+            biome: biome(if jungle {
+                "minecraft:jungle"
+            } else {
+                "minecraft:plains"
+            }),
         };
         let entity = EntityParams {
             this: EntityFacts {
@@ -127,7 +142,11 @@ fn ours() -> Vec<String> {
         };
         for attempt in 0..ROLLS {
             let mut random = sequences.get("minecraft:gameplay/fishing", WORLD_SEED);
-            let stacks: Vec<String> = roll(&table, &params, &mut random).expect("no fishing table throws").iter().map(hex).collect();
+            let stacks: Vec<String> = roll(&table, &params, &mut random)
+                .expect("no fishing table throws")
+                .iter()
+                .map(hex)
+                .collect();
             let next = random.next_int_bounded(NEXT_BOUND);
             lines.push(format!("{c}/{attempt}={}|{next}", stacks.join(",")));
         }
@@ -139,6 +158,11 @@ fn ours() -> Vec<String> {
 fn fishing_loot_rolls_like_vanilla() {
     calcite_parity::install_reference();
     calcite_registries::install_vanilla();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/FishingParity.java", &[], &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/FishingParity.java",
+        &[],
+        &[],
+    );
     compare_lines(&vanilla, &ours());
 }

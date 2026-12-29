@@ -30,7 +30,8 @@ const BLOCK_DETACH: &str = "minecraft:block_detach";
 static HOOK: LazyLock<Block> = LazyLock::new(|| named("minecraft:tripwire_hook"));
 static WIRE: LazyLock<Block> = LazyLock::new(|| named("minecraft:tripwire"));
 static CLICK_ON: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.tripwire.click_on"));
-static CLICK_OFF: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.tripwire.click_off"));
+static CLICK_OFF: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.tripwire.click_off"));
 static ATTACH: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.tripwire.attach"));
 static DETACH: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.tripwire.detach"));
 
@@ -43,7 +44,12 @@ struct Change {
 }
 
 impl Level {
-    pub(in crate::world) fn tripwire_placed(&mut self, state: BlockState, pos: Pos, old: BlockState) {
+    pub(in crate::world) fn tripwire_placed(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        old: BlockState,
+    ) {
         if old.block() != state.block() {
             self.update_wire_source(pos, state);
         }
@@ -120,7 +126,15 @@ impl Level {
         }
     }
 
-    pub(in crate::world) fn calculate_hook(&mut self, pos: Pos, state: BlockState, destroyed: bool, can_update: bool, source: i32, source_state: Option<BlockState>) {
+    pub(in crate::world) fn calculate_hook(
+        &mut self,
+        pos: Pos,
+        state: BlockState,
+        destroyed: bool,
+        can_update: bool,
+        source: i32,
+        source_state: Option<BlockState>,
+    ) {
         let Some(direction) = facing(state) else {
             return;
         };
@@ -155,7 +169,11 @@ impl Level {
         }
         attached &= receiver > 1;
         powered &= attached;
-        let placed = with_bool(with_bool(block.default_state(), ATTACHED, attached), POWERED, powered);
+        let placed = with_bool(
+            with_bool(block.default_state(), ATTACHED, attached),
+            POWERED,
+            powered,
+        );
         if receiver > 0 {
             let other = offset(pos, direction, receiver);
             let opposite = direction.opposite();
@@ -165,9 +183,21 @@ impl Level {
                 self.hook_detached(placed, pos);
                 return;
             }
-            self.emit_hook_state(&Change { pos: other, attached, powered, was_attached, was_powered });
+            self.emit_hook_state(&Change {
+                pos: other,
+                attached,
+                powered,
+                was_attached,
+                was_powered,
+            });
         }
-        self.emit_hook_state(&Change { pos, attached, powered, was_attached, was_powered });
+        self.emit_hook_state(&Change {
+            pos,
+            attached,
+            powered,
+            was_attached,
+            was_powered,
+        });
         if !destroyed {
             self.set_block(pos, with(placed, FACING, direction.name()), UPDATE_ALL);
             if can_update {
@@ -216,5 +246,9 @@ impl Level {
 
 fn offset(pos: Pos, direction: Direction, distance: i32) -> Pos {
     let [dx, dy, dz] = direction.offset();
-    [pos[0] + dx * distance, pos[1] + dy * distance, pos[2] + dz * distance]
+    [
+        pos[0] + dx * distance,
+        pos[1] + dy * distance,
+        pos[2] + dz * distance,
+    ]
 }

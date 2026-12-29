@@ -1,6 +1,6 @@
 use calcite_ai::{
-    ClimbOnTopOfPowderSnowGoal, FloatGoal, HurtByTargetGoal, LookAtPlayerGoal, MeleeAttackGoal, NearestAttackableTargetGoal, Prey, RandomLookAroundGoal,
-    RandomStrollGoal,
+    ClimbOnTopOfPowderSnowGoal, FloatGoal, HurtByTargetGoal, LookAtPlayerGoal, MeleeAttackGoal,
+    NearestAttackableTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal,
 };
 use calcite_nbt::{Compound, Tag};
 
@@ -59,5 +59,8 @@ pub fn register_goals(mob: &mut MobState) {
     mob.navigation.path.set_can_float(true);
     let targets = &mut mob.selectors.targets;
     targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(&[])));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)));
+    targets.add_goal(
+        2,
+        Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)),
+    );
 }

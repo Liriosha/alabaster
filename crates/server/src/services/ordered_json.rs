@@ -1,8 +1,8 @@
 use std::fmt;
 
+use calcite_java::double_to_string;
 use serde::Deserialize;
 use serde::de::{Deserializer, Error, IgnoredAny, MapAccess, SeqAccess, Visitor};
-use calcite_java::double_to_string;
 
 const DETAILS: &str = "details";
 const DUPLICATE: &str = "\u{0}duplicate:";
@@ -15,7 +15,8 @@ pub fn duplicate_key(error: &serde_json::Error) -> Option<String> {
 }
 
 pub fn details(body: &str) -> Result<Option<Ordered>, serde_json::Error> {
-    serde_json::from_str::<Body>(body).map(|body| body.details.map(|Details(entries)| Ordered::Map(entries)))
+    serde_json::from_str::<Body>(body)
+        .map(|body| body.details.map(|Details(entries)| Ordered::Map(entries)))
 }
 
 pub enum Ordered {
@@ -39,7 +40,10 @@ impl Ordered {
                 format!("[{}]", shown.join(", "))
             }
             Ordered::Map(entries) => {
-                let shown: Vec<String> = entries.iter().map(|(key, value)| format!("{key}={}", value.java_string())).collect();
+                let shown: Vec<String> = entries
+                    .iter()
+                    .map(|(key, value)| format!("{key}={}", value.java_string()))
+                    .collect();
                 format!("{{{}}}", shown.join(", "))
             }
         }

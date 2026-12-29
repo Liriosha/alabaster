@@ -5,7 +5,9 @@ use calcite_data::Direction;
 use super::commands::{run, step_ticks_at_once};
 use super::interaction::Sequence;
 use super::join::Session;
-use super::placement::{CLEAR, DOWN, KILL_DROPS, LEVEL, RESTORE, SETUP, SOUTH, ground, look, place, place_beside};
+use super::placement::{
+    CLEAR, DOWN, KILL_DROPS, LEVEL, RESTORE, SETUP, SOUTH, ground, look, place, place_beside,
+};
 use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
 

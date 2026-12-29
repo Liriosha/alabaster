@@ -1,7 +1,9 @@
-use calcite_data::item_interaction;
-use crate::{EntryKind, LootEntry, LootFunction, LootPool, LootTable, NestedTable, SlotSource, loot_table};
-use calcite_items::{ItemStack, Patch};
 use crate::random::LootRandom;
+use crate::{
+    EntryKind, LootEntry, LootFunction, LootPool, LootTable, NestedTable, SlotSource, loot_table,
+};
+use calcite_data::item_interaction;
+use calcite_items::{ItemStack, Patch};
 
 use crate::conditions::test;
 use crate::context::LootContext;
@@ -33,14 +35,23 @@ type Output<'o, 'c, R> = dyn FnMut(ItemStack, &mut LootContext<'c, R>) + 'o;
 
 pub fn roll<R: LootRandom>(table: &LootTable, context: &mut LootContext<'_, R>) -> Vec<ItemStack> {
     let mut drops = Vec::new();
-    roll_raw(table, context, &mut |stack, _| split_stacks(stack, &mut drops));
+    roll_raw(table, context, &mut |stack, _| {
+        split_stacks(stack, &mut drops)
+    });
     drops
 }
 
-fn roll_raw<'c, R: LootRandom>(table: &LootTable, context: &mut LootContext<'c, R>, output: &mut Output<'_, 'c, R>) {
+fn roll_raw<'c, R: LootRandom>(
+    table: &LootTable,
+    context: &mut LootContext<'c, R>,
+    output: &mut Output<'_, 'c, R>,
+) {
     let visit: *const LootTable = table;
     if context.visited.contains(&visit) {
-        context.params.level.log_warn("Detected infinite loop in loot tables");
+        context
+            .params
+            .level
+            .log_warn("Detected infinite loop in loot tables");
         return;
     }
     context.visited.push(visit);
@@ -70,12 +81,21 @@ fn split_stacks(stack: ItemStack, drops: &mut Vec<ItemStack>) {
     }
 }
 
-fn roll_pool<'c, R: LootRandom>(pool: &LootPool, context: &mut LootContext<'c, R>, output: &mut Output<'_, 'c, R>) {
-    if pool.condition.as_ref().is_some_and(|condition| !test(condition, context)) {
+fn roll_pool<'c, R: LootRandom>(
+    pool: &LootPool,
+    context: &mut LootContext<'c, R>,
+    output: &mut Output<'_, 'c, R>,
+) {
+    if pool
+        .condition
+        .as_ref()
+        .is_some_and(|condition| !test(condition, context))
+    {
         return;
     }
     let rolls = int(&pool.rolls, context);
-    let rolls = rolls.wrapping_add((float(&pool.bonus_rolls, context) * context.luck()).floor() as i32);
+    let rolls =
+        rolls.wrapping_add((float(&pool.bonus_rolls, context) * context.luck()).floor() as i32);
     for _ in 0..rolls {
         let mut expanded = Vec::new();
         for entry in &pool.entries {
@@ -106,10 +126,17 @@ fn roll_pool<'c, R: LootRandom>(pool: &LootPool, context: &mut LootContext<'c, R
     }
 }
 
-pub(crate) fn contents<R: LootRandom>(entries: &[LootEntry], context: &mut LootContext<'_, R>) -> Vec<ItemStack> {
+pub(crate) fn contents<R: LootRandom>(
+    entries: &[LootEntry],
+    context: &mut LootContext<'_, R>,
+) -> Vec<ItemStack> {
     let mut drops = Vec::new();
     for entry in entries {
-        expand(entry, context, &[], &mut |found, context| create(&found, context, &mut |stack, _| split_stacks(stack, &mut drops)));
+        expand(entry, context, &[], &mut |found, context| {
+            create(&found, context, &mut |stack, _| {
+                split_stacks(stack, &mut drops)
+            })
+        });
     }
     drops
 }
@@ -120,7 +147,11 @@ fn expand<'t, 'c, R: LootRandom>(
     outer: &[&'t [LootFunction]],
     found: &mut impl FnMut(Expanded<'t>, &mut LootContext<'c, R>),
 ) -> bool {
-    if entry.condition.as_ref().is_some_and(|condition| !test(condition, context)) {
+    if entry
+        .condition
+        .as_ref()
+        .is_some_and(|condition| !test(condition, context))
+    {
         return false;
     }
     let mut modifiers = vec![&entry.modifier[..]];
@@ -129,23 +160,57 @@ fn expand<'t, 'c, R: LootRandom>(
         EntryKind::Item(item) => Leaf::Item(*item),
         EntryKind::Dynamic(name) => Leaf::Dynamic(name),
         EntryKind::Slots(source) => Leaf::Slots(source),
-        EntryKind::Tables { tables, expand: false } => Leaf::Tables(tables),
-        EntryKind::Tables { tables, expand: true } => {
+        EntryKind::Tables {
+            tables,
+            expand: false,
+        } => Leaf::Tables(tables),
+        EntryKind::Tables {
+            tables,
+            expand: true,
+        } => {
             for index in 0..tables.len() {
-                found(Expanded { entry, leaf: Leaf::Tables(&tables[index..=index]), modifiers: modifiers.clone() }, context);
+                found(
+                    Expanded {
+                        entry,
+                        leaf: Leaf::Tables(&tables[index..=index]),
+                        modifiers: modifiers.clone(),
+                    },
+                    context,
+                );
             }
             return true;
         }
-        EntryKind::Tag { items, expand: false } => Leaf::Items(items),
+        EntryKind::Tag {
+            items,
+            expand: false,
+        } => Leaf::Items(items),
         EntryKind::Empty => Leaf::Empty,
-        EntryKind::Tag { items, expand: true } => {
+        EntryKind::Tag {
+            items,
+            expand: true,
+        } => {
             for item in items {
-                found(Expanded { entry, leaf: Leaf::Item(*item), modifiers: modifiers.clone() }, context);
+                found(
+                    Expanded {
+                        entry,
+                        leaf: Leaf::Item(*item),
+                        modifiers: modifiers.clone(),
+                    },
+                    context,
+                );
             }
             return true;
         }
-        EntryKind::Alternatives(children) => return children.iter().any(|child| expand(child, context, &modifiers, found)),
-        EntryKind::Sequence(children) => return children.iter().all(|child| expand(child, context, &modifiers, found)),
+        EntryKind::Alternatives(children) => {
+            return children
+                .iter()
+                .any(|child| expand(child, context, &modifiers, found));
+        }
+        EntryKind::Sequence(children) => {
+            return children
+                .iter()
+                .all(|child| expand(child, context, &modifiers, found));
+        }
         EntryKind::Group(children) => {
             for child in children {
                 expand(child, context, &modifiers, found);
@@ -153,11 +218,22 @@ fn expand<'t, 'c, R: LootRandom>(
             return true;
         }
     };
-    found(Expanded { entry, leaf, modifiers }, context);
+    found(
+        Expanded {
+            entry,
+            leaf,
+            modifiers,
+        },
+        context,
+    );
     true
 }
 
-fn create<'c, R: LootRandom>(entry: &Expanded, context: &mut LootContext<'c, R>, output: &mut Output<'_, 'c, R>) {
+fn create<'c, R: LootRandom>(
+    entry: &Expanded,
+    context: &mut LootContext<'c, R>,
+    output: &mut Output<'_, 'c, R>,
+) {
     let mut emit = |stack: ItemStack, context: &mut LootContext<'c, R>| {
         let mut stack = stack;
         for modifiers in &entry.modifiers {
@@ -185,13 +261,23 @@ fn create<'c, R: LootRandom>(entry: &Expanded, context: &mut LootContext<'c, R>,
             }
         }
         Leaf::Dynamic(name) => {
-            let stacks: Vec<ItemStack> = context.params.dynamic.iter().filter(|(dynamic, _)| *dynamic == name).flat_map(|(_, stacks)| stacks.iter().cloned()).collect();
+            let stacks: Vec<ItemStack> = context
+                .params
+                .dynamic
+                .iter()
+                .filter(|(dynamic, _)| *dynamic == name)
+                .flat_map(|(_, stacks)| stacks.iter().cloned())
+                .collect();
             for stack in stacks {
                 emit(stack, context);
             }
         }
         Leaf::Slots(source) => {
-            for stack in crate::slots::rolled_slot_copies(source, context.params, &mut *context.random).into_iter().filter(|stack| !stack.is_empty()) {
+            for stack in
+                crate::slots::rolled_slot_copies(source, context.params, &mut *context.random)
+                    .into_iter()
+                    .filter(|stack| !stack.is_empty())
+            {
                 emit(stack, context);
             }
         }

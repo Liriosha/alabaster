@@ -1,6 +1,6 @@
-use calcite_loot::loot_table;
 use calcite_items::{ItemStack, Patch};
 use calcite_loot::EntityParams;
+use calcite_loot::loot_table;
 use calcite_random::RandomSource;
 
 use super::drop::spawnable;
@@ -23,18 +23,38 @@ const SPREAD: f32 = 0.1;
 const HOP: f32 = 0.05;
 
 impl Game {
-    fn roll_produce(&mut self, level: usize, id: i32, table: &str, tool: &ItemStack) -> Option<([f64; 3], Vec<ItemStack>)> {
+    fn roll_produce(
+        &mut self,
+        level: usize,
+        id: i32,
+        table: &str,
+        tool: &ItemStack,
+    ) -> Option<([f64; 3], Vec<ItemStack>)> {
         let entity = self.entities[level].get(id)?;
         let table = loot_table(table)?;
         let origin = entity.body.position;
         let mut this = mob::loot_facts(entity, &self.shared.world.levels[level]);
         self.complete_own_facts(level, id, &mut this);
-        let params = EntityParams { this, ..EntityParams::default() };
-        Some((origin, crate::uncaught::uncaught(self.roll_entity_table(level, &table, 0, origin, Some(tool), &params))))
+        let params = EntityParams {
+            this,
+            ..EntityParams::default()
+        };
+        Some((
+            origin,
+            crate::uncaught::uncaught(self.roll_entity_table(
+                level,
+                &table,
+                0,
+                origin,
+                Some(tool),
+                &params,
+            )),
+        ))
     }
 
     pub(super) fn shear(&mut self, level: usize, id: i32, shearing: &Shearing) {
-        let Some(([x, y, z], drops)) = self.roll_produce(level, id, shearing.table, &shearing.tool) else {
+        let Some(([x, y, z], drops)) = self.roll_produce(level, id, shearing.table, &shearing.tool)
+        else {
             return;
         };
         for drop in drops {
@@ -107,7 +127,9 @@ impl Game {
         if let Some(sound) = &laid.sound {
             self.play_footstep(level, sound, BLOCKS, None);
         }
-        let egg = Block::from_name(TURTLE_EGG).expect("turtle eggs are vanilla blocks").default_state();
+        let egg = Block::from_name(TURTLE_EGG)
+            .expect("turtle eggs are vanilla blocks")
+            .default_state();
         let state = with(egg, EGGS, &laid.eggs.to_string());
         let source = self.entities[level].get(id).map(super::vibration_source);
         let world = &mut self.shared.world.levels[level];
@@ -120,12 +142,23 @@ impl Game {
         let Some(source) = self.entities[level].get(id).map(super::vibration_source) else {
             return;
         };
-        let facts = self.loot_facts(crate::game::commands::Target::Entity(level, id)).map(|this| EntityParams { this, ..EntityParams::default() });
+        let facts = self
+            .loot_facts(crate::game::commands::Target::Entity(level, id))
+            .map(|this| EntityParams {
+                this,
+                ..EntityParams::default()
+            });
         self.shared.world.levels[level].destroy_block_by(block, source, facts.as_ref());
         self.send_level_events(level);
     }
 
-    pub(super) fn wield(&mut self, level: usize, id: i32, slot: calcite_items::EquipmentSlot, stack: Option<calcite_items::ItemStack>) {
+    pub(super) fn wield(
+        &mut self,
+        level: usize,
+        id: i32,
+        slot: calcite_items::EquipmentSlot,
+        stack: Option<calcite_items::ItemStack>,
+    ) {
         let mut effects = Vec::new();
         let Some(entity) = self.entities[level].get_mut(id) else {
             return;
@@ -137,7 +170,10 @@ impl Game {
 
     pub(super) fn compost_at_job_site(&mut self, level: usize, id: i32) {
         let mut effects = Vec::new();
-        let Some(mut user) = self.entities[level].get(id).map(|entity| mob::loot_facts(entity, &self.shared.world.levels[level])) else {
+        let Some(mut user) = self.entities[level]
+            .get(id)
+            .map(|entity| mob::loot_facts(entity, &self.shared.world.levels[level]))
+        else {
             return;
         };
         self.complete_own_facts(level, id, &mut user);
@@ -148,11 +184,19 @@ impl Game {
         let position = entity.body.position;
         let job_site = super::mob::state(entity)
             .and_then(|mob| mob.thinker.as_deref())
-            .and_then(|thinker| thinker.mind.memories.get(calcite_ai::brain::keys::JOB_SITE).map(|site| site.pos));
+            .and_then(|thinker| {
+                thinker
+                    .mind
+                    .memories
+                    .get(calcite_ai::brain::keys::JOB_SITE)
+                    .map(|site| site.pos)
+            });
         let Some(job_site) = job_site else {
             return;
         };
-        if self.shared.world.levels[level].block(job_site).block() != crate::world::blocks::named("minecraft:composter") {
+        if self.shared.world.levels[level].block(job_site).block()
+            != crate::world::blocks::named("minecraft:composter")
+        {
             return;
         }
         let Some(villager) = super::mob::villager_of_mut(entity) else {
@@ -160,14 +204,28 @@ impl Game {
         };
         super::mob::make_bread(villager, position, &mut effects);
         self.apply_entity_effects(level, id, position, effects);
-        let Some(villager) = self.entities[level].get_mut(id).and_then(super::mob::villager_of_mut) else {
+        let Some(villager) = self.entities[level]
+            .get_mut(id)
+            .and_then(super::mob::villager_of_mut)
+        else {
             return;
         };
-        self.shared.world.levels[level].villager_compost(job_site, villager.inventory.slots_mut(), Some(source), &user);
+        self.shared.world.levels[level].villager_compost(
+            job_site,
+            villager.inventory.slots_mut(),
+            Some(source),
+            &user,
+        );
         self.send_level_events(level);
     }
 
-    pub(super) fn place_block_by_mob(&mut self, level: usize, id: i32, block: [i32; 3], state: calcite_data::BlockState) {
+    pub(super) fn place_block_by_mob(
+        &mut self,
+        level: usize,
+        id: i32,
+        block: [i32; 3],
+        state: calcite_data::BlockState,
+    ) {
         let source = self.entities[level].get(id).map(super::vibration_source);
         let world = &mut self.shared.world.levels[level];
         world.set_block(block, state, UPDATE_ALL);
@@ -176,7 +234,9 @@ impl Game {
     }
 
     pub(super) fn lay_frogspawn(&mut self, level: usize, id: i32, block: [i32; 3]) {
-        let spawn = Block::from_name(FROGSPAWN).expect("frogspawn is a vanilla block").default_state();
+        let spawn = Block::from_name(FROGSPAWN)
+            .expect("frogspawn is a vanilla block")
+            .default_state();
         let source = self.entities[level].get(id).map(super::vibration_source);
         let world = &mut self.shared.world.levels[level];
         world.set_block(block, spawn, UPDATE_ALL);
@@ -194,7 +254,8 @@ impl Game {
 
     pub(super) fn barter(&mut self, level: usize, id: i32, target: [f64; 3]) {
         let empty = ItemStack::new(0, 0, Patch::default());
-        let Some((_, gifts)) = self.roll_produce(level, id, mob::nether::BARTERING_TABLE, &empty) else {
+        let Some((_, gifts)) = self.roll_produce(level, id, mob::nether::BARTERING_TABLE, &empty)
+        else {
             return;
         };
         if gifts.is_empty() {
@@ -208,15 +269,32 @@ impl Game {
         let Some(entity) = self.entities[level].get(id) else {
             return;
         };
-        let (position, eye_height, uuid) = (entity.body.position, f64::from(entity.size().eye_height), entity.uuid);
+        let (position, eye_height, uuid) = (
+            entity.body.position,
+            f64::from(entity.size().eye_height),
+            entity.uuid,
+        );
         for stack in gifts {
-            self.throw_item(level, mob::thrown_from(position, eye_height, stack, target, uuid));
+            self.throw_item(
+                level,
+                mob::thrown_from(position, eye_height, stack, target, uuid),
+            );
         }
     }
 
-    pub(super) fn villager_gossip(&mut self, level: usize, id: i32, other: i32, time: i64, learned: bool) {
+    pub(super) fn villager_gossip(
+        &mut self,
+        level: usize,
+        id: i32,
+        other: i32,
+        time: i64,
+        learned: bool,
+    ) {
         const GOSSIP_GOLEM_VILLAGERS: i32 = 5;
-        if let Some(villager) = self.entities[level].get_mut(other).and_then(mob::villager_of_mut) {
+        if let Some(villager) = self.entities[level]
+            .get_mut(other)
+            .and_then(mob::villager_of_mut)
+        {
             villager.last_gossip_time = time;
         }
         self.spawn_golem_if_needed(level, id, GOSSIP_GOLEM_VILLAGERS);
@@ -231,20 +309,36 @@ impl Game {
         let range = self.shared.world.sensor_range.get();
         for candidate in &witnessed.candidates {
             let id = candidate.id;
-            let Some(entity) = self.entities[level].get(id).filter(|entity| mob::villager_of(entity).is_some()) else {
+            let Some(entity) = self.entities[level]
+                .get(id)
+                .filter(|entity| mob::villager_of(entity).is_some())
+            else {
                 continue;
             };
             let sees = candidate.tested.unwrap_or_else(|| {
                 let glimpse = mob::entity_glimpse(entity);
-                let visibility = mob::state(entity).map_or(1.0, |state| mob::visibility_percent(entity, state, Some(witnessed.kind)));
+                let visibility = mob::state(entity).map_or(1.0, |state| {
+                    mob::visibility_percent(entity, state, Some(witnessed.kind))
+                });
                 let limit = (range * visibility).max(MIN_VISIBILITY_DISTANCE);
-                let apart = |from: [f64; 3], to: [f64; 3]| (0..3).map(|axis| (to[axis] - from[axis]).powi(2)).sum::<f64>();
-                if !glimpse.alive || (range > 0.0 && apart(witnessed.position, glimpse.position) > limit * limit) {
+                let apart = |from: [f64; 3], to: [f64; 3]| {
+                    (0..3)
+                        .map(|axis| (to[axis] - from[axis]).powi(2))
+                        .sum::<f64>()
+                };
+                if !glimpse.alive
+                    || (range > 0.0 && apart(witnessed.position, glimpse.position) > limit * limit)
+                {
                     return false;
                 }
                 candidate.sighted.unwrap_or_else(|| {
                     let eye = [glimpse.position[0], glimpse.eye_y, glimpse.position[2]];
-                    let clip = self.shared.world.levels[level].clip_with(witnessed.eye, eye, calcite_physics::ClipBlock::Collider, crate::world::clip::ClipFluid::None);
+                    let clip = self.shared.world.levels[level].clip_with(
+                        witnessed.eye,
+                        eye,
+                        calcite_physics::ClipBlock::Collider,
+                        crate::world::clip::ClipFluid::None,
+                    );
                     apart(witnessed.eye, eye).sqrt() <= SIGHT_RANGE && clip.miss
                 })
             });
@@ -256,7 +350,12 @@ impl Game {
     }
 
     pub(super) fn drop_gift(&mut self, level: usize, id: i32, table: &str) {
-        if !self.shared.world.rules.boolean(calcite_data::game_rule_ids::MOB_DROPS) {
+        if !self
+            .shared
+            .world
+            .rules
+            .boolean(calcite_data::game_rule_ids::MOB_DROPS)
+        {
             return;
         }
         let empty = ItemStack::new(0, 0, Patch::default());
@@ -278,16 +377,40 @@ impl Game {
         }
     }
 
-    pub(super) fn brush_off(&mut self, level: usize, id: i32, tool: &ItemStack, brusher: Option<u128>) {
-        let interacting_entity = brusher.and_then(|brusher| self.player_by_profile(brusher)).and_then(|connection| self.loot_facts(crate::game::commands::Target::Player(connection)));
-        let (Some(entity), Some(table)) = (self.entities[level].get(id), loot_table(mob::BRUSH_TABLE)) else {
+    pub(super) fn brush_off(
+        &mut self,
+        level: usize,
+        id: i32,
+        tool: &ItemStack,
+        brusher: Option<u128>,
+    ) {
+        let interacting_entity = brusher
+            .and_then(|brusher| self.player_by_profile(brusher))
+            .and_then(|connection| {
+                self.loot_facts(crate::game::commands::Target::Player(connection))
+            });
+        let (Some(entity), Some(table)) =
+            (self.entities[level].get(id), loot_table(mob::BRUSH_TABLE))
+        else {
             return;
         };
         let origin = entity.body.position;
         let mut target = mob::loot_facts(entity, &self.shared.world.levels[level]);
         self.complete_own_facts(level, id, &mut target);
-        let params = EntityParams { this_absent: true, target_entity: Some(target), interacting_entity, ..EntityParams::default() };
-        for stack in crate::uncaught::uncaught(self.roll_entity_table(level, &table, 0, origin, Some(tool), &params)) {
+        let params = EntityParams {
+            this_absent: true,
+            target_entity: Some(target),
+            interacting_entity,
+            ..EntityParams::default()
+        };
+        for stack in crate::uncaught::uncaught(self.roll_entity_table(
+            level,
+            &table,
+            0,
+            origin,
+            Some(tool),
+            &params,
+        )) {
             self.spawn_at_location(level, stack, origin);
         }
     }
@@ -304,7 +427,11 @@ impl Game {
         };
         let memories = &mut thinker.mind.memories;
         match remembered.value.clone() {
-            Some(value) => memories.restore(calcite_ai::brain::PackedMemory { kind: remembered.kind, value, time_to_live: remembered.time_to_live }),
+            Some(value) => memories.restore(calcite_ai::brain::PackedMemory {
+                kind: remembered.kind,
+                value,
+                time_to_live: remembered.time_to_live,
+            }),
             None => memories.erase(remembered.kind),
         }
     }

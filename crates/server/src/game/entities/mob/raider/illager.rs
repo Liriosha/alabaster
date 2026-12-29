@@ -1,15 +1,17 @@
 use calcite_ai::{
-    AvoidEntityGoal, FloatGoal, HoldGroundAttackGoal, JohnnyAttackGoal, HurtByTargetGoal, LookAtMobGoal, LookAtPlayerGoal, MeleeAttackGoal, NearestAttackableTargetGoal, Prey, RaiderOpenDoorGoal,
-    RandomStrollGoal, RangedCrossbowAttackGoal, Threats, VindicatorBreakDoorGoal,
+    AvoidEntityGoal, FloatGoal, HoldGroundAttackGoal, HurtByTargetGoal, JohnnyAttackGoal,
+    LookAtMobGoal, LookAtPlayerGoal, MeleeAttackGoal, NearestAttackableTargetGoal, Prey,
+    RaiderOpenDoorGoal, RandomStrollGoal, RangedCrossbowAttackGoal, Threats,
+    VindicatorBreakDoorGoal,
 };
 use calcite_items::EquipmentSlot;
 use calcite_nbt::{Compound, Tag};
 use calcite_random::RandomSource;
 
+use super::super::enchant_with_provider;
 use super::super::simple_container::SimpleContainer;
 use super::super::spawn_gear::{Hazard, enchant_spawned_armor, enchant_spawned_weapon};
 use super::super::{MobState, mob_mut};
-use super::super::enchant_with_provider;
 use super::gear::{gear, weapon};
 use super::{RAIDER_CLASS, RaiderClass, raider};
 use crate::game::component::{Component, Contents};
@@ -45,7 +47,9 @@ pub struct Pillager {
 
 impl Default for Pillager {
     fn default() -> Pillager {
-        Pillager { inventory: SimpleContainer::new(INVENTORY_SIZE) }
+        Pillager {
+            inventory: SimpleContainer::new(INVENTORY_SIZE),
+        }
     }
 }
 
@@ -66,8 +70,12 @@ pub fn save(class: &RaiderClass, put: &mut impl FnMut(&str, Tag)) {
 
 pub fn load(class: &mut RaiderClass, tag: &Compound) {
     match class {
-        RaiderClass::Pillager(pillager) => pillager.inventory.load(tag.list("Inventory").unwrap_or_default()),
-        RaiderClass::Vindicator(vindicator) => vindicator.johnny = tag.boolean(JOHNNY).unwrap_or(false),
+        RaiderClass::Pillager(pillager) => pillager
+            .inventory
+            .load(tag.list("Inventory").unwrap_or_default()),
+        RaiderClass::Vindicator(vindicator) => {
+            vindicator.johnny = tag.boolean(JOHNNY).unwrap_or(false)
+        }
         RaiderClass::Evoker(caster) | RaiderClass::Illusioner(caster) => caster.load(tag),
         RaiderClass::Ravager(ravager) => ravager.load(tag),
         RaiderClass::Witch(_) => {}
@@ -90,7 +98,11 @@ fn literal(name: &Component) -> Option<String> {
 }
 
 pub fn named(entity: &mut Entity) {
-    let is_johnny = entity.custom_name.as_ref().and_then(literal).is_some_and(|name| name == JOHNNY);
+    let is_johnny = entity
+        .custom_name
+        .as_ref()
+        .and_then(literal)
+        .is_some_and(|name| name == JOHNNY);
     if let super::super::MobKind::Raider(raider) = &mut mob_mut(&mut entity.behavior).kind
         && let RaiderClass::Vindicator(vindicator) = &mut raider.class
         && is_johnny
@@ -100,7 +112,12 @@ pub fn named(entity: &mut Entity) {
 }
 
 fn avoid_creakings() -> Box<AvoidEntityGoal> {
-    Box::new(AvoidEntityGoal::new(Threats::Creakings, CREAKING_AVOID_DISTANCE, CREAKING_AVOID_WALK, CREAKING_AVOID_SPRINT))
+    Box::new(AvoidEntityGoal::new(
+        Threats::Creakings,
+        CREAKING_AVOID_DISTANCE,
+        CREAKING_AVOID_WALK,
+        CREAKING_AVOID_SPRINT,
+    ))
 }
 
 pub fn register_pillager_goals(mob: &mut MobState) {
@@ -108,15 +125,46 @@ pub fn register_pillager_goals(mob: &mut MobState) {
     goals.add_goal(0, Box::new(FloatGoal::new()));
     goals.add_goal(CREAKING_AVOID_PRIORITY, avoid_creakings());
     goals.add_goal(2, Box::new(HoldGroundAttackGoal::new(HOLD_GROUND_RADIUS)));
-    goals.add_goal(3, Box::new(RangedCrossbowAttackGoal::new(CROSSBOW_SPEED, CROSSBOW_RANGE)));
+    goals.add_goal(
+        3,
+        Box::new(RangedCrossbowAttackGoal::new(
+            CROSSBOW_SPEED,
+            CROSSBOW_RANGE,
+        )),
+    );
     goals.add_goal(8, Box::new(RandomStrollGoal::new(STROLL_SPEED)));
-    goals.add_goal(9, Box::new(LookAtPlayerGoal::with(PILLAGER_LOOK, FULL_PROBABILITY, false)));
+    goals.add_goal(
+        9,
+        Box::new(LookAtPlayerGoal::with(
+            PILLAGER_LOOK,
+            FULL_PROBABILITY,
+            false,
+        )),
+    );
     goals.add_goal(10, Box::new(LookAtMobGoal::new(PILLAGER_LOOK)));
     let targets = &mut mob.selectors.targets;
-    targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(&[]).ignoring_damage_from(&[RAIDER_CLASS])));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(PLAYER), true)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Class(VILLAGERS), false)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(IRON_GOLEMS), true)));
+    targets.add_goal(
+        1,
+        Box::new(HurtByTargetGoal::alerting_others(&[]).ignoring_damage_from(&[RAIDER_CLASS])),
+    );
+    targets.add_goal(
+        2,
+        Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(PLAYER), true)),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Class(VILLAGERS),
+            false,
+        )),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(IRON_GOLEMS),
+            true,
+        )),
+    );
 }
 
 pub fn register_vindicator_goals(mob: &mut MobState) {
@@ -128,14 +176,39 @@ pub fn register_vindicator_goals(mob: &mut MobState) {
     goals.add_goal(4, Box::new(HoldGroundAttackGoal::new(HOLD_GROUND_RADIUS)));
     goals.add_goal(5, Box::new(MeleeAttackGoal::new(MELEE_SPEED, false)));
     let targets = &mut mob.selectors.targets;
-    targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(&[]).ignoring_damage_from(&[RAIDER_CLASS])));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(PLAYER), true)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Class(VILLAGERS), true)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(IRON_GOLEMS), true)));
+    targets.add_goal(
+        1,
+        Box::new(HurtByTargetGoal::alerting_others(&[]).ignoring_damage_from(&[RAIDER_CLASS])),
+    );
+    targets.add_goal(
+        2,
+        Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(PLAYER), true)),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Class(VILLAGERS),
+            true,
+        )),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(IRON_GOLEMS),
+            true,
+        )),
+    );
     targets.add_goal(4, Box::new(JohnnyAttackGoal::new(Prey::Class(LIVING))));
     let goals = &mut mob.selectors.goals;
     goals.add_goal(8, Box::new(RandomStrollGoal::new(STROLL_SPEED)));
-    goals.add_goal(9, Box::new(LookAtPlayerGoal::with(VINDICATOR_PLAYER_LOOK, FULL_PROBABILITY, false)));
+    goals.add_goal(
+        9,
+        Box::new(LookAtPlayerGoal::with(
+            VINDICATOR_PLAYER_LOOK,
+            FULL_PROBABILITY,
+            false,
+        )),
+    );
     goals.add_goal(10, Box::new(LookAtMobGoal::new(VINDICATOR_MOB_LOOK)));
 }
 

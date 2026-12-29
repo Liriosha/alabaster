@@ -11,7 +11,12 @@ pub struct Postings {
 }
 
 impl Postings {
-    pub fn update(&mut self, connection: &Connection, source: &WaypointSource, tuning: &Tracking) -> Arc<SharedPacket> {
+    pub fn update(
+        &mut self,
+        connection: &Connection,
+        source: &WaypointSource,
+        tuning: &Tracking,
+    ) -> Arc<SharedPacket> {
         if let Some((uuid, posted, packet)) = &self.last
             && *uuid == source.uuid
             && posted == connection

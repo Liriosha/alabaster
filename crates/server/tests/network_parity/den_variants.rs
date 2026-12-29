@@ -7,7 +7,11 @@ use super::scenario::compare_scenarios;
 
 pub const GROUP: &str = "den-variants";
 const LITTER: i32 = 8;
-const SETUP: &[&str] = &["tp @s 7.5 -60 4.5 180 0", "gamerule natural_health_regeneration false", "tick freeze"];
+const SETUP: &[&str] = &[
+    "tp @s 7.5 -60 4.5 180 0",
+    "gamerule natural_health_regeneration false",
+    "tick freeze",
+];
 const LOOKS: &[&str] = &[
     r#"tellraw @s {"nbt":"variant","entity":"@e[type=cat]"}"#,
     r#"tellraw @s {"nbt":"sound_variant","entity":"@e[type=cat]"}"#,
@@ -30,9 +34,16 @@ fn den(session: &mut Session) {
     let summons: Vec<String> = (0..LITTER)
         .flat_map(|index| {
             let x = index * 2;
-            [format!("summon cat {x}.5 -60 0.5"), format!("summon wolf {x}.5 -60 3.5"), format!("summon chicken {x}.5 -60 6.5")]
+            [
+                format!("summon cat {x}.5 -60 0.5"),
+                format!("summon wolf {x}.5 -60 3.5"),
+                format!("summon chicken {x}.5 -60 6.5"),
+            ]
         })
         .collect();
-    run(session, &summons.iter().map(String::as_str).collect::<Vec<_>>());
+    run(
+        session,
+        &summons.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
     run(session, LOOKS);
 }

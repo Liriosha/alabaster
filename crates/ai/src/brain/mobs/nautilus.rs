@@ -40,15 +40,22 @@ pub fn init_memories(memories: &mut Memories, random: &mut impl RandomSource) {
 }
 
 fn attackable_ignoring_sight<C: BrainMob>(mob: &mut C, target: i32) -> bool {
-    mob.combatant(target).is_some_and(|combatant| attackable_ignoring_line_of_sight(mob, &combatant))
+    mob.combatant(target)
+        .is_some_and(|combatant| attackable_ignoring_line_of_sight(mob, &combatant))
 }
 
 pub fn find_nearest_valid_attack_target<C: NautilusView>(mob: &mut C) -> Option<i32> {
     if is_breeding(mob) || !MobView::in_water(mob) || BrainBody::baby(mob) || mob.tame() {
         return None;
     }
-    let angry_at = mob.memories().get_copy(ANGRY_AT).and_then(|uuid| mob.living_by_uuid(uuid)).map(|(living, _)| living.id());
-    if let Some(target) = angry_at.filter(|&target| mob.living_in_water(target) && attackable_ignoring_sight(mob, target)) {
+    let angry_at = mob
+        .memories()
+        .get_copy(ANGRY_AT)
+        .and_then(|uuid| mob.living_by_uuid(uuid))
+        .map(|(living, _)| living.id());
+    if let Some(target) = angry_at
+        .filter(|&target| mob.living_in_water(target) && attackable_ignoring_sight(mob, target))
+    {
         return Some(target);
     }
     if mob.memories().has(MemoryKind::AttackTargetCooldown) {
@@ -59,17 +66,23 @@ pub fn find_nearest_valid_attack_target<C: NautilusView>(mob: &mut C) -> Option<
     if mob.level_random().next_float() < HOSTILE_HUNT_CHANCE {
         return None;
     }
-    visible_closest(mob, |mob, living| mob.living_in_water(living.id()) && mob.hostile_to_nautiluses(living.kind)).map(|living| living.id())
+    visible_closest(mob, |mob, living| {
+        mob.living_in_water(living.id()) && mob.hostile_to_nautiluses(living.kind)
+    })
+    .map(|living| living.id())
 }
 
 pub fn set_anger_target<C: BrainMob>(mob: &mut C, (target, uuid): (i32, u128)) {
     if !attackable_ignoring_sight(mob, target) {
         return;
     }
-    mob.memories_mut().erase(MemoryKind::CantReachWalkTargetSince);
-    mob.memories_mut().set_with_expiry(ANGRY_AT, uuid, ANGER_DURATION);
+    mob.memories_mut()
+        .erase(MemoryKind::CantReachWalkTargetSince);
+    mob.memories_mut()
+        .set_with_expiry(ANGRY_AT, uuid, ANGER_DURATION);
 }
 
 pub fn update_activity<C: BrainView>(mob: &mut C) {
-    mob.mind_mut().set_active_activity_to_first_valid(&[Activity::Fight, Activity::Idle]);
+    mob.mind_mut()
+        .set_active_activity_to_first_valid(&[Activity::Fight, Activity::Idle]);
 }

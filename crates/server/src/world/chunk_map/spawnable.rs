@@ -35,7 +35,11 @@ impl ChunkMap {
 
     pub fn take_spawn_news(&mut self) -> SpawnNews {
         let News { chunks, missed } = std::mem::take(&mut self.news);
-        if missed { SpawnNews::Everything } else { SpawnNews::Chunks(chunks) }
+        if missed {
+            SpawnNews::Everything
+        } else {
+            SpawnNews::Chunks(chunks)
+        }
     }
 
     pub fn spawn_order_version(&self) -> u64 {
@@ -43,6 +47,8 @@ impl ChunkMap {
     }
 
     pub fn each_spawn_candidate(&self, mut see: impl FnMut(ChunkPos)) {
-        self.updated_spawn_counter().chunks().for_each(|(pos, _)| see(pos));
+        self.updated_spawn_counter()
+            .chunks()
+            .for_each(|(pos, _)| see(pos));
     }
 }

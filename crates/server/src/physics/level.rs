@@ -1,5 +1,8 @@
 use calcite_data::BlockState;
-use calcite_physics::{Aabb, BlockCollisions, BlockEntityShape, BlockGetter, BoxShape, CollisionContext, CollisionGetter, SectionShapes, VoxelShape};
+use calcite_physics::{
+    Aabb, BlockCollisions, BlockEntityShape, BlockGetter, BoxShape, CollisionContext,
+    CollisionGetter, SectionShapes, VoxelShape,
+};
 use calcite_world::{Chunk, Section};
 
 use crate::world::interaction::{border_shape, close_to_border, hits_border};
@@ -44,15 +47,23 @@ impl<'a> CollisionGetter for LevelView<'a> {
     type Chunk = ChunkView<'a>;
 
     fn chunk_for_collisions(&self, chunk_x: i32, chunk_z: i32) -> Option<ChunkView<'a>> {
-        self.world.levels[self.level].chunk_without_loading(chunk_x, chunk_z).map(ChunkView)
+        self.world.levels[self.level]
+            .chunk_without_loading(chunk_x, chunk_z)
+            .map(ChunkView)
     }
 
     fn unnoted_chunk(&self, chunk_x: i32, chunk_z: i32) -> Option<Option<ChunkView<'a>>> {
-        Some(self.world.levels[self.level].loaded_chunk(chunk_x, chunk_z).map(ChunkView))
+        Some(
+            self.world.levels[self.level]
+                .loaded_chunk(chunk_x, chunk_z)
+                .map(ChunkView),
+        )
     }
 
     fn note_chunk(&self, chunk_x: i32, chunk_z: i32, present: bool) {
-        self.world.levels[self.level].chunk_reads.peek((chunk_x, chunk_z), present);
+        self.world.levels[self.level]
+            .chunk_reads
+            .peek((chunk_x, chunk_z), present);
     }
 }
 
@@ -83,7 +94,9 @@ impl<'a> CollisionGetter for LoadedLevel<'a> {
     type Chunk = ChunkView<'a>;
 
     fn chunk_for_collisions(&self, chunk_x: i32, chunk_z: i32) -> Option<ChunkView<'a>> {
-        self.0.chunk_without_loading(chunk_x, chunk_z).map(ChunkView)
+        self.0
+            .chunk_without_loading(chunk_x, chunk_z)
+            .map(ChunkView)
     }
 
     fn unnoted_chunk(&self, chunk_x: i32, chunk_z: i32) -> Option<Option<ChunkView<'a>>> {
@@ -100,7 +113,9 @@ pub struct ChunkView<'a>(&'a Chunk);
 
 impl ChunkView<'_> {
     fn section(&self, y: i32) -> Option<&Section> {
-        usize::try_from((y - self.0.min_y) >> 4).ok().and_then(|index| self.0.sections.get(index))
+        usize::try_from((y - self.0.min_y) >> 4)
+            .ok()
+            .and_then(|index| self.0.sections.get(index))
     }
 }
 
@@ -148,9 +163,13 @@ pub fn collide(mover: &Mover, movement: [f64; 3]) -> [f64; 3] {
     let entity_colliders = entity_colliders(mover.area.expand_towards(movement), mover.others);
     let border = &mover.world.levels[mover.level].border;
     let position = mover.area.center();
-    let near_border = |area: &Aabb| close_to_border(border, position, area).then(|| border_shape(border));
+    let near_border =
+        |area: &Aabb| close_to_border(border, position, area).then(|| border_shape(border));
     let mover = calcite_physics::Mover {
-        getter: LevelView { world: mover.world, level: mover.level },
+        getter: LevelView {
+            world: mover.world,
+            level: mover.level,
+        },
         context: mover.context,
         area: mover.area,
         on_ground: mover.on_ground,
@@ -187,7 +206,9 @@ impl CollideKey {
             max_up_step: mover.max_up_step.to_bits(),
             support: mover.support,
             context: mover.context.clone(),
-            touched: touched(&mover.area.expand_towards(movement), mover.others).copied().collect(),
+            touched: touched(&mover.area.expand_towards(movement), mover.others)
+                .copied()
+                .collect(),
             edges,
         }
     }
@@ -205,7 +226,10 @@ impl CollideKey {
     }
 
     fn touches_same<'a>(&self, mut now: impl Iterator<Item = &'a Aabb>) -> bool {
-        self.touched.iter().all(|before| now.next().is_some_and(|now| same_box(before, now))) && now.next().is_none()
+        self.touched
+            .iter()
+            .all(|before| now.next().is_some_and(|now| same_box(before, now)))
+            && now.next().is_none()
     }
 }
 
@@ -218,19 +242,35 @@ pub type CollideMemo = Option<Box<Recall<CollideKey, [f64; 3]>>>;
 pub fn remembered_collide(mover: &Mover, movement: [f64; 3], memo: &mut CollideMemo) -> [f64; 3] {
     let level = &mover.world.levels[mover.level];
     let edges = level.border.edges();
-    level.recall_if(memo, |known| known.holds(mover, movement, edges), || CollideKey::of(mover, movement, edges), || collide(mover, movement))
+    level.recall_if(
+        memo,
+        |known| known.holds(mover, movement, edges),
+        || CollideKey::of(mover, movement, edges),
+        || collide(mover, movement),
+    )
 }
 
 fn entity_colliders(swept: Aabb, others: &[Aabb]) -> Vec<VoxelShape> {
-    touched(&swept, others).map(|other| calcite_physics::create(other.min, other.max)).collect()
+    touched(&swept, others)
+        .map(|other| calcite_physics::create(other.min, other.max))
+        .collect()
 }
 
-pub fn collides_with_anything_new(world: &World, level: usize, others: &[Aabb], (old_area, new_area): (&Aabb, &Aabb), context: &CollisionContext) -> bool {
+pub fn collides_with_anything_new(
+    world: &World,
+    level: usize,
+    others: &[Aabb],
+    (old_area, new_area): (&Aabb, &Aabb),
+    context: &CollisionContext,
+) -> bool {
     let margin = f64::from(NEW_COLLISION_MARGIN);
     let new_area = new_area.deflate(margin);
     let old_shape = BoxShape::new(old_area.deflate(margin));
-    entity_colliders(new_area, others).iter().any(|shape| !old_shape.overlaps(shape))
-        || BlockCollisions::new(LevelView { world, level }, context, new_area).any(|(_, shape)| !old_shape.overlaps(&shape))
+    entity_colliders(new_area, others)
+        .iter()
+        .any(|shape| !old_shape.overlaps(shape))
+        || BlockCollisions::new(LevelView { world, level }, context, new_area)
+            .any(|(_, shape)| !old_shape.overlaps(&shape))
 }
 
 pub fn no_entity_collision(area: &Aabb, others: &[Aabb]) -> bool {
@@ -240,10 +280,17 @@ pub fn no_entity_collision(area: &Aabb, others: &[Aabb]) -> bool {
 fn touched<'a>(area: &Aabb, others: &'a [Aabb]) -> impl Iterator<Item = &'a Aabb> {
     let search = area.inflate([ENTITY_COLLISION_MARGIN; 3]);
     let sized = area.size() >= ENTITY_COLLISION_MARGIN;
-    others.iter().filter(move |other| sized && other.intersects(&search))
+    others
+        .iter()
+        .filter(move |other| sized && other.intersects(&search))
 }
 
-pub fn block_collisions(world: &World, level: usize, area: Aabb, fluids: Fluids) -> BlockCollisions<'static, LevelView<'_>> {
+pub fn block_collisions(
+    world: &World,
+    level: usize,
+    area: Aabb,
+    fluids: Fluids,
+) -> BlockCollisions<'static, LevelView<'_>> {
     BlockCollisions::new(LevelView { world, level }, fluids.context(), area)
 }
 
@@ -251,16 +298,42 @@ pub fn no_collision(world: &World, level: usize, area: Aabb, fluids: Fluids) -> 
     calcite_physics::no_block_collision(LevelView { world, level }, fluids.context(), area)
 }
 
-pub fn no_collision_for(world: &World, level: usize, area: Aabb, context: &CollisionContext) -> bool {
+pub fn no_collision_for(
+    world: &World,
+    level: usize,
+    area: Aabb,
+    context: &CollisionContext,
+) -> bool {
     calcite_physics::no_block_collision(LevelView { world, level }, context, area)
 }
 
-pub fn no_collision_at(world: &World, level: usize, (area, position): (Aabb, [f64; 3]), context: &CollisionContext, colliders: &[Aabb]) -> bool {
-    no_collision_for(world, level, area, context) && no_entity_collision(&area, colliders) && !hits_border(&world.levels[level].border, position, &area)
+pub fn no_collision_at(
+    world: &World,
+    level: usize,
+    (area, position): (Aabb, [f64; 3]),
+    context: &CollisionContext,
+    colliders: &[Aabb],
+) -> bool {
+    no_collision_for(world, level, area, context)
+        && no_entity_collision(&area, colliders)
+        && !hits_border(&world.levels[level].border, position, &area)
 }
 
-pub fn no_collision_without(world: &World, level: usize, area: Aabb, fluids: Fluids, gone: [i32; 3]) -> bool {
-    calcite_physics::no_block_collision(Without { inner: LevelView { world, level }, gone }, fluids.context(), area)
+pub fn no_collision_without(
+    world: &World,
+    level: usize,
+    area: Aabb,
+    fluids: Fluids,
+    gone: [i32; 3],
+) -> bool {
+    calcite_physics::no_block_collision(
+        Without {
+            inner: LevelView { world, level },
+            gone,
+        },
+        fluids.context(),
+        area,
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -271,11 +344,19 @@ struct Without<G> {
 
 impl<G: BlockGetter> BlockGetter for Without<G> {
     fn block_state(&self, pos: [i32; 3]) -> BlockState {
-        if pos == self.gone { BlockState::AIR } else { self.inner.block_state(pos) }
+        if pos == self.gone {
+            BlockState::AIR
+        } else {
+            self.inner.block_state(pos)
+        }
     }
 
     fn block_entity_shape(&self, pos: [i32; 3]) -> Option<BlockEntityShape> {
-        if pos == self.gone { None } else { self.inner.block_entity_shape(pos) }
+        if pos == self.gone {
+            None
+        } else {
+            self.inner.block_entity_shape(pos)
+        }
     }
 
     fn section_shapes(&self, y: i32) -> SectionShapes {
@@ -287,7 +368,12 @@ impl<G: CollisionGetter> CollisionGetter for Without<G> {
     type Chunk = Without<G::Chunk>;
 
     fn chunk_for_collisions(&self, chunk_x: i32, chunk_z: i32) -> Option<Without<G::Chunk>> {
-        self.inner.chunk_for_collisions(chunk_x, chunk_z).map(|inner| Without { inner, gone: self.gone })
+        self.inner
+            .chunk_for_collisions(chunk_x, chunk_z)
+            .map(|inner| Without {
+                inner,
+                gone: self.gone,
+            })
     }
 }
 
@@ -304,13 +390,19 @@ const OPEN: &str = "open";
 
 pub fn block_floor_height(world: &World, level: usize, [x, y, z]: [i32; 3]) -> f64 {
     let view = LevelView { world, level };
-    let shape = |pos: [i32; 3]| calcite_physics::collision_shape(world.block_state(level, pos), &view, pos, &WITHOUT_FLUIDS);
+    let shape = |pos: [i32; 3]| {
+        calcite_physics::collision_shape(world.block_state(level, pos), &view, pos, &WITHOUT_FLUIDS)
+    };
     let own = shape([x, y, z]);
     if !own.is_empty() {
         return own.max(1);
     }
     let below = shape([x, y - 1, z]).max(1);
-    if below >= 1.0 { below - 1.0 } else { f64::NEG_INFINITY }
+    if below >= 1.0 {
+        below - 1.0
+    } else {
+        f64::NEG_INFINITY
+    }
 }
 
 pub fn standing_floor_height(world: &World, level: usize, [x, y, z]: [i32; 3]) -> f64 {
@@ -318,24 +410,44 @@ pub fn standing_floor_height(world: &World, level: usize, [x, y, z]: [i32; 3]) -
     if let Some(own) = own.filter(|shape| !shape.is_empty()) {
         return own.max(1);
     }
-    let below = standing_shape(world, level, [x, y - 1, z]).map_or(f64::NEG_INFINITY, |shape| shape.max(1));
-    if below >= 1.0 { below - 1.0 } else { f64::NEG_INFINITY }
+    let below =
+        standing_shape(world, level, [x, y - 1, z]).map_or(f64::NEG_INFINITY, |shape| shape.max(1));
+    if below >= 1.0 {
+        below - 1.0
+    } else {
+        f64::NEG_INFINITY
+    }
 }
 
-fn standing_shape(world: &World, level: usize, pos: [i32; 3]) -> Option<calcite_physics::VoxelShape> {
+fn standing_shape(
+    world: &World,
+    level: usize,
+    pos: [i32; 3],
+) -> Option<calcite_physics::VoxelShape> {
     let state = world.block_state(level, pos);
-    let open_trapdoor = state.block().redstone_rule() == calcite_data::RedstoneRule::TrapDoor && crate::world::interaction::is_true(state, OPEN);
+    let open_trapdoor = state.block().redstone_rule() == calcite_data::RedstoneRule::TrapDoor
+        && crate::world::interaction::is_true(state, OPEN);
     if crate::world::interaction::has_tag(state, CLIMBABLE) || open_trapdoor {
         return None;
     }
-    Some(calcite_physics::collision_shape(state, &LevelView { world, level }, pos, &WITHOUT_FLUIDS))
+    Some(calcite_physics::collision_shape(
+        state,
+        &LevelView { world, level },
+        pos,
+        &WITHOUT_FLUIDS,
+    ))
 }
 
 pub fn ceiling_from(world: &World, level: usize, [x, y, z]: [i32; 3], blocks: i32) -> f64 {
     let view = LevelView { world, level };
     for step in 0..blocks {
         let pos = [x, y + step, z];
-        let shape = calcite_physics::collision_shape(world.block_state(level, pos), &view, pos, &WITHOUT_FLUIDS);
+        let shape = calcite_physics::collision_shape(
+            world.block_state(level, pos),
+            &view,
+            pos,
+            &WITHOUT_FLUIDS,
+        );
         if !shape.is_empty() {
             return f64::from(y + step) + shape.min(1);
         }
@@ -343,7 +455,13 @@ pub fn ceiling_from(world: &World, level: usize, [x, y, z]: [i32; 3], blocks: i3
     f64::INFINITY
 }
 
-pub fn find_supporting_block(world: &World, level: usize, context: &CollisionContext, area: Aabb, position: [f64; 3]) -> Option<[i32; 3]> {
+pub fn find_supporting_block(
+    world: &World,
+    level: usize,
+    context: &CollisionContext,
+    area: Aabb,
+    position: [f64; 3],
+) -> Option<[i32; 3]> {
     calcite_physics::find_supporting_block(LevelView { world, level }, context, area, position)
 }
 
@@ -357,7 +475,12 @@ pub fn only_air(world: &World, level: usize, area: &Aabb) -> bool {
             let Some(chunk) = level.chunk_for_reading(chunk_x, chunk_z) else {
                 continue;
             };
-            let columns = |chunk_low: i32, axis: usize| (low[axis].max(chunk_low << 4), high[axis].min((chunk_low << 4) + 15));
+            let columns = |chunk_low: i32, axis: usize| {
+                (
+                    low[axis].max(chunk_low << 4),
+                    high[axis].min((chunk_low << 4) + 15),
+                )
+            };
             let ((x0, x1), (z0, z1)) = (columns(chunk_x, 0), columns(chunk_z, 2));
             for y in bottom..=top {
                 for z in z0..=z1 {
@@ -388,7 +511,12 @@ pub fn no_collision_in_chunk(chunk: &Chunk, pos: (i32, i32), area: Aabb) -> bool
     calcite_physics::no_block_collision(OneChunk { chunk, pos }, Fluids::Pass.context(), area)
 }
 
-pub fn can_stand_on_in_chunk(chunk: &Chunk, pos: (i32, i32), block: [i32; 3], context: &CollisionContext) -> bool {
+pub fn can_stand_on_in_chunk(
+    chunk: &Chunk,
+    pos: (i32, i32),
+    block: [i32; 3],
+    context: &CollisionContext,
+) -> bool {
     let getter = OneChunk { chunk, pos };
     calcite_physics::entity_can_stand_on(getter.block_state(block), &getter, block, context)
 }
@@ -401,7 +529,11 @@ struct OneChunk<'a> {
 
 impl BlockGetter for OneChunk<'_> {
     fn block_state(&self, pos: [i32; 3]) -> BlockState {
-        if (pos[0] >> 4, pos[2] >> 4) == self.pos { ChunkView(self.chunk).block_state(pos) } else { BlockState::AIR }
+        if (pos[0] >> 4, pos[2] >> 4) == self.pos {
+            ChunkView(self.chunk).block_state(pos)
+        } else {
+            BlockState::AIR
+        }
     }
 }
 
@@ -416,13 +548,18 @@ impl<'a> CollisionGetter for OneChunk<'a> {
 fn holds_fluid<'c>(chunk_at: impl Fn(i32, i32) -> Option<&'c Chunk>, area: &Aabb) -> bool {
     let low = area.min.map(|value| value.floor() as i32);
     let high = area.max.map(|value| value.floor() as i32);
-    let within = |axis: usize, chunk: i32| low[axis].max(chunk << 4)..=high[axis].min((chunk << 4) + 15);
+    let within =
+        |axis: usize, chunk: i32| low[axis].max(chunk << 4)..=high[axis].min((chunk << 4) + 15);
     (low[0] >> 4..=high[0] >> 4).any(|chunk_x| {
         (low[2] >> 4..=high[2] >> 4).any(|chunk_z| {
             let Some(chunk) = chunk_at(chunk_x, chunk_z) else {
                 return false;
             };
-            let wet = |y: &i32| chunk.section_index(*y).is_some_and(|index| chunk.sections[index].fluids > 0);
+            let wet = |y: &i32| {
+                chunk
+                    .section_index(*y)
+                    .is_some_and(|index| chunk.sections[index].fluids > 0)
+            };
             (low[1]..=high[1]).filter(wet).any(|y| {
                 within(2, chunk_z).any(|z| {
                     let row = chunk.row(y, (z & 15) as usize);

@@ -72,7 +72,10 @@ impl Furnace {
             cooking_total_time: int_or(tag, "cooking_total_time", 0),
             lit_time_remaining: int_or(tag, "lit_time_remaining", 0),
             lit_total_time: int_or(tag, "lit_total_time", 0),
-            speed_multiplier: tag.get("speed_multiplier").and_then(Tag::float_value).unwrap_or(DEFAULT_SPEED_MULTIPLIER),
+            speed_multiplier: tag
+                .get("speed_multiplier")
+                .and_then(Tag::float_value)
+                .unwrap_or(DEFAULT_SPEED_MULTIPLIER),
             recipes_used: recipes_used(tag),
             last_recipe: self.last_recipe.clone(),
             ..Furnace::default()
@@ -94,11 +97,23 @@ impl Furnace {
         if let Some(name) = &self.name {
             tag.insert("CustomName".to_owned(), component::encode(name));
         }
-        tag.insert("cooking_time_spent".to_owned(), Tag::Int(self.cooking_timer));
-        tag.insert("cooking_total_time".to_owned(), Tag::Int(self.cooking_total_time));
-        tag.insert("lit_time_remaining".to_owned(), Tag::Int(self.lit_time_remaining));
+        tag.insert(
+            "cooking_time_spent".to_owned(),
+            Tag::Int(self.cooking_timer),
+        );
+        tag.insert(
+            "cooking_total_time".to_owned(),
+            Tag::Int(self.cooking_total_time),
+        );
+        tag.insert(
+            "lit_time_remaining".to_owned(),
+            Tag::Int(self.lit_time_remaining),
+        );
         tag.insert("lit_total_time".to_owned(), Tag::Int(self.lit_total_time));
-        tag.insert("speed_multiplier".to_owned(), Tag::Float(self.speed_multiplier));
+        tag.insert(
+            "speed_multiplier".to_owned(),
+            Tag::Float(self.speed_multiplier),
+        );
         save_items(tag, &self.items, true);
         let mut used = Compound::new();
         for (recipe, count) in &self.recipes_used {

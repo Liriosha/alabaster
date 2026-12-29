@@ -1,12 +1,16 @@
 use super::float_providers::{FLOAT_PROVIDER, FloatProvider, NON_NEGATIVE_FLOAT_PROVIDER};
 use super::height_providers::HEIGHT_PROVIDER;
 use super::int_providers::NON_NEGATIVE_INT_PROVIDER;
-use crate::schema::{Dispatch, FLOAT, Kinds, POSITIVE_INT, Preset, Schema, case, codec_float_range, defaulted, required};
+use crate::schema::{
+    Dispatch, FLOAT, Kinds, POSITIVE_INT, Preset, Schema, case, codec_float_range, defaulted,
+    required,
+};
 use crate::value::Value;
 
 const PROBABILITY: Schema = codec_float_range(0.0, 1.0);
 const FLOOR_LEVEL: Schema = Schema::Custom(&FloatProvider::within(-1.0, 1.0));
-const ONE: Preset = Preset::Built(|| Value::Case(0, Box::new(Value::Record(vec![Some(Value::Float(1.0))]))));
+const ONE: Preset =
+    Preset::Built(|| Value::Case(0, Box::new(Value::Record(vec![Some(Value::Float(1.0))]))));
 
 static SHAPE: Schema = Schema::Record(&[
     required("distance_factor", &FLOAT_PROVIDER),

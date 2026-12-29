@@ -9,8 +9,14 @@ use crate::physics::Aabb;
 
 pub const NO_SLOT: u32 = u32::MAX;
 const NO_GROUP: u32 = u32::MAX;
-const UNSURE: Aabb = Aabb { min: [f64::NAN; 3], max: [f64::NAN; 3] };
-const EMPTY: Aabb = Aabb { min: [f64::INFINITY; 3], max: [f64::NEG_INFINITY; 3] };
+const UNSURE: Aabb = Aabb {
+    min: [f64::NAN; 3],
+    max: [f64::NAN; 3],
+};
+const EMPTY: Aabb = Aabb {
+    min: [f64::INFINITY; 3],
+    max: [f64::NEG_INFINITY; 3],
+};
 
 #[derive(Clone, Copy)]
 pub struct Spot {
@@ -20,7 +26,10 @@ pub struct Spot {
 
 impl Spot {
     fn of(entity: &Entity) -> Spot {
-        Spot { position: entity.body.position, carrying: !entity.passengers.is_empty() }
+        Spot {
+            position: entity.body.position,
+            carrying: !entity.passengers.is_empty(),
+        }
     }
 }
 
@@ -35,12 +44,24 @@ pub struct Facts {
 impl Facts {
     fn of(entity: &Entity) -> Facts {
         let (mob, stays, settled) = match &entity.behavior {
-            Behavior::Mob(mob) => (true, mob.persistence_required || requires_custom_persistence(entity), !mob.living.effects_dirty),
+            Behavior::Mob(mob) => (
+                true,
+                mob.persistence_required || requires_custom_persistence(entity),
+                !mob.living.effects_dirty,
+            ),
             Behavior::Frame(_) => (false, false, false),
             _ => (false, false, true),
         };
-        let unsent = entity.data.is_dirty() || entity.body.needs_sync || entity.body.sync_position || entity.sync_velocity;
-        Facts { gone: entity.removed, mob, stays, steady: settled && !unsent && entity.passengers.is_empty() }
+        let unsent = entity.data.is_dirty()
+            || entity.body.needs_sync
+            || entity.body.sync_position
+            || entity.sync_velocity;
+        Facts {
+            gone: entity.removed,
+            mob,
+            stays,
+            steady: settled && !unsent && entity.passengers.is_empty(),
+        }
     }
 }
 
@@ -132,15 +153,23 @@ impl Reaches {
         let Some(row) = self.row(entity.slot) else {
             return;
         };
-        let reach = if entity.removed { Reach::Gone } else { Reach::Area(entity.bounding_box()) };
+        let reach = if entity.removed {
+            Reach::Gone
+        } else {
+            Reach::Area(entity.bounding_box())
+        };
         row.reach.set(reach);
         row.facts.set(Some((entity.id, Facts::of(entity))));
-        row.spot.set((!entity.removed).then(|| (entity.id, Spot::of(entity))));
+        row.spot
+            .set((!entity.removed).then(|| (entity.id, Spot::of(entity))));
         row.bulky.set(false);
         self.stir();
         self.widen(row, reach);
         if let Reach::Area(area) = reach
-            && !row.footprint.get().holds(&Footprint::of(&area, entity.section))
+            && !row
+                .footprint
+                .get()
+                .holds(&Footprint::of(&area, entity.section))
         {
             self.mark_stale(row);
         }
@@ -184,10 +213,12 @@ impl Reaches {
         row.group.set(group);
         row.position.set(NO_POSITION);
         if self.bounds.len() <= group as usize {
-            self.bounds.resize_with(group as usize + 1, || Cell::new(UNSURE));
+            self.bounds
+                .resize_with(group as usize + 1, || Cell::new(UNSURE));
         }
         if self.dirty.len() <= group as usize {
-            self.dirty.resize_with(group as usize + 1, || Cell::new(FULL_REBUILD));
+            self.dirty
+                .resize_with(group as usize + 1, || Cell::new(FULL_REBUILD));
         }
         match row.reach.get() {
             reach @ (Reach::Area(_) | Reach::Gone) if !fresh => self.widen(row, reach),
@@ -206,7 +237,8 @@ impl Reaches {
     }
 
     pub(super) fn footprint(&self, slot: u32) -> Footprint {
-        self.row(slot).map_or(Footprint::NONE, |row| row.footprint.get())
+        self.row(slot)
+            .map_or(Footprint::NONE, |row| row.footprint.get())
     }
 
     pub(super) fn set_footprint(&self, slot: u32, footprint: Footprint) {
@@ -217,12 +249,18 @@ impl Reaches {
 
     pub(super) fn set_position(&self, slot: u32, position: usize) {
         if let Some(row) = self.row(slot) {
-            row.position.set(if position < 64 { position as u16 } else { NO_POSITION });
+            row.position.set(if position < 64 {
+                position as u16
+            } else {
+                NO_POSITION
+            });
         }
     }
 
     pub(super) fn take_dirty(&self, group: u32) -> u64 {
-        self.dirty.get(group as usize).map_or(FULL_REBUILD, |flag| flag.replace(0))
+        self.dirty
+            .get(group as usize)
+            .map_or(FULL_REBUILD, |flag| flag.replace(0))
     }
 
     fn mark_stale(&self, row: &Row) {
@@ -301,7 +339,13 @@ impl Entities {
         Some(spot)
     }
 
-    pub(super) fn section_reaches(&self, group: u32, ids: &[i32], slots: &[u32], area: &Aabb) -> bool {
+    pub(super) fn section_reaches(
+        &self,
+        group: u32,
+        ids: &[i32],
+        slots: &[u32],
+        area: &Aabb,
+    ) -> bool {
         let Some(cell) = self.reaches.bounds.get(group as usize) else {
             return true;
         };
@@ -323,7 +367,11 @@ impl Entities {
         let reach = match cell.get() {
             Reach::Unknown => {
                 let entity = self.members.get(&id)?;
-                let reach = if entity.removed { Reach::Gone } else { Reach::Area(entity.bounding_box()) };
+                let reach = if entity.removed {
+                    Reach::Gone
+                } else {
+                    Reach::Area(entity.bounding_box())
+                };
                 cell.set(reach);
                 reach
             }
@@ -336,10 +384,14 @@ impl Entities {
     }
 
     pub(super) fn reaches(&self, id: i32, slot: u32, area: &Aabb) -> bool {
-        self.reach_of(id, slot).is_some_and(|bounds| bounds.intersects(area))
+        self.reach_of(id, slot)
+            .is_some_and(|bounds| bounds.intersects(area))
     }
 }
 
 fn union(first: &Aabb, second: &Aabb) -> Aabb {
-    Aabb { min: [0, 1, 2].map(|axis| first.min[axis].min(second.min[axis])), max: [0, 1, 2].map(|axis| first.max[axis].max(second.max[axis])) }
+    Aabb {
+        min: [0, 1, 2].map(|axis| first.min[axis].min(second.min[axis])),
+        max: [0, 1, 2].map(|axis| first.max[axis].max(second.max[axis])),
+    }
 }

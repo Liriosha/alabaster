@@ -25,8 +25,20 @@ const TRIM_PATTERNS: &str = "minecraft:trim_pattern";
 const VILLAGER_TYPES: &str = "minecraft:villager_type";
 
 static JUKEBOX_PREDICATE: Schema = Schema::Record(&[optional("song", &holder_set(JUKEBOX_SONGS))]);
-static TRIM_PREDICATE: Schema = Schema::Record(&[optional("material", &holder_set(TRIM_MATERIALS)), optional("pattern", &holder_set(TRIM_PATTERNS))]);
-static FIREWORK_SHAPES: Schema = Schema::Enum(&[("small_ball", 0), ("large_ball", 1), ("star", 2), ("creeper", 3), ("burst", 4)], EnumWire::Zero);
+static TRIM_PREDICATE: Schema = Schema::Record(&[
+    optional("material", &holder_set(TRIM_MATERIALS)),
+    optional("pattern", &holder_set(TRIM_PATTERNS)),
+]);
+static FIREWORK_SHAPES: Schema = Schema::Enum(
+    &[
+        ("small_ball", 0),
+        ("large_ball", 1),
+        ("star", 2),
+        ("creeper", 3),
+        ("burst", 4),
+    ],
+    EnumWire::Zero,
+);
 static FIREWORK_EXPLOSION_PREDICATE: Schema = Schema::Record(&[
     optional("shape", &FIREWORK_SHAPES),
     optional("has_twinkle", &crate::components::shared::BOOL),
@@ -97,7 +109,11 @@ pub enum ItemTest {
     Collection(Box<crate::collections::CollectionTest>),
     Jukebox(Option<Vec<u32>>),
     Trim(Option<Vec<u32>>, Option<Vec<u32>>),
-    FireworkExplosion { shape: Option<u16>, twinkle: Option<bool>, trail: Option<bool> },
+    FireworkExplosion {
+        shape: Option<u16>,
+        twinkle: Option<bool>,
+        trail: Option<bool>,
+    },
     VillagerType(Vec<u32>),
     Not(Box<ItemTest>),
     AnyOf(Vec<ItemTest>),
@@ -111,7 +127,12 @@ pub fn item_predicate(value: &Value) -> Option<ItemTest> {
     }
     tests.push(ItemTest::Count(IntRange::from_value(value.field(1))));
     if let Value::Patch(exact) = value.field(2) {
-        tests.extend(exact.0.iter().filter_map(|(id, expected)| Some(ItemTest::Equals(*id, expected.clone()?))));
+        tests.extend(
+            exact
+                .0
+                .iter()
+                .filter_map(|(id, expected)| Some(ItemTest::Equals(*id, expected.clone()?))),
+        );
     }
     if let Value::Map(predicates) = value.field(3) {
         for (kind, data) in predicates {
@@ -133,7 +154,11 @@ pub fn decode_count<'a>(context: &dyn Context, tag: &'a Tag) -> DataResult<'a, I
     decode(context, &INT_BOUNDS, tag).map(|bounds| ItemTest::Count(IntRange::from_value(&bounds)))
 }
 
-pub fn decode_predicate<'a>(context: &dyn Context, kind: &str, tag: &'a Tag) -> Option<DataResult<'a, ItemTest>> {
+pub fn decode_predicate<'a>(
+    context: &dyn Context,
+    kind: &str,
+    tag: &'a Tag,
+) -> Option<DataResult<'a, ItemTest>> {
     let schema = predicate_schema(kind)?;
     Some(decode(context, schema, tag).map(|value| predicate_test(kind, &value)))
 }
@@ -153,9 +178,13 @@ pub(crate) fn predicate_schema(kind: &str) -> Option<&'static Schema> {
 
 pub(crate) fn predicate_test(kind: &str, value: &Value) -> ItemTest {
     match kind {
-        DAMAGE => ItemTest::Damage(IntRange::from_value(value.field(0)), IntRange::from_value(value.field(1))),
+        DAMAGE => ItemTest::Damage(
+            IntRange::from_value(value.field(0)),
+            IntRange::from_value(value.field(1)),
+        ),
         ENCHANTMENTS_PREDICATE | STORED_ENCHANTMENTS => {
-            let component = crate::components::id_of(kind).expect("both predicates name a component");
+            let component =
+                crate::components::id_of(kind).expect("both predicates name a component");
             ItemTest::Enchantments(component, enchantment_tests(value))
         }
         CUSTOM_DATA => match value {
@@ -163,7 +192,10 @@ pub(crate) fn predicate_test(kind: &str, value: &Value) -> ItemTest {
             _ => unreachable!("a lenient compound decodes to a compound"),
         },
         JUKEBOX_PLAYABLE => ItemTest::Jukebox(optional_holders(JUKEBOX_SONGS, value.field(0))),
-        TRIM => ItemTest::Trim(optional_holders(TRIM_MATERIALS, value.field(0)), optional_holders(TRIM_PATTERNS, value.field(1))),
+        TRIM => ItemTest::Trim(
+            optional_holders(TRIM_MATERIALS, value.field(0)),
+            optional_holders(TRIM_PATTERNS, value.field(1)),
+        ),
         FIREWORK_EXPLOSION => ItemTest::FireworkExplosion {
             shape: match value.field(0) {
                 Value::Enum(shape) => Some(*shape),
@@ -235,14 +267,17 @@ impl ItemTest {
         match self {
             ItemTest::Item(item) => stack.item == *item,
             ItemTest::Tag(items) => items.contains(&stack.item),
-            ItemTest::Equals(component, expected) => stack.has_exact_component(*component, expected),
+            ItemTest::Equals(component, expected) => {
+                stack.has_exact_component(*component, expected)
+            }
             ItemTest::Has(component) => stack.get(*component).is_some(),
             ItemTest::Count(range) => range.matches(stack.count),
             ItemTest::Damage(durability, damage) => {
                 let Some(taken) = stack.damage_component() else {
                     return false;
                 };
-                durability.matches(stack.max_damage_or_zero().wrapping_sub(taken)) && damage.matches(taken)
+                durability.matches(stack.max_damage_or_zero().wrapping_sub(taken))
+                    && damage.matches(taken)
             }
             ItemTest::Enchantments(component, tests) => match stack.get(*component) {
                 Some(Value::Map(applied)) => tests.iter().all(|test| test.contained_in(applied)),
@@ -250,19 +285,32 @@ impl ItemTest {
             },
             ItemTest::CustomData(expected) => {
                 let empty = Tag::Compound(Compound::new());
-                calcite_nbt::tags_match(&Tag::Compound(expected.clone()), stack.custom_data().unwrap_or(&empty))
+                calcite_nbt::tags_match(
+                    &Tag::Compound(expected.clone()),
+                    stack.custom_data().unwrap_or(&empty),
+                )
             }
             ItemTest::Collection(test) => test.matches(stack),
-            ItemTest::Jukebox(songs) => component_matches(stack, JUKEBOX_PLAYABLE, |song| reference_in(songs, song)),
-            ItemTest::Trim(materials, patterns) => {
-                component_matches(stack, TRIM, |trim| reference_in(materials, trim.field(0)) && reference_in(patterns, trim.field(1)))
+            ItemTest::Jukebox(songs) => {
+                component_matches(stack, JUKEBOX_PLAYABLE, |song| reference_in(songs, song))
             }
-            ItemTest::FireworkExplosion { shape, twinkle, trail } => component_matches(stack, FIREWORK_EXPLOSION, |explosion| {
+            ItemTest::Trim(materials, patterns) => component_matches(stack, TRIM, |trim| {
+                reference_in(materials, trim.field(0)) && reference_in(patterns, trim.field(1))
+            }),
+            ItemTest::FireworkExplosion {
+                shape,
+                twinkle,
+                trail,
+            } => component_matches(stack, FIREWORK_EXPLOSION, |explosion| {
                 shape.is_none_or(|shape| *explosion.field(0) == Value::Enum(shape))
                     && twinkle.is_none_or(|twinkle| *explosion.field(4) == Value::Bool(twinkle))
                     && trail.is_none_or(|trail| *explosion.field(3) == Value::Bool(trail))
             }),
-            ItemTest::VillagerType(types) => component_matches(stack, VILLAGER_VARIANT, |kind| matches!(kind, Value::Reference(id) if types.contains(id))),
+            ItemTest::VillagerType(types) => component_matches(
+                stack,
+                VILLAGER_VARIANT,
+                |kind| matches!(kind, Value::Reference(id) if types.contains(id)),
+            ),
             ItemTest::Not(test) => !test.matches(stack),
             ItemTest::AnyOf(tests) => tests.iter().any(|test| test.matches(stack)),
             ItemTest::AllOf(tests) => tests.iter().all(|test| test.matches(stack)),

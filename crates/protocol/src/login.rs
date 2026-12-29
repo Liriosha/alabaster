@@ -24,8 +24,14 @@ const TABLE: Table = Table {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Serverbound {
-    Hello { name: String, profile_id: u128 },
-    Key { key: PeerKey, signature: [u8; SIGNATURE_BYTES] },
+    Hello {
+        name: String,
+        profile_id: u128,
+    },
+    Key {
+        key: PeerKey,
+        signature: [u8; SIGNATURE_BYTES],
+    },
     CustomQueryAnswer,
     OptionsApplied,
     LoginAcknowledged,
@@ -40,8 +46,12 @@ impl Serverbound {
                 profile_id: reader.uuid()?,
             }),
             serverbound::KEY => {
-                let key = PeerKey::decode(reader.byte_array(MAX_XDH_KEY)?).ok_or(DecodeError::BadPublicKey)?;
-                let signature = reader.bytes(SIGNATURE_BYTES)?.try_into().expect("the length was read");
+                let key = PeerKey::decode(reader.byte_array(MAX_XDH_KEY)?)
+                    .ok_or(DecodeError::BadPublicKey)?;
+                let signature = reader
+                    .bytes(SIGNATURE_BYTES)?
+                    .try_into()
+                    .expect("the length was read");
                 Ok(Serverbound::Key { key, signature })
             }
             serverbound::OPTIONS_APPLIED => Ok(Serverbound::OptionsApplied),
@@ -117,7 +127,12 @@ pub fn login_finished(
     Ok(packet.uuid(session_id).u8(options).finish())
 }
 
-pub fn key_request(salt: i64, server_id: &str, public_key: &PeerKey, authenticate: bool) -> Vec<u8> {
+pub fn key_request(
+    salt: i64,
+    server_id: &str,
+    public_key: &PeerKey,
+    authenticate: bool,
+) -> Vec<u8> {
     PacketWriter::new(clientbound::KEY)
         .i64(salt)
         .utf(server_id, MAX_SERVER_ID)
@@ -142,7 +157,8 @@ pub fn read_key_request(packet: &[u8]) -> Result<KeyRequest, DecodeError> {
     }
     let salt = reader.i64()?;
     let server_id = reader.utf(MAX_SERVER_ID)?;
-    let public_key = PeerKey::decode(reader.byte_array(MAX_XDH_KEY)?).ok_or(DecodeError::BadPublicKey)?;
+    let public_key =
+        PeerKey::decode(reader.byte_array(MAX_XDH_KEY)?).ok_or(DecodeError::BadPublicKey)?;
     let authenticate = reader.bool()?;
     reader.finish()?;
     Ok(KeyRequest {

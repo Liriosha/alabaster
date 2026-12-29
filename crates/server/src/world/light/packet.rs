@@ -24,7 +24,8 @@ pub fn light_update(
 ) -> Arc<SharedPacket> {
     let light = LightData::of(column, min_section, count, Some(filters));
     SharedPacket::deferred(move || {
-        let mut packet = PacketWriter::with_capacity(clientbound::LIGHT_UPDATE, POSITION_BYTES + light.size());
+        let mut packet =
+            PacketWriter::with_capacity(clientbound::LIGHT_UPDATE, POSITION_BYTES + light.size());
         packet.varint(x).varint(z);
         light.write(&mut packet);
         packet.finish()
@@ -32,13 +33,19 @@ pub fn light_update(
 }
 
 impl LightData {
-    pub fn of(column: Option<&ColumnLight>, min_section: i32, count: usize, filters: Option<&Filters>) -> LightData {
+    pub fn of(
+        column: Option<&ColumnLight>,
+        min_section: i32,
+        count: usize,
+        filters: Option<&Filters>,
+    ) -> LightData {
         let mut masks: [SectionBits; 4] = Default::default();
         let mut layers: [Vec<DataLayer>; 2] = [Vec::new(), Vec::new()];
         if let Some(column) = column {
             for index in 0..count {
                 for (slot, layer) in LAYERS.into_iter().enumerate() {
-                    let wanted = filters.is_none_or(|filters| filter(filters, layer).contains(index));
+                    let wanted =
+                        filters.is_none_or(|filters| filter(filters, layer).contains(index));
                     let section_y = min_section + index as i32;
                     let Some(data) = column.data_layer(layer, section_y).filter(|_| wanted) else {
                         continue;
@@ -52,12 +59,26 @@ impl LightData {
                 }
             }
         }
-        LightData { masks: masks.map(|mask| mask.to_bytes()), layers }
+        LightData {
+            masks: masks.map(|mask| mask.to_bytes()),
+            layers,
+        }
     }
 
     pub fn size(&self) -> usize {
-        let masks: usize = self.masks.iter().map(|bytes| varint_size(bytes.len() as i32) + bytes.len()).sum();
-        let layers: usize = self.layers.iter().map(|list| varint_size(list.len() as i32) + list.len() * (varint_size(LAYER_BYTES as i32) + LAYER_BYTES)).sum();
+        let masks: usize = self
+            .masks
+            .iter()
+            .map(|bytes| varint_size(bytes.len() as i32) + bytes.len())
+            .sum();
+        let layers: usize = self
+            .layers
+            .iter()
+            .map(|list| {
+                varint_size(list.len() as i32)
+                    + list.len() * (varint_size(LAYER_BYTES as i32) + LAYER_BYTES)
+            })
+            .sum();
         masks + layers
     }
 

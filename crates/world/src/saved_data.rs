@@ -2,13 +2,13 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
+use calcite_nbt::{Accounter, Compound, Oversized, Tag, write_named};
 use flate2::Compression;
 use flate2::write::GzEncoder;
-use calcite_nbt::{Accounter, Compound, Oversized, Tag, write_named};
 
-use calcite_data::identifier;
 use crate::DATA_VERSION;
 use crate::nbt_file::{FileError, read_nbt_file};
+use calcite_data::identifier;
 
 const NAMESPACE: &str = "minecraft";
 
@@ -52,7 +52,11 @@ pub fn read_saved_file(folder: &Path, namespace: &str, name: &str) -> SavedFile 
         Ok(None) => SavedFile::Missing,
         Ok(Some(root)) => {
             let relative = format!("{namespace}/{name}");
-            SavedFile::Read(calcite_datafix::upgrade_saved_data(&relative, root).get("data").cloned())
+            SavedFile::Read(
+                calcite_datafix::upgrade_saved_data(&relative, root)
+                    .get("data")
+                    .cloned(),
+            )
         }
         Err(error) => SavedFile::Unreadable(error),
     }
@@ -62,7 +66,12 @@ pub fn write_saved_data(folder: &Path, name: &str, data: Compound) -> io::Result
     write_named_saved_data(folder, NAMESPACE, name, data).map(|_| ())
 }
 
-pub fn write_named_saved_data(folder: &Path, namespace: &str, name: &str, data: Compound) -> io::Result<Vec<Oversized>> {
+pub fn write_named_saved_data(
+    folder: &Path,
+    namespace: &str,
+    name: &str,
+    data: Compound,
+) -> io::Result<Vec<Oversized>> {
     let mut root = Compound::new();
     root.insert("data".to_owned(), Tag::Compound(data));
     root.insert("DataVersion".to_owned(), Tag::Int(DATA_VERSION));
@@ -102,8 +111,13 @@ impl Dimension {
 impl WorldGenSettings {
     pub fn load(folder: &Path) -> Result<WorldGenSettings, SavedDataError> {
         let path = saved_data_path(folder, NAMESPACE, WORLD_GEN_SETTINGS);
-        let root = read_nbt_file(&path, Accounter::unlimited()).map_err(|error| SavedDataError::Unreadable(WORLD_GEN_SETTINGS, error))?;
-        let settings = root.ok_or(SavedDataError::Missing(WORLD_GEN_SETTINGS))?.compound("data").cloned().unwrap_or_default();
+        let root = read_nbt_file(&path, Accounter::unlimited())
+            .map_err(|error| SavedDataError::Unreadable(WORLD_GEN_SETTINGS, error))?;
+        let settings = root
+            .ok_or(SavedDataError::Missing(WORLD_GEN_SETTINGS))?
+            .compound("data")
+            .cloned()
+            .unwrap_or_default();
         let dimensions = settings
             .compound("dimensions")
             .map(|dimensions| {
@@ -128,15 +142,27 @@ impl WorldGenSettings {
     pub fn save(&self, folder: &Path) -> io::Result<()> {
         let mut dimensions = Compound::new();
         for dimension in &self.dimensions {
-            dimensions.insert(dimension.name.clone(), Tag::Compound(dimension.stem.clone()));
+            dimensions.insert(
+                dimension.name.clone(),
+                Tag::Compound(dimension.stem.clone()),
+            );
         }
         let mut settings = Compound::new();
-        settings.insert("bonus_chest".to_owned(), Tag::Byte(i8::from(self.bonus_chest)));
+        settings.insert(
+            "bonus_chest".to_owned(),
+            Tag::Byte(i8::from(self.bonus_chest)),
+        );
         settings.insert("dimensions".to_owned(), Tag::Compound(dimensions));
-        settings.insert("generate_structures".to_owned(), Tag::Byte(i8::from(self.generate_structures)));
+        settings.insert(
+            "generate_structures".to_owned(),
+            Tag::Byte(i8::from(self.generate_structures)),
+        );
         settings.insert("seed".to_owned(), Tag::Long(self.seed));
         if let Some(options) = &self.legacy_custom_options {
-            settings.insert("legacy_custom_options".to_owned(), Tag::String(options.clone()));
+            settings.insert(
+                "legacy_custom_options".to_owned(),
+                Tag::String(options.clone()),
+            );
         }
         write_saved_data(folder, WORLD_GEN_SETTINGS, settings)
     }

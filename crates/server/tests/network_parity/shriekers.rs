@@ -44,7 +44,12 @@ pub fn random_position(event: &str) -> bool {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "shriekers", &[(OPERATOR, shriek)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "shriekers",
+        &[(OPERATOR, shriek)],
+    )
 }
 
 fn place(session: &mut Session, operator: &Sequence, label: &str, face: Direction) {
@@ -56,16 +61,31 @@ fn shriek(session: &mut Session) {
     let operator = Sequence::default();
     run(session, SETUP);
     session.listen("the blocks settle", SETTLING);
-    place(session, &operator, "places a block the sensor hears", Direction::North);
+    place(
+        session,
+        &operator,
+        "places a block the sensor hears",
+        Direction::North,
+    );
     session.listen("the shrieker shrieks without warning anyone", SHRIEKING);
     run(session, SUMMONING);
     session.listen("the summoning shrieker settles", SETTLING);
     place(session, &operator, "places a block again", Direction::South);
     session.listen("the shrieker warns, then replies and darkens", SHRIEKING);
-    place(session, &operator, "places a block during the cooldown", Direction::West);
+    place(
+        session,
+        &operator,
+        "places a block during the cooldown",
+        Direction::West,
+    );
     session.listen("the cooling player makes no warning", SHRIEKING);
     session.listen("the cooldown runs out", COOLING);
-    place(session, &operator, "places a block after the cooldown", Direction::East);
+    place(
+        session,
+        &operator,
+        "places a block after the cooldown",
+        Direction::East,
+    );
     session.listen("the second warning replies closer", SHRIEKING);
     run(session, PEACEFUL);
     place(session, &operator, "places a block in peace", Direction::Up);

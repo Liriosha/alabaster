@@ -18,7 +18,13 @@ static WET_SPONGE: LazyLock<Block> = LazyLock::new(|| named("minecraft:wet_spong
 static ABSORB: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.sponge.absorb"));
 static DRIES: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.wet_sponge.dries"));
 static WASHED_PLANTS: LazyLock<[Block; 4]> = LazyLock::new(|| {
-    ["minecraft:kelp", "minecraft:kelp_plant", "minecraft:seagrass", "minecraft:tall_seagrass"].map(named)
+    [
+        "minecraft:kelp",
+        "minecraft:kelp_plant",
+        "minecraft:seagrass",
+        "minecraft:tall_seagrass",
+    ]
+    .map(named)
 });
 
 impl Level {

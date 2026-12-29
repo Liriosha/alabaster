@@ -5,7 +5,15 @@ use super::{Breed, equine};
 use crate::game::entities::data::SynchedData;
 use crate::game::entities::entity::Entity;
 
-pub const COATS: [&str; 7] = ["white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown"];
+pub const COATS: [&str; 7] = [
+    "white",
+    "creamy",
+    "chestnut",
+    "brown",
+    "black",
+    "gray",
+    "dark_brown",
+];
 pub const MARKINGS: i32 = 5;
 const COAT_MASK: i32 = 0xFF;
 const MARKINGS_MASK: i32 = 0xFF00;
@@ -37,7 +45,9 @@ pub fn set_coat(entity: &mut Entity, coat: i32) {
         return;
     }
     let variant = coat & COAT_MASK | type_variant(&entity.data) & KEEP_MARKINGS;
-    entity.data.set(HORSE_DATA_ID_TYPE_VARIANT, EntityValue::Int(variant));
+    entity
+        .data
+        .set(HORSE_DATA_ID_TYPE_VARIANT, EntityValue::Int(variant));
 }
 
 pub fn coat_name(entity: &Entity) -> Option<&'static str> {

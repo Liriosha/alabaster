@@ -10,7 +10,8 @@ const CHANGE: u8 = 2;
 const BLANK: i32 = 0;
 const STYLED: i32 = 1;
 const FIXED: i32 = 2;
-const SHORT_STRINGS: &str = "scoreboard names come from commands, which are shorter than packet strings";
+const SHORT_STRINGS: &str =
+    "scoreboard names come from commands, which are shorter than packet strings";
 
 pub enum NumberFormat {
     Blank,
@@ -38,15 +39,26 @@ pub fn remove_objective(name: &str) -> Vec<u8> {
 
 fn objective(name: &str, method: u8, display: Option<&ObjectiveDisplay>) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::SET_OBJECTIVE);
-    packet.utf(name, MAX_STRING).expect(SHORT_STRINGS).u8(method);
+    packet
+        .utf(name, MAX_STRING)
+        .expect(SHORT_STRINGS)
+        .u8(method);
     if let Some(display) = display {
-        packet.nbt(&display.display_name).varint(display.render_type);
+        packet
+            .nbt(&display.display_name)
+            .varint(display.render_type);
         number_format(&mut packet, display.number_format.as_ref());
     }
     packet.finish()
 }
 
-pub fn set_score(owner: &str, objective: &str, value: i32, display: Option<&Tag>, format: Option<&NumberFormat>) -> Vec<u8> {
+pub fn set_score(
+    owner: &str,
+    objective: &str,
+    value: i32,
+    display: Option<&Tag>,
+    format: Option<&NumberFormat>,
+) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::SET_SCORE);
     packet
         .utf(owner, MAX_STRING)
@@ -64,7 +76,10 @@ pub fn set_score(owner: &str, objective: &str, value: i32, display: Option<&Tag>
 
 pub fn reset_score(owner: &str, objective: Option<&str>) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::RESET_SCORE);
-    packet.utf(owner, MAX_STRING).expect(SHORT_STRINGS).bool(objective.is_some());
+    packet
+        .utf(owner, MAX_STRING)
+        .expect(SHORT_STRINGS)
+        .bool(objective.is_some());
     if let Some(objective) = objective {
         packet.utf(objective, MAX_STRING).expect(SHORT_STRINGS);
     }

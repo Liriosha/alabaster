@@ -37,7 +37,9 @@ pub struct Validation<'a> {
 
 impl Validation<'_> {
     pub fn registry(&self, name: &str) -> Option<&LoadedRegistry> {
-        self.registries.iter().find(|registry| registry.data.name == name)
+        self.registries
+            .iter()
+            .find(|registry| registry.data.name == name)
     }
 }
 
@@ -56,28 +58,61 @@ pub fn identifier_order(left: &str, right: &str) -> Ordering {
     split(left).cmp(&split(right))
 }
 
-pub fn load(source: &dyn Source, registries: &'static [RegistryData], text: TextDecoder) -> Result<Vec<LoadedRegistry>, Vec<LoadError>> {
+pub fn load(
+    source: &dyn Source,
+    registries: &'static [RegistryData],
+    text: TextDecoder,
+) -> Result<Vec<LoadedRegistry>, Vec<LoadError>> {
     let loading = |name: &str| registries.iter().any(|data| data.name == name);
     let tag_exists = |registry: &str, tag: &str| source.tag_exists(registry, tag);
-    let decoding = Decoding { loading: &loading, tag_exists: &tag_exists, text, references: RefCell::default(), tags: RefCell::default(), logged: RefCell::default() };
+    let decoding = Decoding {
+        loading: &loading,
+        tag_exists: &tag_exists,
+        text,
+        references: RefCell::default(),
+        tags: RefCell::default(),
+        logged: RefCell::default(),
+    };
     let mut pending = Pending::default();
-    let loaded: Vec<LoadedRegistry> = registries.iter().map(|data| load_registry(source, data, &decoding, &mut pending)).collect();
+    let loaded: Vec<LoadedRegistry> = registries
+        .iter()
+        .map(|data| load_registry(source, data, &decoding, &mut pending))
+        .collect();
     for registry in &loaded {
         freeze(registry, source, &mut pending);
     }
     if pending.errors.is_empty() {
-        let validation = Validation { registries: &loaded, source };
+        let validation = Validation {
+            registries: &loaded,
+            source,
+        };
         for registry in &loaded {
             validate(registry, &validation, &mut pending.errors);
         }
     }
-    if pending.errors.is_empty() { Ok(loaded) } else { Err(pending.errors) }
+    if pending.errors.is_empty() {
+        Ok(loaded)
+    } else {
+        Err(pending.errors)
+    }
 }
 
-fn load_registry(source: &dyn Source, data: &'static RegistryData, decoding: &Decoding, pending: &mut Pending) -> LoadedRegistry {
+fn load_registry(
+    source: &dyn Source,
+    data: &'static RegistryData,
+    decoding: &Decoding,
+    pending: &mut Pending,
+) -> LoadedRegistry {
     let mut entries = Vec::new();
-    let files: Vec<File> = source.files(registry_folder(data.name)).into_iter().filter(|file| file.id.ends_with(JSON_SUFFIX)).collect();
-    let texts: Vec<&str> = files.iter().map(|file| file.text.as_deref().unwrap_or_default()).collect();
+    let files: Vec<File> = source
+        .files(registry_folder(data.name))
+        .into_iter()
+        .filter(|file| file.id.ends_with(JSON_SUFFIX))
+        .collect();
+    let texts: Vec<&str> = files
+        .iter()
+        .map(|file| file.text.as_deref().unwrap_or_default())
+        .collect();
     for (file, json) in files.iter().zip(parse_strict_all(&texts)) {
         let id = file.id[..file.id.len() - JSON_SUFFIX.len()].to_owned();
         let decoded = element(data, file, json, decoding);
@@ -85,11 +120,22 @@ fn load_registry(source: &dyn Source, data: &'static RegistryData, decoding: &De
             source.log_error(&message);
         }
         match decoded {
-            Ok(value) => entries.push(Entry { id, known: file.known.clone(), value }),
+            Ok(value) => entries.push(Entry {
+                id,
+                known: file.known.clone(),
+                value,
+            }),
             Err(cause) => {
-                let mut exception = vec![format!("{STATE_EXCEPTION}: Failed to parse {id} from pack {}", file.pack)];
+                let mut exception = vec![format!(
+                    "{STATE_EXCEPTION}: Failed to parse {id} from pack {}",
+                    file.pack
+                )];
                 exception.extend(cause);
-                pending.errors.push(LoadError { registry: data.name.to_owned(), element: id, exception });
+                pending.errors.push(LoadError {
+                    registry: data.name.to_owned(),
+                    element: id,
+                    exception,
+                });
             }
         }
         let (references, tags) = decoding.take_references();
@@ -103,34 +149,64 @@ fn load_registry(source: &dyn Source, data: &'static RegistryData, decoding: &De
     LoadedRegistry { data, entries }
 }
 
-fn element(data: &'static RegistryData, file: &File, json: Result<JsonElement, JsonError>, decoding: &Decoding) -> Result<Value, Vec<String>> {
+fn element(
+    data: &'static RegistryData,
+    file: &File,
+    json: Result<JsonElement, JsonError>,
+    decoding: &Decoding,
+) -> Result<Value, Vec<String>> {
     if let Err(error) = &file.text {
         return Err(vec![format!("java.io.IOException: {error}")]);
     }
     let json = json.map_err(|error| vec![error.syntax_exception(), error.cause()])?;
-    decode(decoding, data.element, &json).into_result().map_err(|message| vec![format!("{STATE_EXCEPTION}: {message}")])
+    decode(decoding, data.element, &json)
+        .into_result()
+        .map_err(|message| vec![format!("{STATE_EXCEPTION}: {message}")])
 }
 
 fn freeze(registry: &LoadedRegistry, source: &dyn Source, pending: &mut Pending) {
     let name = registry.data.name;
-    let bound: BTreeSet<&str> = registry.entries.iter().map(|entry| entry.id.as_str()).collect();
+    let bound: BTreeSet<&str> = registry
+        .entries
+        .iter()
+        .map(|entry| entry.id.as_str())
+        .collect();
     let mut references = pending.references.get(name).cloned().unwrap_or_default();
     references.extend(source.tag_elements(name));
     let missing = unbound(Some(&references), |id| bound.contains(id));
     if !missing.is_empty() {
-        let message = format!("{STATE_EXCEPTION}: Unbound values in registry ResourceKey[{ROOT} / {name}]: [{}]", missing.join(", "));
-        pending.errors.push(LoadError { registry: ROOT.to_owned(), element: name.to_owned(), exception: vec![message] });
+        let message = format!(
+            "{STATE_EXCEPTION}: Unbound values in registry ResourceKey[{ROOT} / {name}]: [{}]",
+            missing.join(", ")
+        );
+        pending.errors.push(LoadError {
+            registry: ROOT.to_owned(),
+            element: name.to_owned(),
+            exception: vec![message],
+        });
         return;
     }
     let unbound_tags = unbound(pending.tags.get(name), |tag| source.tag_exists(name, tag));
     if !unbound_tags.is_empty() {
-        let message = format!("{STATE_EXCEPTION}: Unbound tags in registry ResourceKey[{ROOT} / {name}]: [{}]", unbound_tags.join(", "));
-        pending.errors.push(LoadError { registry: ROOT.to_owned(), element: name.to_owned(), exception: vec![message] });
+        let message = format!(
+            "{STATE_EXCEPTION}: Unbound tags in registry ResourceKey[{ROOT} / {name}]: [{}]",
+            unbound_tags.join(", ")
+        );
+        pending.errors.push(LoadError {
+            registry: ROOT.to_owned(),
+            element: name.to_owned(),
+            exception: vec![message],
+        });
     }
 }
 
 fn unbound(references: Option<&BTreeSet<String>>, known: impl Fn(&str) -> bool) -> Vec<String> {
-    let mut missing: Vec<String> = references.into_iter().flatten().filter(|id| !known(id)).cloned().collect();
+    let mut missing: Vec<String> = references
+        .into_iter()
+        .flatten()
+        .filter(|id| !known(id))
+        .cloned()
+        .collect();
     missing.sort_by(|left, right| identifier_order(left, right));
     missing
 }
@@ -140,9 +216,15 @@ fn validate(registry: &LoadedRegistry, validation: &Validation, errors: &mut Vec
     match registry.data.validator {
         Validator::None => {}
         Validator::NonEmpty if registry.entries.is_empty() => {
-            let path = name.strip_prefix("minecraft:").map_or(name.to_owned(), |path| format!("minecraft:{path}"));
+            let path = name
+                .strip_prefix("minecraft:")
+                .map_or(name.to_owned(), |path| format!("minecraft:{path}"));
             let message = format!("{STATE_EXCEPTION}: Registry must be non-empty: {path}");
-            errors.push(LoadError { registry: ROOT.to_owned(), element: name.to_owned(), exception: vec![message] });
+            errors.push(LoadError {
+                registry: ROOT.to_owned(),
+                element: name.to_owned(),
+                exception: vec![message],
+            });
         }
         Validator::NonEmpty => {}
         Validator::Custom(check) => errors.extend(check(registry, validation)),

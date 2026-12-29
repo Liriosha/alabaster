@@ -43,21 +43,52 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 }
 
 fn walk(position: [f64; 3], on_ground: bool) -> Vec<u8> {
-    play::move_player(&MovePlayer { position: Some(position), rotation: None, on_ground, horizontal_collision: false })
+    play::move_player(&MovePlayer {
+        position: Some(position),
+        rotation: None,
+        on_ground,
+        horizontal_collision: false,
+    })
 }
 
 fn digs(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     session.transcript.attributes_last = true;
     commands::run(session, SCENE);
-    session.step("stands beside the water", &[walk(DRY, true), play::client_tick_end()], SETTLE);
+    session.step(
+        "stands beside the water",
+        &[walk(DRY, true), play::client_tick_end()],
+        SETTLE,
+    );
     let hand = Sequence::default();
-    let under = [walk(WET, true), hand.start(BESIDE_WET), hand.abort(BESIDE_WET), play::client_tick_end()];
-    session.step("steps under the water with Aqua Affinity, digs at once and lets go", &under, SETTLE);
+    let under = [
+        walk(WET, true),
+        hand.start(BESIDE_WET),
+        hand.abort(BESIDE_WET),
+        play::client_tick_end(),
+    ];
+    session.step(
+        "steps under the water with Aqua Affinity, digs at once and lets go",
+        &under,
+        SETTLE,
+    );
     commands::run(session, DUG);
-    let floating = [walk(FLOATING, false), hand.start(BESIDE_WET), hand.abort(BESIDE_WET), play::client_tick_end()];
-    session.step("floats off the floor, digs at once and lets go", &floating, SETTLE);
+    let floating = [
+        walk(FLOATING, false),
+        hand.start(BESIDE_WET),
+        hand.abort(BESIDE_WET),
+        play::client_tick_end(),
+    ];
+    session.step(
+        "floats off the floor, digs at once and lets go",
+        &floating,
+        SETTLE,
+    );
     commands::run(session, DUG);
-    session.step("steps back out", &[walk(DRY, true), play::client_tick_end()], SETTLE);
+    session.step(
+        "steps back out",
+        &[walk(DRY, true), play::client_tick_end()],
+        SETTLE,
+    );
     commands::run(session, CLEARED);
 }

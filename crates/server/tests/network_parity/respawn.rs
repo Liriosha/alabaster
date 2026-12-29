@@ -24,18 +24,32 @@ const UUID_BYTES: usize = 16;
 const HEAD_FROM_END: usize = 2;
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_parties((vanilla, None), (ours, None), "combat-respawn", die_and_return)
+    compare_parties(
+        (vanilla, None),
+        (ours, None),
+        "combat-respawn",
+        die_and_return,
+    )
 }
 
 pub fn compare_drops(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_parties((vanilla, None), (ours, None), "combat-drops", die_and_scatter)
+    compare_parties(
+        (vanilla, None),
+        (ours, None),
+        "combat-drops",
+        die_and_scatter,
+    )
 }
 
 fn die_and_scatter(party: &mut Party<'_>) {
     party.join(OPERATOR);
     party.scatter_drops_for(OPERATOR);
     party.step(OPERATOR, "shortens view", &[short_view()]);
-    command(party, OPERATOR, &["gamerule natural_health_regeneration false"]);
+    command(
+        party,
+        OPERATOR,
+        &["gamerule natural_health_regeneration false"],
+    );
     creep(party, OPERATOR, &OPERATOR_STOPS);
     party.join(HOARDER);
     party.scatter_drops_for(HOARDER);
@@ -57,24 +71,42 @@ fn land(party: &mut Party<'_>, [x, y, z]: [f64; 3]) {
         on_ground: true,
         horizontal_collision: false,
     };
-    party.step(PHOENIX, "lands", &[play::move_player(&movement), play::client_tick_end()]);
+    party.step(
+        PHOENIX,
+        "lands",
+        &[play::move_player(&movement), play::client_tick_end()],
+    );
 }
 
 fn die_and_wait(party: &mut Party<'_>, victim: &str) {
     let kill = format!("kill {victim}");
-    party.step_for(OPERATOR, &format!("/{kill}"), &[play::chat_command(&kill)], REMOVAL_QUIET);
+    party.step_for(
+        OPERATOR,
+        &format!("/{kill}"),
+        &[play::chat_command(&kill)],
+        REMOVAL_QUIET,
+    );
 }
 
 fn die_among_orbs(party: &mut Party<'_>) {
     let bury = "function drops:bury";
-    party.step_for(OPERATOR, &format!("/{bury}"), &[play::chat_command(bury)], REMOVAL_QUIET);
+    party.step_for(
+        OPERATOR,
+        &format!("/{bury}"),
+        &[play::chat_command(bury)],
+        REMOVAL_QUIET,
+    );
 }
 
 fn die_and_return(party: &mut Party<'_>) {
     party.join(OPERATOR);
     party.mask_player_heads(OPERATOR);
     party.step(OPERATOR, "shortens view", &[short_view()]);
-    command(party, OPERATOR, &["gamerule natural_health_regeneration false"]);
+    command(
+        party,
+        OPERATOR,
+        &["gamerule natural_health_regeneration false"],
+    );
     creep(party, OPERATOR, &OPERATOR_STOPS);
     party.join(PHOENIX);
     party.step(PHOENIX, "shortens view", &[short_view()]);
@@ -96,14 +128,24 @@ fn die_and_return(party: &mut Party<'_>) {
     die_and_wait(party, PHOENIX);
     command(party, OPERATOR, &["setblock 4 -59 6 minecraft:glass"]);
     respawn(party, "respawns without its spawn block");
-    command(party, OPERATOR, &["setblock 4 -60 -6 minecraft:red_bed[facing=east,part=foot]"]);
+    command(
+        party,
+        OPERATOR,
+        &["setblock 4 -60 -6 minecraft:red_bed[facing=east,part=foot]"],
+    );
     command(party, OPERATOR, &["spawnpoint Phoenix 4 -60 -6"]);
     die_and_wait(party, PHOENIX);
     respawn(party, "respawns beside a bed");
     party.leave(PHOENIX);
 }
 
-pub fn masked_head(packet: &[u8], mut reader: Reader, tracked: (&mut HashSet<i32>, &mut HashSet<i32>), drops: Drops, (every, yaw): (bool, bool)) -> String {
+pub fn masked_head(
+    packet: &[u8],
+    mut reader: Reader,
+    tracked: (&mut HashSet<i32>, &mut HashSet<i32>),
+    drops: Drops,
+    (every, yaw): (bool, bool),
+) -> String {
     let fields = reader.rest();
     let mut probe = Reader::new(fields);
     probe.varint().expect("entity id");
@@ -126,4 +168,3 @@ pub fn masked_head(packet: &[u8], mut reader: Reader, tracked: (&mut HashSet<i32
     }
     format!("{} head masked", hex(&masked))
 }
-

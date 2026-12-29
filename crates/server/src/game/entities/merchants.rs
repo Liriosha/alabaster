@@ -8,7 +8,10 @@ use crate::game::Game;
 
 impl Game {
     pub(in crate::game) fn ensure_villager_offers(&mut self, level: usize, id: i32) {
-        let Some(villager) = self.entities[level].get_mut(id).and_then(mob::villager_of_mut) else {
+        let Some(villager) = self.entities[level]
+            .get_mut(id)
+            .and_then(mob::villager_of_mut)
+        else {
             return;
         };
         if villager.offers.is_some() {
@@ -30,7 +33,13 @@ impl Game {
         let mut made = Vec::new();
         for name in TRADE_SETS {
             if let (Some(set), Some(facts)) = (catalog().set(name), facts.as_ref()) {
-                made.extend(roll_offers(&set, facts, origin, &mut self.shared.world, level));
+                made.extend(roll_offers(
+                    &set,
+                    facts,
+                    origin,
+                    &mut self.shared.world,
+                    level,
+                ));
             }
         }
         if let Some(trader) = self.entities[level].get_mut(id).and_then(trader_of_mut) {
@@ -38,11 +47,18 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn villager_trade_facts(&self, level: usize, id: i32) -> Option<EntityParams> {
+    pub(in crate::game) fn villager_trade_facts(
+        &self,
+        level: usize,
+        id: i32,
+    ) -> Option<EntityParams> {
         let entity = self.entities[level].get(id)?;
         let mut this = mob::loot_facts(entity, &self.shared.world.levels[level]);
         self.complete_own_facts(level, id, &mut this);
-        Some(EntityParams { this, ..EntityParams::default() })
+        Some(EntityParams {
+            this,
+            ..EntityParams::default()
+        })
     }
 
     pub(in crate::game) fn update_trades(&mut self, level: usize, id: i32) {
@@ -58,7 +74,10 @@ impl Game {
             return;
         };
         let made = roll_offers(&set, &facts, origin, &mut self.shared.world, level);
-        if let Some(villager) = self.entities[level].get_mut(id).and_then(mob::villager_of_mut) {
+        if let Some(villager) = self.entities[level]
+            .get_mut(id)
+            .and_then(mob::villager_of_mut)
+        {
             villager.offers.get_or_insert_with(Vec::new).extend(made);
         }
     }

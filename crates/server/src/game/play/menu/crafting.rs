@@ -3,15 +3,14 @@ use calcite_data::game_rule_ids::LIMITED_CRAFTING;
 use calcite_items::ItemStack;
 use calcite_protocol::play;
 
-
 use super::super::recipe_book::RecipeBook;
 use super::super::{CREATIVE, PlayListener};
 use super::layout::{CRAFT_START, Kind, RESULT_SLOT};
 use super::sync::next_state;
 use super::{Acting, Menu, encoded};
 use crate::crafting::{self, Family, Placement};
-use crate::world::maps::post_process;
 use crate::game::{Shared, send};
+use crate::world::maps::post_process;
 
 const CRAFTED: &str = "minecraft:crafted";
 
@@ -21,7 +20,13 @@ fn recipe_allowed(recipe: u16, recipe_book: &RecipeBook, shared: &Shared) -> boo
         || recipe_book.contains(&calcite_data::recipes().recipe(recipe).name)
 }
 
-fn recompute(menu: &mut Menu, recipe_book: &RecipeBook, shared: &Shared, commands: &Outbox, hint: Option<u16>) {
+fn recompute(
+    menu: &mut Menu,
+    recipe_book: &RecipeBook,
+    shared: &Shared,
+    commands: &Outbox,
+    hint: Option<u16>,
+) {
     let size = menu.kind.grid_size();
     let grid = crafting::grid(&menu.contents.craft, size, size);
     let found = if grid.is_empty() {
@@ -43,36 +48,76 @@ fn recompute(menu: &mut Menu, recipe_book: &RecipeBook, shared: &Shared, command
     menu.force_remote(RESULT_SLOT, result.as_ref());
     menu.contents.result = result;
     let state = next_state(&mut menu.state_id);
-    send(commands, play::container_set_slot(menu.id, state, RESULT_SLOT as i16, &packet));
+    send(
+        commands,
+        play::container_set_slot(menu.id, state, RESULT_SLOT as i16, &packet),
+    );
 }
 
 pub(super) fn used_items(stacks: &[Option<ItemStack>]) -> Vec<ItemStack> {
-    stacks.iter().map(|stack| stack.clone().unwrap_or_else(ItemStack::empty)).collect()
+    stacks
+        .iter()
+        .map(|stack| stack.clone().unwrap_or_else(ItemStack::empty))
+        .collect()
 }
 
 impl PlayListener {
     pub fn crafting_changed(&mut self, commands: &Outbox, shared: &Shared) {
-        recompute(&mut self.menus.inventory, &self.recipe_book, shared, commands, None);
+        recompute(
+            &mut self.menus.inventory,
+            &self.recipe_book,
+            shared,
+            commands,
+            None,
+        );
     }
 
     pub(super) fn grid_changed(&mut self, acting: &mut Acting) {
-        let menu = self.menus.open.as_mut().unwrap_or(&mut self.menus.inventory);
+        let menu = self
+            .menus
+            .open
+            .as_mut()
+            .unwrap_or(&mut self.menus.inventory);
         if matches!(menu.kind, Kind::Crafting(_)) && menu.contents.placing {
             return;
         }
-        recompute(menu, &self.recipe_book, acting.shared, acting.commands, None);
+        recompute(
+            menu,
+            &self.recipe_book,
+            acting.shared,
+            acting.commands,
+            None,
+        );
     }
 
-    pub(super) fn finish_recipe_placement(&mut self, recipe: u16, placement: &Placement, acting: &mut Acting) -> Result<(), String> {
-        let menu = self.menus.open.as_mut().unwrap_or(&mut self.menus.inventory);
+    pub(super) fn finish_recipe_placement(
+        &mut self,
+        recipe: u16,
+        placement: &Placement,
+        acting: &mut Acting,
+    ) -> Result<(), String> {
+        let menu = self
+            .menus
+            .open
+            .as_mut()
+            .unwrap_or(&mut self.menus.inventory);
         menu.contents.placing = false;
         if !matches!(menu.kind, Kind::Crafting(_)) {
             return Ok(());
         }
         if placement.family != Family::Crafting {
-            return Err(super::placing::cast_failure("CraftingInput", crafting::recipe_input_class(&calcite_data::recipes(), recipe)));
+            return Err(super::placing::cast_failure(
+                "CraftingInput",
+                crafting::recipe_input_class(&calcite_data::recipes(), recipe),
+            ));
         }
-        recompute(menu, &self.recipe_book, acting.shared, acting.commands, Some(recipe));
+        recompute(
+            menu,
+            &self.recipe_book,
+            acting.shared,
+            acting.commands,
+            Some(recipe),
+        );
         Ok(())
     }
 
@@ -101,14 +146,26 @@ impl PlayListener {
     pub(super) fn recipe_crafted(&mut self, recipe: &str, used: &[ItemStack], acting: &mut Acting) {
         let board = &*acting.scores.board;
         let mut announcements = Vec::new();
-        self.trigger_recipe_crafted(acting.commands, acting.shared, board, (recipe, used), &mut announcements);
+        self.trigger_recipe_crafted(
+            acting.commands,
+            acting.shared,
+            board,
+            (recipe, used),
+            &mut announcements,
+        );
         acting.others.extend(announcements);
     }
 
     pub(super) fn award_used_recipe(&mut self, recipe: u16, acting: &mut Acting) -> bool {
         let used = used_items(&self.menus.active().contents.craft);
         let current = calcite_data::recipes();
-        let held = self.menus.active().contents.recipe_set.clone().unwrap_or_else(|| current.clone());
+        let held = self
+            .menus
+            .active()
+            .contents
+            .recipe_set
+            .clone()
+            .unwrap_or_else(|| current.clone());
         let definition = held.recipe(recipe);
         let (name, special) = (definition.name.clone(), definition.special);
         self.recipe_crafted(&name, &used, acting);
@@ -119,15 +176,32 @@ impl PlayListener {
         let mut announcements = Vec::new();
         match current.id_of(&name) {
             Some(recipe) => {
-                self.award_recipes(acting.commands, acting.shared, board, &[recipe], &mut announcements);
+                self.award_recipes(
+                    acting.commands,
+                    acting.shared,
+                    board,
+                    &[recipe],
+                    &mut announcements,
+                );
             }
-            None => self.learn_dropped_recipe(acting.commands, acting.shared, board, &name, &mut announcements),
+            None => self.learn_dropped_recipe(
+                acting.commands,
+                acting.shared,
+                board,
+                &name,
+                &mut announcements,
+            ),
         }
         acting.others.extend(announcements);
         true
     }
 
-    pub(super) fn craft_in_slot(&mut self, index: usize, stack: &mut ItemStack, acting: &mut Acting) {
+    pub(super) fn craft_in_slot(
+        &mut self,
+        index: usize,
+        stack: &mut ItemStack,
+        acting: &mut Acting,
+    ) {
         post_process(stack, &mut acting.shared.world.maps.lock());
         if let Some(source) = self.menu_item_mut(acting, index) {
             *source = stack.clone();

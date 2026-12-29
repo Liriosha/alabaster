@@ -3,9 +3,10 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, CombatView, Controlled, Controls, FloatGoal, FollowParentGoal, Goal, PandaAttackGoal, PandaAvoidGoal, PandaBreedGoal,
-    PandaHurtByTargetGoal, PandaLieOnBackGoal, PandaLookAtPlayerGoal, PandaPanicGoal, PandaRollGoal, PandaSitGoal, PandaSneezeGoal, RandomLookAroundGoal,
-    RandomStrollGoal, Selectors, Sensing, TemptGoal, Threats, server_ai_step,
+    BodyRotationControl, CombatView, Controlled, Controls, FloatGoal, FollowParentGoal, Goal,
+    PandaAttackGoal, PandaAvoidGoal, PandaBreedGoal, PandaHurtByTargetGoal, PandaLieOnBackGoal,
+    PandaLookAtPlayerGoal, PandaPanicGoal, PandaRollGoal, PandaSitGoal, PandaSneezeGoal,
+    RandomLookAroundGoal, RandomStrollGoal, Selectors, Sensing, TemptGoal, Threats, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -17,8 +18,21 @@ use support::{STICK, TestMob, angle, bits, offset, pitch};
 const SEEDS: [i64; 4] = [8, 61, 2203, -415];
 const TICKS: i32 = 4000;
 const LABELS: [&str; 15] = [
-    "float", "panic", "breed", "attack", "tempt", "avoidPlayer", "avoidMonster", "sit", "lieOnBack", "sneeze", "lookAtPlayer", "lookAround", "roll",
-    "followParent", "stroll",
+    "float",
+    "panic",
+    "breed",
+    "attack",
+    "tempt",
+    "avoidPlayer",
+    "avoidMonster",
+    "sit",
+    "lieOnBack",
+    "sneeze",
+    "lookAtPlayer",
+    "lookAround",
+    "roll",
+    "followParent",
+    "stroll",
 ];
 const TARGETS: [&str; 1] = ["hurtBy"];
 const BAMBOO: u32 = 5;
@@ -75,7 +89,10 @@ fn change(world: &mut World) {
         }
         8 => {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
-            player.hands = [held(script.next_int_bounded(3)), held(script.next_int_bounded(3))];
+            player.hands = [
+                held(script.next_int_bounded(3)),
+                held(script.next_int_bounded(3)),
+            ];
         }
         9 => {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
@@ -85,7 +102,13 @@ fn change(world: &mut World) {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
             player.creative = script.next_int_bounded(5) == 0;
         }
-        11 => world.age = if script.next_int_bounded(3) == 0 { BABY_AGE } else { 0 },
+        11 => {
+            world.age = if script.next_int_bounded(3) == 0 {
+                BABY_AGE
+            } else {
+                0
+            }
+        }
         12 => {
             let other = &mut world.pigs[script.next_int_bounded(3) as usize];
             let x = other.position[0] + offset(script, 3.0);
@@ -99,7 +122,11 @@ fn change(world: &mut World) {
         14 => world.hunt.peaceful = script.next_int_bounded(8) == 0,
         15 => {
             let monster = &mut world.hunt.monsters[script.next_int_bounded(2) as usize];
-            let (base, spread) = if script.next_int_bounded(3) == 0 { (own, 10.0) } else { (monster.position, 2.0) };
+            let (base, spread) = if script.next_int_bounded(3) == 0 {
+                (own, 10.0)
+            } else {
+                (monster.position, 2.0)
+            };
             let x = base[0] + offset(script, spread);
             let z = base[2] + offset(script, spread);
             monster.position = [x, 0.0, z];
@@ -139,13 +166,24 @@ fn setup(seed: i64) -> World {
     body.set_y_rot(angle(&mut script));
     body.y_head_rot = angle(&mut script);
     body.y_body_rot = angle(&mut script);
-    let age = if script.next_int_bounded(3) == 0 { BABY_AGE } else { 0 };
+    let age = if script.next_int_bounded(3) == 0 {
+        BABY_AGE
+    } else {
+        0
+    };
     let gene = script.next_int_bounded(7) as usize;
     let pigs = (0..3)
         .map(|index| {
             let x = offset(&mut script, 12.0);
             let z = offset(&mut script, 12.0);
-            Pig { id: 10 + index, position: [x, 0.0, z], age: if index == 1 { -100 } else { 0 }, in_love: false, alive: true, panicking: false }
+            Pig {
+                id: 10 + index,
+                position: [x, 0.0, z],
+                age: if index == 1 { -100 } else { 0 },
+                in_love: false,
+                alive: true,
+                panicking: false,
+            }
         })
         .collect();
     let players = (0..2)
@@ -154,7 +192,16 @@ fn setup(seed: i64) -> World {
             let z = offset(&mut script, 20.0);
             let y_rot = angle(&mut script);
             let x_rot = pitch((script.next_float() - 0.5) * 180.0);
-            Player { id: 20 + index, position: [x, 0.0, z], rotation: [y_rot, x_rot], spectator: false, alive: true, visibility: 1.0, hands: [0, 0], creative: false }
+            Player {
+                id: 20 + index,
+                position: [x, 0.0, z],
+                rotation: [y_rot, x_rot],
+                spectator: false,
+                alive: true,
+                visibility: 1.0,
+                hands: [0, 0],
+                creative: false,
+            }
         })
         .collect();
     let monsters = (0..2)
@@ -200,7 +247,10 @@ fn setup(seed: i64) -> World {
     };
     world.hunt.follow_range = Some(FOLLOW_RANGE);
     world.hunt.monsters = monsters;
-    world.hunt.loot.items.push(Item { id: ITEM, position: [item_x, 0.0, item_z] });
+    world.hunt.loot.items.push(Item {
+        id: ITEM,
+        position: [item_x, 0.0, item_z],
+    });
     world.hunt.grove.on = true;
     world.hunt.grove.gene = gene;
     world
@@ -213,9 +263,18 @@ fn selectors() -> Goals {
     goals.add_goal(2, Box::new(PandaPanicGoal::new(2.0)));
     goals.add_goal(2, Box::new(PandaBreedGoal::new(1.0)));
     goals.add_goal(3, Box::new(PandaAttackGoal::new(ATTACK_SPEED, true)));
-    goals.add_goal(4, Box::new(TemptGoal::new(1.0, Box::new(|item| item == BAMBOO), false)));
-    goals.add_goal(6, Box::new(PandaAvoidGoal::new(Threats::Players, 8.0, 2.0, 2.0)));
-    goals.add_goal(6, Box::new(PandaAvoidGoal::new(Threats::Monsters, 4.0, 2.0, 2.0)));
+    goals.add_goal(
+        4,
+        Box::new(TemptGoal::new(1.0, Box::new(|item| item == BAMBOO), false)),
+    );
+    goals.add_goal(
+        6,
+        Box::new(PandaAvoidGoal::new(Threats::Players, 8.0, 2.0, 2.0)),
+    );
+    goals.add_goal(
+        6,
+        Box::new(PandaAvoidGoal::new(Threats::Monsters, 4.0, 2.0, 2.0)),
+    );
     goals.add_goal(7, Box::new(PandaSitGoal::default()));
     goals.add_goal(8, Box::new(PandaLieOnBackGoal::default()));
     goals.add_goal(8, Box::new(PandaSneezeGoal));
@@ -224,7 +283,9 @@ fn selectors() -> Goals {
     goals.add_goal(12, Box::new(PandaRollGoal));
     goals.add_goal(13, Box::new(FollowParentGoal::new(1.25)));
     goals.add_goal(14, Box::new(RandomStrollGoal::water_avoiding(1.0)));
-    selectors.targets.add_goal(1, Box::new(PandaHurtByTargetGoal::alerting_others()));
+    selectors
+        .targets
+        .add_goal(1, Box::new(PandaHurtByTargetGoal::alerting_others()));
     selectors
 }
 
@@ -251,8 +312,12 @@ fn ours(seed: i64) -> Vec<String> {
             world.body.position = [x, y, z];
         }
         body.tick(&mut world.body);
-        let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| LABELS[index]);
-        let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+        let goals = (0..selectors.goals.len())
+            .filter(|&index| selectors.goals.is_running(index))
+            .map(|index| LABELS[index]);
+        let targets = (0..selectors.targets.len())
+            .filter(|&index| selectors.targets.is_running(index))
+            .map(|index| TARGETS[index]);
         let running: Vec<&str> = goals.chain(targets).collect();
         let mob = &world.body;
         let movement = &world.controls.movement;
@@ -291,7 +356,12 @@ fn panda_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/PandaGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/PandaGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

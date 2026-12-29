@@ -13,7 +13,9 @@ pub fn of_item(stack: &ItemStack) -> Option<Value> {
 }
 
 pub fn load(tag: &Compound) -> Option<Value> {
-    decode_component(&Stored, id(), tag.get(SAVED)?).into_result().ok()
+    decode_component(&Stored, id(), tag.get(SAVED)?)
+        .into_result()
+        .ok()
 }
 
 pub fn save(can_break: Option<&Value>, put: &mut impl FnMut(&str, Tag)) {

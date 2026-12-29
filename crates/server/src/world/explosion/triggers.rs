@@ -15,7 +15,6 @@ const UPDATE_IMMEDIATE: u32 = 8;
 const PITCH_SPREAD: f32 = 0.1;
 const PITCH_BASE: f32 = 0.9;
 
-
 impl Level {
     pub(super) fn trigger_by_explosion(&mut self, pos: Pos, state: BlockState) {
         let ExplosionRule::Triggered(trigger) = state.block().explosion_rule() else {
@@ -55,7 +54,11 @@ impl Level {
             return;
         }
         let open = !is_true(state, OPEN);
-        self.set_block(pos, with_bool(state, OPEN, open), UPDATE_CLIENTS | UPDATE_IMMEDIATE);
+        self.set_block(
+            pos,
+            with_bool(state, OPEN, open),
+            UPDATE_CLIENTS | UPDATE_IMMEDIATE,
+        );
         self.play_open_sound(pos, if open { sounds.open } else { sounds.close });
         self.block_game_event(open_event(open), pos, Context::default());
     }

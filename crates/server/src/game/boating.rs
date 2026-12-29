@@ -16,20 +16,27 @@ impl Game {
         let Some(mut entity) = self.entities[level].take(id) else {
             return;
         };
-        let eject = boat::state(&entity).is_some() && boat::begin(&mut entity, &self.shared.world, level);
+        let eject =
+            boat::state(&entity).is_some() && boat::begin(&mut entity, &self.shared.world, level);
         self.entities[level].restore(entity);
         if eject {
             self.eject_passengers(level, id);
         }
         let store = &self.entities[level];
-        let controlled = store.get(id).and_then(|entity| entity.passengers.first()).is_some_and(|first| store.has_player(*first));
+        let controlled = store
+            .get(id)
+            .and_then(|entity| entity.passengers.first())
+            .is_some_and(|first| store.has_player(*first));
         if let Some(boat) = self.entities[level].get_mut(id).and_then(boat::state_mut) {
             boat.controlled = controlled;
         }
     }
 
     pub(in crate::game) fn boat_removed(&mut self, level: usize, id: i32) {
-        let Some(entity) = self.entities[level].get_mut(id).filter(|entity| !entity.removed) else {
+        let Some(entity) = self.entities[level]
+            .get_mut(id)
+            .filter(|entity| !entity.removed)
+        else {
             return;
         };
         let position = entity.body.position;
@@ -46,10 +53,20 @@ impl Game {
 }
 
 impl Game {
-    pub(in crate::game) fn controller_splash(&mut self, level: usize, vehicle: Option<i32>, at: [f64; 3]) {
+    pub(in crate::game) fn controller_splash(
+        &mut self,
+        level: usize,
+        vehicle: Option<i32>,
+        at: [f64; 3],
+    ) {
         let store = &self.entities[level];
-        let controller = vehicle.and_then(|id| store.get(id)).and_then(|entity| entity.passengers.first()).and_then(|first| store.player_connection(*first));
-        let source = controller.and_then(|connection| self.player(connection)).map(|player| player.vibration_source());
+        let controller = vehicle
+            .and_then(|id| store.get(id))
+            .and_then(|entity| entity.passengers.first())
+            .and_then(|first| store.player_connection(*first));
+        let source = controller
+            .and_then(|connection| self.player(connection))
+            .map(|player| player.vibration_source());
         let context = self.with_online_player(Context::of(source, None));
         self.shared.world.levels[level].game_event(GameEvent::named(SPLASH), at, context);
     }
@@ -60,7 +77,13 @@ impl Game {
         vehicle::VehicleHurt::of(&self.shared.world.rules)
     }
 
-    pub(in crate::game) fn hurt_vehicle(&mut self, level: usize, id: i32, source: &DamageSource, amount: f32) -> Option<bool> {
+    pub(in crate::game) fn hurt_vehicle(
+        &mut self,
+        level: usize,
+        id: i32,
+        source: &DamageSource,
+        amount: f32,
+    ) -> Option<bool> {
         let rules = self.vehicle_hurt();
         let mut entity = self.entities[level].take(id)?;
         if !matches!(entity.behavior, Behavior::Boat(_) | Behavior::Minecart(_)) {
@@ -81,7 +104,10 @@ impl Game {
         let Some((level, vehicle)) = self.controlled_vehicle(origin) else {
             return;
         };
-        if let Some(entity) = self.entities[level].get_mut(vehicle).filter(|entity| boat::state(entity).is_some()) {
+        if let Some(entity) = self.entities[level]
+            .get_mut(vehicle)
+            .filter(|entity| boat::state(entity).is_some())
+        {
             boat::set_paddles(&mut entity.data, paddles);
         }
     }

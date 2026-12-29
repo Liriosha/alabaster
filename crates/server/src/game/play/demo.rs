@@ -1,7 +1,6 @@
 use crate::outbox::Outbox;
 use calcite_protocol::play;
 
-
 use super::PlayListener;
 use crate::game::send;
 use crate::game::text::Text;
@@ -42,7 +41,8 @@ impl PlayListener {
         if demo.ended {
             demo.ended_reminder += 1;
         }
-        let message = |key: &str| play::system_chat(&Text::translatable(key, Vec::new()).into_tag(), false);
+        let message =
+            |key: &str| play::system_chat(&Text::translatable(key, Vec::new()).into_tag(), false);
         if time % DAY_TICKS == DAY_MESSAGE_TIME {
             if day == LAST_DAY {
                 send(commands, play::game_event(DEMO_EVENT, ENDED_EVENT));
@@ -65,7 +65,13 @@ impl PlayListener {
         };
         if demo.ended_reminder > REMINDER_TICKS {
             if accepts {
-                send(commands, play::system_chat(&Text::translatable("demo.reminder", Vec::new()).into_tag(), false));
+                send(
+                    commands,
+                    play::system_chat(
+                        &Text::translatable("demo.reminder", Vec::new()).into_tag(),
+                        false,
+                    ),
+                );
             }
             demo.ended_reminder = 0;
         }

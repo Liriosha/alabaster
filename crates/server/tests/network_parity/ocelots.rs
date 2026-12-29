@@ -41,10 +41,25 @@ fn jungle(party: &mut Party<'_>) {
     commands(party, SETUP, SETTLE);
     freeze(party);
     let ocelots = commands(party, JUNGLE, SETTLE);
-    party.step_for(OPERATOR, "feeds a wild ocelot", &[select(SALMON), use_on(ocelots[0])], SETTLE);
-    party.step_for(OPERATOR, "feeds a trusting ocelot", &[use_on(ocelots[1])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "feeds a wild ocelot",
+        &[select(SALMON), use_on(ocelots[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds a trusting ocelot",
+        &[use_on(ocelots[1])],
+        SETTLE,
+    );
     party.step_for(OPERATOR, "feeds a cub", &[use_on(ocelots[2])], SETTLE);
-    party.step_for(OPERATOR, "taps an ocelot", &[select(EMPTY), use_on(ocelots[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "taps an ocelot",
+        &[select(EMPTY), use_on(ocelots[0])],
+        SETTLE,
+    );
     commands(party, BLOWS, SETTLE);
     commands(party, KILLS, DYING);
     commands(party, LOOKS, SETTLE);

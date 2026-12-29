@@ -67,7 +67,11 @@ impl Waypoints {
             if !receiver.listed || Transmitter::Player(receiver.id) == waypoint {
                 continue;
             }
-            let pair = Pair { rank, receiver: index, turns: Turns::of(turn, lookout.turn(receiver.id, &mut receiver.seat)) };
+            let pair = Pair {
+                rank,
+                receiver: index,
+                turns: Turns::of(turn, lookout.turn(receiver.id, &mut receiver.seat)),
+            };
             if self.settled.holds(pair) {
                 continue;
             }
@@ -75,8 +79,16 @@ impl Waypoints {
                 continue;
             };
             match receiver.row.find_near(rank, &waypoint) {
-                Ok(at) if receiver.row.refresh(lookout, (receiver.id, at), (&source, &sight), &mut postings) => {
-                    self.settled.note(pair, Some(receiver.row.connection(at)), (&source, &sight));
+                Ok(at)
+                    if receiver.row.refresh(
+                        lookout,
+                        (receiver.id, at),
+                        (&source, &sight),
+                        &mut postings,
+                    ) =>
+                {
+                    self.settled
+                        .note(pair, Some(receiver.row.connection(at)), (&source, &sight));
                 }
                 _ => unconnected.push((pair, sight)),
             }
@@ -84,7 +96,8 @@ impl Waypoints {
         for (pair, sight) in unconnected {
             let receiver = &mut self.receivers[pair.receiver];
             receiver.connect(lookout, waypoint, &source, &sight);
-            self.settled.note(pair, receiver.linked(&waypoint), (&source, &sight));
+            self.settled
+                .note(pair, receiver.linked(&waypoint), (&source, &sight));
         }
     }
 
@@ -110,7 +123,10 @@ impl Waypoints {
             receiver.remake(lookout, waypoint);
         }
         self.unsettle();
-        if lookout.source(Transmitter::Player(player), &mut 0).is_some_and(|source| source.transmit_range > 0.0) {
+        if lookout
+            .source(Transmitter::Player(player), &mut 0)
+            .is_some_and(|source| source.transmit_range > 0.0)
+        {
             self.track_waypoint(lookout, Transmitter::Player(player));
         }
     }
@@ -132,24 +148,45 @@ impl Waypoints {
                 let Transmitter::Player(transmitter) = *waypoint else {
                     continue;
                 };
-                let pair = Pair { rank, receiver: index, turns: Turns::of(lookout.turn(transmitter, self.settled.seat(rank)), turn) };
+                let pair = Pair {
+                    rank,
+                    receiver: index,
+                    turns: Turns::of(lookout.turn(transmitter, self.settled.seat(rank)), turn),
+                };
                 if transmitter == player || self.settled.holds(pair) {
                     continue;
                 }
                 if let Ok(at) = receiver.row.find_near(rank, waypoint)
                     && let Some(source) = receiver.row.source(lookout, at)
                 {
-                    let kept = receiver.row.refresh(lookout, (player, at), (&source, &sight), &mut postings);
-                    self.settled.note(pair, kept.then(|| receiver.row.connection(at)), (&source, &sight));
+                    let kept = receiver.row.refresh(
+                        lookout,
+                        (player, at),
+                        (&source, &sight),
+                        &mut postings,
+                    );
+                    self.settled.note(
+                        pair,
+                        kept.then(|| receiver.row.connection(at)),
+                        (&source, &sight),
+                    );
                 }
             }
-            at = if self.sorted.len() == self.settled.players() { receiver.row.len() } else { receiver.row.first_entity() };
+            at = if self.sorted.len() == self.settled.players() {
+                receiver.row.len()
+            } else {
+                receiver.row.first_entity()
+            };
         } else {
             self.settled.forget_receiver(index);
         }
         while at < receiver.row.len() {
             let kept = match receiver.row.source(lookout, at) {
-                Some(source) => receiver.row.refresh(lookout, (player, at), (&source, &sight), &mut postings),
+                Some(source) => {
+                    receiver
+                        .row
+                        .refresh(lookout, (player, at), (&source, &sight), &mut postings)
+                }
                 None => true,
             };
             if kept {
@@ -159,7 +196,11 @@ impl Waypoints {
         if receiver.row.joins(&self.sorted, self.changes, player) {
             return;
         }
-        for &waypoint in self.waypoints.iter().filter(|&&waypoint| waypoint != Transmitter::Player(player)) {
+        for &waypoint in self
+            .waypoints
+            .iter()
+            .filter(|&&waypoint| waypoint != Transmitter::Player(player))
+        {
             if receiver.row.find(&waypoint).is_err()
                 && let Some(source) = lookout.source(waypoint, &mut 0)
             {
@@ -213,7 +254,9 @@ impl Waypoints {
     }
 
     fn unsettle(&mut self) {
-        let players = self.sorted.partition_point(|waypoint| matches!(waypoint, Transmitter::Player(_)));
+        let players = self
+            .sorted
+            .partition_point(|waypoint| matches!(waypoint, Transmitter::Player(_)));
         self.settled.reshape(players, self.receivers.len());
         for receiver in &mut self.receivers {
             receiver.tidy = receiver.row.is_within(&self.sorted);
@@ -221,12 +264,20 @@ impl Waypoints {
     }
 
     fn receiver_index(&self, player: ConnectionId) -> Option<usize> {
-        self.receivers.iter().position(|receiver| receiver.id == player)
+        self.receivers
+            .iter()
+            .position(|receiver| receiver.id == player)
     }
 
     fn find_or_add(&mut self, player: ConnectionId) -> usize {
         self.receiver_index(player).unwrap_or_else(|| {
-            self.receivers.push(Receiver { id: player, listed: false, tidy: true, seat: 0, row: Row::default() });
+            self.receivers.push(Receiver {
+                id: player,
+                listed: false,
+                tidy: true,
+                seat: 0,
+                row: Row::default(),
+            });
             self.unsettle();
             self.receivers.len() - 1
         })
@@ -235,7 +286,10 @@ impl Waypoints {
 
 impl Receiver {
     fn linked(&self, waypoint: &Transmitter) -> Option<&Connection> {
-        self.row.find(waypoint).ok().map(|at| self.row.connection(at))
+        self.row
+            .find(waypoint)
+            .ok()
+            .map(|at| self.row.connection(at))
     }
 
     fn remake(&mut self, lookout: &Lookout, waypoint: Transmitter) {
@@ -251,7 +305,13 @@ impl Receiver {
         self.connect(lookout, waypoint, &source, &sight);
     }
 
-    fn connect(&mut self, lookout: &Lookout, waypoint: Transmitter, source: &WaypointSource, sight: &WaypointReceiver) {
+    fn connect(
+        &mut self,
+        lookout: &Lookout,
+        waypoint: Transmitter,
+        source: &WaypointSource,
+        sight: &WaypointReceiver,
+    ) {
         match Connection::make(source, sight, lookout.tuning, &|| lookout.emblem(waypoint)) {
             Some(connection) => {
                 lookout.send(self.id, connection.connect(source, lookout.tuning));

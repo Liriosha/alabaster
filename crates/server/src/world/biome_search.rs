@@ -11,9 +11,18 @@ pub struct BiomeSearch {
 }
 
 impl Level {
-    pub fn find_closest_biome_3d(&self, allowed: impl Fn(u32) -> bool, origin: Pos, search: &BiomeSearch) -> Option<(Pos, u32)> {
+    pub fn find_closest_biome_3d(
+        &self,
+        allowed: impl Fn(u32) -> bool,
+        origin: Pos,
+        search: &BiomeSearch,
+    ) -> Option<(Pos, u32)> {
         let noise = Arc::clone(self.generator.worldgen()?);
-        let candidates: Vec<u32> = noise.possible_biomes().into_iter().filter(|&biome| allowed(biome)).collect();
+        let candidates: Vec<u32> = noise
+            .possible_biomes()
+            .into_iter()
+            .filter(|&biome| allowed(biome))
+            .collect();
         if candidates.is_empty() {
             return None;
         }

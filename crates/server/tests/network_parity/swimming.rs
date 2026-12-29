@@ -29,7 +29,12 @@ const BOATS: [&str; 11] = [
 ];
 const EDGE: [f64; 3] = [2.5, -60.0, 4.5];
 const BOTTOM: [f64; 3] = [5.5, -63.0, 4.5];
-const DIVE: &[[f64; 3]] = &[[2.5, -57.5, 4.5], [5.5, -57.5, 4.5], [5.5, -61.5, 4.5], BOTTOM];
+const DIVE: &[[f64; 3]] = &[
+    [2.5, -57.5, 4.5],
+    [5.5, -57.5, 4.5],
+    [5.5, -61.5, 4.5],
+    BOTTOM,
+];
 const SURFACE: &[[f64; 3]] = &[[5.5, -60.5, 4.5]];
 const CLIMB_OUT: &[[f64; 3]] = &[[5.5, -59.9, 4.5], [2.5, -59.9, 4.5], EDGE];
 
@@ -48,7 +53,10 @@ fn moving(position: [f64; 3], on_ground: bool) -> [Vec<u8>; 2] {
 }
 
 fn path(points: &[[f64; 3]]) -> Vec<Vec<u8>> {
-    points.iter().flat_map(|&position| moving(position, false)).collect()
+    points
+        .iter()
+        .flat_map(|&position| moving(position, false))
+        .collect()
 }
 
 fn settle(party: &mut Party<'_>, label: &str, points: &[[f64; 3]]) {
@@ -70,10 +78,20 @@ fn swim(party: &mut Party<'_>) {
     party.step(SWIMMER, "shortens view", &[short_view()]);
     command(party, OPERATOR, &[BREATHING]);
     for boat in BOATS {
-        command(party, OPERATOR, &[&format!("advancement grant Swimmer only minecraft:recipes/transportation/{boat}")]);
+        command(
+            party,
+            OPERATOR,
+            &[&format!(
+                "advancement grant Swimmer only minecraft:recipes/transportation/{boat}"
+            )],
+        );
     }
     settle(party, "dives into the pool", DIVE);
-    sprint(party, "starts sprinting under water", PlayerAction::StartSprinting);
+    sprint(
+        party,
+        "starts sprinting under water",
+        PlayerAction::StartSprinting,
+    );
     party.step_for(SWIMMER, "swims to the surface", &path(SURFACE), SETTLE);
     settle(party, "sinks back to the bottom", &[BOTTOM]);
     settle(party, "climbs out", CLIMB_OUT);

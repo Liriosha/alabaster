@@ -91,15 +91,22 @@ pub fn move_vehicle(movement: &MoveVehicle) -> Vec<u8> {
 }
 
 pub fn paddle_boat(left: bool, right: bool) -> Vec<u8> {
-    PacketWriter::new(serverbound::PADDLE_BOAT).bool(left).bool(right).finish()
+    PacketWriter::new(serverbound::PADDLE_BOAT)
+        .bool(left)
+        .bool(right)
+        .finish()
 }
 
 pub fn spectator_action(entity: Option<i32>) -> Vec<u8> {
-    PacketWriter::new(serverbound::SPECTATOR_ACTION).varint(entity.map_or(0, |id| id + 1)).finish()
+    PacketWriter::new(serverbound::SPECTATOR_ACTION)
+        .varint(entity.map_or(0, |id| id + 1))
+        .finish()
 }
 
 pub fn teleport_to_entity(uuid: u128) -> Vec<u8> {
-    PacketWriter::new(serverbound::TELEPORT_TO_ENTITY).uuid(uuid).finish()
+    PacketWriter::new(serverbound::TELEPORT_TO_ENTITY)
+        .uuid(uuid)
+        .finish()
 }
 
 pub(super) fn read_input(reader: &mut Reader) -> Result<Serverbound, DecodeError> {
@@ -156,7 +163,9 @@ pub fn player_input(shift: bool) -> Vec<u8> {
 }
 
 pub fn player_input_flags(flags: u8) -> Vec<u8> {
-    PacketWriter::new(serverbound::PLAYER_INPUT).u8(flags).finish()
+    PacketWriter::new(serverbound::PLAYER_INPUT)
+        .u8(flags)
+        .finish()
 }
 
 pub fn player_command(entity_id: i32, action: PlayerAction) -> Vec<u8> {

@@ -31,17 +31,30 @@ impl Default for MovingPiston {
 
 impl MovingPiston {
     pub fn movement(&self) -> Direction {
-        if self.extending { self.direction } else { self.direction.opposite() }
+        if self.extending {
+            self.direction
+        } else {
+            self.direction.opposite()
+        }
     }
 
     pub fn load(&self, tag: &Compound) -> MovingPiston {
-        let progress = tag.get("progress").and_then(Tag::float_value).unwrap_or(0.0);
+        let progress = tag
+            .get("progress")
+            .and_then(Tag::float_value)
+            .unwrap_or(0.0);
         MovingPiston {
-            moved: tag.get("blockState").and_then(read_state).unwrap_or(BlockState::AIR),
+            moved: tag
+                .get("blockState")
+                .and_then(read_state)
+                .unwrap_or(BlockState::AIR),
             direction: tag
                 .get("facing")
                 .and_then(Tag::byte_value)
-                .map(|id| Direction::ALL[(i32::from(id) % Direction::ALL.len() as i32).unsigned_abs() as usize])
+                .map(|id| {
+                    Direction::ALL
+                        [(i32::from(id) % Direction::ALL.len() as i32).unsigned_abs() as usize]
+                })
                 .unwrap_or(Direction::Down),
             progress,
             progress_o: progress,

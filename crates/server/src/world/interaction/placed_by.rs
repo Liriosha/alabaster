@@ -26,15 +26,33 @@ pub struct Placer<'a> {
     pub name: &'a str,
 }
 
-static DRIED_GHAST_PLACE: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.dried_ghast.place"));
-static DRIED_GHAST_PLACE_IN_WATER: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.dried_ghast.place_in_water"));
+static DRIED_GHAST_PLACE: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.dried_ghast.place"));
+static DRIED_GHAST_PLACE_IN_WATER: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.dried_ghast.place_in_water"));
 
-pub fn set_placed_by(level: &mut Level, pos: Pos, state: BlockState, placer: &Placer, effects: &mut Vec<Effect>) -> Result<(), NotPorted> {
+pub fn set_placed_by(
+    level: &mut Level,
+    pos: Pos,
+    state: BlockState,
+    placer: &Placer,
+    effects: &mut Vec<Effect>,
+) -> Result<(), NotPorted> {
     let stack = placer.stack;
     match state.block().placed_by_rule() {
         PlacedByRule::Nothing | PlacedByRule::Sign => {}
-        PlacedByRule::Door => place_partner(level, Direction::Up.relative(pos), with(state, HALF, "upper"), effects),
-        PlacedByRule::Bed => place_partner(level, facing(state).ok_or(NotPorted)?.relative(pos), with(state, PART, "head"), effects),
+        PlacedByRule::Door => place_partner(
+            level,
+            Direction::Up.relative(pos),
+            with(state, HALF, "upper"),
+            effects,
+        ),
+        PlacedByRule::Bed => place_partner(
+            level,
+            facing(state).ok_or(NotPorted)?.relative(pos),
+            with(state, PART, "head"),
+            effects,
+        ),
         PlacedByRule::Crafter => {
             if is_true(state, "triggered") {
                 level.schedule_tick(pos, state.block(), CRAFTER_DELAY);
@@ -47,7 +65,11 @@ pub fn set_placed_by(level: &mut Level, pos: Pos, state: BlockState, placer: &Pl
             }
         }
         PlacedByRule::DriedGhast => {
-            let sound = if is_true(state, "waterlogged") { *DRIED_GHAST_PLACE_IN_WATER } else { *DRIED_GHAST_PLACE };
+            let sound = if is_true(state, "waterlogged") {
+                *DRIED_GHAST_PLACE_IN_WATER
+            } else {
+                *DRIED_GHAST_PLACE
+            };
             level.play_sound(sound, pos, 1.0, 1.0);
             level.drain_events(effects);
         }
@@ -79,7 +101,12 @@ pub fn set_placed_by(level: &mut Level, pos: Pos, state: BlockState, placer: &Pl
             level.drain_events(effects);
         }
         PlacedByRule::CommandBlock => {
-            level.command_block_placed(pos, state, item_data_present(stack), placer.command_feedback);
+            level.command_block_placed(
+                pos,
+                state,
+                item_data_present(stack),
+                placer.command_feedback,
+            );
             level.drain_events(effects);
         }
         PlacedByRule::StructureBlock => level.structure_block_placed(pos, placer.name),
@@ -87,7 +114,12 @@ pub fn set_placed_by(level: &mut Level, pos: Pos, state: BlockState, placer: &Pl
     Ok(())
 }
 
-fn place_partner(level: &mut Level, partner: Pos, partner_state: BlockState, effects: &mut Vec<Effect>) {
+fn place_partner(
+    level: &mut Level,
+    partner: Pos,
+    partner_state: BlockState,
+    effects: &mut Vec<Effect>,
+) {
     level.set_block(partner, partner_state, UPDATE_ALL);
     level.drain_events(effects);
 }

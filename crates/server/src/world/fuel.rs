@@ -34,17 +34,32 @@ fn amount<'a>(stack: &'a ItemStack, resolvable: &Resolvable<'_>) -> Amount<'a> {
 
 impl Level {
     pub(in crate::world) fn container_site(&self, pos: Pos) -> LootSite {
-        let block = self.block_entity(pos).map(|entity| (entity.state, Some(entity.loot())));
-        LootSite { origin: center(pos), entity: None, block }
+        let block = self
+            .block_entity(pos)
+            .map(|entity| (entity.state, Some(entity.loot())));
+        LootSite {
+            origin: center(pos),
+            entity: None,
+            block,
+        }
     }
 
-    pub(in crate::world) fn resolved_int(&mut self, stack: &ItemStack, resolvable: Resolvable<'_>, site: impl FnOnce(&Level) -> LootSite, default: i32) -> Result<i32, LootThrown> {
+    pub(in crate::world) fn resolved_int(
+        &mut self,
+        stack: &ItemStack,
+        resolvable: Resolvable<'_>,
+        site: impl FnOnce(&Level) -> LootSite,
+        default: i32,
+    ) -> Result<i32, LootThrown> {
         Ok(match amount(stack, &resolvable) {
             Amount::Int(amount) => amount,
             Amount::Provider(key) => match calcite_loot::context_int_provider(key) {
                 Some(provider) => {
                     let site = site(self);
-                    self.compute(&site, |params, random| calcite_loot::computed_int(&provider, params, random))?.unwrap_or(0)
+                    self.compute(&site, |params, random| {
+                        calcite_loot::computed_int(&provider, params, random)
+                    })?
+                    .unwrap_or(0)
                 }
                 None => default,
             },
@@ -52,14 +67,25 @@ impl Level {
         })
     }
 
-    pub(in crate::world) fn resolved_float(&mut self, stack: &ItemStack, resolvable: Resolvable<'_>, site: impl FnOnce(&Level) -> LootSite, default: f32) -> Result<f32, LootThrown> {
+    pub(in crate::world) fn resolved_float(
+        &mut self,
+        stack: &ItemStack,
+        resolvable: Resolvable<'_>,
+        site: impl FnOnce(&Level) -> LootSite,
+        default: f32,
+    ) -> Result<f32, LootThrown> {
         Ok(match amount(stack, &resolvable) {
             Amount::Float(amount) => amount,
             Amount::Provider(key) => match calcite_loot::context_float_provider(key) {
                 Some(provider) => {
                     let site = site(self);
-                    let computed = self.compute(&site, |params, random| calcite_loot::computed_float(&provider, params, random))?;
-                    computed.ok().filter(|value| value.is_finite()).unwrap_or(0.0)
+                    let computed = self.compute(&site, |params, random| {
+                        calcite_loot::computed_float(&provider, params, random)
+                    })?;
+                    computed
+                        .ok()
+                        .filter(|value| value.is_finite())
+                        .unwrap_or(0.0)
                 }
                 None => default,
             },

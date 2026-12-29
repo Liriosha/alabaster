@@ -38,7 +38,11 @@ impl Nearest {
     }
 
     pub fn after(&self, key: u32, layer: i32) -> u32 {
-        (0..CANDIDATES).map(|order| key_at(self.across[order], self.above[order], order, layer)).filter(|&other| other > key).min().unwrap_or(u32::MAX)
+        (0..CANDIDATES)
+            .map(|order| key_at(self.across[order], self.above[order], order, layer))
+            .filter(|&other| other > key)
+            .min()
+            .unwrap_or(u32::MAX)
     }
 }
 
@@ -63,7 +67,11 @@ fn nearest(across: &[i32; CANDIDATES], above: &[i32; CANDIDATES]) -> [Layers; 2]
 
 #[cfg(target_arch = "x86_64")]
 fearless_simd::kernel!(
-    fn nearest_wide(_avx2: Avx2, across: &[i32; CANDIDATES], above: &[i32; CANDIDATES]) -> [Layers; 2] {
+    fn nearest_wide(
+        _avx2: Avx2,
+        across: &[i32; CANDIDATES],
+        above: &[i32; CANDIDATES],
+    ) -> [Layers; 2] {
         nearest(across, above)
     }
 );

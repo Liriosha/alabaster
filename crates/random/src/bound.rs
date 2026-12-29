@@ -9,7 +9,11 @@ pub struct Bound {
 impl Bound {
     pub const fn new(bound: i32) -> Bound {
         assert!(bound > 0, "Bound must be positive");
-        let reciprocal = if bound & (bound - 1) == 0 { 0 } else { u64::MAX / bound as u64 + 1 };
+        let reciprocal = if bound & (bound - 1) == 0 {
+            0
+        } else {
+            u64::MAX / bound as u64 + 1
+        };
         Bound { bound, reciprocal }
     }
 
@@ -41,7 +45,11 @@ mod tests {
             let mut multiplied = divided.clone();
             let kept = Bound::new(bound);
             for _ in 0..2000 {
-                assert_eq!(kept.draw(&mut multiplied), divided.next_int_bounded(bound), "{bound}");
+                assert_eq!(
+                    kept.draw(&mut multiplied),
+                    divided.next_int_bounded(bound),
+                    "{bound}"
+                );
             }
             assert_eq!(multiplied.state(), divided.state());
         }

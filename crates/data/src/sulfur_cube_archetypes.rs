@@ -51,5 +51,7 @@ pub fn install_sulfur_cube_archetypes(archetypes: Vec<SulfurCubeArchetype>) {
 }
 
 pub fn sulfur_cube_archetypes() -> &'static [SulfurCubeArchetype] {
-    ARCHETYPES.get().expect("the world registries are loaded before sulfur cube archetypes are read")
+    ARCHETYPES
+        .get()
+        .expect("the world registries are loaded before sulfur cube archetypes are read")
 }

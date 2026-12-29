@@ -18,7 +18,10 @@ impl Problem {
     }
 
     fn same(&self, other: &Problem) -> bool {
-        !self.unique && !other.unique && self.error == other.error && self.description == other.description
+        !self.unique
+            && !other.unique
+            && self.error == other.error
+            && self.description == other.description
     }
 }
 
@@ -30,11 +33,19 @@ struct Node<'p> {
 
 impl<'p> Node<'p> {
     fn new(element: &'p str) -> Node<'p> {
-        Node { element, problems: Vec::new(), children: Vec::new() }
+        Node {
+            element,
+            problems: Vec::new(),
+            children: Vec::new(),
+        }
     }
 
     fn child(&mut self, element: &'p str) -> &mut Node<'p> {
-        let index = match self.children.iter().position(|child| child.element == element) {
+        let index = match self
+            .children
+            .iter()
+            .position(|child| child.element == element)
+        {
             Some(index) => index,
             None => {
                 self.children.push(Node::new(element));

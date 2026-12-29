@@ -24,30 +24,111 @@ const SCENE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "crossbows", &[(OPERATOR, shoot)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "crossbows",
+        &[(OPERATOR, shoot)],
+    )
 }
 
 fn shoot(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     for command in SCENE {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    let stand = MovePlayer { position: Some(STAND), rotation: None, on_ground: true, horizontal_collision: false };
-    session.step("stands still", &[play::move_player(&stand), play::client_tick_end()], SETTLE);
+    let stand = MovePlayer {
+        position: Some(STAND),
+        rotation: None,
+        on_ground: true,
+        horizontal_collision: false,
+    };
+    session.step(
+        "stands still",
+        &[play::move_player(&stand), play::client_tick_end()],
+        SETTLE,
+    );
     let hand = Sequence::default();
-    session.step("starts loading the crossbow", &[hand.use_item(MAIN_HAND, DOWN)], CHARGE);
-    session.step("lets go of the loaded crossbow", &[single(ItemAction::ReleaseUseItem)], SETTLE);
-    session.step("shoots it at its feet and picks the arrow up", &[hand.use_item(MAIN_HAND, DOWN)], SETTLE);
-    session.step("starts loading again and lets go at once", &[hand.use_item(MAIN_HAND, DOWN), single(ItemAction::ReleaseUseItem)], SETTLE);
-    session.step("takes the multishot crossbow", &[play::set_carried_item(2)], SETTLE);
-    session.step("loads three arrows", &[hand.use_item(MAIN_HAND, DOWN)], CHARGE);
-    session.step("lets go of it", &[single(ItemAction::ReleaseUseItem)], SETTLE);
-    session.step("shoots three arrows at its feet", &[hand.use_item(MAIN_HAND, DOWN)], SETTLE);
-    session.step("takes a crossbow loaded with a spectral arrow", &[play::set_carried_item(3)], SETTLE);
-    session.step("shoots it at its feet", &[hand.use_item(MAIN_HAND, DOWN)], SETTLE);
-    session.step("takes the quick charge crossbow", &[play::set_carried_item(4)], SETTLE);
-    session.step("loads it quickly", &[hand.use_item(MAIN_HAND, DOWN)], SETTLE);
-    session.step("lets go of the quick one", &[single(ItemAction::ReleaseUseItem)], SETTLE);
-    session.step("shoots the quick one at its feet", &[hand.use_item(MAIN_HAND, DOWN)], SETTLE);
-    session.step("kills the arrows left on the floor", &[play::chat_command("kill @e[type=!player]")], SETTLE);
+    session.step(
+        "starts loading the crossbow",
+        &[hand.use_item(MAIN_HAND, DOWN)],
+        CHARGE,
+    );
+    session.step(
+        "lets go of the loaded crossbow",
+        &[single(ItemAction::ReleaseUseItem)],
+        SETTLE,
+    );
+    session.step(
+        "shoots it at its feet and picks the arrow up",
+        &[hand.use_item(MAIN_HAND, DOWN)],
+        SETTLE,
+    );
+    session.step(
+        "starts loading again and lets go at once",
+        &[
+            hand.use_item(MAIN_HAND, DOWN),
+            single(ItemAction::ReleaseUseItem),
+        ],
+        SETTLE,
+    );
+    session.step(
+        "takes the multishot crossbow",
+        &[play::set_carried_item(2)],
+        SETTLE,
+    );
+    session.step(
+        "loads three arrows",
+        &[hand.use_item(MAIN_HAND, DOWN)],
+        CHARGE,
+    );
+    session.step(
+        "lets go of it",
+        &[single(ItemAction::ReleaseUseItem)],
+        SETTLE,
+    );
+    session.step(
+        "shoots three arrows at its feet",
+        &[hand.use_item(MAIN_HAND, DOWN)],
+        SETTLE,
+    );
+    session.step(
+        "takes a crossbow loaded with a spectral arrow",
+        &[play::set_carried_item(3)],
+        SETTLE,
+    );
+    session.step(
+        "shoots it at its feet",
+        &[hand.use_item(MAIN_HAND, DOWN)],
+        SETTLE,
+    );
+    session.step(
+        "takes the quick charge crossbow",
+        &[play::set_carried_item(4)],
+        SETTLE,
+    );
+    session.step(
+        "loads it quickly",
+        &[hand.use_item(MAIN_HAND, DOWN)],
+        SETTLE,
+    );
+    session.step(
+        "lets go of the quick one",
+        &[single(ItemAction::ReleaseUseItem)],
+        SETTLE,
+    );
+    session.step(
+        "shoots the quick one at its feet",
+        &[hand.use_item(MAIN_HAND, DOWN)],
+        SETTLE,
+    );
+    session.step(
+        "kills the arrows left on the floor",
+        &[play::chat_command("kill @e[type=!player]")],
+        SETTLE,
+    );
 }

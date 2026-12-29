@@ -88,16 +88,30 @@ impl Default for AngerManagement {
     }
 }
 
-fn compare(&(first, first_anger): &(Suspect, i32), &(second, second_anger): &(Suspect, i32)) -> Ordering {
+fn compare(
+    &(first, first_anger): &(Suspect, i32),
+    &(second, second_anger): &(Suspect, i32),
+) -> Ordering {
     if first == second {
         return Ordering::Equal;
     }
-    let (first_angry, second_angry) = (AngerLevel::of(first_anger).angry(), AngerLevel::of(second_anger).angry());
+    let (first_angry, second_angry) = (
+        AngerLevel::of(first_anger).angry(),
+        AngerLevel::of(second_anger).angry(),
+    );
     if first_angry != second_angry {
-        return if first_angry { Ordering::Less } else { Ordering::Greater };
+        return if first_angry {
+            Ordering::Less
+        } else {
+            Ordering::Greater
+        };
     }
     if first.player != second.player {
-        return if first.player { Ordering::Less } else { Ordering::Greater };
+        return if first.player {
+            Ordering::Less
+        } else {
+            Ordering::Greater
+        };
     }
     second_anger.cmp(&first_anger)
 }
@@ -107,7 +121,10 @@ fn saved_pair(tag: &Tag) -> Option<(u128, i32)> {
         return None;
     };
     let uuid = uuid_of(pair.get(UUID))?;
-    let anger = pair.get(ANGER).and_then(Tag::int_value).filter(|anger| *anger >= 0)?;
+    let anger = pair
+        .get(ANGER)
+        .and_then(Tag::int_value)
+        .filter(|anger| *anger >= 0)?;
     Some((uuid, anger))
 }
 
@@ -125,7 +142,11 @@ impl AngerManagement {
             anger_by_uuid.insert(UuidKey(uuid), anger);
         }
         AngerManagement {
-            conversion_delay: if calcite_random::seeded_entities() { 0 } else { thread_random_between_inclusive(0, CONVERSION_DELAY) },
+            conversion_delay: if calcite_random::seeded_entities() {
+                0
+            } else {
+                thread_random_between_inclusive(0, CONVERSION_DELAY)
+            },
             highest_anger: 0,
             suspects: Vec::new(),
             anger_by_uuid,
@@ -137,7 +158,11 @@ impl AngerManagement {
             return AngerManagement::default();
         };
         let saved = match tag.get(SUSPECTS) {
-            Some(Tag::List(pairs)) => pairs.iter().map(saved_pair).collect::<Option<Vec<_>>>().unwrap_or_default(),
+            Some(Tag::List(pairs)) => pairs
+                .iter()
+                .map(saved_pair)
+                .collect::<Option<Vec<_>>>()
+                .unwrap_or_default(),
             _ => Vec::new(),
         };
         AngerManagement::new(saved)
@@ -148,7 +173,11 @@ impl AngerManagement {
             .suspects
             .iter()
             .map(|&(suspect, anger)| pair_tag(suspect.uuid, anger))
-            .chain(self.anger_by_uuid.stream().map(|(&UuidKey(uuid), &anger)| pair_tag(uuid, anger)))
+            .chain(
+                self.anger_by_uuid
+                    .stream()
+                    .map(|(&UuidKey(uuid), &anger)| pair_tag(uuid, anger)),
+            )
             .collect();
         let mut tag = Compound::new();
         if !pairs.is_empty() {
@@ -163,7 +192,11 @@ impl AngerManagement {
             self.convert_from_uuids(witness);
             self.conversion_delay = CONVERSION_DELAY;
         }
-        let saved: Vec<(UuidKey, i32)> = self.anger_by_uuid.iter().map(|(&uuid, &anger)| (uuid, anger)).collect();
+        let saved: Vec<(UuidKey, i32)> = self
+            .anger_by_uuid
+            .iter()
+            .map(|(&uuid, &anger)| (uuid, anger))
+            .collect();
         for (uuid, anger) in saved {
             if anger <= 1 {
                 self.anger_by_uuid.remove(&uuid);
@@ -184,7 +217,11 @@ impl AngerManagement {
     }
 
     fn convert_from_uuids(&mut self, witness: &impl Witness) {
-        let saved: Vec<(UuidKey, i32)> = self.anger_by_uuid.iter().map(|(&uuid, &anger)| (uuid, anger)).collect();
+        let saved: Vec<(UuidKey, i32)> = self
+            .anger_by_uuid
+            .iter()
+            .map(|(&uuid, &anger)| (uuid, anger))
+            .collect();
         for (uuid, anger) in saved {
             if let Some(suspect) = witness.find(uuid.0) {
                 self.suspects.push((suspect, anger));
@@ -195,17 +232,30 @@ impl AngerManagement {
 
     fn sort_and_update_highest_anger(&mut self) {
         self.suspects.sort_by(compare);
-        self.highest_anger = self.suspects.iter().map(|&(_, anger)| anger).max().unwrap_or(0);
+        self.highest_anger = self
+            .suspects
+            .iter()
+            .map(|&(_, anger)| anger)
+            .max()
+            .unwrap_or(0);
     }
 
     pub fn increase(&mut self, suspect: Suspect, increment: i32) -> i32 {
-        let anger = match self.suspects.iter_mut().find(|(known, _)| known.id == suspect.id) {
+        let anger = match self
+            .suspects
+            .iter_mut()
+            .find(|(known, _)| known.id == suspect.id)
+        {
             Some((_, anger)) => {
                 *anger = MAX_ANGER.min(*anger + increment);
                 *anger
             }
             None => {
-                let anger = MAX_ANGER.min(increment) + self.anger_by_uuid.remove(&UuidKey(suspect.uuid)).unwrap_or(0);
+                let anger = MAX_ANGER.min(increment)
+                    + self
+                        .anger_by_uuid
+                        .remove(&UuidKey(suspect.uuid))
+                        .unwrap_or(0);
                 self.suspects.push((suspect, anger));
                 anger
             }
@@ -222,11 +272,18 @@ impl AngerManagement {
     pub fn active_anger(&self, target: Option<i32>) -> i32 {
         match target {
             None => self.highest_anger,
-            Some(id) => self.suspects.iter().find(|(suspect, _)| suspect.id == id).map_or(0, |&(_, anger)| anger),
+            Some(id) => self
+                .suspects
+                .iter()
+                .find(|(suspect, _)| suspect.id == id)
+                .map_or(0, |&(_, anger)| anger),
         }
     }
 
     pub fn active_entity(&self, can_target: impl Fn(i32) -> bool) -> Option<i32> {
-        self.suspects.iter().map(|(suspect, _)| suspect.id).find(|&id| can_target(id))
+        self.suspects
+            .iter()
+            .map(|(suspect, _)| suspect.id)
+            .find(|&id| can_target(id))
     }
 }

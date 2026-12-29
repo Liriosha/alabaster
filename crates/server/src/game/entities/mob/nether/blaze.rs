@@ -1,6 +1,7 @@
 use calcite_ai::{
-    BlazeAttackGoal, BlazeHover, BlazeView, HurtByTargetGoal, LookAtPlayerGoal, MoveTowardsRestrictionGoal, NearestAttackableTargetGoal, Prey,
-    RandomLookAroundGoal, RandomStrollGoal,
+    BlazeAttackGoal, BlazeHover, BlazeView, HurtByTargetGoal, LookAtPlayerGoal,
+    MoveTowardsRestrictionGoal, NearestAttackableTargetGoal, Prey, RandomLookAroundGoal,
+    RandomStrollGoal,
 };
 use calcite_data::entity_data_ids::BLAZE_DATA_FLAGS_ID;
 use calcite_pathfinding::PathType;
@@ -40,13 +41,25 @@ pub fn constructed(mob: &mut MobState) {
     malus.set(PathType::Fire, 0.0);
     let goals = &mut mob.selectors.goals;
     goals.add_goal(4, Box::new(BlazeAttackGoal::default()));
-    goals.add_goal(5, Box::new(MoveTowardsRestrictionGoal::new(RESTRICTION_SPEED)));
-    goals.add_goal(7, Box::new(RandomStrollGoal::water_avoiding_with(STROLL_SPEED, STROLL_PROBABILITY)));
+    goals.add_goal(
+        5,
+        Box::new(MoveTowardsRestrictionGoal::new(RESTRICTION_SPEED)),
+    );
+    goals.add_goal(
+        7,
+        Box::new(RandomStrollGoal::water_avoiding_with(
+            STROLL_SPEED,
+            STROLL_PROBABILITY,
+        )),
+    );
     goals.add_goal(8, Box::new(LookAtPlayerGoal::new(LOOK_DISTANCE)));
     goals.add_goal(8, Box::new(RandomLookAroundGoal::default()));
     let targets = &mut mob.selectors.targets;
     targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(&[])));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)));
+    targets.add_goal(
+        2,
+        Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)),
+    );
 }
 
 pub fn voice(voice: Voice) -> Option<u32> {
@@ -91,18 +104,33 @@ impl BlazeView for MobCtx<'_> {
 
     fn set_charged(&mut self, charged: bool) {
         let flags = self.data.byte(BLAZE_DATA_FLAGS_ID);
-        let flags = if charged { flags | CHARGED } else { flags & !CHARGED };
-        self.synched.push((BLAZE_DATA_FLAGS_ID, EntityValue::Byte(flags)));
+        let flags = if charged {
+            flags | CHARGED
+        } else {
+            flags & !CHARGED
+        };
+        self.synched
+            .push((BLAZE_DATA_FLAGS_ID, EntityValue::Byte(flags)));
     }
 
     fn shoot_sound(&mut self) {
-        self.effects.push(Effect::LevelEvent(SHOOT_EVENT, self.me.body.block_position(), 0));
+        self.effects.push(Effect::LevelEvent(
+            SHOOT_EVENT,
+            self.me.body.block_position(),
+            0,
+        ));
     }
 
     fn shoot_small_fireball(&mut self, direction: [f64; 3]) {
         let [x, y, z] = self.me.body.position;
         let middle = y + f64::from(self.me.size.height) * 0.5;
-        let fireball = Fireball::new(SMALL_FIREBALL, [x, middle + FIREBALL_LIFT, z], direction, self.me.body.rotation);
-        self.effects.extend(fireball.map(|fireball| Effect::Fireball(Box::new(fireball))));
+        let fireball = Fireball::new(
+            SMALL_FIREBALL,
+            [x, middle + FIREBALL_LIFT, z],
+            direction,
+            self.me.body.rotation,
+        );
+        self.effects
+            .extend(fireball.map(|fireball| Effect::Fireball(Box::new(fireball))));
     }
 }

@@ -4,7 +4,11 @@ use crate::pos::{block_of, floor};
 use crate::tuning::tuning;
 
 impl PathNavigation {
-    pub(super) fn surface_position<L: NavigationLevel>(&self, level: &L, [x, y, z]: [i32; 3]) -> [i32; 3] {
+    pub(super) fn surface_position<L: NavigationLevel>(
+        &self,
+        level: &L,
+        [x, y, z]: [i32; 3],
+    ) -> [i32; 3] {
         let blocks = BlockPathTypes::current();
         let state = |y: i32| chunk_state(level, x, y, z);
         let mut y = y;

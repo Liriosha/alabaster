@@ -25,18 +25,30 @@ impl Game {
         };
         let connection = self.entities[level].player_connection(ram.target);
         let hurt = match connection {
-            Some(connection) => self.player_suffers(connection, |player, arena| player.hurt(&source, ram.damage, arena)),
+            Some(connection) => self.player_suffers(connection, |player, arena| {
+                player.hurt(&source, ram.damage, arena)
+            }),
             None => self.hurt_mob(level, ram.target, &source, ram.damage),
         };
         if hurt == Some(true) {
             let victim = connection.map_or(Member::Entity(ram.target), Member::Player);
             self.post_attack_effects(level, victim, &source);
         }
-        let blocked = ram.shield_check && connection.is_some_and(|connection| {
-            let source = DamageSource { kind: MOB_ATTACK.get(), ..source.clone() };
-            self.player_suffers(connection, |player, arena| player.blocks_with_item(&source, ram.damage, arena)) == Some(true)
-        });
-        let power = if blocked { BLOCKED_FACTOR * ram.power } else { ram.power };
+        let blocked = ram.shield_check
+            && connection.is_some_and(|connection| {
+                let source = DamageSource {
+                    kind: MOB_ATTACK.get(),
+                    ..source.clone()
+                };
+                self.player_suffers(connection, |player, arena| {
+                    player.blocks_with_item(&source, ram.damage, arena)
+                }) == Some(true)
+            });
+        let power = if blocked {
+            BLOCKED_FACTOR * ram.power
+        } else {
+            ram.power
+        };
         let [x, _, z] = ram.direction;
         match connection {
             Some(connection) => {
@@ -50,7 +62,13 @@ impl Game {
         }
     }
 
-    pub(super) fn toss(&mut self, level: usize, stack: ItemStack, position: [f64; 3], delta: [f64; 3]) {
+    pub(super) fn toss(
+        &mut self,
+        level: usize,
+        stack: ItemStack,
+        position: [f64; 3],
+        delta: [f64; 3],
+    ) {
         if let Some(entity) = item_entity(&self.shared, position, Some(delta), stack, 0) {
             self.spawn_entity(level, entity);
         }

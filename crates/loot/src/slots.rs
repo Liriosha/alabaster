@@ -16,7 +16,10 @@ impl<'p> Visit<'p, '_> {
     fn holder_slots(&self, holder: SlotHolder) -> Option<&'p SlotItems> {
         let params = self.params;
         match holder {
-            SlotHolder::Entity(target) => params.entity.and_then(|entity| entity.target(target)).map(|facts| &facts.slots),
+            SlotHolder::Entity(target) => params
+                .entity
+                .and_then(|entity| entity.target(target))
+                .map(|facts| &facts.slots),
             SlotHolder::BlockEntity => params.block_entity.map(|facts| &facts.slots),
             SlotHolder::Container => params.container,
         }
@@ -26,7 +29,9 @@ impl<'p> Visit<'p, '_> {
         match source {
             SlotSource::Empty => true,
             SlotSource::Group(terms) => terms.iter().all(|term| self.copies(term, take)),
-            SlotSource::Filtered(inner, filter) => self.copies(inner, &mut |stack| !tool_matches(filter, &stack) || take(stack)),
+            SlotSource::Filtered(inner, filter) => self.copies(inner, &mut |stack| {
+                !tool_matches(filter, &stack) || take(stack)
+            }),
             SlotSource::Limit(inner, limit) => {
                 let mut left = *limit;
                 let mut going = true;
@@ -38,12 +43,25 @@ impl<'p> Visit<'p, '_> {
                 going
             }
             SlotSource::Range { holder, slots } => self.range(*holder, slots, take),
-            SlotSource::Contents(inner, kind) => self.copies(inner, &mut |stack| stack.container_items(*kind).unwrap_or_default().into_iter().all(&mut *take)),
-            SlotSource::Reference(name) => slot_source(name).is_none_or(|found| self.copies(&found, take)),
+            SlotSource::Contents(inner, kind) => self.copies(inner, &mut |stack| {
+                stack
+                    .container_items(*kind)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .all(&mut *take)
+            }),
+            SlotSource::Reference(name) => {
+                slot_source(name).is_none_or(|found| self.copies(&found, take))
+            }
         }
     }
 
-    fn range(&mut self, holder: SlotHolder, slots: &[i32], take: &mut dyn FnMut(ItemStack) -> bool) -> bool {
+    fn range(
+        &mut self,
+        holder: SlotHolder,
+        slots: &[i32],
+        take: &mut dyn FnMut(ItemStack) -> bool,
+    ) -> bool {
         let Some(items) = self.holder_slots(holder) else {
             return true;
         };
@@ -60,7 +78,9 @@ impl<'p> Visit<'p, '_> {
     fn unpacked(&mut self, items: &'p SlotItems, slots: &[i32]) -> Cow<'p, SlotItems> {
         let read = slots.iter().any(|slot| items.get(*slot).is_some());
         match (items.packed(), self.rolling.as_deref_mut()) {
-            (Some(packed), Some(random)) if read => Cow::Owned(self.params.level.unpacked_slots(packed, items, random)),
+            (Some(packed), Some(random)) if read => {
+                Cow::Owned(self.params.level.unpacked_slots(packed, items, random))
+            }
             _ => Cow::Borrowed(items),
         }
     }
@@ -78,7 +98,12 @@ impl<'p> Visit<'p, '_> {
                 count
             }
             SlotSource::Limit(inner, limit) => self.size(inner).min(*limit as usize),
-            SlotSource::Range { holder, slots } => self.holder_slots(*holder).map_or(0, |items| slots.iter().filter(|slot| items.get(**slot).is_some()).count()),
+            SlotSource::Range { holder, slots } => self.holder_slots(*holder).map_or(0, |items| {
+                slots
+                    .iter()
+                    .filter(|slot| items.get(**slot).is_some())
+                    .count()
+            }),
             SlotSource::Contents(inner, kind) => {
                 let mut count = 0;
                 self.copies(inner, &mut |stack| {
@@ -96,13 +121,26 @@ pub fn slot_copies(source: &SlotSource, params: &LootParams<'_>) -> Vec<ItemStac
     copies_with(source, params, None)
 }
 
-pub(crate) fn rolled_slot_copies(source: &SlotSource, params: &LootParams<'_>, random: &mut dyn LootRandom) -> Vec<ItemStack> {
+pub(crate) fn rolled_slot_copies(
+    source: &SlotSource,
+    params: &LootParams<'_>,
+    random: &mut dyn LootRandom,
+) -> Vec<ItemStack> {
     copies_with(source, params, Some(random))
 }
 
-fn copies_with(source: &SlotSource, params: &LootParams<'_>, rolling: Option<&mut dyn LootRandom>) -> Vec<ItemStack> {
+fn copies_with(
+    source: &SlotSource,
+    params: &LootParams<'_>,
+    rolling: Option<&mut dyn LootRandom>,
+) -> Vec<ItemStack> {
     let mut copies = Vec::new();
-    Visit { params, container_read: false, rolling }.copies(source, &mut |stack| {
+    Visit {
+        params,
+        container_read: false,
+        rolling,
+    }
+    .copies(source, &mut |stack| {
         copies.push(stack);
         true
     });
@@ -110,11 +148,20 @@ fn copies_with(source: &SlotSource, params: &LootParams<'_>, rolling: Option<&mu
 }
 
 pub fn slot_count(source: &SlotSource, params: &LootParams<'_>) -> usize {
-    Visit { params, container_read: false, rolling: None }.size(source)
+    Visit {
+        params,
+        container_read: false,
+        rolling: None,
+    }
+    .size(source)
 }
 
 pub fn reads_container(source: &SlotSource, params: &LootParams<'_>, counting: bool) -> bool {
-    let mut visit = Visit { params, container_read: false, rolling: None };
+    let mut visit = Visit {
+        params,
+        container_read: false,
+        rolling: None,
+    };
     match counting {
         true => {
             visit.size(source);

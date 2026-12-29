@@ -13,7 +13,8 @@ fn tellraw(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let message = component(context, MESSAGE);
     let mut sent = 0;
     for player in game.get_players(entity(context, TARGETS), &context.source)? {
-        let resolved = game.resolve_component_for(&context.source, Some(Target::Player(player)), message)?;
+        let resolved =
+            game.resolve_component_for(&context.source, Some(Target::Player(player)), message)?;
         game.tell_player(player, &encode(&resolved));
         sent += 1;
     }

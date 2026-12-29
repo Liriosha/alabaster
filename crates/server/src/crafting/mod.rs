@@ -54,10 +54,19 @@ impl Grid<'_> {
 }
 
 pub fn grid(slots: &[Option<ItemStack>], width: usize, height: usize) -> Grid<'_> {
-    let occupied = |x: usize, y: usize| slots[x + y * width].as_ref().is_some_and(|stack| !stack.is_empty());
-    let columns: Vec<usize> = (0..width).filter(|&x| (0..height).any(|y| occupied(x, y))).collect();
-    let rows: Vec<usize> = (0..height).filter(|&y| (0..width).any(|x| occupied(x, y))).collect();
-    let (Some(&left), Some(&right), Some(&top), Some(&bottom)) = (columns.first(), columns.last(), rows.first(), rows.last())
+    let occupied = |x: usize, y: usize| {
+        slots[x + y * width]
+            .as_ref()
+            .is_some_and(|stack| !stack.is_empty())
+    };
+    let columns: Vec<usize> = (0..width)
+        .filter(|&x| (0..height).any(|y| occupied(x, y)))
+        .collect();
+    let rows: Vec<usize> = (0..height)
+        .filter(|&y| (0..width).any(|x| occupied(x, y)))
+        .collect();
+    let (Some(&left), Some(&right), Some(&top), Some(&bottom)) =
+        (columns.first(), columns.last(), rows.first(), rows.last())
     else {
         return Grid {
             items: Vec::new(),
@@ -70,7 +79,11 @@ pub fn grid(slots: &[Option<ItemStack>], width: usize, height: usize) -> Grid<'_
     let mut items = Vec::new();
     for y in top..=bottom {
         for x in left..=right {
-            items.push(slots[x + y * width].as_ref().filter(|stack| !stack.is_empty()));
+            items.push(
+                slots[x + y * width]
+                    .as_ref()
+                    .filter(|stack| !stack.is_empty()),
+            );
         }
     }
     Grid {
@@ -97,7 +110,10 @@ pub fn find(grid: &Grid, maps: &mut dyn MapScales) -> Option<u16> {
 fn matches(rule: &CraftingRule, grid: &Grid, maps: &mut dyn MapScales) -> bool {
     match rule {
         CraftingRule::Shaped {
-            width, height, slots, ..
+            width,
+            height,
+            slots,
+            ..
         } => {
             slots.iter().flatten().count() == grid.ingredient_count()
                 && grid.width == *width
@@ -116,7 +132,9 @@ fn matches(rule: &CraftingRule, grid: &Grid, maps: &mut dyn MapScales) -> bool {
         }
         CraftingRule::Transmute { .. } => transmute_matches(rule, grid),
         CraftingRule::Repair => repair_pair(grid).is_some(),
-        CraftingRule::FireworkRocket { shell, fuel, star, .. } => special::rocket_matches(shell, fuel, star, grid),
+        CraftingRule::FireworkRocket {
+            shell, fuel, star, ..
+        } => special::rocket_matches(shell, fuel, star, grid),
         CraftingRule::FireworkStar {
             shapes,
             trail,
@@ -134,16 +152,22 @@ fn matches(rule: &CraftingRule, grid: &Grid, maps: &mut dyn MapScales) -> bool {
             };
             special::star_matches(&star, grid)
         }
-        CraftingRule::FireworkStarFade { target, dye, .. } => special::fade_matches(target, dye, grid),
+        CraftingRule::FireworkStarFade { target, dye, .. } => {
+            special::fade_matches(target, dye, grid)
+        }
         CraftingRule::BookCloning {
             source,
             material,
             generations,
             ..
         } => special::book_matches(source, material, *generations, grid),
-        CraftingRule::ShieldDecoration { banner, target, .. } => special::shield_matches(banner, target, grid),
+        CraftingRule::ShieldDecoration { banner, target, .. } => {
+            special::shield_matches(banner, target, grid)
+        }
         CraftingRule::BannerDuplicate { banner, .. } => special::banner_matches(banner, grid),
-        CraftingRule::Imbue { source, material, .. } => table::imbue_matches(source, material, grid),
+        CraftingRule::Imbue {
+            source, material, ..
+        } => table::imbue_matches(source, material, grid),
         CraftingRule::DecoratedPot { sides, .. } => table::pot_matches(sides, grid),
         CraftingRule::Dye { target, dye, .. } => {
             if grid.ingredient_count() < 2 {
@@ -165,9 +189,23 @@ fn matches(rule: &CraftingRule, grid: &Grid, maps: &mut dyn MapScales) -> bool {
             }
             has_dyes && has_target
         }
-        CraftingRule::MapExtending { map, material, item, count, patch } => {
-            extending_matches(&Extending { map, material, item: *item, count: *count, patch }, grid, maps)
-        }
+        CraftingRule::MapExtending {
+            map,
+            material,
+            item,
+            count,
+            patch,
+        } => extending_matches(
+            &Extending {
+                map,
+                material,
+                item: *item,
+                count: *count,
+                patch,
+            },
+            grid,
+            maps,
+        ),
         CraftingRule::None => false,
     }
 }
@@ -179,9 +217,12 @@ fn repair_pair<'a>(grid: &Grid<'a>) -> Option<(&'a ItemStack, &'a ItemStack)> {
         return None;
     }
     let damageable = |stack: &ItemStack| {
-        stack.count == 1 && stack.component(MAX_DAMAGE).is_some() && stack.component(DAMAGE).is_some()
+        stack.count == 1
+            && stack.component(MAX_DAMAGE).is_some()
+            && stack.component(DAMAGE).is_some()
     };
-    (second.item == first.item && damageable(first) && damageable(second)).then_some((first, second))
+    (second.item == first.item && damageable(first) && damageable(second))
+        .then_some((first, second))
 }
 
 fn shaped(slots: &[Option<Ingredient>], width: usize, grid: &Grid, flipped: bool) -> bool {
@@ -270,7 +311,11 @@ fn transmute_matches(rule: &CraftingRule, grid: &Grid) -> bool {
     if materials < *min {
         return false;
     }
-    let size = if *add_count { materials + count } else { *count };
+    let size = if *add_count {
+        materials + count
+    } else {
+        *count
+    };
     if size != 1 {
         return true;
     }

@@ -48,7 +48,12 @@ pub struct Sides(pub u8);
 
 impl Sides {
     pub fn of(mut matches: impl FnMut([i32; 2]) -> bool) -> Sides {
-        Sides(DIRECTION8.iter().filter(|(_, step)| matches(*step)).fold(0, |sides, (side, _)| sides | side))
+        Sides(
+            DIRECTION8
+                .iter()
+                .filter(|(_, step)| matches(*step))
+                .fold(0, |sides, (side, _)| sides | side),
+        )
     }
 
     pub fn has(self, side: u8) -> bool {
@@ -67,7 +72,11 @@ fn shift_noise() -> &'static NoiseStack {
         let def = DEF.get_or_init(|| NoiseDef {
             name: "minecraft:offset",
             first_octave: SHIFT_FIRST_OCTAVE,
-            base_amplitude: parity_amplitude(SHIFT_FIRST_OCTAVE, SHIFT_AMPLITUDES.len() as i32, &SHIFT_AMPLITUDES),
+            base_amplitude: parity_amplitude(
+                SHIFT_FIRST_OCTAVE,
+                SHIFT_AMPLITUDES.len() as i32,
+                &SHIFT_AMPLITUDES,
+            ),
             octave_count: SHIFT_AMPLITUDES.len() as i32,
             normalize: Normalization::Enabled,
             amplitudes: &SHIFT_AMPLITUDES,

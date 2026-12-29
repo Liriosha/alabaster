@@ -4,14 +4,24 @@ use crate::messages::ConnectionId;
 
 impl Game {
     pub(in crate::game) fn update_game_mode_based_on_permission(&mut self) -> i32 {
-        if !self.shared.host.as_ref().is_some_and(super::Host::force_game_mode) {
+        if !self
+            .shared
+            .host
+            .as_ref()
+            .is_some_and(super::Host::force_game_mode)
+        {
             return 0;
         }
         let mode = self.shared.settings.default_game_mode;
-        let players: Vec<(ConnectionId, u128)> = self.in_game().map(|(id, player)| (id, player.profile.id)).collect();
+        let players: Vec<(ConnectionId, u128)> = self
+            .in_game()
+            .map(|(id, player)| (id, player.profile.id))
+            .collect();
         let mut count = 0;
         for (id, profile) in players {
-            if self.shared.players.op_level(profile) < GAME_MASTER_LEVEL && self.set_game_mode(id, mode) {
+            if self.shared.players.op_level(profile) < GAME_MASTER_LEVEL
+                && self.set_game_mode(id, mode)
+            {
                 count += 1;
             }
         }
@@ -56,9 +66,15 @@ impl Game {
     }
 
     fn sync_hosted_commands(&mut self) {
-        let guest_command_access = self.shared.host.as_ref().is_some_and(|host| host.guest_command_access);
+        let guest_command_access = self
+            .shared
+            .host
+            .as_ref()
+            .is_some_and(|host| host.guest_command_access);
         let allow_commands = self.shared.world.data.allow_commands;
-        self.shared.players.set_hosted_commands(allow_commands, guest_command_access);
+        self.shared
+            .players
+            .set_hosted_commands(allow_commands, guest_command_access);
     }
 
     fn update_permissions(&self) {

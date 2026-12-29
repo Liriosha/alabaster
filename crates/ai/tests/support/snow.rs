@@ -33,15 +33,29 @@ pub struct Monster {
 
 impl Monster {
     pub fn zombie(id: i32, position: [f64; 3]) -> Monster {
-        Monster { id, position, alive: true, invisible: false, crouching: false, enemy: true, raider: false }
+        Monster {
+            id,
+            position,
+            alive: true,
+            invisible: false,
+            crouching: false,
+            enemy: true,
+            raider: false,
+        }
     }
 
     pub fn pig(id: i32, position: [f64; 3]) -> Monster {
-        Monster { enemy: false, ..Monster::zombie(id, position) }
+        Monster {
+            enemy: false,
+            ..Monster::zombie(id, position)
+        }
     }
 
     pub fn witch(id: i32, position: [f64; 3]) -> Monster {
-        Monster { raider: true, ..Monster::zombie(id, position) }
+        Monster {
+            raider: true,
+            ..Monster::zombie(id, position)
+        }
     }
 
     fn size(&self) -> [f32; 2] {
@@ -56,7 +70,14 @@ impl Monster {
         } else {
             PIG_EYE
         };
-        Glimpse { id: self.id, position: self.position, eye_y: self.position[1] + f64::from(eye), rotation: [0.0; 2], alive: self.alive, size: self.size() }
+        Glimpse {
+            id: self.id,
+            position: self.position,
+            eye_y: self.position[1] + f64::from(eye),
+            rotation: [0.0; 2],
+            alive: self.alive,
+            size: self.size(),
+        }
     }
 
     fn visibility(&self) -> f64 {
@@ -107,7 +128,10 @@ impl World {
         self.hunt
             .monsters
             .iter()
-            .filter(|monster| (class == ENEMY && monster.enemy || class == RAIDER && monster.raider) && monster.intersects(low, high))
+            .filter(|monster| {
+                (class == ENEMY && monster.enemy || class == RAIDER && monster.raider)
+                    && monster.intersects(low, high)
+            })
             .map(Monster::combatant)
             .collect()
     }
@@ -121,9 +145,18 @@ impl World {
         let projectile_y = self.body.eye_y() - f64::from(THROW_DROP);
         let direction = [xd, yd + yo - projectile_y, zd];
         let length = direction.iter().map(|axis| axis * axis).sum::<f64>().sqrt();
-        let normal = if length < NEAR { [0.0; 3] } else { direction.map(|axis| axis / length) };
+        let normal = if length < NEAR {
+            [0.0; 3]
+        } else {
+            direction.map(|axis| axis / length)
+        };
         let [dx, dy, dz] = normal.map(|axis| (axis + 0.0) * f64::from(THROW_POWER));
-        self.events.push(format!("spawn {} {} {}", bits64(dx), bits64(dy), bits64(dz)));
+        self.events.push(format!(
+            "spawn {} {} {}",
+            bits64(dx),
+            bits64(dy),
+            bits64(dz)
+        ));
         let pitch = 0.4 / (self.random.next_float() * 0.4 + 0.8);
         self.events.push(format!("sound {}", bits(pitch)));
     }

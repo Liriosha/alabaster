@@ -37,32 +37,80 @@ fn collide(session: &mut Session) {
         run(session, command);
     }
     run(session, "tp @s 2.5 -60 10.5 -90 0");
-    session.step("walks into the scaffolding", &moving([SCAFFOLD, GROUND, ROW], true), SETTLE);
-    session.step("climbs onto the scaffolding", &moving([SCAFFOLD, GROUND + 1.0, ROW], true), SETTLE);
-    session.step("sneaks", &[play::player_input(true), play::client_tick_end()], SETTLE);
-    session.step("sneaks down through the scaffolding", &moving([SCAFFOLD, GROUND, ROW], true), SETTLE);
-    session.step("stands up", &[play::player_input(false), play::client_tick_end()], SETTLE);
-    session.step("walks out of the scaffolding", &moving([2.5, GROUND, ROW], true), SETTLE);
+    session.step(
+        "walks into the scaffolding",
+        &moving([SCAFFOLD, GROUND, ROW], true),
+        SETTLE,
+    );
+    session.step(
+        "climbs onto the scaffolding",
+        &moving([SCAFFOLD, GROUND + 1.0, ROW], true),
+        SETTLE,
+    );
+    session.step(
+        "sneaks",
+        &[play::player_input(true), play::client_tick_end()],
+        SETTLE,
+    );
+    session.step(
+        "sneaks down through the scaffolding",
+        &moving([SCAFFOLD, GROUND, ROW], true),
+        SETTLE,
+    );
+    session.step(
+        "stands up",
+        &[play::player_input(false), play::client_tick_end()],
+        SETTLE,
+    );
+    session.step(
+        "walks out of the scaffolding",
+        &moving([2.5, GROUND, ROW], true),
+        SETTLE,
+    );
     run(session, "tp @s 9.9 -55 10.5");
     let mut fall = moving([BESIDE_SNOW, -58.0, ROW], false).to_vec();
     fall.extend(moving([BESIDE_SNOW, FALLING_SNOW_TOP, ROW], true));
     fall.extend(moving([BESIDE_SNOW, GROUND, ROW], true));
     fall.extend(moving([7.5, GROUND, ROW], true));
     fall.push(play::client_tick_end());
-    session.step("falls onto the edge of powder snow and walks off", &fall, SETTLE);
-    run(session, "item replace entity @s armor.feet with leather_boots");
+    session.step(
+        "falls onto the edge of powder snow and walks off",
+        &fall,
+        SETTLE,
+    );
+    run(
+        session,
+        "item replace entity @s armor.feet with leather_boots",
+    );
     run(session, "tp @s 14.9 -58 10.5");
-    session.step("drops onto powder snow in leather boots", &moving([BESIDE_BOOT_SNOW, GROUND, ROW], true), SETTLE);
-    session.step("walks off in leather boots", &moving([BESIDE_BOOT_SNOW, GROUND, 12.5], true), SETTLE);
+    session.step(
+        "drops onto powder snow in leather boots",
+        &moving([BESIDE_BOOT_SNOW, GROUND, ROW], true),
+        SETTLE,
+    );
+    session.step(
+        "walks off in leather boots",
+        &moving([BESIDE_BOOT_SNOW, GROUND, 12.5], true),
+        SETTLE,
+    );
     run(session, "item replace entity @s armor.feet with air");
     run(session, "data get entity @s Health");
 }
 
 fn moving(position: [f64; 3], on_ground: bool) -> [Vec<u8>; 2] {
-    let movement = MovePlayer { position: Some(position), rotation: None, on_ground, horizontal_collision: false };
+    let movement = MovePlayer {
+        position: Some(position),
+        rotation: None,
+        on_ground,
+        horizontal_collision: false,
+    };
     [play::move_player(&movement), play::client_tick_end()]
 }
 
 fn run(session: &mut Session, command: &str) {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        SETTLE,
+    );
 }

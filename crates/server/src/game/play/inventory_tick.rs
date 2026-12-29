@@ -15,7 +15,10 @@ impl PlayListener {
         if self.idle_items == self.inventory.changes() {
             return;
         }
-        if !self.inventory.holds(|stack| is_map(stack) || is_compass(stack)) {
+        if !self
+            .inventory
+            .holds(|stack| is_map(stack) || is_compass(stack))
+        {
             self.idle_items = self.inventory.changes();
             return;
         }

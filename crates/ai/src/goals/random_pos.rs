@@ -10,7 +10,11 @@ const RIGHT_ANGLE: f64 = std::f32::consts::FRAC_PI_2 as f64;
 const AWAY_SPREAD: f64 = RIGHT_ANGLE;
 const SQRT_OF_TWO: f64 = std::f32::consts::SQRT_2 as f64;
 
-pub fn default_random_pos<C: MobView>(mob: &mut C, horizontal: i32, vertical: i32) -> Option<[f64; 3]> {
+pub fn default_random_pos<C: MobView>(
+    mob: &mut C,
+    horizontal: i32,
+    vertical: i32,
+) -> Option<[f64; 3]> {
     let restrict = restricted_mob(mob, f64::from(horizontal));
     generate(mob, |mob| {
         let direction = random_direction(mob, horizontal, vertical);
@@ -19,29 +23,76 @@ pub fn default_random_pos<C: MobView>(mob: &mut C, horizontal: i32, vertical: i3
     })
 }
 
-pub fn pos_away<C: MobView>(mob: &mut C, horizontal: i32, vertical: i32, avoid: [f64; 3]) -> Option<[f64; 3]> {
+pub fn pos_away<C: MobView>(
+    mob: &mut C,
+    horizontal: i32,
+    vertical: i32,
+    avoid: [f64; 3],
+) -> Option<[f64; 3]> {
     let [x, _, z] = mob.body().position();
-    pos_in_direction(mob, horizontal, vertical, [x - avoid[0], z - avoid[2]], AWAY_SPREAD)
+    pos_in_direction(
+        mob,
+        horizontal,
+        vertical,
+        [x - avoid[0], z - avoid[2]],
+        AWAY_SPREAD,
+    )
 }
 
-pub fn pos_towards<C: MobView>(mob: &mut C, horizontal: i32, vertical: i32, towards: [f64; 3], spread: f64) -> Option<[f64; 3]> {
+pub fn pos_towards<C: MobView>(
+    mob: &mut C,
+    horizontal: i32,
+    vertical: i32,
+    towards: [f64; 3],
+    spread: f64,
+) -> Option<[f64; 3]> {
     let [x, _, z] = mob.body().position();
-    pos_in_direction(mob, horizontal, vertical, [towards[0] - x, towards[2] - z], spread)
+    pos_in_direction(
+        mob,
+        horizontal,
+        vertical,
+        [towards[0] - x, towards[2] - z],
+        spread,
+    )
 }
 
-fn pos_in_direction<C: MobView>(mob: &mut C, horizontal: i32, vertical: i32, direction: [f64; 2], spread: f64) -> Option<[f64; 3]> {
+fn pos_in_direction<C: MobView>(
+    mob: &mut C,
+    horizontal: i32,
+    vertical: i32,
+    direction: [f64; 2],
+    spread: f64,
+) -> Option<[f64; 3]> {
     let restrict = restricted_mob(mob, f64::from(horizontal));
     generate(mob, |mob| {
-        let direction = direction_within_radians(mob, [0.0, f64::from(horizontal)], [vertical, 0], direction, spread)?;
+        let direction = direction_within_radians(
+            mob,
+            [0.0, f64::from(horizontal)],
+            [vertical, 0],
+            direction,
+            spread,
+        )?;
         let block = toward_direction(mob, f64::from(horizontal), direction);
         fits(mob, restrict, block).then_some(block)
     })
 }
 
-pub fn hover_pos<C: MobView>(mob: &mut C, [horizontal, vertical]: [i32; 2], direction: [f64; 2], spread: f64, [hover_max, hover_min]: [i32; 2]) -> Option<[f64; 3]> {
+pub fn hover_pos<C: MobView>(
+    mob: &mut C,
+    [horizontal, vertical]: [i32; 2],
+    direction: [f64; 2],
+    spread: f64,
+    [hover_max, hover_min]: [i32; 2],
+) -> Option<[f64; 3]> {
     let restrict = restricted_mob(mob, f64::from(horizontal));
     generate(mob, |mob| {
-        let direction = direction_within_radians(mob, [0.0, f64::from(horizontal)], [vertical, 0], direction, spread)?;
+        let direction = direction_within_radians(
+            mob,
+            [0.0, f64::from(horizontal)],
+            [vertical, 0],
+            direction,
+            spread,
+        )?;
         let block = land_toward_direction(mob, f64::from(horizontal), restrict, direction)?;
         let amount = mob.random().next_int_bounded(hover_max - hover_min + 1) + hover_min;
         let block = move_up_to_above_solid(mob, block, amount);
@@ -49,22 +100,64 @@ pub fn hover_pos<C: MobView>(mob: &mut C, [horizontal, vertical]: [i32; 2], dire
     })
 }
 
-pub fn air_and_water_pos<C: MobView>(mob: &mut C, [horizontal, vertical]: [i32; 2], flying_height: i32, direction: [f64; 2], spread: f64) -> Option<[f64; 3]> {
+pub fn air_and_water_pos<C: MobView>(
+    mob: &mut C,
+    [horizontal, vertical]: [i32; 2],
+    flying_height: i32,
+    direction: [f64; 2],
+    spread: f64,
+) -> Option<[f64; 3]> {
     let restrict = restricted_mob(mob, f64::from(horizontal));
-    generate(mob, |mob| air_and_water_block(mob, [horizontal, vertical], flying_height, direction, spread, restrict))
+    generate(mob, |mob| {
+        air_and_water_block(
+            mob,
+            [horizontal, vertical],
+            flying_height,
+            direction,
+            spread,
+            restrict,
+        )
+    })
 }
 
-pub fn air_pos_towards<C: MobView>(mob: &mut C, [horizontal, vertical]: [i32; 2], flying_height: i32, towards: [f64; 3], spread: f64) -> Option<[f64; 3]> {
+pub fn air_pos_towards<C: MobView>(
+    mob: &mut C,
+    [horizontal, vertical]: [i32; 2],
+    flying_height: i32,
+    towards: [f64; 3],
+    spread: f64,
+) -> Option<[f64; 3]> {
     let [x, _, z] = mob.body().position();
     let direction = [towards[0] - x, towards[2] - z];
     let restrict = restricted_mob(mob, f64::from(horizontal));
     generate(mob, |mob| {
-        air_and_water_block(mob, [horizontal, vertical], flying_height, direction, spread, restrict).filter(|block| !mob.is_water(*block))
+        air_and_water_block(
+            mob,
+            [horizontal, vertical],
+            flying_height,
+            direction,
+            spread,
+            restrict,
+        )
+        .filter(|block| !mob.is_water(*block))
     })
 }
 
-fn air_and_water_block<C: MobView>(mob: &mut C, [horizontal, vertical]: [i32; 2], flying_height: i32, direction: [f64; 2], spread: f64, restrict: bool) -> Option<[i32; 3]> {
-    let direction = direction_within_radians(mob, [0.0, f64::from(horizontal)], [vertical, flying_height], direction, spread)?;
+fn air_and_water_block<C: MobView>(
+    mob: &mut C,
+    [horizontal, vertical]: [i32; 2],
+    flying_height: i32,
+    direction: [f64; 2],
+    spread: f64,
+    restrict: bool,
+) -> Option<[i32; 3]> {
+    let direction = direction_within_radians(
+        mob,
+        [0.0, f64::from(horizontal)],
+        [vertical, flying_height],
+        direction,
+        spread,
+    )?;
     let block = toward_direction(mob, f64::from(horizontal), direction);
     if mob.outside_build_height(block[1]) || restrict && !within_home(mob, block) {
         return None;
@@ -93,7 +186,12 @@ fn direction_within_radians<C: MobView>(
     Some([xt.floor() as i32, yt, zt.floor() as i32])
 }
 
-pub fn land_pos_away<C: MobView>(mob: &mut C, [min_horizontal, max_horizontal]: [f64; 2], vertical: i32, avoid: [f64; 3]) -> Option<[f64; 3]> {
+pub fn land_pos_away<C: MobView>(
+    mob: &mut C,
+    [min_horizontal, max_horizontal]: [f64; 2],
+    vertical: i32,
+    avoid: [f64; 3],
+) -> Option<[f64; 3]> {
     let [x, y, z] = mob.body().position();
     let away = [x - avoid[0], y - avoid[1], z - avoid[2]];
     let direction = if (away[0] * away[0] + away[1] * away[1] + away[2] * away[2]).sqrt() == 0.0 {
@@ -105,7 +203,13 @@ pub fn land_pos_away<C: MobView>(mob: &mut C, [min_horizontal, max_horizontal]: 
     };
     let restrict = restricted_mob(mob, max_horizontal);
     generate(mob, |mob| {
-        let direction = direction_within_radians(mob, [min_horizontal, max_horizontal], [vertical, 0], direction, RIGHT_ANGLE)?;
+        let direction = direction_within_radians(
+            mob,
+            [min_horizontal, max_horizontal],
+            [vertical, 0],
+            direction,
+            RIGHT_ANGLE,
+        )?;
         let block = land_toward_direction(mob, max_horizontal, restrict, direction)?;
         land_out_of_solid(mob, block)
     })
@@ -115,11 +219,22 @@ fn lerp(delta: f64, start: f64, end: f64) -> f64 {
     start + delta * (end - start)
 }
 
-pub fn land_random_pos<C: MobView>(mob: &mut C, horizontal: i32, vertical: i32) -> Option<[f64; 3]> {
-    land_random_pos_weighted(mob, horizontal, vertical, |mob, block| f64::from(mob.walk_target_value(block)))
+pub fn land_random_pos<C: MobView>(
+    mob: &mut C,
+    horizontal: i32,
+    vertical: i32,
+) -> Option<[f64; 3]> {
+    land_random_pos_weighted(mob, horizontal, vertical, |mob, block| {
+        f64::from(mob.walk_target_value(block))
+    })
 }
 
-pub fn land_random_pos_weighted<C: MobView>(mob: &mut C, horizontal: i32, vertical: i32, weigh: impl FnMut(&mut C, [i32; 3]) -> f64) -> Option<[f64; 3]> {
+pub fn land_random_pos_weighted<C: MobView>(
+    mob: &mut C,
+    horizontal: i32,
+    vertical: i32,
+    weigh: impl FnMut(&mut C, [i32; 3]) -> f64,
+) -> Option<[f64; 3]> {
     let restrict = restricted_mob(mob, f64::from(horizontal));
     generate_weighted(
         mob,
@@ -132,12 +247,23 @@ pub fn land_random_pos_weighted<C: MobView>(mob: &mut C, horizontal: i32, vertic
     )
 }
 
-pub fn land_pos_towards<C: MobView>(mob: &mut C, horizontal: i32, vertical: i32, towards: [f64; 3]) -> Option<[f64; 3]> {
+pub fn land_pos_towards<C: MobView>(
+    mob: &mut C,
+    horizontal: i32,
+    vertical: i32,
+    towards: [f64; 3],
+) -> Option<[f64; 3]> {
     let [x, _, z] = mob.body().position();
     let direction = [towards[0] - x, towards[2] - z];
     let restrict = restricted_mob(mob, f64::from(horizontal));
     generate(mob, |mob| {
-        let direction = direction_within_radians(mob, [0.0, f64::from(horizontal)], [vertical, 0], direction, RIGHT_ANGLE)?;
+        let direction = direction_within_radians(
+            mob,
+            [0.0, f64::from(horizontal)],
+            [vertical, 0],
+            direction,
+            RIGHT_ANGLE,
+        )?;
         let block = land_toward_direction(mob, f64::from(horizontal), restrict, direction)?;
         land_out_of_solid(mob, block)
     })
@@ -148,18 +274,33 @@ fn land_out_of_solid<C: MobView>(mob: &mut C, block: [i32; 3]) -> Option<[i32; 3
     (!mob.is_water(block) && !mob.has_malus(block)).then_some(block)
 }
 
-fn land_toward_direction<C: MobView>(mob: &mut C, horizontal: f64, restrict: bool, direction: [i32; 3]) -> Option<[i32; 3]> {
+fn land_toward_direction<C: MobView>(
+    mob: &mut C,
+    horizontal: f64,
+    restrict: bool,
+    direction: [i32; 3],
+) -> Option<[i32; 3]> {
     let block = toward_direction(mob, horizontal, direction);
-    let fits = !mob.outside_build_height(block[1]) && !(restrict && !within_home(mob, block)) && mob.stable_destination(block);
+    let fits = !mob.outside_build_height(block[1])
+        && !(restrict && !within_home(mob, block))
+        && mob.stable_destination(block);
     fits.then_some(block)
 }
 
 fn fits<C: MobView>(mob: &mut C, restrict: bool, block: [i32; 3]) -> bool {
-    !mob.outside_build_height(block[1]) && !(restrict && !within_home(mob, block)) && mob.stable_destination(block) && !mob.has_malus(block)
+    !mob.outside_build_height(block[1])
+        && !(restrict && !within_home(mob, block))
+        && mob.stable_destination(block)
+        && !mob.has_malus(block)
 }
 
-fn generate<C: MobView>(mob: &mut C, supplier: impl FnMut(&mut C) -> Option<[i32; 3]>) -> Option<[f64; 3]> {
-    generate_weighted(mob, supplier, |mob, block| f64::from(mob.walk_target_value(block)))
+fn generate<C: MobView>(
+    mob: &mut C,
+    supplier: impl FnMut(&mut C) -> Option<[i32; 3]>,
+) -> Option<[f64; 3]> {
+    generate_weighted(mob, supplier, |mob, block| {
+        f64::from(mob.walk_target_value(block))
+    })
 }
 
 fn generate_weighted<C: MobView>(

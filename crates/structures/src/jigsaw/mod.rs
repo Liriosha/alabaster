@@ -8,8 +8,8 @@ pub use aliases::Aliases;
 pub use placement::{JigsawStart, Unplaced, add_pieces};
 
 use crate::definition::{ElementDef, Projection};
-use calcite_worldgen::template::template_name;
 use crate::geometry::Rotation;
+use calcite_worldgen::template::template_name;
 
 pub struct Junction {
     pub source_x: i32,
@@ -37,11 +37,16 @@ impl JigsawPiece {
 pub fn describe(element: &ElementDef) -> String {
     match element {
         ElementDef::Empty => "empty".to_owned(),
-        ElementDef::Single { template, legacy, .. } => {
+        ElementDef::Single {
+            template, legacy, ..
+        } => {
             let kind = if *legacy { "legacy_single" } else { "single" };
             format!("{kind}:{}", template_name(*template))
         }
-        ElementDef::Feature { feature_tag: calcite_nbt::Tag::String(name), .. } => format!("feature:{name}"),
+        ElementDef::Feature {
+            feature_tag: calcite_nbt::Tag::String(name),
+            ..
+        } => format!("feature:{name}"),
         ElementDef::Feature { feature_tag, .. } => format!("feature:{feature_tag}"),
         ElementDef::List { elements, .. } => {
             let inner: Vec<String> = elements.iter().map(describe).collect();
@@ -53,6 +58,8 @@ pub fn describe(element: &ElementDef) -> String {
 pub fn projection(element: &ElementDef) -> Projection {
     match element {
         ElementDef::Empty => Projection::TerrainMatching,
-        ElementDef::Single { projection, .. } | ElementDef::Feature { projection, .. } | ElementDef::List { projection, .. } => *projection,
+        ElementDef::Single { projection, .. }
+        | ElementDef::Feature { projection, .. }
+        | ElementDef::List { projection, .. } => *projection,
     }
 }

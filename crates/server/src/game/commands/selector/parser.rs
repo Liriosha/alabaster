@@ -48,7 +48,11 @@ impl InvertableState {
     }
 
     pub(super) fn mark_parsed_element(&mut self, inverted: bool) {
-        self.state = if inverted { Limitation::Multiple } else { Limitation::Single };
+        self.state = if inverted {
+            Limitation::Multiple
+        } else {
+            Limitation::Single
+        };
     }
 
     pub(super) fn mark_parsed_tag(&mut self, tag: String) {
@@ -131,7 +135,11 @@ impl<'r, 'a> SelectorParser<'r, 'a> {
         self.suggest = Suggest::NameOrSelector;
         if self.reader.peek() == Some('@') {
             if !self.allow_selectors {
-                return Err(failure_at("argument.entity.selector.not_allowed", Vec::new(), self.reader));
+                return Err(failure_at(
+                    "argument.entity.selector.not_allowed",
+                    Vec::new(),
+                    self.reader,
+                ));
             }
             self.reader.skip();
             self.parse_selector()
@@ -189,7 +197,11 @@ impl<'r, 'a> SelectorParser<'r, 'a> {
         self.suggest = Suggest::Selector;
         let start = self.reader.cursor();
         let Some(kind) = self.reader.read() else {
-            return Err(failure_at("argument.entity.selector.missing", Vec::new(), self.reader));
+            return Err(failure_at(
+                "argument.entity.selector.missing",
+                Vec::new(),
+                self.reader,
+            ));
         };
         let (max_results, includes_entities, order, players, alive) = match kind {
             'a' => (i32::MAX, false, Order::Arbitrary, true, false),
@@ -238,7 +250,11 @@ impl<'r, 'a> SelectorParser<'r, 'a> {
         } else {
             if name.is_empty() || utf16_len(&name) > MAX_NAME_LENGTH {
                 self.reader.set_cursor(start);
-                return Err(failure_at("argument.entity.invalid", Vec::new(), self.reader));
+                return Err(failure_at(
+                    "argument.entity.invalid",
+                    Vec::new(),
+                    self.reader,
+                ));
             }
             self.includes_entities = false;
             self.player_name = Some(name);
@@ -258,7 +274,11 @@ impl<'r, 'a> SelectorParser<'r, 'a> {
             self.reader.skip_whitespace();
             if self.reader.peek() != Some('=') {
                 self.reader.set_cursor(start);
-                return Err(failure_at("argument.entity.options.valueless", vec![string(&key)], self.reader));
+                return Err(failure_at(
+                    "argument.entity.options.valueless",
+                    vec![string(&key)],
+                    self.reader,
+                ));
             }
             self.reader.skip();
             self.reader.skip_whitespace();
@@ -269,7 +289,11 @@ impl<'r, 'a> SelectorParser<'r, 'a> {
             if self.reader.can_read() {
                 if self.reader.peek() != Some(',') {
                     if self.reader.peek() != Some(']') {
-                        return Err(failure_at("argument.entity.options.unterminated", Vec::new(), self.reader));
+                        return Err(failure_at(
+                            "argument.entity.options.unterminated",
+                            Vec::new(),
+                            self.reader,
+                        ));
                     }
                     break;
                 }
@@ -278,7 +302,11 @@ impl<'r, 'a> SelectorParser<'r, 'a> {
             }
         }
         if !self.reader.can_read() {
-            return Err(failure_at("argument.entity.options.unterminated", Vec::new(), self.reader));
+            return Err(failure_at(
+                "argument.entity.options.unterminated",
+                Vec::new(),
+                self.reader,
+            ));
         }
         self.reader.skip();
         self.suggest = Suggest::Nothing;

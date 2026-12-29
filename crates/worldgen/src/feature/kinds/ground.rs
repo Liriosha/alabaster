@@ -1,9 +1,15 @@
 use calcite_data::BlockState;
 
-use crate::feature::level::FeatureLevel;
 use crate::feature::defs::Replacement;
+use crate::feature::level::FeatureLevel;
 
-pub fn fill_layer<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origin: [i32; 3], height: i32, state: BlockState) -> bool {
+pub fn fill_layer<L: FeatureLevel>(
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+    height: i32,
+    state: BlockState,
+) -> bool {
     let y = region.min_y() + height;
     for dx in 0..16 {
         for dz in 0..16 {
@@ -16,9 +22,17 @@ pub fn fill_layer<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origi
     true
 }
 
-pub fn replace_single_block<L: FeatureLevel>(targets: &[Replacement], region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn replace_single_block<L: FeatureLevel>(
+    targets: &[Replacement],
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let current = region.block(origin);
-    if let Some(replacement) = targets.iter().find(|replacement| replacement.target.test(current, origin, random)) {
+    if let Some(replacement) = targets
+        .iter()
+        .find(|replacement| replacement.target.test(current, origin, random))
+    {
         region.set_block(random, origin, replacement.state.get(), 2);
     }
     true

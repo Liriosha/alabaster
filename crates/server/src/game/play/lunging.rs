@@ -13,7 +13,12 @@ fn look_quaternion(x_rot: f32, y_rot: f32) -> [f32; 4] {
     let (y_sin, y_cos) = half_turn(-y_rot * calcite_java::mth::DEG_TO_RAD);
     let (x_sin, x_cos) = half_turn(x_rot * calcite_java::mth::DEG_TO_RAD);
     let (x, y, z, w) = (0.0f32, y_sin, 0.0f32, y_cos);
-    [w * x_sin + x * x_cos, y * x_cos + z * x_sin, z * x_cos - y * x_sin, w * x_cos - x * x_sin]
+    [
+        w * x_sin + x * x_cos,
+        y * x_cos + z * x_sin,
+        z * x_cos - y * x_sin,
+        w * x_cos - x * x_sin,
+    ]
 }
 
 pub fn look_transform(rotation: [f32; 2], [vx, vy, vz]: [f64; 3]) -> [f64; 3] {
@@ -23,9 +28,12 @@ pub fn look_transform(rotation: [f32; 2], [vx, vy, vz]: [f64; 3]) -> [f64; 3] {
     let k = 1.0 / (xx + yy + zz + ww);
     let term = |factor: f32, value: f64| f64::from(factor) * value;
     [
-        term((xx - yy - zz + ww) * k, vx) + (term(2.0 * (xy - zw) * k, vy) + f64::from(2.0 * (xz + yw) * k) * vz),
-        term(2.0 * (xy + zw) * k, vx) + (term((yy - xx - zz + ww) * k, vy) + f64::from(2.0 * (yz - xw) * k) * vz),
-        term(2.0 * (xz - yw) * k, vx) + (term(2.0 * (yz + xw) * k, vy) + f64::from((zz - xx - yy + ww) * k) * vz),
+        term((xx - yy - zz + ww) * k, vx)
+            + (term(2.0 * (xy - zw) * k, vy) + f64::from(2.0 * (xz + yw) * k) * vz),
+        term(2.0 * (xy + zw) * k, vx)
+            + (term((yy - xx - zz + ww) * k, vy) + f64::from(2.0 * (yz - xw) * k) * vz),
+        term(2.0 * (xz - yw) * k, vx)
+            + (term(2.0 * (yz + xw) * k, vy) + f64::from((zz - xx - yy + ww) * k) * vz),
     ]
 }
 
@@ -39,7 +47,8 @@ impl PlayListener {
     }
 
     pub fn exhaust(&mut self, amount: f32) {
-        self.food.cause_exhaustion(amount, self.abilities.invulnerable());
+        self.food
+            .cause_exhaustion(amount, self.abilities.invulnerable());
     }
 
     pub fn food_level(&self) -> i32 {

@@ -36,7 +36,9 @@ pub struct Brew {
 }
 
 fn tagged(potion: Option<u32>, tag: &str) -> bool {
-    potion.is_some_and(|potion| registry_tag(POTIONS, tag).is_some_and(|members| members.contains(&potion)))
+    potion.is_some_and(|potion| {
+        registry_tag(POTIONS, tag).is_some_and(|members| members.contains(&potion))
+    })
 }
 
 fn mixed_color(effects: &[EffectInstance]) -> Option<i32> {
@@ -50,11 +52,20 @@ fn mixed_color(effects: &[EffectInstance]) -> Option<i32> {
         }
         weight += amplifier;
     }
-    (weight != 0).then(|| OPAQUE | ((sums[0] / weight) << 16) | ((sums[1] / weight) << 8) | (sums[2] / weight))
+    (weight != 0).then(|| {
+        OPAQUE | ((sums[0] / weight) << 16) | ((sums[1] / weight) << 8) | (sums[2] / weight)
+    })
 }
 
 pub fn with_effect_added(contents: Option<Value>, effect: &EffectInstance) -> Value {
-    let mut contents = contents.unwrap_or_else(|| Value::Record(vec![Value::Absent, Value::Absent, Value::List(Vec::new()), Value::Absent]));
+    let mut contents = contents.unwrap_or_else(|| {
+        Value::Record(vec![
+            Value::Absent,
+            Value::Absent,
+            Value::List(Vec::new()),
+            Value::Absent,
+        ])
+    });
     if let Value::Record(fields) = &mut contents
         && let Some(Value::List(effects)) = fields.get_mut(CUSTOM_EFFECTS_FIELD)
     {
@@ -65,16 +76,39 @@ pub fn with_effect_added(contents: Option<Value>, effect: &EffectInstance) -> Va
 
 pub fn brew(contents: Option<PotionContents>) -> Brew {
     let Some(contents) = contents else {
-        return Brew { effects: Vec::new(), color: DEFAULT_COLOR, instant: false, douses_fire: false, hurts_water_sensitive: false, extinguishes: false, rehydrates: false };
+        return Brew {
+            effects: Vec::new(),
+            color: DEFAULT_COLOR,
+            instant: false,
+            douses_fire: false,
+            hurts_water_sensitive: false,
+            extinguishes: false,
+            rehydrates: false,
+        };
     };
     let base = contents.potion.map_or(&[][..], potion_effects);
-    let effects: Vec<EffectInstance> =
-        base.iter().map(EffectInstance::from_potion).chain(contents.custom_effects.iter().map(EffectInstance::from_value)).collect();
-    let color = contents.custom_color.or_else(|| mixed_color(&effects)).unwrap_or(DEFAULT_COLOR);
-    let plain = contents.potion.filter(|_| contents.custom_effects.is_empty());
+    let effects: Vec<EffectInstance> = base
+        .iter()
+        .map(EffectInstance::from_potion)
+        .chain(
+            contents
+                .custom_effects
+                .iter()
+                .map(EffectInstance::from_value),
+        )
+        .collect();
+    let color = contents
+        .custom_color
+        .or_else(|| mixed_color(&effects))
+        .unwrap_or(DEFAULT_COLOR);
+    let plain = contents
+        .potion
+        .filter(|_| contents.custom_effects.is_empty());
     Brew {
         color,
-        instant: base.iter().any(|effect| mob_effects()[effect.effect].instantaneous),
+        instant: base
+            .iter()
+            .any(|effect| mob_effects()[effect.effect].instantaneous),
         douses_fire: tagged(plain, DOUSES_FIRE),
         hurts_water_sensitive: tagged(plain, HURTS_WATER_SENSITIVE),
         extinguishes: tagged(plain, EXTINGUISHES),
@@ -94,7 +128,9 @@ pub fn within_splash(distance_squared: f64) -> bool {
 pub fn box_distance_squared(from: &Aabb, to: &Aabb) -> f64 {
     (0..3)
         .map(|axis| {
-            let gap = (to.min[axis] - from.max[axis]).max(from.min[axis] - to.max[axis]).max(0.0);
+            let gap = (to.min[axis] - from.max[axis])
+                .max(from.min[axis] - to.max[axis])
+                .max(0.0);
             gap * gap
         })
         .sum()
@@ -104,13 +140,23 @@ pub fn splash_scale(distance_squared: f64) -> f64 {
     1.0 - distance_squared.sqrt() / SPLASH_RANGE
 }
 
-pub fn splashed(effect: &EffectInstance, scale: f64, duration_scale: f32) -> Option<EffectInstance> {
+pub fn splashed(
+    effect: &EffectInstance,
+    scale: f64,
+    duration_scale: f32,
+) -> Option<EffectInstance> {
     let duration = if effect.duration == INFINITE || effect.duration == 0 {
         effect.duration
     } else {
         (scale * f64::from(effect.duration) * f64::from(duration_scale) + ROUNDING) as i32
     };
-    let splashed = EffectInstance::new(effect.effect, duration, effect.amplifier, effect.ambient, effect.visible);
+    let splashed = EffectInstance::new(
+        effect.effect,
+        duration,
+        effect.amplifier,
+        effect.ambient,
+        effect.visible,
+    );
     (splashed.is_infinite() || splashed.duration > SHORT_EFFECT).then_some(splashed)
 }
 
@@ -125,13 +171,22 @@ pub struct Splash {
     pub douse: Option<([i32; 3], Direction)>,
 }
 
-pub(super) fn shatter_potion<T: Copy>(entity: &Entity, hit: &Hit<T>, lingering: bool, out: &mut Vec<Impact<T>>) {
+pub(super) fn shatter_potion<T: Copy>(
+    entity: &Entity,
+    hit: &Hit<T>,
+    lingering: bool,
+    out: &mut Vec<Impact<T>>,
+) {
     let Some(item) = &state_of(entity).item else {
         unreachable!("potions carry their item");
     };
     let brew = brew(item.potion_contents());
     let pos = entity.body.block_position();
-    let (event, sound) = if brew.instant { (INSTANT_SPLASH_EVENT, INSTANT_BREAK_EVENT) } else { (SPLASH_EVENT, BREAK_EVENT) };
+    let (event, sound) = if brew.instant {
+        (INSTANT_SPLASH_EVENT, INSTANT_BREAK_EVENT)
+    } else {
+        (SPLASH_EVENT, BREAK_EVENT)
+    };
     let color = brew.color;
     let douse = match hit {
         HitResult::Block(block) => Some((block.pos, block.direction)),
@@ -141,18 +196,29 @@ pub(super) fn shatter_potion<T: Copy>(entity: &Entity, hit: &Hit<T>, lingering: 
         HitResult::Entity(hit) => Some(hit.entity.target),
         _ => None,
     };
-    out.push(Impact::Splash(Box::new(Splash {
-        brew,
-        item: item.clone(),
-        lingering,
-        area: entity.bounding_box(),
-        center: entity.body.position,
-        margin: margin(entity.tick_count),
-        duration_scale: item.potion_duration_scale(),
-        douse,
-    }), struck));
-    out.push(Impact::LevelEvent { event, pos, data: color });
+    out.push(Impact::Splash(
+        Box::new(Splash {
+            brew,
+            item: item.clone(),
+            lingering,
+            area: entity.bounding_box(),
+            center: entity.body.position,
+            margin: margin(entity.tick_count),
+            duration_scale: item.potion_duration_scale(),
+            douse,
+        }),
+        struck,
+    ));
+    out.push(Impact::LevelEvent {
+        event,
+        pos,
+        data: color,
+    });
     if !entity.data.boolean(SILENT) {
-        out.push(Impact::LevelEvent { event: sound, pos, data: 0 });
+        out.push(Impact::LevelEvent {
+            event: sound,
+            pos,
+            data: 0,
+        });
     }
 }

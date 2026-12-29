@@ -1,6 +1,6 @@
 use crate::mth::sqrt;
-use calcite_math::{java_clamp, java_max};
 use crate::noise::SimplexNoise;
+use calcite_math::{java_clamp, java_max};
 
 const ISLAND_THRESHOLD: f32 = -0.9;
 
@@ -21,8 +21,8 @@ fn height(noise: &SimplexNoise, section_x: i32, section_z: i32) -> f32 {
             if total_x * total_x + total_z * total_z > 4096
                 && noise.get_2d(total_x as f64, total_z as f64) < ISLAND_THRESHOLD
             {
-                let size = ((total_x as f32).abs() * 3439.0 + (total_z as f32).abs() * 147.0) % 13.0
-                    + 9.0;
+                let size =
+                    ((total_x as f32).abs() * 3439.0 + (total_z as f32).abs() * 147.0) % 13.0 + 9.0;
                 let dx = (sub_x - xo * 2) as f32;
                 let dz = (sub_z - zo * 2) as f32;
                 let candidate = java_clamp(100.0 - sqrt(dx * dx + dz * dz) * size, -100.0, 80.0);

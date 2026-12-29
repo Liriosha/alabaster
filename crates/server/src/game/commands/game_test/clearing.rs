@@ -15,7 +15,9 @@ pub fn clear(game: &mut Game, source: &Source, finder: &Finder) -> Result<i32, C
     let positions = find_positions(game, source, finder)?;
     let tests: Vec<_> = positions
         .into_iter()
-        .filter_map(|(level, pos)| test_box_at(&game.shared.world.levels[level], pos).map(|test| (level, test)))
+        .filter_map(|(level, pos)| {
+            test_box_at(&game.shared.world.levels[level], pos).map(|test| (level, test))
+        })
         .collect();
     for (level, test) in &tests {
         game.clear_space_for_structure(*level, &test.test_box());
@@ -27,6 +29,10 @@ pub fn clear(game: &mut Game, source: &Source, finder: &Finder) -> Result<i32, C
         return Err(failure(CLEAR_NO_TESTS, Vec::new()));
     }
     let count = tests.len() as i32;
-    game.send_success(source, || Text::translatable("commands.test.clear.success", vec![Tag::Int(count)]).into_tag(), true);
+    game.send_success(
+        source,
+        || Text::translatable("commands.test.clear.success", vec![Tag::Int(count)]).into_tag(),
+        true,
+    );
     Ok(count)
 }

@@ -45,7 +45,8 @@ impl Schema {
 fn schemas() -> &'static [Schema] {
     static SCHEMAS: OnceLock<Vec<Schema>> = OnceLock::new();
     SCHEMAS.get_or_init(|| {
-        let deltas = parse(include_str!("../../data/schemas.txt")).expect("data/schemas.txt is checked by the build");
+        let deltas = parse(include_str!("../../data/schemas.txt"))
+            .expect("data/schemas.txt is checked by the build");
         let mut out: Vec<Schema> = Vec::with_capacity(deltas.len());
         for delta in deltas {
             let mut schema = match out.last() {
@@ -55,7 +56,12 @@ fn schemas() -> &'static [Schema] {
                     entities: last.entities.clone(),
                     block_entities: last.block_entities.clone(),
                 },
-                None => Schema { key: delta.key, types: HashMap::new(), entities: HashMap::new(), block_entities: HashMap::new() },
+                None => Schema {
+                    key: delta.key,
+                    types: HashMap::new(),
+                    entities: HashMap::new(),
+                    block_entities: HashMap::new(),
+                },
             };
             for change in delta.changes {
                 match change {

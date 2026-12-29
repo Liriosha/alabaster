@@ -27,7 +27,10 @@ const PORTAL: &[&str] = &[
 ];
 const HERD: &str = "summon pig 90.5 -60 2.5 {NoAI:1b,Silent:1b}";
 const HERD_SIZE: usize = 10;
-const SPAWNING: &[&str] = &["gamerule spawn_mobs true", "gamerule random_tick_speed 4096"];
+const SPAWNING: &[&str] = &[
+    "gamerule spawn_mobs true",
+    "gamerule random_tick_speed 4096",
+];
 const SPAWN_TICKS: u64 = 40;
 const STOPPED: &[&str] = &["gamerule random_tick_speed 0", "gamerule spawn_mobs false"];
 const SPAWNED: &[&str] = &[

@@ -20,7 +20,10 @@ impl BlockBox {
     }
 
     pub fn inflated(&self, by: i32) -> BlockBox {
-        BlockBox { min: self.min.map(|value| value - by), max: self.max.map(|value| value + by) }
+        BlockBox {
+            min: self.min.map(|value| value - by),
+            max: self.max.map(|value| value + by),
+        }
     }
 
     pub fn contains(&self, pos: Pos) -> bool {
@@ -28,7 +31,10 @@ impl BlockBox {
     }
 
     pub fn aabb(&self) -> Aabb {
-        Aabb::new(self.min.map(f64::from), self.max.map(|value| f64::from(value + 1)))
+        Aabb::new(
+            self.min.map(f64::from),
+            self.max.map(|value| f64::from(value + 1)),
+        )
     }
 
     pub fn positions(&self) -> Vec<Pos> {
@@ -55,7 +61,10 @@ pub struct TestBox {
 impl TestBox {
     pub fn of(block: Pos, test: &TestInstance) -> TestBox {
         let definition = test.data.test.as_deref().and_then(test_instance);
-        let own = ROTATIONS.iter().position(|name| *name == test.data.rotation).unwrap_or(0);
+        let own = ROTATIONS
+            .iter()
+            .position(|name| *name == test.data.rotation)
+            .unwrap_or(0);
         TestBox {
             block,
             size: test.data.size,
@@ -71,7 +80,11 @@ impl TestBox {
 
     fn transformed_size(&self) -> [i32; 3] {
         let [x, y, z] = self.size;
-        if self.rotation % 2 == 1 { [z, y, x] } else { [x, y, z] }
+        if self.rotation % 2 == 1 {
+            [z, y, x]
+        } else {
+            [x, y, z]
+        }
     }
 
     pub fn structure_box(&self) -> BlockBox {
@@ -88,14 +101,17 @@ impl TestBox {
         let bounds = self.structure_box();
         let low = bounds.min.map(|value| value - 1);
         let high = bounds.max.map(|value| value + 1);
-        BlockBox { min: low, max: high }
-            .positions()
-            .into_iter()
-            .filter(|&[x, y, z]| {
-                let side = x == low[0] || x == high[0] || z == low[2] || z == high[2] || y == low[1];
-                side || (y == high[1] && !self.sky_access)
-            })
-            .collect()
+        BlockBox {
+            min: low,
+            max: high,
+        }
+        .positions()
+        .into_iter()
+        .filter(|&[x, y, z]| {
+            let side = x == low[0] || x == high[0] || z == low[2] || z == high[2] || y == low[1];
+            side || (y == high[1] && !self.sky_access)
+        })
+        .collect()
     }
 }
 

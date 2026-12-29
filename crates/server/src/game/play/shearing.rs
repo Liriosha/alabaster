@@ -3,7 +3,6 @@ use calcite_data::is_plant_head;
 use calcite_items::{EquipmentSlot, ItemStack};
 use calcite_protocol::play::BlockHit;
 
-
 use super::PlayListener;
 use super::block_item::Used;
 use super::scores::Scores;
@@ -42,7 +41,16 @@ impl PlayListener {
         level.block_game_event(BLOCK_CHANGE, pos, Context::of(Some(source), Some(trimmed)));
         level.drain_events(&mut effects);
         self.apply_effects(commands, effects);
-        self.hurt_and_break(stack, 1, slot, &mut Wear { shared, commands, scores });
+        self.hurt_and_break(
+            stack,
+            1,
+            slot,
+            &mut Wear {
+                shared,
+                commands,
+                scores,
+            },
+        );
         Some(Used::Success { to_self: false })
     }
 }

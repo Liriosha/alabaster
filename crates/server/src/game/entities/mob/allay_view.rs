@@ -1,7 +1,8 @@
-use calcite_ai::brain::mobs::allay::{
-    AllayView, THROW_HAND_DROP, THROW_SOUND_CHANCE, THROW_SOUND_PERIOD, THROW_SOUND_PITCHES, THROW_VELOCITY, liked_player, update_activity,
-};
 use calcite_ai::brain::keys::LIKED_PLAYER;
+use calcite_ai::brain::mobs::allay::{
+    AllayView, THROW_HAND_DROP, THROW_SOUND_CHANCE, THROW_SOUND_PERIOD, THROW_SOUND_PITCHES,
+    THROW_VELOCITY, liked_player, update_activity,
+};
 use calcite_ai::brain::vec::{normalize, subtract};
 use calcite_ai::brain::{BrainView, MemoryKind};
 use calcite_data::GameEvent;
@@ -37,11 +38,17 @@ impl AllayView for MobCtx<'_> {
 
     fn player_in_level(&self, uuid: u128) -> Option<(i32, [f64; 3], bool)> {
         let player = self.players.iter().find(|player| player.uuid == uuid)?;
-        Some((player.glimpse.id, player.glimpse.position, !player.spectator && !player.adventure))
+        Some((
+            player.glimpse.id,
+            player.glimpse.position,
+            !player.spectator && !player.adventure,
+        ))
     }
 
     fn has_item_to_throw(&self) -> bool {
-        self.allay.as_deref().is_some_and(|allay| allay.inventory.is_some())
+        self.allay
+            .as_deref()
+            .is_some_and(|allay| allay.inventory.is_some())
     }
 }
 
@@ -63,17 +70,53 @@ pub fn throw_item(mob: &mut MobCtx, target: [f64; 3]) {
     let lifted = [target[0], target[1] + TARGET_LIFT, target[2]];
     let direction = normalize(subtract(lifted, [x, y, z]));
     let delta = [0, 1, 2].map(|axis| direction[axis] * THROW_VELOCITY[axis]);
-    let position = [x, y + f64::from(mob.me.size.eye_height) - f64::from(THROW_HAND_DROP), z];
+    let position = [
+        x,
+        y + f64::from(mob.me.size.eye_height) - f64::from(THROW_HAND_DROP),
+        z,
+    ];
     let liked = liked_player(mob).and_then(|_| mob.memories().get_copy(LIKED_PLAYER));
-    let dropped = liked.map(|player| (player, [target[0].floor() as i32, target[1].floor() as i32 - 1, target[2].floor() as i32], stack.clone()));
-    mob.effects.push(Effect::Throw(Box::new(Thrown { stack, position, delta, pickup_delay: THROWN_PICKUP_DELAY, thrower: mob.uuid })));
+    let dropped = liked.map(|player| {
+        (
+            player,
+            [
+                target[0].floor() as i32,
+                target[1].floor() as i32 - 1,
+                target[2].floor() as i32,
+            ],
+            stack.clone(),
+        )
+    });
+    mob.effects.push(Effect::Throw(Box::new(Thrown {
+        stack,
+        position,
+        delta,
+        pickup_delay: THROWN_PICKUP_DELAY,
+        thrower: mob.uuid,
+    })));
     if let Some((player, below, stack)) = dropped {
-        mob.effects.push(Effect::AllayDropped(player, below, Box::new(stack)));
+        mob.effects
+            .push(Effect::AllayDropped(player, below, Box::new(stack)));
     }
-    if BrainView::game_time(mob) % THROW_SOUND_PERIOD == 0 && mob.level_random.next_double() < THROW_SOUND_CHANCE {
-        let pitch = THROW_SOUND_PITCHES[mob.level_random.next_int_bounded(THROW_SOUND_PITCHES.len() as i32) as usize];
-        let sound = Footstep { sound: super::voice::sound_id(THROW_SOUND).into(), volume: 1.0, pitch, position: [x, y, z] };
-        mob.effects.push(Effect::Heard(Heard { sound, source: NEUTRAL, entity: true, except: None }));
+    if BrainView::game_time(mob) % THROW_SOUND_PERIOD == 0
+        && mob.level_random.next_double() < THROW_SOUND_CHANCE
+    {
+        let pitch = THROW_SOUND_PITCHES[mob
+            .level_random
+            .next_int_bounded(THROW_SOUND_PITCHES.len() as i32)
+            as usize];
+        let sound = Footstep {
+            sound: super::voice::sound_id(THROW_SOUND).into(),
+            volume: 1.0,
+            pitch,
+            position: [x, y, z],
+        };
+        mob.effects.push(Effect::Heard(Heard {
+            sound,
+            source: NEUTRAL,
+            entity: true,
+            except: None,
+        }));
     }
 }
 
@@ -89,16 +132,23 @@ fn allay_mut(entity: &mut Entity) -> Option<&mut Allay> {
 }
 
 pub fn panicking(entity: &Entity) -> bool {
-    super::state(entity).and_then(|mob| mob.thinker.as_deref()).is_some_and(|thinker| thinker.mind.memories.has(MemoryKind::IsPanicking))
+    super::state(entity)
+        .and_then(|mob| mob.thinker.as_deref())
+        .is_some_and(|thinker| thinker.mind.memories.has(MemoryKind::IsPanicking))
 }
 
 pub fn dancing(entity: &Entity) -> bool {
-    entity.data.boolean(calcite_data::entity_data_ids::ALLAY_DATA_DANCING)
+    entity
+        .data
+        .boolean(calcite_data::entity_data_ids::ALLAY_DATA_DANCING)
 }
 
 pub fn set_dancing(entity: &mut Entity, dancing: bool) {
     if !no_ai(&entity.data) && (!dancing || !panicking(entity)) {
-        entity.data.set(calcite_data::entity_data_ids::ALLAY_DATA_DANCING, EntityValue::Bool(dancing));
+        entity.data.set(
+            calcite_data::entity_data_ids::ALLAY_DATA_DANCING,
+            EntityValue::Bool(dancing),
+        );
     }
 }
 
@@ -123,7 +173,9 @@ fn should_stop_dancing(entity: &Entity, level: &Level) -> bool {
         return true;
     };
     let radius = f64::from(GameEvent::named(JUKEBOX_PLAY).notification_radius());
-    let distance: f64 = (0..3).map(|axis| (f64::from(jukebox[axis]) + 0.5 - entity.body.position[axis]).powi(2)).sum();
+    let distance: f64 = (0..3)
+        .map(|axis| (f64::from(jukebox[axis]) + 0.5 - entity.body.position[axis]).powi(2))
+        .sum();
     distance >= radius * radius || level.block(jukebox).block().name() != JUKEBOX
 }
 
@@ -160,7 +212,12 @@ pub fn tick_end(entity: &mut Entity, level: &Level, effects: &mut Vec<Effect>) {
     }
 }
 
-pub fn travel(entity: &mut Entity, place: &Place, physique: &Physique, (input, speed): ([f32; 3], f32)) -> bool {
+pub fn travel(
+    entity: &mut Entity,
+    place: &Place,
+    physique: &Physique,
+    (input, speed): ([f32; 3], f32),
+) -> bool {
     if !super::allay::is_allay(entity) {
         return false;
     }

@@ -20,6 +20,9 @@ impl ItemStack {
             Value::List(explosions) => explosions.len(),
             _ => 0,
         };
-        Some(Fireworks { flight_duration, explosions })
+        Some(Fireworks {
+            flight_duration,
+            explosions,
+        })
     }
 }

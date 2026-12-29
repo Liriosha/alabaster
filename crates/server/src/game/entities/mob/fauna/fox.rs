@@ -1,17 +1,22 @@
 use calcite_ai::{
-    ClimbOnTopOfPowderSnowGoal, DefendTrustedTargetGoal, FOX_CROUCHING, FOX_SITTING, FOX_SLEEPING, FaceplantGoal, FoxAvoidGoal, FoxBreedGoal, FoxEatBerriesGoal, FoxFloatGoal,
-    FoxFollowParentGoal, FoxLookAtPlayerGoal, FoxMeleeAttackGoal, FoxPanicGoal, FoxPounceGoal, FoxSearchForItemsGoal, FoxStrollThroughVillageGoal, LeapAtTargetGoal,
-    NearestAttackableTargetGoal, PerchAndSearchGoal, Prey, RandomStrollGoal, SeekShelterGoal, SleepGoal, StalkPreyGoal, Threats,
+    ClimbOnTopOfPowderSnowGoal, DefendTrustedTargetGoal, FOX_CROUCHING, FOX_SITTING, FOX_SLEEPING,
+    FaceplantGoal, FoxAvoidGoal, FoxBreedGoal, FoxEatBerriesGoal, FoxFloatGoal,
+    FoxFollowParentGoal, FoxLookAtPlayerGoal, FoxMeleeAttackGoal, FoxPanicGoal, FoxPounceGoal,
+    FoxSearchForItemsGoal, FoxStrollThroughVillageGoal, LeapAtTargetGoal,
+    NearestAttackableTargetGoal, PerchAndSearchGoal, Prey, RandomStrollGoal, SeekShelterGoal,
+    SleepGoal, StalkPreyGoal, Threats,
 };
 use calcite_data::attribute_ids::FOLLOW_RANGE;
-use calcite_data::entity_data_ids::{FOX_DATA_FLAGS_ID, FOX_DATA_TRUSTED_ID_0, FOX_DATA_TRUSTED_ID_1, FOX_DATA_TYPE_ID};
+use calcite_data::entity_data_ids::{
+    FOX_DATA_FLAGS_ID, FOX_DATA_TRUSTED_ID_0, FOX_DATA_TRUSTED_ID_1, FOX_DATA_TYPE_ID,
+};
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
 use calcite_random::RandomSource;
 
-use super::super::combat::uuid_of;
 use super::super::MobState;
 use super::super::ageable::{Animal, in_item_tag};
+use super::super::combat::uuid_of;
 use super::super::voice::{Voice, sound_id};
 use crate::game::entities::data::SynchedData;
 use crate::game::entities::wire_values::{reference_of, reference_value};
@@ -20,7 +25,11 @@ use crate::physics::Dimensions;
 pub const FOX: &str = "minecraft:fox";
 pub const CLASS_NAME: &str = "Fox";
 const BABY_SCALE: f32 = 0.6;
-pub const BABY_DIMENSIONS: Dimensions = Dimensions { width: 0.6 * BABY_SCALE, height: 0.7 * BABY_SCALE, eye_height: 0.343_75 };
+pub const BABY_DIMENSIONS: Dimensions = Dimensions {
+    width: 0.6 * BABY_SCALE,
+    height: 0.7 * BABY_SCALE,
+    eye_height: 0.343_75,
+};
 pub const SNOW_FOX_BIOMES: &str = "minecraft:spawns_snow_foxes";
 pub const SCREECH_VOLUME: f32 = 2.0;
 pub const MAX_CROUCH: f32 = 5.0;
@@ -82,24 +91,60 @@ pub fn register_goals(mob: &mut MobState, random: &mut impl RandomSource) {
     goals.add_goal(1, Box::new(FaceplantGoal::default()));
     goals.add_goal(2, Box::new(FoxPanicGoal::new(PANIC_SPEED)));
     goals.add_goal(3, Box::new(FoxBreedGoal::new(BREED_SPEED)));
-    goals.add_goal(4, Box::new(FoxAvoidGoal::new(Threats::Players, PLAYER_AVOID_DISTANCE, AVOID_WALK_SPEED, AVOID_SPRINT_SPEED)));
-    goals.add_goal(4, Box::new(FoxAvoidGoal::new(Threats::Wolves, BEAST_AVOID_DISTANCE, AVOID_WALK_SPEED, AVOID_SPRINT_SPEED)));
-    goals.add_goal(4, Box::new(FoxAvoidGoal::new(Threats::PolarBears, BEAST_AVOID_DISTANCE, AVOID_WALK_SPEED, AVOID_SPRINT_SPEED)));
+    goals.add_goal(
+        4,
+        Box::new(FoxAvoidGoal::new(
+            Threats::Players,
+            PLAYER_AVOID_DISTANCE,
+            AVOID_WALK_SPEED,
+            AVOID_SPRINT_SPEED,
+        )),
+    );
+    goals.add_goal(
+        4,
+        Box::new(FoxAvoidGoal::new(
+            Threats::Wolves,
+            BEAST_AVOID_DISTANCE,
+            AVOID_WALK_SPEED,
+            AVOID_SPRINT_SPEED,
+        )),
+    );
+    goals.add_goal(
+        4,
+        Box::new(FoxAvoidGoal::new(
+            Threats::PolarBears,
+            BEAST_AVOID_DISTANCE,
+            AVOID_WALK_SPEED,
+            AVOID_SPRINT_SPEED,
+        )),
+    );
     goals.add_goal(5, Box::new(StalkPreyGoal));
     goals.add_goal(6, Box::new(FoxPounceGoal));
     goals.add_goal(6, Box::new(SeekShelterGoal::new(SHELTER_SPEED)));
     goals.add_goal(7, Box::new(FoxMeleeAttackGoal::new(MELEE_SPEED, true)));
     goals.add_goal(7, Box::new(SleepGoal::new(random)));
     goals.add_goal(8, Box::new(FoxFollowParentGoal::new(FOLLOW_SPEED)));
-    goals.add_goal(9, Box::new(FoxStrollThroughVillageGoal::new(VILLAGE_INTERVAL)));
-    goals.add_goal(10, Box::new(FoxEatBerriesGoal::new(BERRY_SPEED, BERRY_RANGE, BERRY_VERTICAL_RANGE)));
+    goals.add_goal(
+        9,
+        Box::new(FoxStrollThroughVillageGoal::new(VILLAGE_INTERVAL)),
+    );
+    goals.add_goal(
+        10,
+        Box::new(FoxEatBerriesGoal::new(
+            BERRY_SPEED,
+            BERRY_RANGE,
+            BERRY_VERTICAL_RANGE,
+        )),
+    );
     goals.add_goal(10, Box::new(LeapAtTargetGoal::new(LEAP_HEIGHT)));
     goals.add_goal(11, Box::new(RandomStrollGoal::water_avoiding(STROLL_SPEED)));
     goals.add_goal(11, Box::new(FoxSearchForItemsGoal));
     goals.add_goal(12, Box::new(FoxLookAtPlayerGoal::new(LOOK_DISTANCE)));
     goals.add_goal(13, Box::new(PerchAndSearchGoal::default()));
     let built_range = mob.living.attributes.value(FOLLOW_RANGE);
-    mob.selectors.targets.add_goal(3, Box::new(DefendTrustedTargetGoal::new(built_range)));
+    mob.selectors
+        .targets
+        .add_goal(3, Box::new(DefendTrustedTargetGoal::new(built_range)));
     mob.can_pick_up_loot = true;
 }
 
@@ -112,10 +157,29 @@ pub fn set_target_goals(mob: &mut MobState, data: &SynchedData) {
         return;
     }
     fox.target_goals = true;
-    let [land, fish] = if snow { [LAND_PRIORITY[1], FISH_PRIORITY[1]] } else { [LAND_PRIORITY[0], FISH_PRIORITY[0]] };
-    let land_goal = Box::new(NearestAttackableTargetGoal::with(Prey::Kinds(PREY), TARGET_INTERVAL, false, None));
-    let turtle_goal = Box::new(NearestAttackableTargetGoal::with(Prey::Kinds(TURTLES), TARGET_INTERVAL, false, Some(baby_on_land)));
-    let fish_goal = Box::new(NearestAttackableTargetGoal::with(Prey::Class(SCHOOLING_FISH), FISH_INTERVAL, false, None));
+    let [land, fish] = if snow {
+        [LAND_PRIORITY[1], FISH_PRIORITY[1]]
+    } else {
+        [LAND_PRIORITY[0], FISH_PRIORITY[0]]
+    };
+    let land_goal = Box::new(NearestAttackableTargetGoal::with(
+        Prey::Kinds(PREY),
+        TARGET_INTERVAL,
+        false,
+        None,
+    ));
+    let turtle_goal = Box::new(NearestAttackableTargetGoal::with(
+        Prey::Kinds(TURTLES),
+        TARGET_INTERVAL,
+        false,
+        Some(baby_on_land),
+    ));
+    let fish_goal = Box::new(NearestAttackableTargetGoal::with(
+        Prey::Class(SCHOOLING_FISH),
+        FISH_INTERVAL,
+        false,
+        None,
+    ));
     let targets = &mut mob.selectors.targets;
     if snow {
         targets.add_goal(fish, fish_goal);
@@ -164,11 +228,18 @@ pub fn set_flag(data: &mut SynchedData, flag: u8, on: bool) {
 }
 
 pub fn trusted(data: &SynchedData) -> Vec<u128> {
-    [FOX_DATA_TRUSTED_ID_0, FOX_DATA_TRUSTED_ID_1].into_iter().filter_map(|slot| reference_of(data.get(slot))).collect()
+    [FOX_DATA_TRUSTED_ID_0, FOX_DATA_TRUSTED_ID_1]
+        .into_iter()
+        .filter_map(|slot| reference_of(data.get(slot)))
+        .collect()
 }
 
 pub fn add_trusted(data: &mut SynchedData, uuid: u128) {
-    let slot = if reference_of(data.get(FOX_DATA_TRUSTED_ID_0)).is_some() { FOX_DATA_TRUSTED_ID_1 } else { FOX_DATA_TRUSTED_ID_0 };
+    let slot = if reference_of(data.get(FOX_DATA_TRUSTED_ID_0)).is_some() {
+        FOX_DATA_TRUSTED_ID_1
+    } else {
+        FOX_DATA_TRUSTED_ID_0
+    };
     data.set(slot, reference_value(Some(uuid)));
 }
 
@@ -184,7 +255,12 @@ pub fn screech() -> u32 {
     sound_id("minecraft:entity.fox.screech")
 }
 
-pub fn ambient_voice(data: &SynchedData, random: &mut impl RandomSource, dark: bool, alone: bool) -> (u32, Option<f32>) {
+pub fn ambient_voice(
+    data: &SynchedData,
+    random: &mut impl RandomSource,
+    dark: bool,
+    alone: bool,
+) -> (u32, Option<f32>) {
     let first = ambient_pick(data, random, dark, alone);
     if first == screech() {
         return (first, Some(SCREECH_VOLUME));
@@ -192,7 +268,12 @@ pub fn ambient_voice(data: &SynchedData, random: &mut impl RandomSource, dark: b
     (ambient_pick(data, random, dark, alone), None)
 }
 
-fn ambient_pick(data: &SynchedData, random: &mut impl RandomSource, dark: bool, alone: bool) -> u32 {
+fn ambient_pick(
+    data: &SynchedData,
+    random: &mut impl RandomSource,
+    dark: bool,
+    alone: bool,
+) -> u32 {
     if has(data, FOX_SLEEPING) {
         return sound_id("minecraft:entity.fox.sleep");
     }
@@ -204,13 +285,23 @@ fn ambient_pick(data: &SynchedData, random: &mut impl RandomSource, dark: bool, 
 
 impl Fox {
     pub fn tick_crouch(&mut self, crouching: bool) {
-        self.crouch_amount = if crouching { (self.crouch_amount + CROUCH_STEP).min(MAX_CROUCH) } else { 0.0 };
+        self.crouch_amount = if crouching {
+            (self.crouch_amount + CROUCH_STEP).min(MAX_CROUCH)
+        } else {
+            0.0
+        };
     }
 
     pub fn save(data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
-        put(TRUSTED, Tag::List(trusted(data).into_iter().map(Tag::from_uuid).collect()));
+        put(
+            TRUSTED,
+            Tag::List(trusted(data).into_iter().map(Tag::from_uuid).collect()),
+        );
         put(SLEEPING, Tag::Byte(i8::from(has(data, FOX_SLEEPING))));
-        put(TYPE, Tag::String(VARIANT_NAMES[variant(data) as usize].to_owned()));
+        put(
+            TYPE,
+            Tag::String(VARIANT_NAMES[variant(data) as usize].to_owned()),
+        );
         put(SITTING, Tag::Byte(i8::from(has(data, FOX_SITTING))));
         put(CROUCHING, Tag::Byte(i8::from(has(data, FOX_CROUCHING))));
     }
@@ -218,12 +309,16 @@ impl Fox {
     pub fn load(tag: &Compound, data: &mut SynchedData) {
         data.set(FOX_DATA_TRUSTED_ID_0, reference_value(None));
         data.set(FOX_DATA_TRUSTED_ID_1, reference_value(None));
-        let listed: Option<Vec<u128>> = tag.list(TRUSTED).map_or(Some(Vec::new()), |list| list.iter().map(|entry| uuid_of(Some(entry))).collect());
+        let listed: Option<Vec<u128>> = tag.list(TRUSTED).map_or(Some(Vec::new()), |list| {
+            list.iter().map(|entry| uuid_of(Some(entry))).collect()
+        });
         for uuid in listed.unwrap_or_default() {
             add_trusted(data, uuid);
         }
         set_flag(data, FOX_SLEEPING, tag.boolean(SLEEPING).unwrap_or(false));
-        let named = tag.string(TYPE).and_then(|name| VARIANT_NAMES.iter().position(|variant| *variant == name));
+        let named = tag
+            .string(TYPE)
+            .and_then(|name| VARIANT_NAMES.iter().position(|variant| *variant == name));
         set_variant(data, named.map_or(RED, |index| index as i32));
         set_flag(data, FOX_SITTING, tag.boolean(SITTING).unwrap_or(false));
         set_flag(data, FOX_CROUCHING, tag.boolean(CROUCHING).unwrap_or(false));

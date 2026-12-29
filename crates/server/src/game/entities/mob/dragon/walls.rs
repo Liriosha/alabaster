@@ -17,10 +17,20 @@ pub struct Walls {
 
 impl Walls {
     fn state(&self, arena: &Arena, pos: [i32; 3]) -> BlockState {
-        self.removed.iter().rev().find(|(at, _)| *at == pos).map_or_else(|| arena.level.block(pos), |(_, state)| *state)
+        self.removed
+            .iter()
+            .rev()
+            .find(|(at, _)| *at == pos)
+            .map_or_else(|| arena.level.block(pos), |(_, state)| *state)
     }
 
-    pub fn check(&mut self, arena: &Arena, area: Aabb, random: &mut impl RandomSource, effects: &mut Vec<Effect>) -> bool {
+    pub fn check(
+        &mut self,
+        arena: &Arena,
+        area: Aabb,
+        random: &mut impl RandomSource,
+        effects: &mut Vec<Effect>,
+    ) -> bool {
         let low = area.min.map(mth::floor);
         let high = area.max.map(mth::floor);
         let mut hit_wall = false;
@@ -33,19 +43,29 @@ impl Walls {
                     match dragon_wall(state, arena.griefing) {
                         DragonWall::Through => {}
                         DragonWall::Blocks => hit_wall = true,
-                        DragonWall::Breaks => destroyed = self.remove(arena, pos, state, effects) || destroyed,
+                        DragonWall::Breaks => {
+                            destroyed = self.remove(arena, pos, state, effects) || destroyed
+                        }
                     }
                 }
             }
         }
         if destroyed {
-            let pos = std::array::from_fn(|axis| low[axis] + random.next_int_bounded(high[axis] - low[axis] + 1));
+            let pos = std::array::from_fn(|axis| {
+                low[axis] + random.next_int_bounded(high[axis] - low[axis] + 1)
+            });
             effects.push(Effect::LevelEvent(DESTROY_EVENT, pos, 0));
         }
         hit_wall
     }
 
-    fn remove(&mut self, arena: &Arena, pos: [i32; 3], state: BlockState, effects: &mut Vec<Effect>) -> bool {
+    fn remove(
+        &mut self,
+        arena: &Arena,
+        pos: [i32; 3],
+        state: BlockState,
+        effects: &mut Vec<Effect>,
+    ) -> bool {
         let left = state.fluid_block();
         if left == state || !arena.level.is_in_valid_bounds(pos) {
             return false;

@@ -57,8 +57,10 @@ impl Card {
 
     pub fn looks_alike_from_afar(&self, other: &Card) -> bool {
         self.shares_block(other.position)
-            && (self.view, self.spectator, self.first_tick, self.uuid) == (other.view, other.spectator, other.first_tick, other.uuid)
-            && (self.transmit_range, self.receive_range) == (other.transmit_range, other.receive_range)
+            && (self.view, self.spectator, self.first_tick, self.uuid)
+                == (other.view, other.spectator, other.first_tick, other.uuid)
+            && (self.transmit_range, self.receive_range)
+                == (other.transmit_range, other.receive_range)
     }
 
     pub fn has_uuid(&self, uuid: u128) -> bool {
@@ -74,7 +76,12 @@ impl Card {
     }
 
     pub fn is_shown_to(&self, watcher: &Card) -> bool {
-        !watcher.removed && if watcher.spectator { !self.spectating } else { !self.spectator }
+        !watcher.removed
+            && if watcher.spectator {
+                !self.spectating
+            } else {
+                !self.spectator
+            }
     }
 
     pub fn waypoint_source(&self) -> WaypointSource {
@@ -89,6 +96,12 @@ impl Card {
     }
 
     pub fn waypoint_receiver(&self) -> WaypointReceiver {
-        WaypointReceiver { uuid: self.uuid, position: self.position, receive_range: self.receive_range, spectator: self.spectator, view: self.view }
+        WaypointReceiver {
+            uuid: self.uuid,
+            position: self.position,
+            receive_range: self.receive_range,
+            spectator: self.spectator,
+            view: self.view,
+        }
     }
 }

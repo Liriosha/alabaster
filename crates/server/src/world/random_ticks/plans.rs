@@ -68,11 +68,17 @@ pub(super) fn index_of([x, y, z]: [i32; 3]) -> usize {
 
 impl Glance {
     fn unread(pos: ChunkPos) -> Glance {
-        Glance { mark: ChunkStamps::slot(pos) << COUNT_BITS | LOOK_CLOSER, layers: [0; GLANCED] }
+        Glance {
+            mark: ChunkStamps::slot(pos) << COUNT_BITS | LOOK_CLOSER,
+            layers: [0; GLANCED],
+        }
     }
 
     fn set_count(&mut self, count: usize) {
-        let count = u16::try_from(count).ok().filter(|&count| usize::from(count) <= GLANCED).unwrap_or(LOOK_CLOSER);
+        let count = u16::try_from(count)
+            .ok()
+            .filter(|&count| usize::from(count) <= GLANCED)
+            .unwrap_or(LOOK_CLOSER);
         self.mark = self.mark & !COUNT_MASK | count;
     }
 
@@ -93,7 +99,15 @@ impl Glance {
 
 impl Plan {
     pub fn unread(pos: ChunkPos) -> Plan {
-        Plan { pos, count: 0, known: 0, looks: 0, sections: [0; PLANNED], surface: Surface::unread(), cells: [0; PLANNED] }
+        Plan {
+            pos,
+            count: 0,
+            known: 0,
+            looks: 0,
+            sections: [0; PLANNED],
+            surface: Surface::unread(),
+            cells: [0; PLANNED],
+        }
     }
 
     pub fn forget(&mut self, glance: &mut Glance) {
@@ -121,8 +135,15 @@ impl Plan {
         *self = Plan::unread(self.pos);
         *glance = Glance::unread(self.pos);
         let mut count = 0;
-        for (index, section) in chunk.sections.iter().take(sections).enumerate().filter(|(_, section)| section.is_randomly_ticking()) {
-            let (Some(kept), Ok(index)) = (self.sections.get_mut(count), u8::try_from(index)) else {
+        for (index, section) in chunk
+            .sections
+            .iter()
+            .take(sections)
+            .enumerate()
+            .filter(|(_, section)| section.is_randomly_ticking())
+        {
+            let (Some(kept), Ok(index)) = (self.sections.get_mut(count), u8::try_from(index))
+            else {
                 return;
             };
             *kept = index;
@@ -218,8 +239,14 @@ impl TickPlans {
         let mut last = std::mem::replace(&mut self.round, std::mem::take(&mut self.spare));
         let mut next = 0;
         for pos in chunk_map.random_ticking_chunks() {
-            let ahead = last.places[next..].iter().take(LOOKAHEAD).position(|place| place.pos == pos).map(|ahead| next + ahead);
-            let found = ahead.or_else(|| (next.saturating_sub(LOOKBEHIND)..next).find(|&at| last.places[at].pos == pos));
+            let ahead = last.places[next..]
+                .iter()
+                .take(LOOKAHEAD)
+                .position(|place| place.pos == pos)
+                .map(|ahead| next + ahead);
+            let found = ahead.or_else(|| {
+                (next.saturating_sub(LOOKBEHIND)..next).find(|&at| last.places[at].pos == pos)
+            });
             let Some(found) = found else {
                 self.add(pos);
                 continue;
@@ -229,7 +256,12 @@ impl TickPlans {
             last.places[found].plan = UNPLACED;
             next = next.max(found + 1);
         }
-        self.free.extend(last.places.iter().map(|place| place.plan).filter(|&plan| plan != UNPLACED));
+        self.free.extend(
+            last.places
+                .iter()
+                .map(|place| place.plan)
+                .filter(|&plan| plan != UNPLACED),
+        );
         last.glances.clear();
         last.places.clear();
         self.spare = last;
@@ -241,7 +273,10 @@ impl TickPlans {
 
     pub(super) fn at(&mut self, at: usize) -> Option<(&mut Plan, &mut Glance)> {
         let place = self.round.places.get(at)?;
-        Some((&mut self.plans[place.plan as usize], &mut self.round.glances[at]))
+        Some((
+            &mut self.plans[place.plan as usize],
+            &mut self.round.glances[at],
+        ))
     }
 }
 
@@ -260,7 +295,9 @@ impl Level {
             let mut random = self.random.current();
             let mut value = self.rand_value;
             let Halt { at, stop } = match rules.speed {
-                USUAL_SPEED => self.pass_quiet((&*ticked, from), USUAL_SPEED, &mut random, &mut value),
+                USUAL_SPEED => {
+                    self.pass_quiet((&*ticked, from), USUAL_SPEED, &mut random, &mut value)
+                }
                 speed => self.pass_quiet((&*ticked, from), speed, &mut random, &mut value),
             };
             *self.random = random;
@@ -275,25 +312,58 @@ impl Level {
     }
 
     #[inline(always)]
-    fn pass_quiet(&self, (ticked, from): (&TickPlans, usize), speed: i32, random: &mut LegacyRandom, rand_value: &mut i32) -> Halt {
+    fn pass_quiet(
+        &self,
+        (ticked, from): (&TickPlans, usize),
+        speed: i32,
+        random: &mut LegacyRandom,
+        rand_value: &mut i32,
+    ) -> Halt {
         let stamps = self.chunks.stamps();
-        let TickPlans { round: Round { glances, places }, plans, seen, .. } = ticked;
+        let TickPlans {
+            round: Round { glances, places },
+            plans,
+            seen,
+            ..
+        } = ticked;
         let mut drawn = random.clone();
         let mut value = *rand_value;
-        let mut halt = Halt { at: glances.len(), stop: None };
-        'chunks: for (at, (glance, place)) in (from..).zip(glances[from..].iter().zip(&places[from..])) {
+        let mut halt = Halt {
+            at: glances.len(),
+            stop: None,
+        };
+        'chunks: for (at, (glance, place)) in
+            (from..).zip(glances[from..].iter().zip(&places[from..]))
+        {
             let count = glance.count();
-            if count == LOOK_CLOSER || !stamps.slot_quiet_since(glance.slot(), *seen) || !drawn.misses::<PRECIPITATION_CHANCE>(speed) {
+            if count == LOOK_CLOSER
+                || !stamps.slot_quiet_since(glance.slot(), *seen)
+                || !drawn.misses::<PRECIPITATION_CHANCE>(speed)
+            {
                 halt.at = at;
                 break;
             }
             for (section, &layers) in glance.layers.iter().take(usize::from(count)).enumerate() {
                 for left in (0..speed).rev() {
                     let within = advance(&mut value);
-                    if layers >> within[1] & 1 == 0 || self.passes_planned(&plans[place.plan as usize], section, within, &mut drawn) {
+                    if layers >> within[1] & 1 == 0
+                        || self.passes_planned(
+                            &plans[place.plan as usize],
+                            section,
+                            within,
+                            &mut drawn,
+                        )
+                    {
                         continue;
                     }
-                    halt = Halt { at, stop: Some(Stop { section, remaining: left, within }) };
+                    halt = Halt {
+                        at,
+                        stop: Some(Stop {
+                            section,
+                            remaining: left,
+                            within,
+                        }),
+                    };
                     break 'chunks;
                 }
             }
@@ -304,12 +374,26 @@ impl Level {
     }
 
     #[inline(always)]
-    fn passes_planned(&self, plan: &Plan, section: usize, within: [i32; 3], random: &mut LegacyRandom) -> bool {
+    fn passes_planned(
+        &self,
+        plan: &Plan,
+        section: usize,
+        within: [i32; 3],
+        random: &mut LegacyRandom,
+    ) -> bool {
         let [x, y, z] = within;
-        let pos = [(plan.pos.0 << 4) + x, self.section_floor(plan.section(section)) + y, (plan.pos.1 << 4) + z];
+        let pos = [
+            (plan.pos.0 << 4) + x,
+            self.section_floor(plan.section(section)) + y,
+            (plan.pos.1 << 4) + z,
+        ];
         match plan.surface.verdict(pos) {
             Verdict::Nothing => true,
-            Verdict::Quiet { open } => self.passes_quiet_turf(pos, open && self.light.quiet_since(plan.pos, plan.surface.lights()), random),
+            Verdict::Quiet { open } => self.passes_quiet_turf(
+                pos,
+                open && self.light.quiet_since(plan.pos, plan.surface.lights()),
+                random,
+            ),
             Verdict::Unknown => !plan.may_tick(section, index_of(within)),
         }
     }
@@ -324,7 +408,9 @@ impl Level {
 
     pub(super) fn read_plan(&self, plan: &mut Plan, glance: &mut Glance) {
         match self.chunks.get(&plan.pos) {
-            Some(Slot { chunk, .. }) => plan.read(glance, chunk, self.dimension_type.section_count()),
+            Some(Slot { chunk, .. }) => {
+                plan.read(glance, chunk, self.dimension_type.section_count())
+            }
             None => plan.forget(glance),
         }
     }

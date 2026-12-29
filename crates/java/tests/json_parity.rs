@@ -140,22 +140,38 @@ fn strict_json_parses_like_gson() {
     inputs.push(nested(255));
     inputs.push(nested(256));
     let ours: Vec<String> = inputs.iter().map(|input| describe(input)).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/JsonParity.java", &[], inputs.join("\0").as_bytes());
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/JsonParity.java",
+        &[],
+        inputs.join("\0").as_bytes(),
+    );
     compare_lines(&vanilla, &ours);
 }
 
 #[test]
 fn lenient_json_parses_like_gson_parse_string() {
-    let mut inputs: Vec<String> = CASES.iter().chain(LENIENT_CASES).map(|case| (*case).to_owned()).collect();
+    let mut inputs: Vec<String> = CASES
+        .iter()
+        .chain(LENIENT_CASES)
+        .map(|case| (*case).to_owned())
+        .collect();
     inputs.push(nested(256));
     let ours: Vec<String> = inputs.iter().map(|input| describe_lenient(input)).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/JsonParity.java", &["lenient"], inputs.join("\0").as_bytes());
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/JsonParity.java",
+        &["lenient"],
+        inputs.join("\0").as_bytes(),
+    );
     compare_lines(&vanilla, &ours);
 }
 
 #[test]
 fn a_batch_parses_like_each_text_alone() {
-    let inputs: Vec<String> = (0..40_000).map(|index| CASES[index % CASES.len()].replace("ascii", &format!("ascii {index}"))).collect();
+    let inputs: Vec<String> = (0..40_000)
+        .map(|index| CASES[index % CASES.len()].replace("ascii", &format!("ascii {index}")))
+        .collect();
     let texts: Vec<&str> = inputs.iter().map(String::as_str).collect();
     let alone: Vec<String> = texts.iter().map(|text| describe(text)).collect();
     let batch: Vec<String> = parse_strict_all(&texts).into_iter().map(outcome).collect();

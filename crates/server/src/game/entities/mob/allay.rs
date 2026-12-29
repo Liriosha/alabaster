@@ -34,12 +34,20 @@ pub struct Allay {
 }
 
 pub fn constructed(mob: &mut MobState) {
-    let follow_range = mob.living.attributes.value(calcite_data::attribute_ids::FOLLOW_RANGE);
+    let follow_range = mob
+        .living
+        .attributes
+        .value(calcite_data::attribute_ids::FOLLOW_RANGE);
     mob.navigation = Navigation::of(NavigationKind::Flying, &mob.living);
     mob.navigation.path.set_can_open_doors(false);
     mob.navigation.path.set_can_float(true);
-    mob.navigation.path.set_required_path_length_for(REQUIRED_PATH_LENGTH, follow_range);
-    mob.controls.movement.style = MoveStyle::Flying { max_turn: FLYING_MAX_TURN, hovers_in_place: true };
+    mob.navigation
+        .path
+        .set_required_path_length_for(REQUIRED_PATH_LENGTH, follow_range);
+    mob.controls.movement.style = MoveStyle::Flying {
+        max_turn: FLYING_MAX_TURN,
+        hovers_in_place: true,
+    };
 }
 
 pub fn is_allay(entity: &Entity) -> bool {
@@ -69,7 +77,9 @@ pub fn voice(holding: bool, voice: Voice) -> Option<u32> {
 }
 
 pub fn can_add(inventory: Option<&ItemStack>, stack: &ItemStack) -> bool {
-    inventory.is_none_or(|held| held.same_item_same_components(stack) && held.count < held.max_stack_size())
+    inventory.is_none_or(|held| {
+        held.same_item_same_components(stack) && held.count < held.max_stack_size()
+    })
 }
 
 pub fn add(inventory: &mut Option<ItemStack>, stack: &ItemStack) -> i32 {
@@ -88,7 +98,8 @@ pub fn add(inventory: &mut Option<ItemStack>, stack: &ItemStack) -> i32 {
 }
 
 fn considers_equal(first: &ItemStack, second: &ItemStack) -> bool {
-    first.item == second.item && first.component(POTION_CONTENTS) == second.component(POTION_CONTENTS)
+    first.item == second.item
+        && first.component(POTION_CONTENTS) == second.component(POTION_CONTENTS)
 }
 
 pub fn equipment_has_changed(previous: Option<&ItemStack>, current: Option<&ItemStack>) -> bool {
@@ -99,8 +110,15 @@ pub fn equipment_has_changed(previous: Option<&ItemStack>, current: Option<&Item
     }
 }
 
-pub fn wants_to_pick_up(allay: &Allay, held: Option<&ItemStack>, griefing: bool, stack: &ItemStack) -> bool {
-    held.is_some_and(|held| griefing && can_add(allay.inventory.as_ref(), stack) && considers_equal(held, stack))
+pub fn wants_to_pick_up(
+    allay: &Allay,
+    held: Option<&ItemStack>,
+    griefing: bool,
+    stack: &ItemStack,
+) -> bool {
+    held.is_some_and(|held| {
+        griefing && can_add(allay.inventory.as_ref(), stack) && considers_equal(held, stack)
+    })
 }
 
 pub fn pick_up(entity: &mut Entity, stack: &ItemStack, griefing: bool) -> Option<i32> {
@@ -109,7 +127,9 @@ pub fn pick_up(entity: &mut Entity, stack: &ItemStack, griefing: bool) -> Option
     let MobKind::Allay(allay) = &mut mob.kind else {
         return None;
     };
-    if !wants_to_pick_up(allay, held.as_ref(), griefing, stack) || !can_add(allay.inventory.as_ref(), stack) {
+    if !wants_to_pick_up(allay, held.as_ref(), griefing, stack)
+        || !can_add(allay.inventory.as_ref(), stack)
+    {
         return None;
     }
     let left = add(&mut allay.inventory, stack);
@@ -117,11 +137,14 @@ pub fn pick_up(entity: &mut Entity, stack: &ItemStack, griefing: bool) -> Option
 }
 
 pub fn cooling_down(memories: Option<&calcite_ai::brain::Memories>) -> bool {
-    memories.is_some_and(|memories| memories.has(calcite_ai::brain::MemoryKind::ItemPickupCooldownTicks))
+    memories.is_some_and(|memories| {
+        memories.has(calcite_ai::brain::MemoryKind::ItemPickupCooldownTicks)
+    })
 }
 
 pub fn can_pick_up_loot(mob: &MobState) -> bool {
-    !cooling_down(mob.thinker.as_deref().map(|thinker| &thinker.mind.memories)) && holding(mob).is_some()
+    !cooling_down(mob.thinker.as_deref().map(|thinker| &thinker.mind.memories))
+        && holding(mob).is_some()
 }
 
 pub fn drop_equipment(entity: &mut Entity, effects: &mut Vec<crate::game::entities::tick::Effect>) {
@@ -129,7 +152,12 @@ pub fn drop_equipment(entity: &mut Entity, effects: &mut Vec<crate::game::entiti
     let MobKind::Allay(allay) = &mut mob.kind else {
         return;
     };
-    effects.extend(allay.inventory.take().map(crate::game::entities::tick::Effect::Drop));
+    effects.extend(
+        allay
+            .inventory
+            .take()
+            .map(crate::game::entities::tick::Effect::Drop),
+    );
     let Some(held) = mob.equipment.get(EquipmentSlot::MainHand).cloned() else {
         return;
     };
@@ -151,7 +179,14 @@ pub fn liked_player(entity: &Entity) -> Option<u128> {
     if !is_allay(entity) {
         return None;
     }
-    super::state(entity).and_then(|mob| mob.thinker.as_deref()).and_then(|thinker| thinker.mind.memories.get_copy(calcite_ai::brain::keys::LIKED_PLAYER))
+    super::state(entity)
+        .and_then(|mob| mob.thinker.as_deref())
+        .and_then(|thinker| {
+            thinker
+                .mind
+                .memories
+                .get_copy(calcite_ai::brain::keys::LIKED_PLAYER)
+        })
 }
 
 pub fn set_duplication_cooldown(allay: &mut Allay, data: &mut SynchedData, cooldown: i64) {
@@ -174,15 +209,25 @@ pub fn can_duplicate(data: &SynchedData) -> bool {
 
 impl Allay {
     pub fn save(&self, put: &mut impl FnMut(&str, Tag)) {
-        put(INVENTORY, Tag::List(self.inventory.iter().map(ItemStack::encode).collect()));
+        put(
+            INVENTORY,
+            Tag::List(self.inventory.iter().map(ItemStack::encode).collect()),
+        );
         put(LISTENER, self.vibrations.save());
-        put(DUPLICATION_COOLDOWN_KEY, Tag::Long(self.duplication_cooldown));
+        put(
+            DUPLICATION_COOLDOWN_KEY,
+            Tag::Long(self.duplication_cooldown),
+        );
     }
 
     pub fn load(&mut self, tag: &Compound, data: &mut SynchedData) {
         if let Some(saved) = tag.list(INVENTORY) {
             self.inventory = None;
-            for stack in saved.iter().filter_map(ItemStack::decode).filter(|stack| !stack.is_empty()) {
+            for stack in saved
+                .iter()
+                .filter_map(ItemStack::decode)
+                .filter(|stack| !stack.is_empty())
+            {
                 add(&mut self.inventory, &stack);
             }
         }

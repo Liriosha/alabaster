@@ -133,7 +133,10 @@ impl Cells {
             let dz = cell.z[order].wrapping_sub(self.z);
             dx.wrapping_mul(dx).wrapping_add(dz.wrapping_mul(dz))
         });
-        self.nearest.rank(across, cell.y.map(|center| center.wrapping_sub(self.lowest_y)));
+        self.nearest.rank(
+            across,
+            cell.y.map(|center| center.wrapping_sub(self.lowest_y)),
+        );
         self.ranked = true;
     }
 }

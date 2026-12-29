@@ -1,10 +1,10 @@
 use calcite_random::RandomSource;
 
 use crate::combat::Prey;
-use crate::goals::target::NearestAttackableTargetGoal;
 use crate::flags::{Flag, Flags};
 use crate::goals::patrol::PatrollerView;
 use crate::goals::raid::RaiderView;
+use crate::goals::target::NearestAttackableTargetGoal;
 use crate::selector::Goal;
 
 const LOOK_SPEED: f32 = 30.0;
@@ -29,12 +29,15 @@ pub struct HoldGroundAttackGoal {
 
 impl HoldGroundAttackGoal {
     pub fn new(hostile_radius: f32) -> HoldGroundAttackGoal {
-        HoldGroundAttackGoal { hostile_radius_sqr: hostile_radius * hostile_radius }
+        HoldGroundAttackGoal {
+            hostile_radius_sqr: hostile_radius * hostile_radius,
+        }
     }
 }
 
 fn hurt_by_player<C: IllagerView>(mob: &C) -> bool {
-    mob.last_hurt_by_mob().is_some_and(|(id, _)| mob.players().iter().any(|player| player.glimpse.id == id))
+    mob.last_hurt_by_mob()
+        .is_some_and(|(id, _)| mob.players().iter().any(|player| player.glimpse.id == id))
 }
 
 impl<C: IllagerView> Goal<C> for HoldGroundAttackGoal {
@@ -43,7 +46,11 @@ impl<C: IllagerView> Goal<C> for HoldGroundAttackGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        !mob.in_raid() && mob.patrolling() && mob.target().is_some() && !mob.aggressive() && !hurt_by_player(mob)
+        !mob.in_raid()
+            && mob.patrolling()
+            && mob.target().is_some()
+            && !mob.aggressive()
+            && !hurt_by_player(mob)
     }
 
     fn start(&mut self, mob: &mut C) {
@@ -69,7 +76,11 @@ impl<C: IllagerView> Goal<C> for HoldGroundAttackGoal {
             return;
         };
         if mob.distance_to_sqr(target.position) > f64::from(self.hostile_radius_sqr) {
-            mob.controls().look.set_look_at_with([target.position[0], target.eye_y, target.position[2]], LOOK_SPEED, LOOK_SPEED);
+            mob.controls().look.set_look_at_with(
+                [target.position[0], target.eye_y, target.position[2]],
+                LOOK_SPEED,
+                LOOK_SPEED,
+            );
             if mob.random().next_int_bounded(AMBIENT_CHANCE) == 0 {
                 mob.play_ambient_sound();
             }
@@ -85,7 +96,9 @@ pub struct JohnnyAttackGoal {
 
 impl JohnnyAttackGoal {
     pub fn new(prey: Prey) -> JohnnyAttackGoal {
-        JohnnyAttackGoal { nearest: NearestAttackableTargetGoal::with(prey, 0, true, None).sparing(UNATTACKABLE) }
+        JohnnyAttackGoal {
+            nearest: NearestAttackableTargetGoal::with(prey, 0, true, None).sparing(UNATTACKABLE),
+        }
     }
 }
 

@@ -3,9 +3,9 @@ use super::members::Member;
 use super::mob;
 use super::projectile::{Splash, splash_area, within_splash};
 use crate::game::Game;
-use crate::messages::ConnectionId;
 use crate::game::inside::extinguish_fire;
 use crate::game::play::PlayListener;
+use crate::messages::ConnectionId;
 
 const WATER_DAMAGE: f32 = 1.0;
 const REHYDRATION: i32 = 1800;
@@ -23,24 +23,39 @@ impl Game {
         if brew.extinguishes {
             for connection in self.burning_players(level, splash, &area) {
                 let mut others = Vec::new();
-                self.with_arena(connection, &mut others, |player, arena| player.extinguish_fire(arena));
-                for outcome in self.player_mut(connection).map(PlayListener::take_inside_outcomes).unwrap_or_default() {
+                self.with_arena(connection, &mut others, |player, arena| {
+                    player.extinguish_fire(arena)
+                });
+                for outcome in self
+                    .player_mut(connection)
+                    .map(PlayListener::take_inside_outcomes)
+                    .unwrap_or_default()
+                {
                     self.apply_inside_outcome(level, None, outcome);
                 }
                 self.broadcast_from(connection, &others);
             }
         }
         if brew.rehydrates {
-            for id in self.entities[level].members_near(&area).into_iter().filter_map(|member| match member {
-                Member::Entity(id) => Some(id),
-                Member::Player(_) => None,
-            }) {
+            for id in self.entities[level]
+                .members_near(&area)
+                .into_iter()
+                .filter_map(|member| match member {
+                    Member::Entity(id) => Some(id),
+                    Member::Player(_) => None,
+                })
+            {
                 self.rehydrate(level, id, &area);
             }
         }
     }
 
-    fn burning_players(&self, level: usize, splash: &Splash, area: &crate::physics::Aabb) -> Vec<ConnectionId> {
+    fn burning_players(
+        &self,
+        level: usize,
+        splash: &Splash,
+        area: &crate::physics::Aabb,
+    ) -> Vec<ConnectionId> {
         self.entities[level]
             .members_near(area)
             .into_iter()
@@ -53,7 +68,10 @@ impl Game {
                     let [x, y, z] = player.position();
                     let [cx, cy, cz] = splash.center;
                     let (dx, dy, dz) = (x - cx, y - cy, z - cz);
-                    player.remaining_fire_ticks() > 0 && player.is_alive() && player.bounding_box(&self.shared).intersects(area) && within_splash(dx * dx + dy * dy + dz * dz)
+                    player.remaining_fire_ticks() > 0
+                        && player.is_alive()
+                        && player.bounding_box(&self.shared).intersects(area)
+                        && within_splash(dx * dx + dy * dy + dz * dz)
                 })
             })
             .collect()
@@ -69,13 +87,21 @@ impl Game {
             })
             .filter(|&id| {
                 self.entities[level].get(id).is_some_and(|entity| {
-                    mob::state(entity).is_some() && entity.bounding_box().intersects(area) && (mob::sensitive_to_water(entity) || entity.on_fire())
+                    mob::state(entity).is_some()
+                        && entity.bounding_box().intersects(area)
+                        && (mob::sensitive_to_water(entity) || entity.on_fire())
                 })
             })
             .collect()
     }
 
-    fn soak_mob(&mut self, level: usize, (potion, id): (i32, i32), splash: &Splash, owner: Option<u128>) {
+    fn soak_mob(
+        &mut self,
+        level: usize,
+        (potion, id): (i32, i32),
+        splash: &Splash,
+        owner: Option<u128>,
+    ) {
         let Some(entity) = self.entities[level].get(id) else {
             return;
         };
@@ -95,7 +121,16 @@ impl Game {
             let on_fire = entity.on_fire();
             if extinguishes && on_fire && mob::health(&entity.data) > 0.0 && !entity.removed {
                 let old_position = entity.body.position;
-                let mut insider = EntityInsider { entity, old_position, place: mob::Place { world: place.world, level: place.level, store: None }, effects };
+                let mut insider = EntityInsider {
+                    entity,
+                    old_position,
+                    place: mob::Place {
+                        world: place.world,
+                        level: place.level,
+                        store: None,
+                    },
+                    effects,
+                };
                 extinguish_fire(&mut insider);
             }
         });

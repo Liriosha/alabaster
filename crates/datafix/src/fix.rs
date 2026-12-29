@@ -18,7 +18,12 @@ pub struct Cx<'a> {
 
 impl<'a> Cx<'a> {
     pub fn new(key: u32, root: Ty, data: &'a mut Tag) -> Cx<'a> {
-        Cx { key, root, data, refusal: None }
+        Cx {
+            key,
+            root,
+            data,
+            refusal: None,
+        }
     }
 
     pub fn refuse(&mut self, exception: &'static str) {

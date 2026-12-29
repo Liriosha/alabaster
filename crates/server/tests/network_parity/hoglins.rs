@@ -29,7 +29,8 @@ const AWAY: &[&str] = &["tp @s 0.5 -60 -20 0 0"];
 const BACK: &[&str] = &[HOME, UNTEAM];
 const PLAIN: &str = r#"summon hoglin 2.5 -60 0.5 {UUID:[I;7,7,7,1],NoAI:1b,Rotation:[90f,0f],DeathLootTableSeed:11L,Tags:["plain"]}"#;
 const BABY: &str = r#"summon hoglin -1.5 -60 0.5 {UUID:[I;7,7,7,2],NoAI:1b,Age:-24000,DeathLootTableSeed:12L,Tags:["baby"]}"#;
-const LOVER: &str = r#"summon hoglin 0.5 -60 3.5 {UUID:[I;7,7,7,3],NoAI:1b,InLove:200,Tags:["lover"]}"#;
+const LOVER: &str =
+    r#"summon hoglin 0.5 -60 3.5 {UUID:[I;7,7,7,3],NoAI:1b,InLove:200,Tags:["lover"]}"#;
 const FUNGUS: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:crimson_fungus 3"];
 const EMPTY: &[&str] = &["item replace entity @s weapon.mainhand with minecraft:air"];
 const KINDS: &[&str] = &[
@@ -60,7 +61,11 @@ const RECORDS: &[&str] = &[
     "attribute @e[tag=zbaby,limit=1] minecraft:attack_damage base get",
     "attribute @e[tag=zog,limit=1] minecraft:attack_damage base get",
 ];
-const LOOT: &[&str] = &["loot give @s kill @e[tag=plain,limit=1]", "loot give @s kill @e[tag=zog,limit=1]", "clear @s"];
+const LOOT: &[&str] = &[
+    "loot give @s kill @e[tag=plain,limit=1]",
+    "loot give @s kill @e[tag=zog,limit=1]",
+    "clear @s",
+];
 const SLAIN: &[&str] = &[
     "gamerule mob_drops true",
     "damage @e[tag=plain,limit=1] 100 minecraft:generic",
@@ -95,11 +100,23 @@ const KIN: &[&str] = &[
     r#"summon hoglin 0.5 -60 2.1 {UUID:[I;7,7,6,2],Silent:1b,PersistenceRequired:1b,Tags:["kin"],attributes:[{id:"minecraft:movement_speed",base:0.0d},{id:"minecraft:attack_damage",base:1.0d}]}"#,
 ];
 const WARM_UP: u64 = 41;
-const PROVOKE: &[&str] = &["gamemode survival", "damage @e[tag=boar,limit=1] 1 minecraft:player_attack by @s"];
+const PROVOKE: &[&str] = &[
+    "gamemode survival",
+    "damage @e[tag=boar,limit=1] 1 minecraft:player_attack by @s",
+];
 const FIGHT_TICKS: u64 = 4;
-const FOUGHT: &[&str] = &["data get entity @s Health", "data get entity @e[tag=boar,limit=1] Health"];
-const CALM: &[&str] = &["gamemode creative", "effect give @s minecraft:instant_health 1 5 true"];
-const BOARS_GONE: &[&str] = &["execute as @e[type=hoglin] run data merge entity @s {Silent:1b}", "kill @e[type=hoglin]"];
+const FOUGHT: &[&str] = &[
+    "data get entity @s Health",
+    "data get entity @e[tag=boar,limit=1] Health",
+];
+const CALM: &[&str] = &[
+    "gamemode creative",
+    "effect give @s minecraft:instant_health 1 5 true",
+];
+const BOARS_GONE: &[&str] = &[
+    "execute as @e[type=hoglin] run data merge entity @s {Silent:1b}",
+    "kill @e[type=hoglin]",
+];
 const DYING_TICKS: u64 = 25;
 const HALF_SHIELD: &[&str] = &[
     "item replace entity @s weapon.offhand with minecraft:shield[minecraft:blocks_attacks={damage_reductions:[{base:0f,factor:0.5f}]}]",
@@ -107,10 +124,21 @@ const HALF_SHIELD: &[&str] = &[
 ];
 const GORER: &str = r#"summon hoglin 2.1 -60 0.5 {UUID:[I;7,7,6,4],Silent:1b,PersistenceRequired:1b,Tags:["boar"],attributes:[{id:"minecraft:movement_speed",base:0.0d},{id:"minecraft:attack_damage",base:1.0d},{id:"minecraft:attack_knockback",base:0.0d}]}"#;
 const EAST: [f32; 2] = [-90.0, 0.0];
-const UNSHIELDED: &[&str] = &["item replace entity @s weapon.offhand with minecraft:air", "attribute @s minecraft:knockback_resistance base set 1"];
+const UNSHIELDED: &[&str] = &[
+    "item replace entity @s weapon.offhand with minecraft:air",
+    "attribute @s minecraft:knockback_resistance base set 1",
+];
 const TUSKER: &str = r#"summon zoglin 2.1 -60 0.5 {UUID:[I;7,7,6,3],Silent:1b,PersistenceRequired:1b,Tags:["tusker"],attributes:[{id:"minecraft:movement_speed",base:0.0d},{id:"minecraft:attack_damage",base:1.0d}]}"#;
-const PROVOKE_ZOGLIN: &[&str] = &["gamemode survival", "damage @e[tag=tusker,limit=1] 1 minecraft:player_attack by @s"];
-const ZOGLIN_GONE: &[&str] = &["gamemode creative", "kill @e[type=zoglin]", "attribute @s minecraft:knockback_resistance base reset", UNTEAM];
+const PROVOKE_ZOGLIN: &[&str] = &[
+    "gamemode survival",
+    "damage @e[tag=tusker,limit=1] 1 minecraft:player_attack by @s",
+];
+const ZOGLIN_GONE: &[&str] = &[
+    "gamemode creative",
+    "kill @e[type=zoglin]",
+    "attribute @s minecraft:knockback_resistance base reset",
+    UNTEAM,
+];
 
 const PENS: &[&str] = &[
     "gamerule random_tick_speed 0",
@@ -161,7 +189,12 @@ fn summon(session: &mut Session, commands: &[&str]) -> i32 {
 }
 
 fn use_on(target: i32) -> Vec<u8> {
-    play::interact(&play::InteractRequest { entity: target, hand: 0, location: [0.0, 0.5, 0.0], secondary: false })
+    play::interact(&play::InteractRequest {
+        entity: target,
+        hand: 0,
+        location: [0.0, 0.5, 0.0],
+        secondary: false,
+    })
 }
 
 fn herd(session: &mut Session) {
@@ -191,7 +224,10 @@ fn herd(session: &mut Session) {
 fn fight(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     session.transcript.mask_mob_heads = true;
-    session.transcript.hidden_mover_kinds.extend([type_id(HOGLIN), type_id(ZOGLIN)]);
+    session
+        .transcript
+        .hidden_mover_kinds
+        .extend([type_id(HOGLIN), type_id(ZOGLIN)]);
     commands::run(session, CELL);
     let summoned = synced_command(session, BOAR, SETTLE);
     commands::run(session, KIN);
@@ -208,7 +244,11 @@ fn fight(session: &mut Session) {
     commands::run(session, HALF_SHIELD);
     commands::run(session, &[GORER]);
     step_ticks_in_phase(session, summoned, WARM_UP);
-    session.step("raises a shield that blocks half toward the hoglin", &[Sequence::starting_at(1).use_item(OFF_HAND, EAST)], SETTLE);
+    session.step(
+        "raises a shield that blocks half toward the hoglin",
+        &[Sequence::starting_at(1).use_item(OFF_HAND, EAST)],
+        SETTLE,
+    );
     commands::run(session, PROVOKE);
     step_ticks_in_phase(session, summoned, FIGHT_TICKS);
     commands::run(session, FOUGHT);

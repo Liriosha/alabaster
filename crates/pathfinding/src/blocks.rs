@@ -55,11 +55,19 @@ pub struct BlockPathTypes {
 impl BlockPathTypes {
     pub fn new(tags: &TagSet) -> BlockPathTypes {
         let facts = &generated::STATE_FACTS;
-        assert_eq!(facts.len(), BlockState::count(), "the pathfinding extractor and calcite-data disagree on the block states");
+        assert_eq!(
+            facts.len(),
+            BlockState::count(),
+            "the pathfinding extractor and calcite-data disagree on the block states"
+        );
         let names = &tuning().blocks;
         let fluids = &tuning().fluids;
         let groups = Groups {
-            tagged: tuning().tagged.iter().map(|(path_type, tag)| (*path_type, group(tags, std::slice::from_ref(tag), &[]))).collect(),
+            tagged: tuning()
+                .tagged
+                .iter()
+                .map(|(path_type, tag)| (*path_type, group(tags, std::slice::from_ref(tag), &[])))
+                .collect(),
             burning: group(tags, &names.burning_tags, &names.burning_blocks),
             campfire: group(tags, &names.campfire_tags, &[]),
             fence: group(tags, &names.fence_tags, &[]),
@@ -80,9 +88,15 @@ impl BlockPathTypes {
         for (id, &fact) in facts.iter().enumerate() {
             let state = BlockState::from_id(id as u16).expect("the extractor lists every state");
             let mut fact = fact;
-            while let Some(&&(_, computation, tag, fluid)) = tagged.peek().filter(|rule| rule.0 as usize == id) {
+            while let Some(&&(_, computation, tag, fluid)) =
+                tagged.peek().filter(|rule| rule.0 as usize == id)
+            {
                 tagged.next();
-                let members = if tag == 0 { &groups.water } else { &groups.lava };
+                let members = if tag == 0 {
+                    &groups.water
+                } else {
+                    &groups.lava
+                };
                 if members.contains(&u32::from(fluid)) {
                     fact ^= 1 << computation;
                 }
@@ -98,13 +112,18 @@ impl BlockPathTypes {
     pub fn current() -> Arc<BlockPathTypes> {
         static CURRENT: RwLock<Option<(Arc<TagSet>, Arc<BlockPathTypes>)>> = RwLock::new(None);
         let tags = calcite_data::tags();
-        if let Some((built_from, types)) = CURRENT.read().expect("the path type lock is never poisoned").as_ref()
+        if let Some((built_from, types)) = CURRENT
+            .read()
+            .expect("the path type lock is never poisoned")
+            .as_ref()
             && Arc::ptr_eq(built_from, &tags)
         {
             return Arc::clone(types);
         }
         let types = Arc::new(BlockPathTypes::new(&tags));
-        *CURRENT.write().expect("the path type lock is never poisoned") = Some((tags, Arc::clone(&types)));
+        *CURRENT
+            .write()
+            .expect("the path type lock is never poisoned") = Some((tags, Arc::clone(&types)));
         types
     }
 
@@ -121,7 +140,12 @@ impl BlockPathTypes {
         self.flag(state, flag)
     }
 
-    pub fn collision_top(&self, state: BlockState, getter: &impl BlockGetter, pos: [i32; 3]) -> Option<f64> {
+    pub fn collision_top(
+        &self,
+        state: BlockState,
+        getter: &impl BlockGetter,
+        pos: [i32; 3],
+    ) -> Option<f64> {
         if !state.has_dynamic_shape() {
             return self.tops[usize::from(state.id())];
         }
@@ -217,7 +241,11 @@ impl Groups {
 
     fn path_type(&self, state: BlockState, fact: u16, flags: u16) -> PathType {
         let block = state.block().id();
-        if let Some((path_type, _)) = self.tagged.iter().find(|(_, blocks)| blocks.contains(&block)) {
+        if let Some((path_type, _)) = self
+            .tagged
+            .iter()
+            .find(|(_, blocks)| blocks.contains(&block))
+        {
             return *path_type;
         }
         if flags & LAVA != 0 {
@@ -243,7 +271,11 @@ impl Groups {
         if fact & FACT_LAND == 0 {
             return PathType::Blocked;
         }
-        if flags & WATER != 0 { PathType::Water } else { PathType::Open }
+        if flags & WATER != 0 {
+            PathType::Water
+        } else {
+            PathType::Open
+        }
     }
 }
 
@@ -259,11 +291,19 @@ fn group(tags: &TagSet, tag_names: &[String], block_names: &[String]) -> HashSet
         .map(|&id| id as u16)
         .collect();
     for name in block_names {
-        blocks.insert(Block::from_name(name).unwrap_or_else(|| panic!("{name} is not a block")).id());
+        blocks.insert(
+            Block::from_name(name)
+                .unwrap_or_else(|| panic!("{name} is not a block"))
+                .id(),
+        );
     }
     blocks
 }
 
 fn fluid_tag(tags: &TagSet, name: &str) -> HashSet<u32> {
-    tags.get(FLUID_REGISTRY, name).unwrap_or_default().iter().copied().collect()
+    tags.get(FLUID_REGISTRY, name)
+        .unwrap_or_default()
+        .iter()
+        .copied()
+        .collect()
 }

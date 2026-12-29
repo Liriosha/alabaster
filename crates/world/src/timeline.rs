@@ -8,7 +8,12 @@ pub fn step<T>(alpha: f32, from: T, to: T) -> T {
     if alpha >= STEP_THRESHOLD { to } else { from }
 }
 
-pub fn sample_track<T: Copy>(keyframes: &[(i32, T)], period: Option<i32>, ticks: i64, lerp: fn(f32, T, T) -> T) -> T {
+pub fn sample_track<T: Copy>(
+    keyframes: &[(i32, T)],
+    period: Option<i32>,
+    ticks: i64,
+    lerp: fn(f32, T, T) -> T,
+) -> T {
     sample_eased_track(keyframes, period, ticks, |alpha| alpha, lerp)
 }
 
@@ -29,7 +34,11 @@ pub fn sample_eased_track<T: Copy>(
     if let Some(period) = period {
         segments.push((last.0 - period, last.1, first.0, first.1));
     }
-    segments.extend(keyframes.windows(2).map(|pair| (pair[0].0, pair[0].1, pair[1].0, pair[1].1)));
+    segments.extend(
+        keyframes
+            .windows(2)
+            .map(|pair| (pair[0].0, pair[0].1, pair[1].0, pair[1].1)),
+    );
     if let Some(period) = period {
         segments.push((last.0, last.1, first.0 + period, first.1));
     }

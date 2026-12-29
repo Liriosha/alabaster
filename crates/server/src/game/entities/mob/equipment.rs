@@ -35,13 +35,19 @@ pub struct MobEquipment {
 }
 
 fn slot_named(name: &str) -> Option<EquipmentSlot> {
-    EquipmentSlot::VALUES.into_iter().find(|slot| slot.name() == name)
+    EquipmentSlot::VALUES
+        .into_iter()
+        .find(|slot| slot.name() == name)
 }
 
 pub fn is_armor(slot: EquipmentSlot) -> bool {
     matches!(
         slot,
-        EquipmentSlot::Feet | EquipmentSlot::Legs | EquipmentSlot::Chest | EquipmentSlot::Head | EquipmentSlot::Body
+        EquipmentSlot::Feet
+            | EquipmentSlot::Legs
+            | EquipmentSlot::Chest
+            | EquipmentSlot::Head
+            | EquipmentSlot::Body
     )
 }
 
@@ -110,7 +116,11 @@ impl MobEquipment {
     fn mark(&mut self, slot: EquipmentSlot, filled: bool) {
         self.upkeep = Upkeep::Unchecked;
         let bit = 1 << slot as u8;
-        self.filled = if filled { self.filled | bit } else { self.filled & !bit };
+        self.filled = if filled {
+            self.filled | bit
+        } else {
+            self.filled & !bit
+        };
     }
 
     pub fn tick(&mut self, level: &Level) {
@@ -118,7 +128,11 @@ impl MobEquipment {
             return;
         }
         for slot in EquipmentSlot::VALUES {
-            if let Some(ticked) = self.get(slot).filter(|stack| is_compass(stack)).and_then(|stack| lodestone_tick(stack, level)) {
+            if let Some(ticked) = self
+                .get(slot)
+                .filter(|stack| is_compass(stack))
+                .and_then(|stack| lodestone_tick(stack, level))
+            {
                 self.items[slot as usize] = Some(ticked);
                 self.mark(slot, true);
             }
@@ -141,12 +155,25 @@ impl MobEquipment {
         self.drop_chances[slot as usize] = GUARANTEED_DROP_CHANCE;
     }
 
-    pub fn detect_changes(&mut self, entity_id: i32, attributes: &mut Attributes, has_changed: Option<HasChanged>) -> Detected {
+    pub fn detect_changes(
+        &mut self,
+        entity_id: i32,
+        attributes: &mut Attributes,
+        has_changed: Option<HasChanged>,
+    ) -> Detected {
         let compared = self.upkeep != Upkeep::Unchecked && has_changed.is_none();
         if compared || self.is_settled_bare() {
-            return Detected { packets: Vec::new(), changed: Vec::new() };
+            return Detected {
+                packets: Vec::new(),
+                changed: Vec::new(),
+            };
         }
-        let MobEquipment { items, sent, upkeep, .. } = self;
+        let MobEquipment {
+            items,
+            sent,
+            upkeep,
+            ..
+        } = self;
         *upkeep = match has_changed {
             Some(_) => Upkeep::Unchecked,
             None if items.iter().flatten().any(needs_upkeep) => Upkeep::EveryTick,
@@ -183,20 +210,33 @@ impl MobEquipment {
         self.items = Default::default();
         self.filled = 0;
         self.upkeep = Upkeep::Unchecked;
-        for (slot, stack) in tag.get(EQUIPMENT_KEY).map(ItemStack::decode_equipment).unwrap_or_default() {
+        for (slot, stack) in tag
+            .get(EQUIPMENT_KEY)
+            .map(ItemStack::decode_equipment)
+            .unwrap_or_default()
+        {
             self.set(slot, Some(stack));
         }
         self.drop_chances = [DEFAULT_DROP_CHANCE; SLOTS];
         if let Some(chances) = tag.compound(DROP_CHANCES_KEY) {
             for (name, value) in chances.iter() {
-                if let (Some(slot), Some(chance)) = (slot_named(name), value.float_value().filter(|chance| *chance >= 0.0)) {
+                if let (Some(slot), Some(chance)) = (
+                    slot_named(name),
+                    value.float_value().filter(|chance| *chance >= 0.0),
+                ) {
                     self.drop_chances[slot as usize] = chance;
                 }
             }
         }
     }
 
-    pub fn can_replace(&self, attributes: &Attributes, new: &ItemStack, slot: EquipmentSlot, preferred: Option<&str>) -> bool {
+    pub fn can_replace(
+        &self,
+        attributes: &Attributes,
+        new: &ItemStack,
+        slot: EquipmentSlot,
+        preferred: Option<&str>,
+    ) -> bool {
         let Some(current) = self.get(slot) else {
             return true;
         };
@@ -205,7 +245,8 @@ impl MobEquipment {
                 return false;
             }
             let defense = |stack: &ItemStack| approximate(attributes, stack, ARMOR, slot);
-            let toughness = |stack: &ItemStack| approximate(attributes, stack, ARMOR_TOUGHNESS, slot);
+            let toughness =
+                |stack: &ItemStack| approximate(attributes, stack, ARMOR_TOUGHNESS, slot);
             if defense(new) != defense(current) {
                 return defense(new) > defense(current);
             }
@@ -253,8 +294,17 @@ impl Worn for Items<'_> {
     }
 }
 
-fn approximate(attributes: &Attributes, stack: &ItemStack, attribute: usize, slot: EquipmentSlot) -> f64 {
-    let base = if attributes.has_attribute(attribute) { attributes.base(attribute) } else { 0.0 };
+fn approximate(
+    attributes: &Attributes,
+    stack: &ItemStack,
+    attribute: usize,
+    slot: EquipmentSlot,
+) -> f64 {
+    let base = if attributes.has_attribute(attribute) {
+        attributes.base(attribute)
+    } else {
+        0.0
+    };
     stack.attribute_with(attribute, base, slot)
 }
 

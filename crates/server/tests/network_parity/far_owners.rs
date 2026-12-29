@@ -30,7 +30,10 @@ const LOOKS: &[&str] = &[
     "kill @e[tag=stray]",
 ];
 const HOME: &str = "tp @s 0.5 -60 0.5";
-const UNLOAD: &[&str] = &["execute in minecraft:the_end run forceload remove 192 0 207 31", "gamerule mob_drops true"];
+const UNLOAD: &[&str] = &[
+    "execute in minecraft:the_end run forceload remove 192 0 207 31",
+    "gamerule mob_drops true",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, far)])
@@ -41,8 +44,12 @@ fn far(session: &mut Session) {
     commands::run(session, PEN);
     session.step("/tp to the floor", &[play::chat_command(AWAY)], ARRIVAL);
     let owner = uuid_array(OPERATOR);
-    let wolf = format!(r#"execute in minecraft:the_end run summon wolf 200.5 64 30.5 {{Silent:1b,PersistenceRequired:1b,Tags:["stray"],UUID:[I;1,2,3,4],Owner:{owner}}}"#);
-    let tnt = format!("execute in minecraft:the_end run summon tnt 200.5 64 3.5 {{fuse:1,owner:{owner}}}");
+    let wolf = format!(
+        r#"execute in minecraft:the_end run summon wolf 200.5 64 30.5 {{Silent:1b,PersistenceRequired:1b,Tags:["stray"],UUID:[I;1,2,3,4],Owner:{owner}}}"#
+    );
+    let tnt = format!(
+        "execute in minecraft:the_end run summon tnt 200.5 64 3.5 {{fuse:1,owner:{owner}}}"
+    );
     commands::run(session, &[wolf.as_str(), tnt.as_str()]);
     session.step("waits for the wolf and the blast", &[], WAIT);
     commands::run(session, LOOKS);

@@ -20,8 +20,21 @@ fn explore(party: &mut Party<'_>) {
     party.join(OPERATOR);
     party.step(OPERATOR, "shortens view", &[short_view()]);
     party.confirm_teleports(OPERATOR);
-    party.step(OPERATOR, "flies", &[play::chat_command("gamemode creative")]);
-    party.step(OPERATOR, "takes off", &[play::player_abilities_request(true)]);
-    party.step_while_generating(OPERATOR, "travels far away", &[play::chat_command(FAR)], GENERATION);
+    party.step(
+        OPERATOR,
+        "flies",
+        &[play::chat_command("gamemode creative")],
+    );
+    party.step(
+        OPERATOR,
+        "takes off",
+        &[play::player_abilities_request(true)],
+    );
+    party.step_while_generating(
+        OPERATOR,
+        "travels far away",
+        &[play::chat_command(FAR)],
+        GENERATION,
+    );
     party.leave(OPERATOR);
 }

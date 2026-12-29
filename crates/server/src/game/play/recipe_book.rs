@@ -16,26 +16,39 @@ pub struct RecipeBook {
 
 impl RecipeBook {
     pub fn load(saved: Option<&SavedRecipeBook>) -> RecipeBook {
-        let mut book = RecipeBook { settings: [false; 8], known: BTreeSet::new(), highlight: BTreeSet::new() };
+        let mut book = RecipeBook {
+            settings: [false; 8],
+            known: BTreeSet::new(),
+            highlight: BTreeSet::new(),
+        };
         let Some(saved) = saved else {
             return book;
         };
         book.settings = saved.settings;
         let data = recipes();
-        for (ids, set) in [(&saved.recipes, &mut book.known), (&saved.to_be_displayed, &mut book.highlight)] {
+        for (ids, set) in [
+            (&saved.recipes, &mut book.known),
+            (&saved.to_be_displayed, &mut book.highlight),
+        ] {
             for id in ids {
                 match data.id_of(id) {
                     Some(recipe) => {
                         set.insert(data.recipe(recipe).name.clone());
                     }
-                    None => log::error(&format!("Tried to load unrecognized recipe: ResourceKey[minecraft:recipe / {id}] removed now.")),
+                    None => log::error(&format!(
+                        "Tried to load unrecognized recipe: ResourceKey[minecraft:recipe / {id}] removed now."
+                    )),
                 }
             }
         }
         book
     }
 
-    pub fn unlock<'a>(&mut self, data: &'a RecipeData, id: u16) -> Option<Vec<RecipeBookEntry<'a>>> {
+    pub fn unlock<'a>(
+        &mut self,
+        data: &'a RecipeData,
+        id: u16,
+    ) -> Option<Vec<RecipeBookEntry<'a>>> {
         let definition = data.recipe(id);
         if self.known.contains(&definition.name) || definition.special {
             return None;
@@ -89,7 +102,11 @@ impl RecipeBook {
 
     pub fn snapshot(&self) -> SnapshotRecipeBook {
         let names = |set: &BTreeSet<Arc<str>>| set.iter().map(|name| name.to_string()).collect();
-        SnapshotRecipeBook { settings: self.settings, recipes: names(&self.known), to_be_displayed: names(&self.highlight) }
+        SnapshotRecipeBook {
+            settings: self.settings,
+            recipes: names(&self.known),
+            to_be_displayed: names(&self.highlight),
+        }
     }
 
     pub fn initial_packets(&self) -> [Vec<u8>; 2] {
@@ -107,6 +124,9 @@ impl RecipeBook {
                 })
             })
             .collect();
-        [play::recipe_book_settings(self.settings), play::recipe_book_add(&entries, true)]
+        [
+            play::recipe_book_settings(self.settings),
+            play::recipe_book_add(&entries, true),
+        ]
     }
 }

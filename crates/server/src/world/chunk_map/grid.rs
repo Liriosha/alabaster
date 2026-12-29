@@ -23,7 +23,13 @@ pub struct Grid {
 
 impl Grid {
     pub fn new(empty: u8) -> Grid {
-        Grid { empty, index: PosMap::default(), pages: Vec::new(), free: Vec::new(), last: Cell::new(((0, 0), NO_PAGE)) }
+        Grid {
+            empty,
+            index: PosMap::default(),
+            pages: Vec::new(),
+            free: Vec::new(),
+            last: Cell::new(((0, 0), NO_PAGE)),
+        }
     }
 
     #[inline]
@@ -65,7 +71,10 @@ impl Grid {
 
     fn open(&mut self, key: ChunkPos) -> u32 {
         let page = self.free.pop().unwrap_or_else(|| {
-            self.pages.push(Page { cells: [self.empty; CELLS], used: 0 });
+            self.pages.push(Page {
+                cells: [self.empty; CELLS],
+                used: 0,
+            });
             (self.pages.len() - 1) as u32
         });
         self.index.insert(key, page);
@@ -98,11 +107,25 @@ mod tests {
         let mut grid = Grid::new(EMPTY);
         let mut map: BTreeMap<(i32, i32), u8> = BTreeMap::new();
         for _ in 0..20_000 {
-            let pos = (random.next_int_bounded(90) - 45, random.next_int_bounded(4) * 40 - 80);
-            let value = if random.next_int_bounded(3) == 0 { random.next_int_bounded(9) as u8 } else { EMPTY };
-            let old = if value == EMPTY { map.remove(&pos) } else { map.insert(pos, value) };
+            let pos = (
+                random.next_int_bounded(90) - 45,
+                random.next_int_bounded(4) * 40 - 80,
+            );
+            let value = if random.next_int_bounded(3) == 0 {
+                random.next_int_bounded(9) as u8
+            } else {
+                EMPTY
+            };
+            let old = if value == EMPTY {
+                map.remove(&pos)
+            } else {
+                map.insert(pos, value)
+            };
             assert_eq!(grid.put(pos, value), old.unwrap_or(EMPTY));
-            let asked = (random.next_int_bounded(90) - 45, random.next_int_bounded(4) * 40 - 80);
+            let asked = (
+                random.next_int_bounded(90) - 45,
+                random.next_int_bounded(4) * 40 - 80,
+            );
             assert_eq!(grid.get(asked), map.get(&asked).copied().unwrap_or(EMPTY));
         }
         map.keys().for_each(|&pos| {

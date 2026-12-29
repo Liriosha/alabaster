@@ -92,13 +92,21 @@ const READ: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "hopper-blocks", &[(OPERATOR, hoppers)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "hopper-blocks",
+        &[(OPERATOR, hoppers)],
+    )
 }
 
 fn hoppers(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     session.transcript.scattered_drops = true;
-    session.transcript.hidden_mover_kinds.push(type_id("minecraft:hopper_minecart"));
+    session
+        .transcript
+        .hidden_mover_kinds
+        .push(type_id("minecraft:hopper_minecart"));
     commands::run(session, SETUP);
     commands::run(session, CATCHING);
     step_ticks_at_once(session, CATCH_TICKS);
@@ -109,5 +117,12 @@ fn hoppers(session: &mut Session) {
     commands::run(session, EMPTYING);
     step_ticks_at_once(session, EMPTY_TICKS);
     commands::run(session, READ);
-    commands::run(session, &["kill @e[type=hopper_minecart]", "kill @e[type=item]", "tick unfreeze"]);
+    commands::run(
+        session,
+        &[
+            "kill @e[type=hopper_minecart]",
+            "kill @e[type=item]",
+            "tick unfreeze",
+        ],
+    );
 }

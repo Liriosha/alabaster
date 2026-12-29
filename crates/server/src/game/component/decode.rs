@@ -1,7 +1,9 @@
 use std::cell::RefCell;
 
 use calcite_brigadier::StringReader;
-use calcite_codec::{self as codec, DataResult, Either, Fields, either, field, list, non_empty, optional_field};
+use calcite_codec::{
+    self as codec, DataResult, Either, Fields, either, field, list, non_empty, optional_field,
+};
 use calcite_nbt::{Compound, Tag};
 
 use super::super::commands::selector::SelectorParser;
@@ -46,7 +48,8 @@ enum ObjectKind {
     Player,
 }
 
-const OBJECT_KINDS: [(&str, ObjectKind); 2] = [("atlas", ObjectKind::Atlas), ("player", ObjectKind::Player)];
+const OBJECT_KINDS: [(&str, ObjectKind); 2] =
+    [("atlas", ObjectKind::Atlas), ("player", ObjectKind::Player)];
 
 #[derive(Default)]
 pub struct Decoding {
@@ -100,8 +103,10 @@ fn full<'a>(decoding: &Decoding, tag: &'a Tag) -> DataResult<'a, Component> {
         let mut fields = Fields::new();
         let contents = fields.take(contents(decoding, map));
         let siblings = fields.take(
-            optional_field(map, "extra", |extra| non_empty(list(extra, |element| decode(decoding, element))))
-                .map(Option::unwrap_or_default),
+            optional_field(map, "extra", |extra| {
+                non_empty(list(extra, |element| decode(decoding, element)))
+            })
+            .map(Option::unwrap_or_default),
         );
         let style = fields.take(style::decode_style(decoding, map));
         fields.finish(|| {
@@ -115,7 +120,9 @@ fn full<'a>(decoding: &Decoding, tag: &'a Tag) -> DataResult<'a, Component> {
 }
 
 fn contents<'a>(decoding: &Decoding, map: &'a Compound) -> DataResult<'a, Contents> {
-    legacy_matcher(map, TYPE_FIELD, &KINDS, |kind| kind_contents(decoding, kind, map))
+    legacy_matcher(map, TYPE_FIELD, &KINDS, |kind| {
+        kind_contents(decoding, kind, map)
+    })
 }
 
 pub(super) fn legacy_matcher<'a, K: Copy, T>(
@@ -125,8 +132,10 @@ pub(super) fn legacy_matcher<'a, K: Copy, T>(
     mut decode_kind: impl FnMut(K) -> DataResult<'a, T>,
 ) -> DataResult<'a, T> {
     if map.get(type_field).is_some() {
-        return field(map, type_field, |tag| codec::string(tag).flat_map(|name| by_id(kinds, name)))
-            .flat_map(decode_kind);
+        return field(map, type_field, |tag| {
+            codec::string(tag).flat_map(|name| by_id(kinds, name))
+        })
+        .flat_map(decode_kind);
     }
     for (_, kind) in kinds {
         let result = decode_kind(*kind);
@@ -144,7 +153,11 @@ pub(super) fn by_id<'a, T: Copy>(table: &[(&str, T)], id: String) -> DataResult<
     }
 }
 
-fn kind_contents<'a>(decoding: &Decoding, kind: Kind, map: &'a Compound) -> DataResult<'a, Contents> {
+fn kind_contents<'a>(
+    decoding: &Decoding,
+    kind: Kind,
+    map: &'a Compound,
+) -> DataResult<'a, Contents> {
     match kind {
         Kind::Text => field(map, "text", codec::string).map(Contents::Text),
         Kind::Translatable => translatable(decoding, map),
@@ -153,7 +166,9 @@ fn kind_contents<'a>(decoding: &Decoding, kind: Kind, map: &'a Compound) -> Data
         Kind::Selector => {
             let mut fields = Fields::new();
             let pattern = fields.take(field(map, "selector", pattern));
-            let separator = fields.take(optional_field(map, "separator", |tag| decode(decoding, tag)));
+            let separator = fields.take(optional_field(map, "separator", |tag| {
+                decode(decoding, tag)
+            }));
             fields.finish(|| {
                 Some(Contents::Selector {
                     pattern: pattern?,
@@ -169,8 +184,14 @@ fn kind_contents<'a>(decoding: &Decoding, kind: Kind, map: &'a Compound) -> Data
 fn translatable<'a>(decoding: &Decoding, map: &'a Compound) -> DataResult<'a, Contents> {
     let mut fields = Fields::new();
     let key = fields.take(field(map, "translate", codec::string));
-    let fallback = fields.take(codec::lenient_optional_field(map, "fallback", codec::string));
-    let args = fields.take(optional_field(map, "with", |tag| list(tag, |element| argument(decoding, element))));
+    let fallback = fields.take(codec::lenient_optional_field(
+        map,
+        "fallback",
+        codec::string,
+    ));
+    let args = fields.take(optional_field(map, "with", |tag| {
+        list(tag, |element| argument(decoding, element))
+    }));
     fields.finish(|| {
         Some(Contents::Translatable {
             key: key?,
@@ -182,9 +203,13 @@ fn translatable<'a>(decoding: &Decoding, map: &'a Compound) -> DataResult<'a, Co
 
 fn argument<'a>(decoding: &Decoding, tag: &'a Tag) -> DataResult<'a, Argument> {
     let primitive = match tag {
-        Tag::String(_) | Tag::Byte(_) | Tag::Short(_) | Tag::Int(_) | Tag::Long(_) | Tag::Float(_) | Tag::Double(_) => {
-            DataResult::Success(tag.clone())
-        }
+        Tag::String(_)
+        | Tag::Byte(_)
+        | Tag::Short(_)
+        | Tag::Int(_)
+        | Tag::Long(_)
+        | Tag::Float(_)
+        | Tag::Double(_) => DataResult::Success(tag.clone()),
         _ => DataResult::fixed(NOT_PRIMITIVE),
     };
     either(primitive, || decode(decoding, tag)).map(|decoded| match decoded {
@@ -214,14 +239,16 @@ fn score(map: &Compound) -> DataResult<'_, Contents> {
 }
 
 pub(super) fn pattern(tag: &Tag) -> DataResult<'_, Pattern> {
-    codec::string(tag).flat_map(|source| match compile(&source, |reader| SelectorParser::new(reader, true).parse()) {
-        Ok(selector) => DataResult::Success(Pattern {
-            source,
-            selector: Box::new(selector),
-        }),
-        Err(error) => {
-            let text = exception_text(&error);
-            DataResult::error(move || format!("Invalid selector component: {source}: {text}"))
+    codec::string(tag).flat_map(|source| {
+        match compile(&source, |reader| SelectorParser::new(reader, true).parse()) {
+            Ok(selector) => DataResult::Success(Pattern {
+                source,
+                selector: Box::new(selector),
+            }),
+            Err(error) => {
+                let text = exception_text(&error);
+                DataResult::error(move || format!("Invalid selector component: {source}: {text}"))
+            }
         }
     })
 }
@@ -246,8 +273,16 @@ fn object<'a>(decoding: &Decoding, map: &'a Compound) -> DataResult<'a, Contents
     fields.finish(|| {
         let fallback = fallback?.map(Box::new);
         Some(match info? {
-            ObjectInfo::Atlas { atlas, sprite } => Contents::Object { atlas, sprite, fallback },
-            ObjectInfo::Player { profile, hat } => Contents::PlayerHead { profile, hat, fallback },
+            ObjectInfo::Atlas { atlas, sprite } => Contents::Object {
+                atlas,
+                sprite,
+                fallback,
+            },
+            ObjectInfo::Player { profile, hat } => Contents::PlayerHead {
+                profile,
+                hat,
+                fallback,
+            },
         })
     })
 }
@@ -259,29 +294,47 @@ enum ObjectInfo {
 
 fn profile<'a>(decoding: &Decoding, tag: &'a Tag) -> DataResult<'a, Compound> {
     let id = calcite_items::component_id(PROFILE).expect("the profile component is registered");
-    calcite_items::decode_component(&TextItems { decoding }, id, tag).flat_map(|value| match calcite_items::encode_component(id, &value).into_java_order() {
-        Tag::Compound(profile) => DataResult::Success(profile),
-        _ => DataResult::fixed(NO_MATCH),
+    calcite_items::decode_component(&TextItems { decoding }, id, tag).flat_map(|value| {
+        match calcite_items::encode_component(id, &value).into_java_order() {
+            Tag::Compound(profile) => DataResult::Success(profile),
+            _ => DataResult::fixed(NO_MATCH),
+        }
     })
 }
 
 fn object_info<'a>(decoding: &Decoding, map: &'a Compound) -> DataResult<'a, ObjectInfo> {
-    legacy_matcher(map, OBJECT_FIELD, &OBJECT_KINDS, |kind| object_kind(decoding, kind, map))
+    legacy_matcher(map, OBJECT_FIELD, &OBJECT_KINDS, |kind| {
+        object_kind(decoding, kind, map)
+    })
 }
 
-fn object_kind<'a>(decoding: &Decoding, kind: ObjectKind, map: &'a Compound) -> DataResult<'a, ObjectInfo> {
+fn object_kind<'a>(
+    decoding: &Decoding,
+    kind: ObjectKind,
+    map: &'a Compound,
+) -> DataResult<'a, ObjectInfo> {
     match kind {
         ObjectKind::Atlas => {
             let mut fields = Fields::new();
             let atlas = fields.take(optional_field(map, "atlas", identifier));
             let sprite = fields.take(field(map, "sprite", identifier));
-            fields.finish(|| Some(ObjectInfo::Atlas { atlas: atlas?.unwrap_or_else(|| DEFAULT_ATLAS.to_owned()), sprite: sprite? }))
+            fields.finish(|| {
+                Some(ObjectInfo::Atlas {
+                    atlas: atlas?.unwrap_or_else(|| DEFAULT_ATLAS.to_owned()),
+                    sprite: sprite?,
+                })
+            })
         }
         ObjectKind::Player => {
             let mut fields = Fields::new();
             let profile = fields.take(field(map, "player", |tag| profile(decoding, tag)));
             let hat = fields.take(optional_field(map, "hat", codec::boolean));
-            fields.finish(|| Some(ObjectInfo::Player { profile: profile?, hat: hat?.unwrap_or(true) }))
+            fields.finish(|| {
+                Some(ObjectInfo::Player {
+                    profile: profile?,
+                    hat: hat?.unwrap_or(true),
+                })
+            })
         }
     }
 }

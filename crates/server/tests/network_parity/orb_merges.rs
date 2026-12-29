@@ -28,14 +28,22 @@ const LOOKS: &[&str] = &[
     "data get entity @e[type=experience_orb,limit=1,sort=furthest] count",
     "data get entity @e[type=experience_orb,limit=1,sort=nearest] count",
 ];
-const CLEANUP: &[&str] = &["kill @e[type=experience_orb]", "scoreboard objectives remove orbs", "tick unfreeze"];
+const CLEANUP: &[&str] = &[
+    "kill @e[type=experience_orb]",
+    "scoreboard objectives remove orbs",
+    "tick unfreeze",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, merge)])
 }
 
 fn step(session: &mut Session, command: &str) {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        SETTLE,
+    );
 }
 
 fn merge(session: &mut Session) {

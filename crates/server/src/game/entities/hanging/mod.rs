@@ -6,15 +6,15 @@ use calcite_data::{BlockState, Direction, data_serializers};
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
 
-use super::{ENTITY_DIE, Entities, game_event, killed_event};
 use super::data::SynchedData;
-use super::load_codecs::block_pos;
-use crate::game::value_input::Input;
 use super::entity::{Behavior, Entity};
+use super::load_codecs::block_pos;
 use super::tick::Effect;
+use super::{ENTITY_DIE, Entities, game_event, killed_event};
+use crate::game::play::DamageSource;
 use crate::game::play::body::Footstep;
 use crate::game::sounds::{NEUTRAL, sound_id};
-use crate::game::play::DamageSource;
+use crate::game::value_input::Input;
 use crate::log;
 use crate::physics::Aabb;
 use crate::physics::{Fluids, no_collision};
@@ -37,7 +37,11 @@ pub struct Hanging {
 
 impl Hanging {
     pub fn new() -> Hanging {
-        Hanging { pos: [0; 3], direction: Direction::South, ticks_since_check: 0 }
+        Hanging {
+            pos: [0; 3],
+            direction: Direction::South,
+            ticks_since_check: 0,
+        }
     }
 
     fn due(&self) -> bool {
@@ -66,7 +70,11 @@ pub fn keep_placed_yaw(entity: &mut Entity, tag: &Compound) {
     if hanging(entity).is_none() {
         return;
     }
-    if let Some(yaw) = tag.list("Rotation").and_then(|values| values.first()).and_then(Tag::float_value) {
+    if let Some(yaw) = tag
+        .list("Rotation")
+        .and_then(|values| values.first())
+        .and_then(Tag::float_value)
+    {
         entity.body.rotation[0] = yaw;
     }
 }
@@ -86,7 +94,10 @@ pub fn from_3d(value: i32) -> Direction {
 }
 
 pub fn set_direction_data(data: &mut SynchedData, direction: Direction) {
-    data.set(HANGING_ENTITY_DATA_DIRECTION, EntityValue::Id(i32::from(data_serializers::DIRECTION), direction as i32));
+    data.set(
+        HANGING_ENTITY_DATA_DIRECTION,
+        EntityValue::Id(i32::from(data_serializers::DIRECTION), direction as i32),
+    );
 }
 
 pub fn face_sideways(entity: &mut Entity, direction: Direction) {
@@ -122,11 +133,18 @@ pub fn collides_with_blocks(world: &World, level: usize, area: Aabb) -> bool {
     !no_collision(world, level, area, Fluids::Pass)
 }
 
-pub fn coexists(store: &Entities, id: i32, area: &Aabb, (kind, direction): (Option<usize>, Direction)) -> bool {
+pub fn coexists(
+    store: &Entities,
+    id: i32,
+    area: &Aabb,
+    (kind, direction): (Option<usize>, Direction),
+) -> bool {
     !store.search(area).into_iter().any(|other| {
         other != id
             && store.get(other).is_some_and(|entity| {
-                hanging(entity).is_some_and(|hanging| Some(entity.kind) == kind || hanging.direction == direction)
+                hanging(entity).is_some_and(|hanging| {
+                    Some(entity.kind) == kind || hanging.direction == direction
+                })
             })
     })
 }
@@ -147,14 +165,20 @@ fn below(entity: &Entity, min_y: i32) -> bool {
 }
 
 pub fn rests(entity: &mut Entity, min_y: i32) -> bool {
-    !below(entity, min_y) && hanging_mut(entity).is_some_and(|hanging| !hanging.due() && !hanging.check_due())
+    !below(entity, min_y)
+        && hanging_mut(entity).is_some_and(|hanging| !hanging.due() && !hanging.check_due())
 }
 
 pub fn sound(entity: &Entity, name: &str) -> Option<Effect> {
     if entity.silent() {
         return None;
     }
-    let step = Footstep { sound: sound_id(name).into(), volume: 1.0, pitch: 1.0, position: entity.body.position };
+    let step = Footstep {
+        sound: sound_id(name).into(),
+        volume: 1.0,
+        pitch: 1.0,
+        position: entity.body.position,
+    };
     Some(Effect::Sound(step, NEUTRAL))
 }
 
@@ -162,7 +186,13 @@ fn check_due(entity: &mut Entity) -> bool {
     hanging_mut(entity).is_some_and(Hanging::check_due)
 }
 
-pub fn candidate(kind: usize, (pos, direction): ([i32; 3], Direction), held: &calcite_items::ItemStack, (world, level): (&World, usize), store: &Entities) -> Option<Entity> {
+pub fn candidate(
+    kind: usize,
+    (pos, direction): ([i32; 3], Direction),
+    held: &calcite_items::ItemStack,
+    (world, level): (&World, usize),
+    store: &Entities,
+) -> Option<Entity> {
     let mut entity = super::create_entity(kind, 0)?;
     match entity.behavior {
         Behavior::Frame(_) => frame::place(&mut entity, pos, direction),
@@ -182,7 +212,10 @@ pub fn walls_only(kind: usize) -> bool {
 }
 
 pub fn is_hanging(kind: usize) -> bool {
-    matches!(calcite_data::entity_types()[kind].name, frame::ITEM_FRAME | frame::GLOW_ITEM_FRAME | PAINTING)
+    matches!(
+        calcite_data::entity_types()[kind].name,
+        frame::ITEM_FRAME | frame::GLOW_ITEM_FRAME | PAINTING
+    )
 }
 
 pub fn placement_sound(entity: &Entity) -> Option<Effect> {
@@ -202,13 +235,20 @@ pub enum Cause {
 
 pub fn cause_of(source: &DamageSource) -> Cause {
     match &source.causing {
-        Some(culprit) if culprit.player => Cause::Player { infinite: culprit.creative },
+        Some(culprit) if culprit.player => Cause::Player {
+            infinite: culprit.creative,
+        },
         Some(_) => Cause::Entity,
         None => Cause::Nothing,
     }
 }
 
-pub fn attached_hurt(entity: &mut Entity, source: &DamageSource, invulnerable: bool, (entity_drops, mob_griefing): (bool, bool)) -> Option<Vec<Effect>> {
+pub fn attached_hurt(
+    entity: &mut Entity,
+    source: &DamageSource,
+    invulnerable: bool,
+    (entity_drops, mob_griefing): (bool, bool),
+) -> Option<Vec<Effect>> {
     if invulnerable || !mob_griefing && source.causing.as_ref().is_some_and(|culprit| culprit.mob) {
         return None;
     }
@@ -228,16 +268,22 @@ pub fn load_block_pos(entity: &mut Entity, input: &mut Input) {
     let stored = input.read("block_pos", block_pos);
     let block = entity.body.position.map(|value| value.floor() as i32);
     match stored {
-        Some(pos) if distance_squared(pos, block) < ATTACH_RANGE * ATTACH_RANGE => if let Some(hanging) = hanging_mut(entity) {
-            hanging.pos = pos;
-        },
-        Some([x, y, z]) => log::error(&format!("Block-attached entity at invalid position: BlockPos{{x={x}, y={y}, z={z}}}")),
+        Some(pos) if distance_squared(pos, block) < ATTACH_RANGE * ATTACH_RANGE => {
+            if let Some(hanging) = hanging_mut(entity) {
+                hanging.pos = pos;
+            }
+        }
+        Some([x, y, z]) => log::error(&format!(
+            "Block-attached entity at invalid position: BlockPos{{x={x}, y={y}, z={z}}}"
+        )),
         None => log::error("Block-attached entity at invalid position: null"),
     }
 }
 
 fn distance_squared(a: [i32; 3], b: [i32; 3]) -> f64 {
-    (0..3).map(|axis| f64::from(a[axis] - b[axis]).powi(2)).sum()
+    (0..3)
+        .map(|axis| f64::from(a[axis] - b[axis]).powi(2))
+        .sum()
 }
 
 pub fn push(entity: &mut Entity, impulse: [f64; 3], entity_drops: bool) -> Vec<Effect> {
@@ -267,15 +313,28 @@ fn movable(entity: &Entity) -> bool {
     }
 }
 
-pub fn drop_item(entity: &mut Entity, cause: Cause, entity_drops: bool, causer: Option<u128>) -> Vec<Effect> {
+pub fn drop_item(
+    entity: &mut Entity,
+    cause: Cause,
+    entity_drops: bool,
+    causer: Option<u128>,
+) -> Vec<Effect> {
     match entity.behavior {
         Behavior::Frame(_) => frame::drop_item(entity, cause, entity_drops, causer),
-        Behavior::Painting(_) => painting::drop_item(entity, matches!(cause, Cause::Player { infinite: true }), entity_drops),
+        Behavior::Painting(_) => painting::drop_item(
+            entity,
+            matches!(cause, Cause::Player { infinite: true }),
+            entity_drops,
+        ),
         _ => Vec::new(),
     }
 }
 
-pub fn hurt(entity: &mut Entity, source: &DamageSource, rules: (bool, bool)) -> Option<Vec<Effect>> {
+pub fn hurt(
+    entity: &mut Entity,
+    source: &DamageSource,
+    rules: (bool, bool),
+) -> Option<Vec<Effect>> {
     match entity.behavior {
         Behavior::Frame(_) => frame::hurt(entity, source, rules),
         Behavior::Painting(_) => {
@@ -286,7 +345,13 @@ pub fn hurt(entity: &mut Entity, source: &DamageSource, rules: (bool, bool)) -> 
     }
 }
 
-pub fn tick(entity: &mut Entity, world: &World, level: usize, store: &Entities, entity_drops: bool) -> Vec<Effect> {
+pub fn tick(
+    entity: &mut Entity,
+    world: &World,
+    level: usize,
+    store: &Entities,
+    entity_drops: bool,
+) -> Vec<Effect> {
     if below_world(entity, world, level) {
         return vec![Effect::Discard];
     }
@@ -304,7 +369,8 @@ fn can_be_placed(entity: &Entity, world: &World, level: usize, store: &Entities)
         Behavior::Painting(painting) => painting::bounding_box(painting),
         _ => return false,
     };
-    !hits_border(&world.levels[level].border, entity.body.position, &pop) && survives(entity, world, level, store)
+    !hits_border(&world.levels[level].border, entity.body.position, &pop)
+        && survives(entity, world, level, store)
 }
 
 fn survives(entity: &Entity, world: &World, level: usize, store: &Entities) -> bool {

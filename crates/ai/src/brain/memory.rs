@@ -21,7 +21,11 @@ pub struct GlobalPos {
 pub enum PositionTracker {
     Block([i32; 3]),
     Point([f64; 3]),
-    Entity { id: i32, track_eye_height: bool, target_eye_height: bool },
+    Entity {
+        id: i32,
+        track_eye_height: bool,
+        target_eye_height: bool,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,11 +42,17 @@ pub struct VisibleEntities {
 
 impl VisibleEntities {
     pub fn new(nearby: Vec<i32>) -> VisibleEntities {
-        VisibleEntities { nearby, tested: Vec::new() }
+        VisibleEntities {
+            nearby,
+            tested: Vec::new(),
+        }
     }
 
     pub fn tested(&self, id: i32) -> Option<bool> {
-        self.tested.iter().find(|(known, _)| *known == id).map(|(_, visible)| *visible)
+        self.tested
+            .iter()
+            .find(|(known, _)| *known == id)
+            .map(|(_, visible)| *visible)
     }
 
     pub fn remember(&mut self, id: i32, visible: bool) {
@@ -242,7 +252,10 @@ impl<T> Copy for Memory<T> {}
 
 impl<T> Memory<T> {
     pub const fn of(kind: MemoryKind) -> Memory<T> {
-        Memory { kind, value: PhantomData }
+        Memory {
+            kind,
+            value: PhantomData,
+        }
     }
 }
 
@@ -286,7 +299,10 @@ pub struct Memories {
 
 impl Default for Memories {
     fn default() -> Memories {
-        Memories { slots: vec![None; MemoryKind::COUNT], registered: Vec::new() }
+        Memories {
+            slots: vec![None; MemoryKind::COUNT],
+            registered: Vec::new(),
+        }
     }
 }
 
@@ -301,7 +317,10 @@ impl Memories {
             time_to_live: NEVER_EXPIRE,
         });
         let index = kind as u8;
-        let at = self.registered.binary_search(&index).unwrap_or_else(|at| at);
+        let at = self
+            .registered
+            .binary_search(&index)
+            .unwrap_or_else(|at| at);
         self.registered.insert(at, index);
     }
 
@@ -314,7 +333,12 @@ impl Memories {
     }
 
     fn registered_slots(&self) -> impl Iterator<Item = (MemoryKind, &Slot)> {
-        self.registered.iter().filter_map(|&index| Some((MemoryKind::ALL[usize::from(index)], self.slots[usize::from(index)].as_ref()?)))
+        self.registered.iter().filter_map(|&index| {
+            Some((
+                MemoryKind::ALL[usize::from(index)],
+                self.slots[usize::from(index)].as_ref()?,
+            ))
+        })
     }
 
     pub fn is_registered(&self, kind: MemoryKind) -> bool {
@@ -330,11 +354,13 @@ impl Memories {
     }
 
     pub fn check(&self, kind: MemoryKind, status: MemoryStatus) -> bool {
-        self.slots[kind as usize].as_ref().is_some_and(|slot| match status {
-            MemoryStatus::Registered => true,
-            MemoryStatus::ValuePresent => slot.value.is_some(),
-            MemoryStatus::ValueAbsent => slot.value.is_none(),
-        })
+        self.slots[kind as usize]
+            .as_ref()
+            .is_some_and(|slot| match status {
+                MemoryStatus::Registered => true,
+                MemoryStatus::ValuePresent => slot.value.is_some(),
+                MemoryStatus::ValueAbsent => slot.value.is_none(),
+            })
     }
 
     pub fn get<T: MemoryType>(&self, memory: Memory<T>) -> Option<&T> {
@@ -356,7 +382,9 @@ impl Memories {
     }
 
     pub fn time_until_expiry(&self, kind: MemoryKind) -> i64 {
-        self.slots[kind as usize].as_ref().map_or(NEVER_EXPIRE, |slot| slot.time_to_live)
+        self.slots[kind as usize]
+            .as_ref()
+            .map_or(NEVER_EXPIRE, |slot| slot.time_to_live)
     }
 
     pub fn set<T: MemoryType>(&mut self, memory: Memory<T>, value: T) {
@@ -370,7 +398,12 @@ impl Memories {
         }
     }
 
-    pub fn set_with_expiry<T: MemoryType>(&mut self, memory: Memory<T>, value: T, time_to_live: i64) {
+    pub fn set_with_expiry<T: MemoryType>(
+        &mut self,
+        memory: Memory<T>,
+        value: T,
+        time_to_live: i64,
+    ) {
         let Some(slot) = self.slots[memory.kind as usize].as_mut() else {
             return;
         };
@@ -414,7 +447,9 @@ impl Memories {
         self.each_registered_mut(Slot::tick);
     }
 
-    pub fn registered(&self) -> impl Iterator<Item = (MemoryKind, Option<(&MemoryValue, Option<i64>)>)> {
+    pub fn registered(
+        &self,
+    ) -> impl Iterator<Item = (MemoryKind, Option<(&MemoryValue, Option<i64>)>)> {
         self.registered_slots().map(|(kind, slot)| {
             let time_to_live = (slot.time_to_live != NEVER_EXPIRE).then_some(slot.time_to_live);
             (kind, slot.value.as_ref().map(|value| (value, time_to_live)))

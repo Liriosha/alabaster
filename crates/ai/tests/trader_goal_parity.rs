@@ -3,8 +3,9 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, CombatView, Controlled, Controls, Goal, Hops, LookAtPlayerGoal, LookAtTradingPlayerGoal, RandomStrollGoal, Selectors, Sensing,
-    TradeWithPlayerGoal, server_ai_step,
+    BodyRotationControl, CombatView, Controlled, Controls, Goal, Hops, LookAtPlayerGoal,
+    LookAtTradingPlayerGoal, RandomStrollGoal, Selectors, Sensing, TradeWithPlayerGoal,
+    server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -105,7 +106,10 @@ fn setup(seed: i64) -> World {
         placed: HashMap::new(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { follow_range: Some(FOLLOW_RANGE), ..Hunt::default() },
+        hunt: Hunt {
+            follow_range: Some(FOLLOW_RANGE),
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -121,8 +125,12 @@ fn selectors() -> Selectors<dyn Goal<World>> {
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>) -> Vec<&'static str> {
-    let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]);
-    let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+    let goals = (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| GOALS[index]);
+    let targets = (0..selectors.targets.len())
+        .filter(|&index| selectors.targets.is_running(index))
+        .map(|index| TARGETS[index]);
     goals.chain(targets).collect()
 }
 
@@ -168,7 +176,12 @@ fn trader_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/TraderGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/TraderGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

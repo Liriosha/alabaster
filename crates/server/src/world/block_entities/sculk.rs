@@ -15,7 +15,10 @@ pub struct SculkSensor {
 impl SculkSensor {
     pub fn load(tag: &Compound) -> SculkSensor {
         SculkSensor {
-            last_frequency: tag.get(LAST_FREQUENCY).and_then(Tag::int_value).unwrap_or(0),
+            last_frequency: tag
+                .get(LAST_FREQUENCY)
+                .and_then(Tag::int_value)
+                .unwrap_or(0),
             vibrations: Vibrations::load(tag.get(LISTENER)),
         }
     }

@@ -1,4 +1,6 @@
-use calcite_data::damage_tags::{IS_EXPLOSION, IS_FIRE, NO_KNOCKBACK, SULFUR_CUBE_WITH_BLOCK_IMMUNE_TO};
+use calcite_data::damage_tags::{
+    IS_EXPLOSION, IS_FIRE, NO_KNOCKBACK, SULFUR_CUBE_WITH_BLOCK_IMMUNE_TO,
+};
 use calcite_data::game_rule_ids::TNT_EXPLODES;
 
 use super::super::hurt::{Place, deal_default_knockback};
@@ -8,7 +10,13 @@ use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::Effect;
 use crate::game::play::DamageSource;
 
-pub fn hurt(entity: &mut Entity, source: &DamageSource, amount: f32, place: &Place, effects: &mut Vec<Effect>) -> Option<bool> {
+pub fn hurt(
+    entity: &mut Entity,
+    source: &DamageSource,
+    amount: f32,
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) -> Option<bool> {
     if !swallowed(entity) {
         return None;
     }

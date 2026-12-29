@@ -10,9 +10,9 @@ mod saved;
 mod simulation;
 #[cfg(test)]
 mod simulation_parity;
-mod spawnable;
 #[cfg(test)]
 mod spawn_counter_parity;
+mod spawnable;
 
 pub use saved::{SavedTickets, TICKETS_FILE, load_tickets};
 mod status;
@@ -36,10 +36,10 @@ use throttle::{Throttle, Throttled};
 use tickets::{Ticket, Tickets};
 
 pub use generation::Step;
-pub use spawnable::SpawnNews;
 pub use holders::{FullStatus, Statuses, Stored};
 pub use players::PlayerId;
 pub use rules::{ChunkRules, KINDS, RULES, TicketKind};
+pub use spawnable::SpawnNews;
 pub use status::ChunkStatus;
 
 pub type ChunkPos = (i32, i32);
@@ -93,7 +93,11 @@ impl ChunkMap {
     pub fn new(view_distance: i32, simulation_distance: i32, can_generate: bool) -> ChunkMap {
         ChunkMap {
             tickets: Tickets::default(),
-            loading: LevelGraph::new(RULES.max_level + 1, RULES.levels.full, RULES.ticket_type(KINDS.unknown).timeout),
+            loading: LevelGraph::new(
+                RULES.max_level + 1,
+                RULES.levels.full,
+                RULES.ticket_type(KINDS.unknown).timeout,
+            ),
             simulation: SimulationTracker::new(RULES.levels.full),
             spawn_counter: RefCell::new(SimulationTracker::new(RULES.view.spawn_distance + 1)),
             players: PlayerTickets::new(view_distance, simulation_distance),
@@ -137,7 +141,11 @@ impl ChunkMap {
 
     pub fn set_forced(&mut self, pos: ChunkPos, forced: bool) -> bool {
         let ticket = Ticket::new(KINDS.forced, RULES.levels.entity_ticking);
-        if forced { self.add_now(pos, ticket) } else { self.remove_now(pos, ticket) }
+        if forced {
+            self.add_now(pos, ticket)
+        } else {
+            self.remove_now(pos, ticket)
+        }
     }
 
     pub fn forced(&self) -> Vec<ChunkPos> {
@@ -198,7 +206,10 @@ impl ChunkMap {
 
     #[cfg(test)]
     pub fn spawn_candidates(&self) -> Vec<ChunkPos> {
-        self.updated_spawn_counter().chunks().map(|(pos, _)| pos).collect()
+        self.updated_spawn_counter()
+            .chunks()
+            .map(|(pos, _)| pos)
+            .collect()
     }
 
     pub fn spawn_candidate_count(&self) -> usize {
@@ -268,7 +279,9 @@ impl ChunkMap {
             return false;
         }
         self.refresh_loading(pos);
-        if RULES.ticket_type(ticket.kind).simulates && simulated.is_none_or(|simulated| ticket.level < simulated) {
+        if RULES.ticket_type(ticket.kind).simulates
+            && simulated.is_none_or(|simulated| ticket.level < simulated)
+        {
             self.update_simulation(pos, i32::from(ticket.level), true);
         }
         true
@@ -286,28 +299,48 @@ impl ChunkMap {
     }
 
     fn refresh_loading(&mut self, pos: ChunkPos) {
-        self.loading.set_source(pos, self.tickets.lowest_loading(pos).unwrap_or(RULES.max_level + 1));
+        self.loading.set_source(
+            pos,
+            self.tickets
+                .lowest_loading(pos)
+                .unwrap_or(RULES.max_level + 1),
+        );
     }
 
     fn simulation_lost(&mut self, pos: ChunkPos) {
-        let left = self.tickets.lowest_simulating(pos).map_or(no_ticket_level(), i32::from);
+        let left = self
+            .tickets
+            .lowest_simulating(pos)
+            .map_or(no_ticket_level(), i32::from);
         self.update_simulation(pos, left, false);
     }
 
     pub fn run_simulation(&mut self) {
         let tickets = &self.tickets;
-        self.simulation.run_all_updates(&|pos| tickets.lowest_simulating(pos).map_or(no_ticket_level(), i32::from));
+        self.simulation.run_all_updates(&|pos| {
+            tickets
+                .lowest_simulating(pos)
+                .map_or(no_ticket_level(), i32::from)
+        });
     }
 
     fn update_simulation(&mut self, pos: ChunkPos, level: i32, only_decreased: bool) {
         let tickets = &self.tickets;
-        self.simulation.update(pos, level, only_decreased, &|pos| tickets.lowest_simulating(pos).map_or(no_ticket_level(), i32::from));
+        self.simulation.update(pos, level, only_decreased, &|pos| {
+            tickets
+                .lowest_simulating(pos)
+                .map_or(no_ticket_level(), i32::from)
+        });
     }
 
     pub fn purge_tickets(&mut self) {
         self.loading.purge_touches();
         let mut tickets = std::mem::take(&mut self.tickets);
-        let changed = tickets.purge(|pos| self.holders.get(&pos).is_none_or(|holder| self.is_settled(pos, holder)));
+        let changed = tickets.purge(|pos| {
+            self.holders
+                .get(&pos)
+                .is_none_or(|holder| self.is_settled(pos, holder))
+        });
         self.tickets = tickets;
         for (pos, simulated) in changed {
             self.refresh_loading(pos);
@@ -319,7 +352,8 @@ impl ChunkMap {
 
     fn is_settled(&self, pos: ChunkPos, holder: &Holder) -> bool {
         let wanted = FullStatus::of_level(holder.level);
-        holder.stored != Stored::Reading && (holder.promoted >= wanted || self.readiness(pos) == Readiness::Unavailable)
+        holder.stored != Stored::Reading
+            && (holder.promoted >= wanted || self.readiness(pos) == Readiness::Unavailable)
     }
 
     pub fn update(&mut self) -> bool {
@@ -401,7 +435,10 @@ impl ChunkMap {
             self.drops.insert(pos);
         }
         self.demand_stale = true;
-        let waiting = self.holders.get(&pos).is_some_and(|holder| holder.promoted < FullStatus::Full);
+        let waiting = self
+            .holders
+            .get(&pos)
+            .is_some_and(|holder| holder.promoted < FullStatus::Full);
         if RULES.is_full(new) && waiting {
             self.pending_full.insert(pos);
             self.next_task += 1;
@@ -459,11 +496,16 @@ impl ChunkMap {
 
     pub fn take_drops(&mut self) -> Vec<ChunkPos> {
         let drops = std::mem::take(&mut self.drops);
-        let (busy, idle): (Vec<ChunkPos>, Vec<ChunkPos>) =
-            drops.into_iter().partition(|pos| self.holders.get(pos).is_some_and(|holder| holder.busy));
+        let (busy, idle): (Vec<ChunkPos>, Vec<ChunkPos>) = drops
+            .into_iter()
+            .partition(|pos| self.holders.get(pos).is_some_and(|holder| holder.busy));
         self.drops.extend(busy);
         for pos in &idle {
-            if self.holders.remove(pos).is_some_and(|holder| holder.promoted >= FullStatus::BlockTicking) {
+            if self
+                .holders
+                .remove(pos)
+                .is_some_and(|holder| holder.promoted >= FullStatus::BlockTicking)
+            {
                 self.ticking_changed(*pos);
             }
             self.forget_recent(*pos);

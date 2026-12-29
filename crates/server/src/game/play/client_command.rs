@@ -2,7 +2,6 @@ use crate::outbox::Outbox;
 use calcite_data::{game_rules, identifier};
 use calcite_protocol::play;
 
-
 use super::{GAME_MASTER_LEVEL, PlayListener};
 use crate::game::{Shared, send};
 use crate::log;
@@ -23,7 +22,12 @@ impl PlayListener {
         let values: Vec<(String, String)> = game_rules()
             .iter()
             .enumerate()
-            .filter_map(|(id, rule)| Some((identifier::parse(rule.name)?, shared.world.rules.get(id)?.serialize())))
+            .filter_map(|(id, rule)| {
+                Some((
+                    identifier::parse(rule.name)?,
+                    shared.world.rules.get(id)?.serialize(),
+                ))
+            })
             .collect();
         send(commands, play::game_rule_values(&values));
     }

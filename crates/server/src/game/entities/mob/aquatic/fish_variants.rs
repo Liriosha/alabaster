@@ -9,7 +9,8 @@ use crate::game::entities::data::SynchedData;
 
 const SALMON_TYPE: &str = "type";
 const SALMON_SIZE: &str = "minecraft:salmon/size";
-const SALMON_SIZES: [(&str, f32, i32); 3] = [("small", 0.5, 30), ("medium", 1.0, 50), ("large", 1.5, 15)];
+const SALMON_SIZES: [(&str, f32, i32); 3] =
+    [("small", 0.5, 30), ("medium", 1.0, 50), ("large", 1.5, 15)];
 const MEDIUM: i32 = 1;
 const TROPICAL_VARIANT: &str = "Variant";
 const PATTERN: &str = "minecraft:tropical_fish/pattern";
@@ -59,7 +60,8 @@ type Replace = fn(&mut (usize, i32, i32), i32);
 const COMMON_CHANCE: f32 = 0.9;
 
 fn salmon_size(data: &SynchedData) -> usize {
-    data.int(SALMON_DATA_TYPE).clamp(0, SALMON_SIZES.len() as i32 - 1) as usize
+    data.int(SALMON_DATA_TYPE)
+        .clamp(0, SALMON_SIZES.len() as i32 - 1) as usize
 }
 
 fn set_salmon_size(data: &mut SynchedData, size: i32) {
@@ -71,11 +73,16 @@ pub fn salmon_scale(data: &SynchedData) -> f32 {
 }
 
 pub fn save_salmon(data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
-    put(SALMON_TYPE, Tag::String(SALMON_SIZES[salmon_size(data)].0.to_owned()));
+    put(
+        SALMON_TYPE,
+        Tag::String(SALMON_SIZES[salmon_size(data)].0.to_owned()),
+    );
 }
 
 pub fn load_salmon(tag: &Compound, data: &mut SynchedData) {
-    let size = tag.string(SALMON_TYPE).and_then(|name| SALMON_SIZES.iter().position(|(known, _, _)| *known == name));
+    let size = tag
+        .string(SALMON_TYPE)
+        .and_then(|name| SALMON_SIZES.iter().position(|(known, _, _)| *known == name));
     set_salmon_size(data, size.map_or(MEDIUM, |size| size as i32));
 }
 
@@ -92,7 +99,10 @@ pub fn draw_salmon_size(data: &mut SynchedData, random: &mut impl RandomSource) 
 }
 
 fn pattern_of(packed: i32) -> usize {
-    PATTERNS.iter().position(|(_, id)| *id == packed & 0xFFFF).unwrap_or(0)
+    PATTERNS
+        .iter()
+        .position(|(_, id)| *id == packed & 0xFFFF)
+        .unwrap_or(0)
 }
 
 fn dye_of(id: i32) -> i32 {
@@ -104,7 +114,11 @@ fn pack(pattern: usize, base: i32, pattern_color: i32) -> i32 {
 }
 
 fn unpack(packed: i32) -> (usize, i32, i32) {
-    (pattern_of(packed), dye_of(packed >> 16 & 0xFF), dye_of(packed >> 24 & 0xFF))
+    (
+        pattern_of(packed),
+        dye_of(packed >> 16 & 0xFF),
+        dye_of(packed >> 24 & 0xFF),
+    )
 }
 
 fn tropical_variant(data: &SynchedData) -> i32 {
@@ -121,18 +135,27 @@ fn normalized(packed: i32) -> i32 {
 }
 
 pub fn save_tropical(data: &SynchedData, put: &mut impl FnMut(&str, Tag)) {
-    put(TROPICAL_VARIANT, Tag::Int(normalized(tropical_variant(data))));
+    put(
+        TROPICAL_VARIANT,
+        Tag::Int(normalized(tropical_variant(data))),
+    );
 }
 
 pub fn load_tropical(tag: &Compound, data: &mut SynchedData) {
     set_tropical_variant(data, normalized(tag.int(TROPICAL_VARIANT).unwrap_or(0)));
 }
 
-pub fn draw_tropical_variant(fish: &mut Fish, data: &mut SynchedData, grouped: Option<i32>, random: &mut impl RandomSource) -> Option<i32> {
+pub fn draw_tropical_variant(
+    fish: &mut Fish,
+    data: &mut SynchedData,
+    grouped: Option<i32>,
+    random: &mut impl RandomSource,
+) -> Option<i32> {
     let (variant, shared) = match grouped {
         Some(variant) => (variant, Some(variant)),
         None if random.next_float() < COMMON_CHANCE => {
-            let (pattern, base, pattern_color) = COMMON_VARIANTS[random.next_int_bounded(COMMON_VARIANTS.len() as i32) as usize];
+            let (pattern, base, pattern_color) =
+                COMMON_VARIANTS[random.next_int_bounded(COMMON_VARIANTS.len() as i32) as usize];
             let variant = pack(pattern, base, pattern_color);
             (variant, Some(variant))
         }
@@ -150,19 +173,28 @@ pub fn draw_tropical_variant(fish: &mut Fish, data: &mut SynchedData, grouped: O
 
 fn named(component: &str, name: &str) -> Option<(u16, Value)> {
     let id = component_id(component)?;
-    decode_component(&Stored, id, &Tag::String(name.to_owned())).into_result().ok().map(|value| (id, value))
+    decode_component(&Stored, id, &Tag::String(name.to_owned()))
+        .into_result()
+        .ok()
+        .map(|value| (id, value))
 }
 
 pub fn implicit_components(fish: &Fish, data: &SynchedData) -> Vec<(u16, Value)> {
     match fish.kind {
-        FishKind::Salmon => named(SALMON_SIZE, SALMON_SIZES[salmon_size(data)].0).into_iter().collect(),
+        FishKind::Salmon => named(SALMON_SIZE, SALMON_SIZES[salmon_size(data)].0)
+            .into_iter()
+            .collect(),
         FishKind::TropicalFish => {
             let (pattern, base, pattern_color) = unpack(tropical_variant(data));
             let dye = |id: i32| calcite_data::dye_name(id as usize);
-            [named(PATTERN, PATTERNS[pattern].0), dye(base).and_then(|name| named(BASE_COLOR, name)), dye(pattern_color).and_then(|name| named(PATTERN_COLOR, name))]
-                .into_iter()
-                .flatten()
-                .collect()
+            [
+                named(PATTERN, PATTERNS[pattern].0),
+                dye(base).and_then(|name| named(BASE_COLOR, name)),
+                dye(pattern_color).and_then(|name| named(PATTERN_COLOR, name)),
+            ]
+            .into_iter()
+            .flatten()
+            .collect()
         }
         FishKind::Cod | FishKind::Pufferfish | FishKind::Tadpole(_) => Vec::new(),
     }

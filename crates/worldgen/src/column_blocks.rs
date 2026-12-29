@@ -19,7 +19,11 @@ impl ColumnBlocks {
     pub fn new() -> ColumnBlocks {
         let mut palette = Vec::with_capacity(CAPACITY);
         palette.push(BlockState::AIR);
-        ColumnBlocks { palette, ids: Box::new([0; SECTION_BLOCKS]), last: 0 }
+        ColumnBlocks {
+            palette,
+            ids: Box::new([0; SECTION_BLOCKS]),
+            last: 0,
+        }
     }
 
     fn id(&mut self, state: BlockState) -> Option<u8> {
@@ -47,20 +51,34 @@ impl ColumnBlocks {
         Some(self.palette[usize::from(previous)])
     }
 
-    pub fn set_run(&mut self, x: usize, z: usize, [low, high]: [usize; 2], state: BlockState) -> Option<i32> {
+    pub fn set_run(
+        &mut self,
+        x: usize,
+        z: usize,
+        [low, high]: [usize; 2],
+        state: BlockState,
+    ) -> Option<i32> {
         let id = self.id(state)?;
         let palette = &self.palette;
         let (columns, _) = self.ids.as_chunks_mut::<SIDE>();
         let column = &mut columns[x * SIDE + z];
         let held = u128::from_le_bytes(*column);
-        let run = u128::MAX >> (u8::BITS as usize * (SIDE - 1 - (high - low))) << (u8::BITS as usize * low);
+        let run = u128::MAX >> (u8::BITS as usize * (SIDE - 1 - (high - low)))
+            << (u8::BITS as usize * low);
         let replaced = if held & run == 0 {
             0
         } else {
-            column[low..=high].iter().filter(|&&previous| !palette[usize::from(previous)].is_air()).count() as i32
+            column[low..=high]
+                .iter()
+                .filter(|&&previous| !palette[usize::from(previous)].is_air())
+                .count() as i32
         };
         *column = (held & !run | u128::from_le_bytes([id; SIDE]) & run).to_le_bytes();
-        let placed = if state.is_air() { 0 } else { (high - low + 1) as i32 };
+        let placed = if state.is_air() {
+            0
+        } else {
+            (high - low + 1) as i32
+        };
         Some(placed - replaced)
     }
 
@@ -78,11 +96,16 @@ fn turned(row_index: usize) -> usize {
 #[inline(always)]
 fn turn<S: Simd>(simd: S, ids: &mut [u8; SECTION_BLOCKS]) {
     for z in 0..SIDE {
-        let mut rows: [u8x16<S>; SIDE] = std::array::from_fn(|x| u8x16::from_slice(simd, &ids[x * TILE + z * SIDE..][..SIDE]));
+        let mut rows: [u8x16<S>; SIDE] =
+            std::array::from_fn(|x| u8x16::from_slice(simd, &ids[x * TILE + z * SIDE..][..SIDE]));
         for _ in 0..TURNS {
             rows = std::array::from_fn(|row| {
                 let (near, far) = (rows[row / 2], rows[row / 2 + SIDE / 2]);
-                if row % 2 == 0 { near.zip_low(far) } else { near.zip_high(far) }
+                if row % 2 == 0 {
+                    near.zip_low(far)
+                } else {
+                    near.zip_high(far)
+                }
             });
         }
         for (y, row) in rows.into_iter().enumerate() {
@@ -102,21 +125,31 @@ mod tests {
         let mut random = LegacyRandom::new(5);
         let mut columns = ColumnBlocks::new();
         let mut expected = vec![BlockState::AIR; SECTION_BLOCKS];
-        let states: Vec<BlockState> = (0..CAPACITY as u16).map(|id| BlockState::from_id(id * 3).expect("a state")).collect();
+        let states: Vec<BlockState> = (0..CAPACITY as u16)
+            .map(|id| BlockState::from_id(id * 3).expect("a state"))
+            .collect();
         for _ in 0..3000 {
-            let [x, z, from, to] = std::array::from_fn(|_| random.next_int_bounded(SIDE as i32) as usize);
+            let [x, z, from, to] =
+                std::array::from_fn(|_| random.next_int_bounded(SIDE as i32) as usize);
             let state = states[random.next_int_bounded(CAPACITY as i32) as usize];
             let run = [from.min(to), from.max(to)];
             let column = (run[0]..=run[1]).map(|y| y * TILE + z * SIDE + x);
-            let solid = |expected: &[BlockState]| expected.iter().filter(|state| !state.is_air()).count() as i32;
+            let solid = |expected: &[BlockState]| {
+                expected.iter().filter(|state| !state.is_air()).count() as i32
+            };
             let before = solid(&expected);
             for index in column {
                 expected[index] = state;
             }
-            assert_eq!(columns.set_run(x, z, run, state), Some(solid(&expected) - before));
+            assert_eq!(
+                columns.set_run(x, z, run, state),
+                Some(solid(&expected) - before)
+            );
         }
         assert!((0..SECTION_BLOCKS).all(|index| columns.get(index) == expected[index]));
         let (palette, ids, _) = columns.into_rows();
-        assert!((0..SECTION_BLOCKS).all(|index| palette[usize::from(ids[index])] == expected[index]));
+        assert!(
+            (0..SECTION_BLOCKS).all(|index| palette[usize::from(ids[index])] == expected[index])
+        );
     }
 }

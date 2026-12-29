@@ -1,9 +1,9 @@
 use std::sync::LazyLock;
 
-use serde::Deserialize;
 use calcite_brigadier::StringReader;
 use calcite_items::ItemStack;
 use calcite_nbt::{Compound, Tag};
+use serde::Deserialize;
 
 use crate::game::entities::default_stack;
 
@@ -68,10 +68,13 @@ fn stack_tag(item: &str, components: Option<Tag>) -> Tag {
 }
 
 fn banner(file: &BannerFile) -> Result<ItemStack, String> {
-    let mut banner = ItemStack::decode(&stack_tag(&file.item, None)).ok_or("the ominous banner item is not an item")?;
+    let mut banner = ItemStack::decode(&stack_tag(&file.item, None))
+        .ok_or("the ominous banner item is not an item")?;
     for text in &file.components {
-        let components = calcite_snbt::parse::<calcite_snbt::Problem>(&mut StringReader::new(text)).map_err(|_| format!("the ominous banner component {text} is not SNBT"))?;
-        let part = ItemStack::decode(&stack_tag(&file.item, Some(components))).ok_or_else(|| format!("the ominous banner component {text} does not decode"))?;
+        let components = calcite_snbt::parse::<calcite_snbt::Problem>(&mut StringReader::new(text))
+            .map_err(|_| format!("the ominous banner component {text} is not SNBT"))?;
+        let part = ItemStack::decode(&stack_tag(&file.item, Some(components)))
+            .ok_or_else(|| format!("the ominous banner component {text} does not decode"))?;
         banner.apply_components(&part.patch);
     }
     Ok(banner)
@@ -83,13 +86,22 @@ fn parse(text: &str) -> Result<Gear, String> {
     if file.spawn_crossbow.one_in <= 0 {
         return Err("spawn-crossbow one-in must be positive".to_owned());
     }
-    Ok(Gear { banner, captain_drop_chance: file.ominous_banner.captain_drop_chance, weapons: file.weapons, spawn_crossbow: file.spawn_crossbow, raid_buffs: file.raid_buffs })
+    Ok(Gear {
+        banner,
+        captain_drop_chance: file.ominous_banner.captain_drop_chance,
+        weapons: file.weapons,
+        spawn_crossbow: file.spawn_crossbow,
+        raid_buffs: file.raid_buffs,
+    })
 }
 
-static GEAR: LazyLock<Gear> = LazyLock::new(|| parse(BUILT_IN).expect("data/raiders.toml was checked at startup"));
+static GEAR: LazyLock<Gear> =
+    LazyLock::new(|| parse(BUILT_IN).expect("data/raiders.toml was checked at startup"));
 
 pub fn check() -> Result<(), String> {
-    parse(BUILT_IN).map(|_| ()).map_err(|error| format!("data/raiders.toml: {error}"))
+    parse(BUILT_IN)
+        .map(|_| ())
+        .map_err(|error| format!("data/raiders.toml: {error}"))
 }
 
 pub fn gear() -> &'static Gear {
@@ -101,7 +113,11 @@ pub fn ominous_banner() -> Option<ItemStack> {
 }
 
 pub fn is_ominous_banner(stack: Option<&ItemStack>) -> bool {
-    stack.is_some_and(|stack| !stack.is_empty() && stack.count == GEAR.banner.count && stack.same_item_same_components(&GEAR.banner))
+    stack.is_some_and(|stack| {
+        !stack.is_empty()
+            && stack.count == GEAR.banner.count
+            && stack.same_item_same_components(&GEAR.banner)
+    })
 }
 
 pub fn weapon(name: &str) -> Option<ItemStack> {

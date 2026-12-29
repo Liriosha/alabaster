@@ -55,11 +55,18 @@ impl Viewers {
     }
 
     pub fn find_or_add(&mut self, id: ConnectionId) -> usize {
-        self.list.binary_search_by_key(&id, |viewer| viewer.id).unwrap_or_else(|at| {
-            let viewer = Viewer { id, seen: vec![0; self.blocks], unsure: vec![0; self.blocks], ..Viewer::default() };
-            self.list.insert(at, viewer);
-            at
-        })
+        self.list
+            .binary_search_by_key(&id, |viewer| viewer.id)
+            .unwrap_or_else(|at| {
+                let viewer = Viewer {
+                    id,
+                    seen: vec![0; self.blocks],
+                    unsure: vec![0; self.blocks],
+                    ..Viewer::default()
+                };
+                self.list.insert(at, viewer);
+                at
+            })
     }
 
     pub fn remove(&mut self, id: ConnectionId) -> Option<Viewer> {
@@ -82,11 +89,15 @@ impl Viewers {
     }
 
     pub fn forget_seat(&mut self, seat: u32) {
-        self.list.iter_mut().for_each(|viewer| viewer.note(seat, false, false));
+        self.list
+            .iter_mut()
+            .for_each(|viewer| viewer.note(seat, false, false));
     }
 
     pub fn trust(&mut self, seat: u32) {
         let (block, bit) = spot(seat);
-        self.list.iter_mut().for_each(|viewer| viewer.unsure[block] &= !bit);
+        self.list
+            .iter_mut()
+            .for_each(|viewer| viewer.unsure[block] &= !bit);
     }
 }

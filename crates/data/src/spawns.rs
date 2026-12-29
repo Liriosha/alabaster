@@ -1,5 +1,7 @@
 use crate::entity_types::{entity_type_id, entity_types};
-use crate::generated::{FORTRESS_ENEMIES, MOB_CATEGORIES, MONSTER_SPAWN_LIGHT, SPAWN_TYPES, VALID_SPAWN};
+use crate::generated::{
+    FORTRESS_ENEMIES, MOB_CATEGORIES, MONSTER_SPAWN_LIGHT, SPAWN_TYPES, VALID_SPAWN,
+};
 
 const MISC: &str = "misc";
 const MISC_STAND_IN: &str = "minecraft:pig";
@@ -30,7 +32,11 @@ impl Spawner {
             true => entity_type_id(MISC_STAND_IN).expect("vanilla has pigs") as u16,
             false => entity_type,
         };
-        Spawner { entity_type, count, weight }
+        Spawner {
+            entity_type,
+            count,
+            weight,
+        }
     }
 
     pub fn same_data(&self, other: &Spawner) -> bool {
@@ -83,7 +89,9 @@ pub fn mob_categories() -> &'static [MobCategory] {
 }
 
 pub fn mob_category(name: &str) -> Option<usize> {
-    MOB_CATEGORIES.iter().position(|category| category.name == name)
+    MOB_CATEGORIES
+        .iter()
+        .position(|category| category.name == name)
 }
 
 pub fn spawn_type(entity_type: usize) -> &'static SpawnType {
@@ -99,5 +107,7 @@ pub fn fortress_enemies() -> &'static [Spawner] {
 }
 
 pub fn monster_spawn_light(dimension_type: &str) -> Option<&'static MonsterSpawnLight> {
-    MONSTER_SPAWN_LIGHT.iter().find(|light| light.dimension_type == dimension_type)
+    MONSTER_SPAWN_LIGHT
+        .iter()
+        .find(|light| light.dimension_type == dimension_type)
 }

@@ -1,7 +1,6 @@
 use crate::outbox::Outbox;
 use calcite_protocol::play::{self, Position};
 
-
 use super::super::relative::Relatives;
 use super::{CLIENT_LOAD_TICKS, Movement, Situation};
 use crate::game::send;
@@ -18,7 +17,10 @@ impl Movement {
         self.load_timeout = CLIENT_LOAD_TICKS;
     }
 
-    pub(in crate::game::play) fn update_awaiting_teleport(&mut self, situation: &Situation) -> bool {
+    pub(in crate::game::play) fn update_awaiting_teleport(
+        &mut self,
+        situation: &Situation,
+    ) -> bool {
         let Some(position) = self.awaiting_position else {
             self.awaiting_teleport_time = self.tick_count;
             return false;
@@ -47,7 +49,13 @@ impl Movement {
         self.reset_flying_ticks();
     }
 
-    pub fn relocate(&mut self, commands: &Outbox, change: [f64; 3], rotation: [f32; 2], relatives: Relatives) {
+    pub fn relocate(
+        &mut self,
+        commands: &Outbox,
+        change: [f64; 3],
+        rotation: [f32; 2],
+        relatives: Relatives,
+    ) {
         self.teleport(commands, change, rotation, relatives);
         self.reset_position();
     }
@@ -64,7 +72,8 @@ impl Movement {
         if self.awaiting_teleport == i32::MAX {
             self.awaiting_teleport = 0;
         }
-        self.body.teleport_from(self.known_movement(), [x, y, z], [yaw, pitch], relatives);
+        self.body
+            .teleport_from(self.known_movement(), [x, y, z], [yaw, pitch], relatives);
         self.awaiting_position = Some(self.body.position);
         send(
             commands,

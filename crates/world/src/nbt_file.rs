@@ -3,8 +3,8 @@ use std::fs;
 use std::io::{self, ErrorKind, Read};
 use std::path::Path;
 
-use flate2::read::GzDecoder;
 use calcite_nbt::{Accounter, Compound, NbtError, read_named};
+use flate2::read::GzDecoder;
 
 const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
 

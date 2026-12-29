@@ -73,7 +73,13 @@ struct Reader<'a> {
 
 impl Surface {
     pub fn unread() -> Surface {
-        Surface { lights: 0, base: 0, span: 0, columns: NOWHERE, open: [0; SIDE] }
+        Surface {
+            lights: 0,
+            base: 0,
+            span: 0,
+            columns: NOWHERE,
+            open: [0; SIDE],
+        }
     }
 
     #[inline(always)]
@@ -85,7 +91,9 @@ impl Surface {
         let (x, z) = (x & 15, (z & 15) as usize);
         match self.columns[z] >> (x << 2) & 15 {
             UNKNOWN => Verdict::Unknown,
-            found if found == layer as u64 => Verdict::Quiet { open: self.open[z] >> x & 1 != 0 },
+            found if found == layer as u64 => Verdict::Quiet {
+                open: self.open[z] >> x & 1 != 0,
+            },
             _ => Verdict::Nothing,
         }
     }
@@ -107,12 +115,19 @@ impl Surface {
 
 impl Kinds {
     fn of(turf: Turf) -> Kinds {
-        Kinds { turf, known: [(u32::MAX, 0); REMEMBERED_KINDS] }
+        Kinds {
+            turf,
+            known: [(u32::MAX, 0); REMEMBERED_KINDS],
+        }
     }
 
     fn describe(&self, state: BlockState) -> u8 {
         let flag = |holds: bool, flag: u8| if holds { flag } else { 0 };
-        let Turf { block, spread, base } = self.turf;
+        let Turf {
+            block,
+            spread,
+            base,
+        } = self.turf;
         flag(state.is_randomly_ticking(), TICKING)
             | flag(state.block() == block, TURF)
             | flag(state.block() == base, BASE)
@@ -130,7 +145,13 @@ impl Kinds {
     }
 
     fn layer(&mut self, states: &[u32; SIDE * SIDE]) -> Layer {
-        let mut layer = Layer { ticking: [0; SIDE], turf: [0; SIDE], base: [0; SIDE], stifles: [0; SIDE], bars: [0; SIDE] };
+        let mut layer = Layer {
+            ticking: [0; SIDE],
+            turf: [0; SIDE],
+            base: [0; SIDE],
+            stifles: [0; SIDE],
+            bars: [0; SIDE],
+        };
         for (z, row) in states.as_chunks::<SIDE>().0.iter().enumerate() {
             let kinds = row.map(|id| self.kind(id));
             let (halves, _) = kinds.as_chunks::<8>();
@@ -146,19 +167,25 @@ impl Kinds {
 }
 
 fn state_of(id: u32) -> BlockState {
-    u16::try_from(id).ok().and_then(BlockState::from_id).unwrap_or(BlockState::AIR)
+    u16::try_from(id)
+        .ok()
+        .and_then(BlockState::from_id)
+        .unwrap_or(BlockState::AIR)
 }
 
 fn flagged(words: [u64; 2], flag: u8) -> u16 {
     const ONES: u64 = 0x0101_0101_0101_0101;
     const GATHER: u64 = 0x0102_0408_1020_4080;
-    let gathered = |word: u64| ((word >> flag.trailing_zeros() & ONES).wrapping_mul(GATHER) >> 56) as u16;
+    let gathered =
+        |word: u64| ((word >> flag.trailing_zeros() & ONES).wrapping_mul(GATHER) >> 56) as u16;
     gathered(words[0]) | gathered(words[1]) << 8
 }
 
 fn widened(rows: &Rows) -> Rows {
     let wide = rows.map(|row| row | row << 1 | row >> 1);
-    std::array::from_fn(|z| wide[z] | if z > 0 { wide[z - 1] } else { 0 } | wide.get(z + 1).copied().unwrap_or(0))
+    std::array::from_fn(|z| {
+        wide[z] | if z > 0 { wide[z - 1] } else { 0 } | wide.get(z + 1).copied().unwrap_or(0)
+    })
 }
 
 fn columns_of(mut row: u16) -> impl Iterator<Item = usize> {
@@ -191,7 +218,11 @@ fn turf_in(states: &[u32; SIDE * SIDE]) -> Option<Turf> {
         if block.random_tick_rule() != RandomTickRule::Spreading {
             return None;
         }
-        Some(Turf { block, spread: block.default_state(), base: block.base_block()? })
+        Some(Turf {
+            block,
+            spread: block.default_state(),
+            base: block.base_block()?,
+        })
     })
 }
 
@@ -200,7 +231,10 @@ fn highest_turf(plan: &Plan, chunk: &Chunk) -> Option<(i32, Turf)> {
         let index = plan.section(at);
         let layers = chunk.sections.get(index)?.ticking_layers();
         let min_y = chunk.min_y + ((index as i32) << 4);
-        (0..16).rev().filter(|layer| layers >> layer & 1 != 0).find_map(|layer| Some((min_y + layer, turf_in(&read_states(chunk, min_y + layer))?)))
+        (0..16)
+            .rev()
+            .filter(|layer| layers >> layer & 1 != 0)
+            .find_map(|layer| Some((min_y + layer, turf_in(&read_states(chunk, min_y + layer))?)))
     })
 }
 
@@ -211,7 +245,10 @@ impl Reader<'_> {
 }
 
 fn read_surface((top, turf): (i32, Turf), chunk: &Chunk, column: Option<&ColumnLight>) -> Surface {
-    let mut reader = Reader { chunk, kinds: Kinds::of(turf) };
+    let mut reader = Reader {
+        chunk,
+        kinds: Kinds::of(turf),
+    };
     let above = [reader.layer(top + 2), reader.layer(top + 1)];
     let mut layers = [above[0]; LAYERS];
     layers[1] = above[1];
@@ -221,25 +258,49 @@ fn read_surface((top, turf): (i32, Turf), chunk: &Chunk, column: Option<&ColumnL
     while span < MOST_SPAN && bare < BARE_LAYERS && covered != [WHOLE_ROW; SIDE] {
         let at = TOP_LAYER + span;
         layers[at] = reader.layer(y_of(at));
-        bare = if layers[at].turf == [0; SIDE] { bare + 1 } else { 0 };
+        bare = if layers[at].turf == [0; SIDE] {
+            bare + 1
+        } else {
+            0
+        };
         covered = std::array::from_fn(|z| covered[z] | layers[at].turf[z]);
         span += 1;
     }
-    for (at, layer) in layers.iter_mut().enumerate().skip(TOP_LAYER + span).take(REACH_BELOW) {
+    for (at, layer) in layers
+        .iter_mut()
+        .enumerate()
+        .skip(TOP_LAYER + span)
+        .take(REACH_BELOW)
+    {
         *layer = reader.layer(y_of(at));
     }
     let open: [Rows; LAYERS] = std::array::from_fn(|at| match at.checked_sub(1) {
-        Some(above) => widened(&std::array::from_fn(|z| layers[at].base[z] & !layers[above].bars[z])),
+        Some(above) => widened(&std::array::from_fn(|z| {
+            layers[at].base[z] & !layers[above].bars[z]
+        })),
         None => [0; SIDE],
     });
     let base = y_of(TOP_LAYER + span - 1);
-    let mut surface = Surface { lights: 0, base, span: span as i32, columns: NOWHERE, open: [0; SIDE] };
+    let mut surface = Surface {
+        lights: 0,
+        base,
+        span: span as i32,
+        columns: NOWHERE,
+        open: [0; SIDE],
+    };
     let (min_x, min_z) = (chunk.x << 4, chunk.z << 4);
-    let is_open = |pos: [i32; 3]| column.is_some_and(|column| column.light_value(LightLayer::Sky, pos) == OPEN_SKY && column.light_value(LightLayer::Block, pos) == 0);
+    let is_open = |pos: [i32; 3]| {
+        column.is_some_and(|column| {
+            column.light_value(LightLayer::Sky, pos) == OPEN_SKY
+                && column.light_value(LightLayer::Block, pos) == 0
+        })
+    };
     for at in TOP_LAYER..TOP_LAYER + span {
         let y = y_of(at);
         for z in 0..SIDE {
-            let reachable = open[at - 1..=at + REACH_BELOW].iter().fold(0, |any, rows| any | rows[z]);
+            let reachable = open[at - 1..=at + REACH_BELOW]
+                .iter()
+                .fold(0, |any, rows| any | rows[z]);
             let quiet = layers[at].turf[z] & !layers[at - 1].stifles[z] & !reachable;
             for x in columns_of(layers[at].ticking[z]) {
                 let rests = quiet >> x & 1 != 0;
@@ -255,11 +316,22 @@ fn read_surface((top, turf): (i32, Turf), chunk: &Chunk, column: Option<&ColumnL
 
 impl Level {
     pub(super) fn read_surface(&self, plan: &Plan) -> Surface {
-        let chunk = self.loaded_chunk(plan.pos.0, plan.pos.1).filter(|_| within_world(plan.pos));
-        let found = chunk.and_then(|chunk| Some((chunk, highest_turf(plan, chunk).filter(|(top, _)| chunk.section_index(top + 1).is_some())?)));
+        let chunk = self
+            .loaded_chunk(plan.pos.0, plan.pos.1)
+            .filter(|_| within_world(plan.pos));
+        let found = chunk.and_then(|chunk| {
+            Some((
+                chunk,
+                highest_turf(plan, chunk)
+                    .filter(|(top, _)| chunk.section_index(top + 1).is_some())?,
+            ))
+        });
         let Some((chunk, turf)) = found else {
             return Surface::unread();
         };
-        Surface { lights: self.light.version(), ..read_surface(turf, chunk, self.light.column(plan.pos)) }
+        Surface {
+            lights: self.light.version(),
+            ..read_surface(turf, chunk, self.light.column(plan.pos))
+        }
     }
 }

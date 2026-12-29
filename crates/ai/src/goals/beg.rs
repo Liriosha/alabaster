@@ -24,12 +24,19 @@ pub struct BegGoal {
 
 impl BegGoal {
     pub fn new(look_distance: f32) -> BegGoal {
-        BegGoal { player: None, look_distance, look_time: 0 }
+        BegGoal {
+            player: None,
+            look_distance,
+            look_time: 0,
+        }
     }
 
     fn current<C: BeggarView>(&self, mob: &C) -> Option<PlayerGlimpse> {
         let player = self.player?;
-        mob.players().iter().find(|seen| seen.glimpse.id == player.glimpse.id).copied()
+        mob.players()
+            .iter()
+            .find(|seen| seen.glimpse.id == player.glimpse.id)
+            .copied()
     }
 
     fn holding_interesting<C: BeggarView>(mob: &C, player: &PlayerGlimpse) -> bool {
@@ -46,7 +53,8 @@ impl<C: BeggarView> Goal<C> for BegGoal {
         let targeting = Targeting::non_combat().range(f64::from(self.look_distance));
         let at = origin(mob);
         self.player = targeting.nearest_player(mob, at, |_| true);
-        self.player.is_some_and(|player| Self::holding_interesting(mob, &player))
+        self.player
+            .is_some_and(|player| Self::holding_interesting(mob, &player))
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
@@ -56,7 +64,9 @@ impl<C: BeggarView> Goal<C> for BegGoal {
         if !player.glimpse.alive {
             return false;
         }
-        if mob.distance_to_sqr(player.glimpse.position) > f64::from(self.look_distance * self.look_distance) {
+        if mob.distance_to_sqr(player.glimpse.position)
+            > f64::from(self.look_distance * self.look_distance)
+        {
             return false;
         }
         self.look_time > 0 && Self::holding_interesting(mob, &player)
@@ -77,7 +87,9 @@ impl<C: BeggarView> Goal<C> for BegGoal {
         if let Some(player) = self.current(mob) {
             let angle = mob.body().max_head_x_rot() as f32;
             let [x, _, z] = player.glimpse.position;
-            mob.controls().look.set_look_at_with([x, player.glimpse.eye_y, z], LOOK_SPEED, angle);
+            mob.controls()
+                .look
+                .set_look_at_with([x, player.glimpse.eye_y, z], LOOK_SPEED, angle);
         }
         self.look_time -= 1;
     }

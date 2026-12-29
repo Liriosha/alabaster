@@ -22,26 +22,45 @@ fn clicks_like_bundle(stack: &ItemStack) -> bool {
 }
 
 impl PlayListener {
-    pub(super) fn bundle_click(&mut self, index: usize, primary: bool, acting: &mut Acting) -> Result<bool, &'static str> {
+    pub(super) fn bundle_click(
+        &mut self,
+        index: usize,
+        primary: bool,
+        acting: &mut Acting,
+    ) -> Result<bool, &'static str> {
         if let Some(carried) = self.menus.carried().cloned().filter(clicks_like_bundle)
             && self.bundle_stacked_on_other(carried, index, primary, acting)?
         {
             return Ok(true);
         }
-        match self.menu_item(acting, index).cloned().filter(clicks_like_bundle) {
+        match self
+            .menu_item(acting, index)
+            .cloned()
+            .filter(clicks_like_bundle)
+        {
             Some(clicked) => self.other_stacked_on_bundle(clicked, index, primary, acting),
             None => Ok(false),
         }
     }
 
-    fn bundle_stacked_on_other(&mut self, mut carried: ItemStack, index: usize, primary: bool, acting: &mut Acting) -> Result<bool, &'static str> {
+    fn bundle_stacked_on_other(
+        &mut self,
+        mut carried: ItemStack,
+        index: usize,
+        primary: bool,
+        acting: &mut Acting,
+    ) -> Result<bool, &'static str> {
         let Some(mut bundle) = carried.bundle() else {
             return Ok(false);
         };
         let other = self.menu_item(acting, index).cloned();
         match other {
             Some(_) if primary => {
-                let sound = if self.transfer_into_bundle(&mut bundle, index, acting)? > 0 { INSERT } else { INSERT_FAIL };
+                let sound = if self.transfer_into_bundle(&mut bundle, index, acting)? > 0 {
+                    INSERT
+                } else {
+                    INSERT_FAIL
+                };
                 self.play_bundle_sound(sound, acting);
             }
             None if !primary => {
@@ -62,7 +81,12 @@ impl PlayListener {
         Ok(true)
     }
 
-    fn transfer_into_bundle(&mut self, bundle: &mut Bundle, index: usize, acting: &mut Acting) -> Result<i32, &'static str> {
+    fn transfer_into_bundle(
+        &mut self,
+        bundle: &mut Bundle,
+        index: usize,
+        acting: &mut Acting,
+    ) -> Result<i32, &'static str> {
         let Some(other) = self.menu_item(acting, index).cloned() else {
             return Ok(0);
         };
@@ -79,7 +103,13 @@ impl PlayListener {
         }
     }
 
-    fn other_stacked_on_bundle(&mut self, mut clicked: ItemStack, index: usize, primary: bool, acting: &mut Acting) -> Result<bool, &'static str> {
+    fn other_stacked_on_bundle(
+        &mut self,
+        mut clicked: ItemStack,
+        index: usize,
+        primary: bool,
+        acting: &mut Acting,
+    ) -> Result<bool, &'static str> {
         let carried = self.menus.carried().cloned();
         if primary && carried.is_none() {
             self.toggle_bundle_in_slot(index, NO_SELECTION, acting)?;
@@ -90,7 +120,11 @@ impl PlayListener {
         };
         match carried {
             Some(mut carried) if primary => {
-                let inserted = if self.allow_modification(acting, index) { bundle.try_insert(&mut carried)? } else { 0 };
+                let inserted = if self.allow_modification(acting, index) {
+                    bundle.try_insert(&mut carried)?
+                } else {
+                    0
+                };
                 self.play_bundle_sound(if inserted > 0 { INSERT } else { INSERT_FAIL }, acting);
                 self.menus.set_carried(present(Some(carried)));
             }
@@ -113,7 +147,12 @@ impl PlayListener {
         Ok(true)
     }
 
-    pub(super) fn toggle_bundle_in_slot(&mut self, index: usize, selected: i32, acting: &mut Acting) -> Result<(), &'static str> {
+    pub(super) fn toggle_bundle_in_slot(
+        &mut self,
+        index: usize,
+        selected: i32,
+        acting: &mut Acting,
+    ) -> Result<(), &'static str> {
         match self.menu_item_mut(acting, index) {
             Some(stack) => stack.toggle_bundle_selection(selected),
             None => Ok(()),
@@ -121,21 +160,50 @@ impl PlayListener {
     }
 
     fn play_bundle_sound(&mut self, sound: &str, acting: &mut Acting) {
-        let volume = if sound == INSERT_FAIL { 1.0 } else { BUNDLE_VOLUME };
+        let volume = if sound == INSERT_FAIL {
+            1.0
+        } else {
+            BUNDLE_VOLUME
+        };
         let level = acting.world_level_mut();
-        let pitch = if sound == INSERT_FAIL { 1.0 } else { PITCH_MIN + level.random.next_float() * PITCH_SPREAD };
-        let placed = Sound { source: PLAYERS, position: self.position(), volume, pitch, seed: level.sound_seeds.borrow_mut().next_long() };
+        let pitch = if sound == INSERT_FAIL {
+            1.0
+        } else {
+            PITCH_MIN + level.random.next_float() * PITCH_SPREAD
+        };
+        let placed = Sound {
+            source: PLAYERS,
+            position: self.position(),
+            volume,
+            pitch,
+            seed: level.sound_seeds.borrow_mut().next_long(),
+        };
         let packet = play::sound(sound_id(sound) as i32, &placed);
-        acting.others.push(Broadcast::Sound(PlacedSound { range: None, level: self.level_index(), position: placed.position, volume, packet }));
+        acting.others.push(Broadcast::Sound(PlacedSound {
+            range: None,
+            level: self.level_index(),
+            position: placed.position,
+            volume,
+            packet,
+        }));
     }
 
     fn bundle_slots_changed(&mut self, acting: &mut Acting) {
         match self.menus.active().kind {
             Kind::Inventory => self.crafting_changed(acting.commands, acting.shared),
             Kind::Crafting(_) => self.grid_changed(acting),
-            Kind::Station { station: Station::Stonecutter | Station::Loom | Station::Cartography, .. } => self.station_changed(acting),
-            Kind::Station { station: Station::Enchanting, .. } => {}
-            Kind::Station { station: Station::Smithing, .. } => {
+            Kind::Station {
+                station: Station::Stonecutter | Station::Loom | Station::Cartography,
+                ..
+            } => self.station_changed(acting),
+            Kind::Station {
+                station: Station::Enchanting,
+                ..
+            } => {}
+            Kind::Station {
+                station: Station::Smithing,
+                ..
+            } => {
                 self.broadcast_open_menu(acting);
                 self.refresh_smithing_error();
             }

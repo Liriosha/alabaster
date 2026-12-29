@@ -46,7 +46,9 @@ fn yaw_towards(x: f64, z: f64) -> f32 {
 }
 
 pub fn vex_flight<C: VexView>(mob: &mut C) {
-    if !matches!(mob.controls().movement.style, MoveStyle::Vex) || !mob.controls().movement.has_wanted() {
+    if !matches!(mob.controls().movement.style, MoveStyle::Vex)
+        || !mob.controls().movement.has_wanted()
+    {
         return;
     }
     let wanted = mob.controls().movement.wanted();
@@ -67,7 +69,10 @@ pub fn vex_flight<C: VexView>(mob: &mut C) {
             let [x, _, z] = mob.body().delta_movement();
             yaw_towards(x, z)
         }
-        Some(target) => yaw_towards(target.position[0] - position[0], target.position[2] - position[2]),
+        Some(target) => yaw_towards(
+            target.position[0] - position[0],
+            target.position[2] - position[2],
+        ),
     };
     let body = mob.parts().0;
     body.set_y_rot(yaw);
@@ -76,7 +81,8 @@ pub fn vex_flight<C: VexView>(mob: &mut C) {
 }
 
 fn eye_position<C: VexView>(mob: &C, target: i32) -> Option<[f64; 3]> {
-    mob.glimpse(target).map(|glimpse| [glimpse.position[0], glimpse.eye_y, glimpse.position[2]])
+    mob.glimpse(target)
+        .map(|glimpse| [glimpse.position[0], glimpse.eye_y, glimpse.position[2]])
 }
 
 pub struct VexChargeAttackGoal;
@@ -87,22 +93,38 @@ impl<C: VexView> Goal<C> for VexChargeAttackGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        let Some(target) = mob.target().and_then(|id| mob.glimpse(id)).filter(|target| target.alive) else {
+        let Some(target) = mob
+            .target()
+            .and_then(|id| mob.glimpse(id))
+            .filter(|target| target.alive)
+        else {
             return false;
         };
-        if mob.controls().movement.has_wanted() || mob.random().next_int_bounded(reduced_tick_delay(MOVE_CHANCE)) != 0 {
+        if mob.controls().movement.has_wanted()
+            || mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(MOVE_CHANCE))
+                != 0
+        {
             return false;
         }
         mob.distance_to_sqr(target.position) > CHARGE_MIN_SQR
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        mob.controls().movement.has_wanted() && mob.charging() && mob.target().and_then(|id| mob.glimpse(id)).is_some_and(|target| target.alive)
+        mob.controls().movement.has_wanted()
+            && mob.charging()
+            && mob
+                .target()
+                .and_then(|id| mob.glimpse(id))
+                .is_some_and(|target| target.alive)
     }
 
     fn start(&mut self, mob: &mut C) {
         if let Some(eyes) = mob.target().and_then(|id| eye_position(mob, id)) {
-            mob.controls().movement.set_wanted_position(eyes, CHARGE_SPEED);
+            mob.controls()
+                .movement
+                .set_wanted_position(eyes, CHARGE_SPEED);
         }
         mob.set_charging(true);
         mob.play_charge_sound();
@@ -129,7 +151,10 @@ impl<C: VexView> Goal<C> for VexChargeAttackGoal {
             return;
         };
         if mob.distance_to_sqr(glimpse.position) < CHARGE_REAIM_SQR {
-            mob.controls().movement.set_wanted_position([glimpse.position[0], glimpse.eye_y, glimpse.position[2]], CHARGE_SPEED);
+            mob.controls().movement.set_wanted_position(
+                [glimpse.position[0], glimpse.eye_y, glimpse.position[2]],
+                CHARGE_SPEED,
+            );
         }
     }
 }
@@ -142,7 +167,11 @@ impl<C: VexView> Goal<C> for VexRandomMoveGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        !mob.controls().movement.has_wanted() && mob.random().next_int_bounded(reduced_tick_delay(MOVE_CHANCE)) == 0
+        !mob.controls().movement.has_wanted()
+            && mob
+                .random()
+                .next_int_bounded(reduced_tick_delay(MOVE_CHANCE))
+                == 0
     }
 
     fn can_continue_to_use(&mut self, _mob: &mut C) -> bool {
@@ -150,7 +179,9 @@ impl<C: VexView> Goal<C> for VexRandomMoveGoal {
     }
 
     fn tick(&mut self, mob: &mut C) {
-        let origin = mob.bound_origin().unwrap_or_else(|| mob.body().block_position());
+        let origin = mob
+            .bound_origin()
+            .unwrap_or_else(|| mob.body().block_position());
         for _ in 0..WANDER_ATTEMPTS {
             let random = mob.random();
             let dx = random.next_int_bounded(WANDER_HORIZONTAL) - WANDER_HORIZONTAL / 2;
@@ -161,9 +192,13 @@ impl<C: VexView> Goal<C> for VexRandomMoveGoal {
                 continue;
             }
             let center = block.map(|axis| f64::from(axis) + 0.5);
-            mob.controls().movement.set_wanted_position(center, WANDER_SPEED);
+            mob.controls()
+                .movement
+                .set_wanted_position(center, WANDER_SPEED);
             if mob.target().is_none() {
-                mob.controls().look.set_look_at_with(center, WANDER_LOOK_Y, WANDER_LOOK_X);
+                mob.controls()
+                    .look
+                    .set_look_at_with(center, WANDER_LOOK_Y, WANDER_LOOK_X);
             }
             break;
         }
@@ -176,7 +211,9 @@ pub struct VexCopyOwnerTargetGoal {
 
 impl Default for VexCopyOwnerTargetGoal {
     fn default() -> VexCopyOwnerTargetGoal {
-        VexCopyOwnerTargetGoal { tracking: Tracking::new(false) }
+        VexCopyOwnerTargetGoal {
+            tracking: Tracking::new(false),
+        }
     }
 }
 

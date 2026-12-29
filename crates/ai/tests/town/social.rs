@@ -2,7 +2,9 @@ use std::collections::HashSet;
 
 use calcite_ai::Glimpse;
 use calcite_ai::brain::behaviors::throw_delta;
-use calcite_ai::brain::mobs::villager::{HeldSeen, OfferFace, Pantry, SocialKinds, SocialView, Stack};
+use calcite_ai::brain::mobs::villager::{
+    HeldSeen, OfferFace, Pantry, SocialKinds, SocialView, Stack,
+};
 use calcite_ai::brain::{Category, Living};
 use calcite_random::{LegacyRandom, RandomSource};
 
@@ -12,7 +14,15 @@ use super::{ARMORER, FARMER, NITWIT, NONE, Town, Townie};
 
 pub const WHEAT: u32 = 5;
 pub const EMERALD: u32 = 6;
-pub const ITEM_NAMES: [&str; 7] = ["air", "wheat_seeds", "bone_meal", "bread", "carrot", "wheat", "emerald"];
+pub const ITEM_NAMES: [&str; 7] = [
+    "air",
+    "wheat_seeds",
+    "bone_meal",
+    "bread",
+    "carrot",
+    "wheat",
+    "emerald",
+];
 pub const PLAYER_KIND: u32 = 3;
 pub const CAT_KIND: u32 = 4;
 pub const CAT: i32 = 40;
@@ -78,27 +88,69 @@ fn nutrition(item: u32) -> Option<i32> {
 }
 
 fn glimpse(id: i32, position: [f64; 3], eye: f64, size: [f32; 2], alive: bool) -> Glimpse {
-    Glimpse { id, position, eye_y: position[1] + eye, rotation: [0.0; 2], alive, size }
+    Glimpse {
+        id,
+        position,
+        eye_y: position[1] + eye,
+        rotation: [0.0; 2],
+        alive,
+        size,
+    }
 }
 
 fn living(glimpse: Glimpse, kind: u32, category: Category, baby: bool) -> Living {
     let eye_height = glimpse.eye_y - glimpse.position[1];
-    Living { glimpse, kind, category, seen_by_anyone: true, visibility: 1.0, spectator: false, eye_height, baby, panicking: false }
+    Living {
+        glimpse,
+        kind,
+        category,
+        seen_by_anyone: true,
+        visibility: 1.0,
+        spectator: false,
+        eye_height,
+        baby,
+        panicking: false,
+    }
 }
 
 impl Town {
     pub fn townie_mut(&mut self, id: i32) -> Option<&mut Townie> {
-        std::iter::once(&mut self.body).chain(self.neighbours.iter_mut()).find(|townie| townie.id == id)
+        std::iter::once(&mut self.body)
+            .chain(self.neighbours.iter_mut())
+            .find(|townie| townie.id == id)
     }
 
     pub fn seen(&self, id: i32) -> Option<Living> {
         if let Some(townie) = self.townie(id) {
-            return Some(living(glimpse(id, townie.position, VILLAGER_EYE, VILLAGER_SIZE, townie.alive), VILLAGER_KIND, Category::Misc, townie.baby));
+            return Some(living(
+                glimpse(
+                    id,
+                    townie.position,
+                    VILLAGER_EYE,
+                    VILLAGER_SIZE,
+                    townie.alive,
+                ),
+                VILLAGER_KIND,
+                Category::Misc,
+                townie.baby,
+            ));
         }
         if let Some(player) = self.social.players.iter().find(|player| player.id == id) {
-            return Some(living(glimpse(id, player.position, PLAYER_EYE, PLAYER_SIZE, player.alive), PLAYER_KIND, Category::Misc, false));
+            return Some(living(
+                glimpse(id, player.position, PLAYER_EYE, PLAYER_SIZE, player.alive),
+                PLAYER_KIND,
+                Category::Misc,
+                false,
+            ));
         }
-        (id == CAT).then(|| living(glimpse(id, self.social.cat, 0.0, CAT_SIZE, true), CAT_KIND, Category::Creature, false))
+        (id == CAT).then(|| {
+            living(
+                glimpse(id, self.social.cat, 0.0, CAT_SIZE, true),
+                CAT_KIND,
+                Category::Creature,
+                false,
+            )
+        })
     }
 }
 
@@ -106,7 +158,11 @@ impl SocialView for Town {
     type Shown = u32;
 
     fn social_kinds(&self) -> SocialKinds {
-        SocialKinds { villager: VILLAGER_KIND, player: PLAYER_KIND, cat: CAT_KIND }
+        SocialKinds {
+            villager: VILLAGER_KIND,
+            player: PLAYER_KIND,
+            cat: CAT_KIND,
+        }
     }
 
     fn entity_random(&mut self) -> &mut LegacyRandom {
@@ -122,9 +178,21 @@ impl SocialView for Town {
         let stacks = townie
             .stacks
             .iter()
-            .map(|&(item, count)| (item != AIR && count > 0).then(|| Stack { item, count, max_stack: max_stack(item), nutrition: nutrition(item) }))
+            .map(|&(item, count)| {
+                (item != AIR && count > 0).then(|| Stack {
+                    item,
+                    count,
+                    max_stack: max_stack(item),
+                    nutrition: nutrition(item),
+                })
+            })
             .collect();
-        Some(Pantry { food_level: townie.food_level, age: if townie.baby { -1 } else { 0 }, sleeping: townie.sleeping, stacks })
+        Some(Pantry {
+            food_level: townie.food_level,
+            age: if townie.baby { -1 } else { 0 },
+            sleeping: townie.sleeping,
+            stacks,
+        })
     }
 
     fn set_food_level(&mut self, villager: i32, level: i32) {
@@ -145,7 +213,11 @@ impl SocialView for Town {
     }
 
     fn requested_items(&self, profession: u32) -> Vec<u32> {
-        if profession == FARMER { vec![WHEAT, WHEAT_SEEDS, BONE_MEAL] } else { Vec::new() }
+        if profession == FARMER {
+            vec![WHEAT, WHEAT_SEEDS, BONE_MEAL]
+        } else {
+            Vec::new()
+        }
     }
 
     fn wheat(&self) -> u32 {
@@ -186,7 +258,9 @@ impl SocialView for Town {
 
     fn path_reaches(&mut self, [x, y, z]: [i32; 3], accuracy: i32) -> bool {
         let outcome = self.body.path_script.next_int_bounded(3);
-        self.body.log.push(format!("path {x},{y},{z} {accuracy} -> {outcome}"));
+        self.body
+            .log
+            .push(format!("path {x},{y},{z} {accuracy} -> {outcome}"));
         outcome == 2
     }
 
@@ -211,8 +285,16 @@ impl SocialView for Town {
     }
 
     fn held_by(&self, player: i32) -> HeldSeen {
-        let main = self.social.players.iter().find(|found| found.id == player).and_then(|found| found.main);
-        HeldSeen { main, ..HeldSeen::default() }
+        let main = self
+            .social
+            .players
+            .iter()
+            .find(|found| found.id == player)
+            .and_then(|found| found.main);
+        HeldSeen {
+            main,
+            ..HeldSeen::default()
+        }
     }
 
     fn offers(&mut self) -> Option<Vec<OfferFace<u32>>> {
@@ -222,11 +304,16 @@ impl SocialView for Town {
     fn hold_in_main_hand(&mut self, shown: Option<&u32>, drop_chance: f32) {
         let item = ITEM_NAMES[shown.copied().unwrap_or(AIR) as usize];
         self.body.log.push(format!("hold mainhand {item}"));
-        self.body.log.push(format!("drop mainhand {}", drop_chance.to_bits() as i32));
+        self.body
+            .log
+            .push(format!("drop mainhand {}", drop_chance.to_bits() as i32));
     }
 
     fn hero(&self, player: i32) -> bool {
-        self.social.players.iter().any(|found| found.id == player && found.hero)
+        self.social
+            .players
+            .iter()
+            .any(|found| found.id == player && found.hero)
     }
 
     fn profession_key(&self, profession: u32) -> Option<String> {
@@ -250,8 +337,12 @@ impl SocialView for Town {
     }
 
     fn ring_bell(&mut self, [x, y, z]: [i32; 3]) {
-        self.body.log.push(format!("blockEvent {x} {y} {z} {BELL_EVENT}"));
-        self.body.log.push(format!("sound {}", BELL_PITCH_BITS as i32));
+        self.body
+            .log
+            .push(format!("blockEvent {x} {y} {z} {BELL_EVENT}"));
+        self.body
+            .log
+            .push(format!("sound {}", BELL_PITCH_BITS as i32));
     }
 
     fn raid_at(&self, _block: [i32; 3]) -> bool {

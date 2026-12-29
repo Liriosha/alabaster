@@ -80,7 +80,10 @@ impl GameListeners {
     }
 
     pub(in crate::world) fn take_announced(&mut self) -> Vec<(Pos, i32)> {
-        self.announced.as_mut().map(std::mem::take).unwrap_or_default()
+        self.announced
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
     }
 
     pub(in crate::world) fn unbind(&mut self, pos: Pos) {

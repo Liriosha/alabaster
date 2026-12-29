@@ -1,10 +1,10 @@
-use calcite_math::JavaFloat;
 use calcite_data::{Block, BlockState};
 use calcite_java::mth::ceil;
+use calcite_math::JavaFloat;
 use calcite_random::RandomSource;
 
-use crate::feature::level::FeatureLevel;
 use crate::feature::blocks::{block, offset};
+use crate::feature::level::FeatureLevel;
 
 const UPDATE_ALL: u32 = 3;
 
@@ -50,7 +50,11 @@ fn radius_round(random: &mut impl RandomSource, y: i32, height: i32, width: i32)
     let k = 3.5 - random.next_float();
     let mut scale = (1.0 - (y * y) as f32 / (height as f32 * k)) * width as f32;
     if height > 15 + random.next_int_bounded(5) {
-        let shifted = if y < 3 + random.next_int_bounded(6) { y / 2 } else { y };
+        let shifted = if y < 3 + random.next_int_bounded(6) {
+            y / 2
+        } else {
+            y
+        };
         scale = (1.0 - shifted as f32 / (height as f32 * k * 0.4)) * width as f32;
     }
     float_ceil(scale / 2.0)
@@ -77,18 +81,40 @@ fn distance_ellipse(x: i32, z: i32, origin: [i32; 2], a: i32, c: i32, angle: f64
 
 fn distance_circle(x: i32, z: i32, radius: i32, random: &mut impl RandomSource) -> f64 {
     let off = 10.0 * random.next_float().java_clamp(0.2, 0.8) / radius as f32;
-    f64::from(off) + f64::from(x) * f64::from(x) + f64::from(z) * f64::from(z) - f64::from(radius) * f64::from(radius)
+    f64::from(off) + f64::from(x) * f64::from(x) + f64::from(z) * f64::from(z)
+        - f64::from(radius) * f64::from(radius)
 }
 
 fn ellipse_c(y: i32, height: i32, c: i32) -> i32 {
-    if y > 0 && height - y <= 3 { c - (4 - (height - y)) } else { c }
+    if y > 0 && height - y <= 3 {
+        c - (4 - (height - y))
+    } else {
+        c
+    }
 }
 
 impl Shape {
     #[allow(clippy::too_many_arguments)]
-    fn block<L: FeatureLevel>(&self, region: &mut L, random: &mut L::Random, height: i32, x: i32, y: i32, z: i32, radius: i32, a: i32) {
+    fn block<L: FeatureLevel>(
+        &self,
+        region: &mut L,
+        random: &mut L::Random,
+        height: i32,
+        x: i32,
+        y: i32,
+        z: i32,
+        radius: i32,
+        a: i32,
+    ) {
         let distance = if self.ellipse {
-            distance_ellipse(x, z, [0, 0], a, ellipse_c(y, height, self.ellipse_c), self.angle)
+            distance_ellipse(
+                x,
+                z,
+                [0, 0],
+                a,
+                ellipse_c(y, height, self.ellipse_c),
+                self.angle,
+            )
         } else {
             distance_circle(x, z, radius, random)
         };
@@ -96,32 +122,61 @@ impl Shape {
             return;
         }
         let position = offset(self.origin, x, y, z);
-        let compare = if self.ellipse { -0.5 } else { f64::from(-6 - random.next_int_bounded(3)) };
+        let compare = if self.ellipse {
+            -0.5
+        } else {
+            f64::from(-6 - random.next_int_bounded(3))
+        };
         if distance > compare && random.next_double() > 0.9 {
             return;
         }
         self.set(region, random, position, height - y, height);
     }
 
-    fn set<L: FeatureLevel>(&self, region: &mut L, random: &mut L::Random, position: [i32; 3], difference: i32, height: i32) {
+    fn set<L: FeatureLevel>(
+        &self,
+        region: &mut L,
+        random: &mut L::Random,
+        position: [i32; 3],
+        difference: i32,
+        height: i32,
+    ) {
         let blocks = blocks();
         let state = region.block(position);
-        if !(state.is_air() || [blocks.snow_block, blocks.ice, blocks.water].contains(&state.block())) {
+        if !(state.is_air()
+            || [blocks.snow_block, blocks.ice, blocks.water].contains(&state.block()))
+        {
             return;
         }
         let randomness = !self.ellipse || random.next_double() > 0.05;
         let divisor = if self.ellipse { 3 } else { 2 };
         let snowy = self.snow_on_top
             && state.block() != blocks.water
-            && f64::from(difference) <= f64::from(random.next_int_bounded((height / divisor).max(1))) + f64::from(height) * 0.6
+            && f64::from(difference)
+                <= f64::from(random.next_int_bounded((height / divisor).max(1)))
+                    + f64::from(height) * 0.6
             && randomness;
-        let placed = if snowy { blocks.snow_block.default_state() } else { self.state };
+        let placed = if snowy {
+            blocks.snow_block.default_state()
+        } else {
+            self.state
+        };
         region.set_block(random, position, placed, UPDATE_ALL);
     }
 
-    fn smooth<L: FeatureLevel>(&self, region: &mut L, random: &mut L::Random, width: i32, height: i32) {
+    fn smooth<L: FeatureLevel>(
+        &self,
+        region: &mut L,
+        random: &mut L::Random,
+        width: i32,
+        height: i32,
+    ) {
         let blocks = blocks();
-        let a = if self.ellipse { self.ellipse_a } else { width / 2 };
+        let a = if self.ellipse {
+            self.ellipse_a
+        } else {
+            width / 2
+        };
         for x in -a..=a {
             for z in -a..=a {
                 for y in 0..=height {
@@ -132,12 +187,19 @@ impl Shape {
                     }
                     if region.block(offset(position, 0, -1, 0)).is_air() {
                         region.set_block(random, position, BlockState::AIR, UPDATE_ALL);
-                        region.set_block(random, offset(position, 0, 1, 0), BlockState::AIR, UPDATE_ALL);
+                        region.set_block(
+                            random,
+                            offset(position, 0, 1, 0),
+                            BlockState::AIR,
+                            UPDATE_ALL,
+                        );
                     } else if iceberg_state(&blocks, state) {
                         let sides = [[-1, 0], [1, 0], [0, -1], [0, 1]];
                         let open = sides
                             .iter()
-                            .filter(|[dx, dz]| !iceberg_state(&blocks, region.block(offset(position, *dx, 0, *dz))))
+                            .filter(|[dx, dz]| {
+                                !iceberg_state(&blocks, region.block(offset(position, *dx, 0, *dz)))
+                            })
                             .count();
                         if open >= 3 {
                             region.set_block(random, position, BlockState::AIR, UPDATE_ALL);
@@ -148,7 +210,15 @@ impl Shape {
         }
     }
 
-    fn carve<L: FeatureLevel>(&self, region: &mut L, random: &mut L::Random, radius: i32, y: i32, under_water: bool, (angle, local): (f64, [i32; 2])) {
+    fn carve<L: FeatureLevel>(
+        &self,
+        region: &mut L,
+        random: &mut L::Random,
+        radius: i32,
+        y: i32,
+        under_water: bool,
+        (angle, local): (f64, [i32; 2]),
+    ) {
         let blocks = blocks();
         let a = radius + 1 + self.ellipse_a / 3;
         let c = (radius - 3).min(3) + self.ellipse_c / 2 - 1;
@@ -175,7 +245,13 @@ impl Shape {
         }
     }
 
-    fn cut_out<L: FeatureLevel>(&self, region: &mut L, random: &mut L::Random, width: i32, height: i32) {
+    fn cut_out<L: FeatureLevel>(
+        &self,
+        region: &mut L,
+        random: &mut L::Random,
+        width: i32,
+        height: i32,
+    ) {
         let sign_x = if random.next_boolean() { -1 } else { 1 };
         let sign_z = if random.next_boolean() { -1 } else { 1 };
         let mut x_offset = random.next_int_bounded((width / 2 - 2).max(1));
@@ -209,25 +285,46 @@ impl Shape {
     }
 }
 
-pub fn place<L: FeatureLevel>(state: BlockState, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place<L: FeatureLevel>(
+    state: BlockState,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let origin = [origin[0], region.sea_level(), origin[2]];
     let snow_on_top = random.next_double() > 0.7;
     let angle = random.next_double() * 2.0 * std::f64::consts::PI;
     let ellipse_a = 11 - random.next_int_bounded(5);
     let ellipse_c = 3 + random.next_int_bounded(3);
     let ellipse = random.next_double() > 0.7;
-    let mut over_water = if ellipse { random.next_int_bounded(6) + 6 } else { random.next_int_bounded(15) + 3 };
+    let mut over_water = if ellipse {
+        random.next_int_bounded(6) + 6
+    } else {
+        random.next_int_bounded(15) + 3
+    };
     if !ellipse && random.next_double() > 0.9 {
         over_water += random.next_int_bounded(19) + 7;
     }
     let under_water = (over_water + random.next_int_bounded(11)).min(18);
     let width = (over_water + random.next_int_bounded(7) - random.next_int_bounded(5)).min(11);
     let a = if ellipse { ellipse_a } else { 11 };
-    let shape = Shape { origin, ellipse, ellipse_a, ellipse_c, angle, snow_on_top, state };
+    let shape = Shape {
+        origin,
+        ellipse,
+        ellipse_a,
+        ellipse_c,
+        angle,
+        snow_on_top,
+        state,
+    };
     for x in -a..a {
         for z in -a..a {
             for y in 0..over_water {
-                let radius = if ellipse { radius_ellipse(y, over_water, width) } else { radius_round(random, y, over_water, width) };
+                let radius = if ellipse {
+                    radius_ellipse(y, over_water, width)
+                } else {
+                    radius_round(random, y, over_water, width)
+                };
                 if ellipse || x < radius {
                     shape.block(region, random, over_water, x, y, z, radius, a);
                 }
@@ -252,7 +349,11 @@ pub fn place<L: FeatureLevel>(state: BlockState, region: &mut L, random: &mut L:
             }
         }
     }
-    let cut_out = if ellipse { random.next_double() > 0.1 } else { random.next_double() > 0.7 };
+    let cut_out = if ellipse {
+        random.next_double() > 0.1
+    } else {
+        random.next_double() > 0.7
+    };
     if cut_out {
         shape.cut_out(region, random, width, over_water);
     }

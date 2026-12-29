@@ -25,7 +25,12 @@ fn body(mob: &MobState) -> Option<&ItemStack> {
 
 pub fn plain_sound(entity: &Entity, sound: impl Into<calcite_data::SoundEvent>) -> Option<Effect> {
     let source = super::super::state(entity)?.sound_source();
-    let step = Footstep { sound: sound.into(), volume: VOLUME, pitch: PITCH, position: entity.body.position };
+    let step = Footstep {
+        sound: sound.into(),
+        volume: VOLUME,
+        pitch: PITCH,
+        position: entity.body.position,
+    };
     (!entity.data.boolean(SILENT)).then_some(Effect::Sound(step, source))
 }
 
@@ -37,7 +42,12 @@ pub fn can_hold(mob: &MobState, stack: &ItemStack) -> bool {
     body(mob).is_none() && swallowable(stack) && !mob.baby()
 }
 
-pub fn pick_up(entity: &mut Entity, item: i32, stack: &ItemStack, effects: &mut Vec<Effect>) -> bool {
+pub fn pick_up(
+    entity: &mut Entity,
+    item: i32,
+    stack: &ItemStack,
+    effects: &mut Vec<Effect>,
+) -> bool {
     let Some(mob) = super::super::state(entity) else {
         return false;
     };
@@ -48,9 +58,16 @@ pub fn pick_up(entity: &mut Entity, item: i32, stack: &ItemStack, effects: &mut 
         return true;
     }
     effects.push(Effect::ThrownPickup(item));
-    set_item_slot(entity, EquipmentSlot::Body, Some(stack.copy_with_count(1)), effects);
+    set_item_slot(
+        entity,
+        EquipmentSlot::Body,
+        Some(stack.copy_with_count(1)),
+        effects,
+    );
     effects.extend(mob_sound(entity, ABSORB_SOUND));
-    mob_mut(&mut entity.behavior).equipment.set_guaranteed_drop(EquipmentSlot::Body);
+    mob_mut(&mut entity.behavior)
+        .equipment
+        .set_guaranteed_drop(EquipmentSlot::Body);
     effects.push(Effect::PickedUp(item, 1));
     true
 }
@@ -70,10 +87,21 @@ pub fn equip(entity: &mut Entity, held: &ItemStack, effects: &mut Vec<Effect>) -
         effects.push(Effect::DropAt(previous.clone(), drop_position(entity)));
     }
     let swallowed = held.copy_with_count(1);
-    set_item_slot(entity, EquipmentSlot::Body, Some(swallowed.clone()), effects);
-    mob_mut(&mut entity.behavior).equipment.set_guaranteed_drop(EquipmentSlot::Body);
+    set_item_slot(
+        entity,
+        EquipmentSlot::Body,
+        Some(swallowed.clone()),
+        effects,
+    );
+    mob_mut(&mut entity.behavior)
+        .equipment
+        .set_guaranteed_drop(EquipmentSlot::Body);
     if let Some(previous) = previous {
-        apply_body_change(mob_mut(&mut entity.behavior), Some(&previous), Some(&swallowed));
+        apply_body_change(
+            mob_mut(&mut entity.behavior),
+            Some(&previous),
+            Some(&swallowed),
+        );
         effects.push(Effect::SulfurBodyChanged(Box::new(previous)));
     }
     effects.extend(mob_sound(entity, ABSORB_SOUND));
@@ -111,5 +139,7 @@ pub fn apply_content(entity: &mut Entity, stack: &ItemStack) {
     }
     let mut effects = Vec::new();
     set_item_slot(entity, EquipmentSlot::Body, Some(content), &mut effects);
-    mob_mut(&mut entity.behavior).equipment.set_guaranteed_drop(EquipmentSlot::Body);
+    mob_mut(&mut entity.behavior)
+        .equipment
+        .set_guaranteed_drop(EquipmentSlot::Body);
 }

@@ -13,7 +13,10 @@ pub struct Stepping {
 
 impl Stepping {
     pub fn arm(&mut self) {
-        *self = Stepping { armed: true, ..Stepping::default() };
+        *self = Stepping {
+            armed: true,
+            ..Stepping::default()
+        };
     }
 
     pub fn ticking_step(&mut self) {
@@ -45,13 +48,24 @@ const SYNC_LIMIT: Duration = Duration::from_secs(5);
 
 const FORCED_SEND_SYNCS: u64 = 3;
 
-pub fn synced_step(session: &mut Session, label: &str, packets: &[Vec<u8>], quiet: Duration) -> u64 {
+pub fn synced_step(
+    session: &mut Session,
+    label: &str,
+    packets: &[Vec<u8>],
+    quiet: Duration,
+) -> u64 {
     let next = session.transcript.time_syncs + 1;
     step_at_sync(session, next, label, packets, quiet);
     next
 }
 
-pub fn step_at_sync(session: &mut Session, sync: u64, label: &str, packets: &[Vec<u8>], quiet: Duration) {
+pub fn step_at_sync(
+    session: &mut Session,
+    sync: u64,
+    label: &str,
+    packets: &[Vec<u8>],
+    quiet: Duration,
+) {
     if session.transcript.time_syncs >= sync || !session.listen_for_sync(sync, SYNC_LIMIT) {
         session.transcript.note(missed_sync(label));
     }

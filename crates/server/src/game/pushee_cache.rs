@@ -49,10 +49,18 @@ impl Game {
                 let pushee = self.pushee_in(level, connection);
                 let at = pushee.is_some().then_some(pushees.len());
                 pushees.extend(pushee);
-                Seat { connection, stamp: self.peers.stamp(&connection), at }
+                Seat {
+                    connection,
+                    stamp: self.peers.stamp(&connection),
+                    at,
+                }
             })
             .collect();
-        CachedLevel { chunk_writes, seats, pushees: Arc::new(pushees) }
+        CachedLevel {
+            chunk_writes,
+            seats,
+            pushees: Arc::new(pushees),
+        }
     }
 
     fn refresh_seats(&self, level: usize, cached: &mut CachedLevel) -> bool {
@@ -76,7 +84,11 @@ impl Game {
                 let Some(player) = self.player(connection) else {
                     return false;
                 };
-                player.link_pushee(&self.scoreboard, &self.entities[level], &mut Arc::make_mut(&mut cached.pushees)[at]);
+                player.link_pushee(
+                    &self.scoreboard,
+                    &self.entities[level],
+                    &mut Arc::make_mut(&mut cached.pushees)[at],
+                );
                 continue;
             }
             match (seat.at, self.pushee_in(level, connection)) {
@@ -90,7 +102,9 @@ impl Game {
     }
 
     fn pushee_in(&self, level: usize, connection: ConnectionId) -> Option<Pushee> {
-        let player = self.player(connection).filter(|player| player.level_index() == level)?;
+        let player = self
+            .player(connection)
+            .filter(|player| player.level_index() == level)?;
         Some(player.pushee(&self.shared, &self.scoreboard, &self.entities[level]))
     }
 }

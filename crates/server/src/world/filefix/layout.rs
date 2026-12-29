@@ -11,7 +11,10 @@ const DIMENSION_DATA_MOVES: [(&str, &str); 3] = [
 ];
 const OLD_DATA_FOLDERS: [(&str, &str); 3] = [
     ("data", "dimensions/minecraft/overworld/data/minecraft"),
-    ("DIM-1/data", "dimensions/minecraft/the_nether/data/minecraft"),
+    (
+        "DIM-1/data",
+        "dimensions/minecraft/the_nether/data/minecraft",
+    ),
     ("DIM1/data", "dimensions/minecraft/the_end/data/minecraft"),
 ];
 const OLD_DATA_MOVES: [(&str, &str); 4] = [
@@ -32,9 +35,28 @@ const OLD_DIMENSIONS: [(&str, &str); 3] = [
     ("DIM1", "dimensions/minecraft/the_end"),
 ];
 const DIMENSION_STORAGE: [&str; 3] = ["region", "entities", "poi"];
-const PLAYER_MOVES: [(&str, &str); 3] = [("advancements", "players/advancements"), ("playerdata", "players/data"), ("stats", "players/stats")];
-const OBSOLETE: [&str; 5] = ["data/villages.dat", "data/villages_end.dat", "data/villages_nether.dat", "data/advancements", "data/functions"];
-const LEFTOVER_STRUCTURES: [&str; 8] = ["Monument", "Stronghold", "Mineshaft", "Temple", "Mansion", "Village", "Fortress", "EndCity"];
+const PLAYER_MOVES: [(&str, &str); 3] = [
+    ("advancements", "players/advancements"),
+    ("playerdata", "players/data"),
+    ("stats", "players/stats"),
+];
+const OBSOLETE: [&str; 5] = [
+    "data/villages.dat",
+    "data/villages_end.dat",
+    "data/villages_nether.dat",
+    "data/advancements",
+    "data/functions",
+];
+const LEFTOVER_STRUCTURES: [&str; 8] = [
+    "Monument",
+    "Stronghold",
+    "Mineshaft",
+    "Temple",
+    "Mansion",
+    "Village",
+    "Fortress",
+    "EndCity",
+];
 
 pub const RESOURCE_PACK_OPERATIONS: usize = 1;
 pub const DIMENSION_STORAGE_OPERATIONS: usize = 8;
@@ -68,7 +90,11 @@ pub fn move_dimension_storage(base: &Path, progress: &mut Progress) -> io::Resul
     progress.finish_operations(1);
     for (folder, target) in OLD_DIMENSIONS {
         for storage in DIMENSION_STORAGE {
-            let from = if folder.is_empty() { storage.to_owned() } else { format!("{folder}/{storage}") };
+            let from = if folder.is_empty() {
+                storage.to_owned()
+            } else {
+                format!("{folder}/{storage}")
+            };
             move_file(base, &from, &format!("{target}/{storage}"))?;
         }
     }
@@ -93,14 +119,20 @@ fn move_world_data(data: &Path) -> io::Result<()> {
 }
 
 fn command_storage_target(name: &str) -> Option<String> {
-    let namespace = name.strip_prefix("command_storage_")?.strip_suffix(".dat")?;
-    let valid = !namespace.is_empty() && namespace.bytes().all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_' | b'.' | b'-'));
+    let namespace = name
+        .strip_prefix("command_storage_")?
+        .strip_suffix(".dat")?;
+    let valid = !namespace.is_empty()
+        && namespace
+            .bytes()
+            .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_' | b'.' | b'-'));
     valid.then(|| format!("{namespace}/command_storage.dat"))
 }
 
 fn map_target(name: &str) -> Option<String> {
     let id = name.strip_prefix("map_")?.strip_suffix(".dat")?;
-    (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then(|| format!("minecraft/maps/{id}.dat"))
+    (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()))
+        .then(|| format!("minecraft/maps/{id}.dat"))
 }
 
 pub fn move_player_storage(base: &Path, progress: &mut Progress) -> io::Result<()> {

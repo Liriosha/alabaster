@@ -14,38 +14,67 @@ pub struct BlockBiomes {
 
 impl BlockBiomes {
     pub fn uniform(biome: Biome) -> BlockBiomes {
-        BlockBiomes { palette: Arc::from([biome]), bits: 0, words: None }
+        BlockBiomes {
+            palette: Arc::from([biome]),
+            bits: 0,
+            words: None,
+        }
     }
 
     pub fn sized(initial: Biome, bits: u8) -> BlockBiomes {
-        BlockBiomes { palette: Arc::from([initial]), bits, words: (bits > 0).then(|| std::iter::repeat_n(0, long_count(bits)).collect()) }
+        BlockBiomes {
+            palette: Arc::from([initial]),
+            bits,
+            words: (bits > 0).then(|| std::iter::repeat_n(0, long_count(bits)).collect()),
+        }
     }
 
     pub fn from_packed(palette: Vec<Biome>, bits: u8, data: &[u64]) -> BlockBiomes {
         let words = (bits > 0).then(|| {
-            assert!(data.len() >= long_count(bits), "a section's biomes have a word for every block");
+            assert!(
+                data.len() >= long_count(bits),
+                "a section's biomes have a word for every block"
+            );
             Arc::from(&data[..long_count(bits)])
         });
-        BlockBiomes { palette: palette.into(), bits, words }
+        BlockBiomes {
+            palette: palette.into(),
+            bits,
+            words,
+        }
     }
 
     pub fn loaded(palette: Vec<Biome>, bits: u8, biome: impl Fn(usize) -> Biome) -> BlockBiomes {
-        assert!(palette.len() <= 1 << bits, "a section's biome palette fits its ids");
+        assert!(
+            palette.len() <= 1 << bits,
+            "a section's biome palette fits its ids"
+        );
         if bits == 0 {
-            return BlockBiomes { palette: palette.into(), bits, words: None };
+            return BlockBiomes {
+                palette: palette.into(),
+                bits,
+                words: None,
+            };
         }
         let mut words = vec![0; long_count(bits)];
         let mut last = (palette[0], 0);
         for index in 0..SECTION_BLOCKS {
             let wanted = biome(index);
             if wanted != last.0 {
-                let id = palette.iter().position(|&known| known == wanted).expect("a loaded section's palette holds its biomes");
+                let id = palette
+                    .iter()
+                    .position(|&known| known == wanted)
+                    .expect("a loaded section's palette holds its biomes");
                 last = (wanted, id as u64);
             }
             let (long, shift) = locate(bits, index);
             words[long] |= last.1 << shift;
         }
-        BlockBiomes { palette: palette.into(), bits, words: Some(words.into()) }
+        BlockBiomes {
+            palette: palette.into(),
+            bits,
+            words: Some(words.into()),
+        }
     }
 
     pub fn palette(&self) -> &[Biome] {
@@ -76,7 +105,11 @@ impl BlockBiomes {
     pub(crate) fn builder(initial: Biome, bits: u8) -> BlockBiomesBuilder {
         let mut palette = Vec::with_capacity(1 << bits.min(6));
         palette.push(initial);
-        BlockBiomesBuilder { palette, bits, ids: [0; SECTION_BLOCKS] }
+        BlockBiomesBuilder {
+            palette,
+            bits,
+            ids: [0; SECTION_BLOCKS],
+        }
     }
 }
 
@@ -89,7 +122,10 @@ pub(crate) struct BlockBiomesBuilder {
 impl BlockBiomesBuilder {
     #[inline]
     pub(crate) fn registered(&self, biome: Biome) -> Option<u8> {
-        self.palette.iter().position(|&known| known == biome).map(|id| id as u8)
+        self.palette
+            .iter()
+            .position(|&known| known == biome)
+            .map(|id| id as u8)
     }
 
     #[inline]
@@ -97,7 +133,10 @@ impl BlockBiomesBuilder {
         if let Some(id) = self.registered(biome) {
             return id;
         }
-        assert!(self.palette.len() < 1 << self.bits, "a sized biome section holds every biome it is given");
+        assert!(
+            self.palette.len() < 1 << self.bits,
+            "a sized biome section holds every biome it is given"
+        );
         self.palette.push(biome);
         (self.palette.len() - 1) as u8
     }
@@ -121,10 +160,18 @@ impl BlockBiomesBuilder {
     pub(crate) fn finish(self) -> BlockBiomes {
         let words = (self.bits > 0).then(|| {
             let mut words: Arc<[u64]> = std::iter::repeat_n(0, long_count(self.bits)).collect();
-            pack_bytes(&self.ids, self.bits, Arc::get_mut(&mut words).expect("new words are not shared"));
+            pack_bytes(
+                &self.ids,
+                self.bits,
+                Arc::get_mut(&mut words).expect("new words are not shared"),
+            );
             words
         });
-        BlockBiomes { palette: self.palette.into(), bits: self.bits, words }
+        BlockBiomes {
+            palette: self.palette.into(),
+            bits: self.bits,
+            words,
+        }
     }
 }
 

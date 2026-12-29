@@ -48,18 +48,30 @@ impl Bounds<i32> {
 
 pub fn doubles(reader: &mut StringReader) -> Result<Bounds<f64>, CommandError> {
     let start = reader.cursor();
-    let bounds = read(reader, |text| text.parse().ok(), |value| BuiltIn::InvalidDouble { value })?;
+    let bounds = read(
+        reader,
+        |text| text.parse().ok(),
+        |value| BuiltIn::InvalidDouble { value },
+    )?;
     unswapped(reader, start, bounds, f64::total_cmp)
 }
 
 pub fn ints(reader: &mut StringReader) -> Result<Bounds<i32>, CommandError> {
     let start = reader.cursor();
-    let bounds = read(reader, |text| text.parse().ok(), |value| BuiltIn::InvalidInt { value })?;
+    let bounds = read(
+        reader,
+        |text| text.parse().ok(),
+        |value| BuiltIn::InvalidInt { value },
+    )?;
     unswapped(reader, start, bounds, i32::cmp)
 }
 
 pub fn float_degrees(reader: &mut StringReader) -> Result<Bounds<f32>, CommandError> {
-    read(reader, |text| text.parse().ok(), |value| BuiltIn::InvalidFloat { value })
+    read(
+        reader,
+        |text| text.parse().ok(),
+        |value| BuiltIn::InvalidFloat { value },
+    )
 }
 
 fn unswapped<T>(
@@ -101,13 +113,15 @@ fn read_range<T: Copy>(
     invalid: fn(String) -> BuiltIn,
 ) -> Result<Bounds<T>, CommandError> {
     let min = read_number(reader, convert, invalid)?;
-    let max = if reader.can_read_units(2) && reader.peek() == Some('.') && reader.peek_at(1) == Some('.') {
-        reader.skip();
-        reader.skip();
-        read_number(reader, convert, invalid)?
-    } else {
-        min
-    };
+    let max =
+        if reader.can_read_units(2) && reader.peek() == Some('.') && reader.peek_at(1) == Some('.')
+        {
+            reader.skip();
+            reader.skip();
+            read_number(reader, convert, invalid)?
+        } else {
+            min
+        };
     if min.is_none() && max.is_none() {
         return Err(failure_at("argument.range.empty", Vec::new(), reader));
     }
@@ -129,7 +143,10 @@ fn read_number<T>(
     }
     match convert(number) {
         Some(value) => Ok(Some(value)),
-        None => Err(SyntaxError::at(Message::from(invalid(number.to_owned())), reader)),
+        None => Err(SyntaxError::at(
+            Message::from(invalid(number.to_owned())),
+            reader,
+        )),
     }
 }
 

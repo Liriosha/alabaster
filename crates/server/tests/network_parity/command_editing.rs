@@ -32,7 +32,8 @@ const CHECK: &[&str] = &[
     "data get block 1 -60 2 auto",
     "execute if block 1 -60 2 command_block",
 ];
-const CART: &str = r#"summon command_block_minecart 2.5 -60 4.5 {Command:"say cart",UUID:[I;7,7,7,7]}"#;
+const CART: &str =
+    r#"summon command_block_minecart 2.5 -60 4.5 {Command:"say cart",UUID:[I;7,7,7,7]}"#;
 const CART_CHECK: &[&str] = &[
     r#"tellraw @s {"nbt":"Command","entity":"@e[type=command_block_minecart,limit=1]"}"#,
     r#"tellraw @s {"nbt":"TrackOutput","entity":"@e[type=command_block_minecart,limit=1]"}"#,
@@ -45,7 +46,12 @@ const CLEAN: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "command-editing", &[(OPERATOR, edit)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "command-editing",
+        &[(OPERATOR, edit)],
+    )
 }
 
 fn edit_block(session: &mut Session, label: &str, edit: CommandBlockEdit) {
@@ -54,29 +60,68 @@ fn edit_block(session: &mut Session, label: &str, edit: CommandBlockEdit) {
 
 fn edit_at(pos: [i32; 3], command: &str, mode: i32, flags: [bool; 3]) -> CommandBlockEdit {
     let [track_output, conditional, automatic] = flags;
-    CommandBlockEdit { pos, command: command.to_owned(), mode, track_output, conditional, automatic }
+    CommandBlockEdit {
+        pos,
+        command: command.to_owned(),
+        mode,
+        track_output,
+        conditional,
+        automatic,
+    }
 }
 
 fn edit(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
     run(session, PLACE);
-    edit_block(session, "sets a command", edit_at(BLOCK, "say edited", REDSTONE, [true, false, false]));
+    edit_block(
+        session,
+        "sets a command",
+        edit_at(BLOCK, "say edited", REDSTONE, [true, false, false]),
+    );
     run(session, CHECK);
-    edit_block(session, "turns it repeating", edit_at(BLOCK, "say again", AUTO, [true, true, true]));
+    edit_block(
+        session,
+        "turns it repeating",
+        edit_at(BLOCK, "say again", AUTO, [true, true, true]),
+    );
     run(session, CHECK);
-    edit_block(session, "clears the output", edit_at(BLOCK, "", AUTO, [false, false, true]));
-    edit_block(session, "makes the chain automatic", edit_at(CHAIN_BLOCK, "say chained", SEQUENCE, [true, false, true]));
+    edit_block(
+        session,
+        "clears the output",
+        edit_at(BLOCK, "", AUTO, [false, false, true]),
+    );
+    edit_block(
+        session,
+        "makes the chain automatic",
+        edit_at(CHAIN_BLOCK, "say chained", SEQUENCE, [true, false, true]),
+    );
     run(session, CHECK);
-    edit_block(session, "turns the chain into an impulse block", edit_at(CHAIN_BLOCK, "say impulse", REDSTONE, [true, false, false]));
+    edit_block(
+        session,
+        "turns the chain into an impulse block",
+        edit_at(CHAIN_BLOCK, "say impulse", REDSTONE, [true, false, false]),
+    );
     run(session, CHECK);
     run(session, &["gamerule command_blocks_work false"]);
-    edit_block(session, "edits while disabled", edit_at(BLOCK, "say disabled", AUTO, [true, false, true]));
+    edit_block(
+        session,
+        "edits while disabled",
+        edit_at(BLOCK, "say disabled", AUTO, [true, false, true]),
+    );
     run(session, &["gamerule command_blocks_work true"]);
     run(session, CHECK);
-    edit_block(session, "edits air", edit_at([3, -60, 2], "say nothing", REDSTONE, [true, false, false]));
+    edit_block(
+        session,
+        "edits air",
+        edit_at([3, -60, 2], "say nothing", REDSTONE, [true, false, false]),
+    );
     run(session, &["gamemode survival"]);
-    edit_block(session, "edits in survival", edit_at(BLOCK, "say refused", REDSTONE, [true, false, false]));
+    edit_block(
+        session,
+        "edits in survival",
+        edit_at(BLOCK, "say refused", REDSTONE, [true, false, false]),
+    );
     run(session, &["gamemode creative"]);
     step_ticks_at_once(session, 2);
     run(session, CHECK);
@@ -84,9 +129,17 @@ fn edit(session: &mut Session) {
     step_ticks_at_once(session, 1);
     run(session, &[CART]);
     let cart = last_spawned(session, "minecraft:command_block_minecart");
-    session.step("edits the cart", &[play::set_command_minecart(cart, "say edited cart", false)], STEP);
+    session.step(
+        "edits the cart",
+        &[play::set_command_minecart(cart, "say edited cart", false)],
+        STEP,
+    );
     run(session, CART_CHECK);
-    session.step("clears the cart", &[play::set_command_minecart(cart, "", true)], STEP);
+    session.step(
+        "clears the cart",
+        &[play::set_command_minecart(cart, "", true)],
+        STEP,
+    );
     run(session, CART_CHECK);
     run(session, CLEAN);
 }

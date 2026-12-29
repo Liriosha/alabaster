@@ -21,7 +21,12 @@ const SETUP: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "buckets", &[(OPERATOR, fill_and_empty)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "buckets",
+        &[(OPERATOR, fill_and_empty)],
+    )
 }
 
 fn fill_and_empty(session: &mut Session) {
@@ -30,15 +35,39 @@ fn fill_and_empty(session: &mut Session) {
     run(session, SETUP);
     hand(session, "water_bucket");
     use_item(session, &operator, "empties water", SOUTH_DOWN, SETTLE);
-    use_item(session, &operator, "takes the water back", SOUTH_DOWN, SETTLE);
+    use_item(
+        session,
+        &operator,
+        "takes the water back",
+        SOUTH_DOWN,
+        SETTLE,
+    );
     use_item(session, &operator, "empties it again", SOUTH_DOWN, SETTLE);
-    use_item(session, &operator, "fills from the source", SOUTH_DOWN, SETTLE);
+    use_item(
+        session,
+        &operator,
+        "fills from the source",
+        SOUTH_DOWN,
+        SETTLE,
+    );
     use_item(session, &operator, "aims at the sky", UP, SETTLE);
     hand(session, "bucket");
-    use_item(session, &operator, "finds nothing to fill", SOUTH_DOWN, SETTLE);
+    use_item(
+        session,
+        &operator,
+        "finds nothing to fill",
+        SOUTH_DOWN,
+        SETTLE,
+    );
     hand(session, "bucket 3");
     run(session, &["setblock 4 -60 6 water"]);
-    use_item(session, &operator, "fills one of a stack", SOUTH_DOWN, SETTLE);
+    use_item(
+        session,
+        &operator,
+        "fills one of a stack",
+        SOUTH_DOWN,
+        SETTLE,
+    );
     run(session, &["setblock 4 -60 6 oak_slab"]);
     hand(session, "water_bucket");
     use_item(session, &operator, "waterlogs a slab", SOUTH_DOWN, SETTLE);
@@ -48,32 +77,96 @@ fn fill_and_empty(session: &mut Session) {
     hand(session, "lava_bucket");
     use_item(session, &operator, "empties lava", EAST_DOWN, LAVA_SETTLE);
     hand(session, "bucket");
-    use_item(session, &operator, "takes the lava back", EAST_DOWN, LAVA_SETTLE);
+    use_item(
+        session,
+        &operator,
+        "takes the lava back",
+        EAST_DOWN,
+        LAVA_SETTLE,
+    );
     run(session, &["gamemode creative"]);
     hand(session, "water_bucket");
-    use_item(session, &operator, "empties in creative", SOUTH_DOWN, SETTLE);
+    use_item(
+        session,
+        &operator,
+        "empties in creative",
+        SOUTH_DOWN,
+        SETTLE,
+    );
     hand(session, "bucket");
     use_item(session, &operator, "fills in creative", SOUTH_DOWN, SETTLE);
-    use_item(session, &operator, "fills again in creative", SOUTH_DOWN, SETTLE);
+    use_item(
+        session,
+        &operator,
+        "fills again in creative",
+        SOUTH_DOWN,
+        SETTLE,
+    );
     run(session, &["setblock 4 -60 6 water"]);
     hand(session, "glass_bottle");
-    use_item(session, &operator, "fills a bottle in creative", SOUTH_DOWN, SETTLE);
+    use_item(
+        session,
+        &operator,
+        "fills a bottle in creative",
+        SOUTH_DOWN,
+        SETTLE,
+    );
     run(session, &["gamemode survival", "clear @s potion"]);
     hand(session, "glass_bottle 2");
-    use_item(session, &operator, "fills one of two bottles", SOUTH_DOWN, SETTLE);
-    use_item(session, &operator, "fills the last bottle", SOUTH_DOWN, SETTLE);
+    use_item(
+        session,
+        &operator,
+        "fills one of two bottles",
+        SOUTH_DOWN,
+        SETTLE,
+    );
+    use_item(
+        session,
+        &operator,
+        "fills the last bottle",
+        SOUTH_DOWN,
+        SETTLE,
+    );
     hand(session, "glass_bottle");
     use_item(session, &operator, "aims a bottle at the sky", UP, SETTLE);
-    run(session, &["setblock 4 -59 6 light", "item replace entity @s weapon.offhand with water_bucket"]);
+    run(
+        session,
+        &[
+            "setblock 4 -59 6 light",
+            "item replace entity @s weapon.offhand with water_bucket",
+        ],
+    );
     hand(session, "light");
-    session.step("empties the off hand at a light block it can see", &[operator.use_item(OFF_HAND, SOUTH_DOWN)], SETTLE);
-    run(session, &["item replace entity @s weapon.offhand with air", "fill 4 -61 5 4 -59 8 air replace water", "setblock 4 -59 6 air"]);
+    session.step(
+        "empties the off hand at a light block it can see",
+        &[operator.use_item(OFF_HAND, SOUTH_DOWN)],
+        SETTLE,
+    );
+    run(
+        session,
+        &[
+            "item replace entity @s weapon.offhand with air",
+            "fill 4 -61 5 4 -59 8 air replace water",
+            "setblock 4 -59 6 air",
+        ],
+    );
 }
 
 fn hand(session: &mut Session, item: &str) {
-    run(session, &[&format!("item replace entity @s weapon.mainhand with {item}")]);
+    run(
+        session,
+        &[&format!(
+            "item replace entity @s weapon.mainhand with {item}"
+        )],
+    );
 }
 
-fn use_item(session: &mut Session, operator: &Sequence, label: &str, rotation: [f32; 2], quiet: Duration) {
+fn use_item(
+    session: &mut Session,
+    operator: &Sequence,
+    label: &str,
+    rotation: [f32; 2],
+    quiet: Duration,
+) {
     session.step(label, &[operator.use_item(MAIN_HAND, rotation)], quiet);
 }

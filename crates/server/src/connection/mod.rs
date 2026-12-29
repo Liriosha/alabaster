@@ -11,13 +11,18 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use calcite_protocol::crypto::Cipher;
 use calcite_protocol::legacy::{self, LegacyPing};
-use calcite_protocol::{Component, Compressor, Decompressor, MAX_UNCOMPRESSED, frame_header_into, frame_into, frame_too_large, frame_uncompressed_into, split_frame};
+use calcite_protocol::{
+    Component, Compressor, Decompressor, MAX_UNCOMPRESSED, frame_header_into, frame_into,
+    frame_too_large, frame_uncompressed_into, split_frame,
+};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::time::{Instant, MissedTickBehavior, interval, sleep_until};
 
 use crate::log;
-use crate::messages::{Command, ConnectionId, EXCEEDED_RATE, Event, Link, SharedPacket, internal_exception};
+use crate::messages::{
+    Command, ConnectionId, EXCEEDED_RATE, Event, Link, SharedPacket, internal_exception,
+};
 use crate::network::NetworkState;
 use crate::outbox::Outbox;
 use login::LoginState;
@@ -121,11 +126,7 @@ pub async fn run(
 }
 
 impl Connection<'_> {
-    async fn serve(
-        &mut self,
-        mut stream: TcpStream,
-        outbox: &Outbox,
-    ) -> Component {
+    async fn serve(&mut self, mut stream: TcpStream, outbox: &Outbox) -> Component {
         let mut taken = Vec::new();
         let _ = stream.set_nodelay(true);
         let mut buffer = Vec::with_capacity(1024);
@@ -283,19 +284,37 @@ impl Connection<'_> {
             }
             Command::SendOr(packet, fallback) => {
                 if let Err(error) = self.try_send(&packet) {
-                    log::warn_from(&log::network_thread(self.id), &crate::messages::undelivered(fallback.name, &error));
+                    log::warn_from(
+                        &log::network_thread(self.id),
+                        &crate::messages::undelivered(fallback.name, &error),
+                    );
                     if let Err(error) = self.try_send(&fallback.packet) {
                         return self.fail(&error);
                     }
                 }
             }
             Command::Skip(name, fallback) => {
-                let exception = format!("io.netty.handler.codec.EncoderException: Failed to encode packet '{name}'");
+                let exception = format!(
+                    "io.netty.handler.codec.EncoderException: Failed to encode packet '{name}'"
+                );
                 let thread = log::network_thread(self.id);
-                log::error_from(&thread, &format!("Error sending packet {name}
-{exception}"));
+                log::error_from(
+                    &thread,
+                    &format!(
+                        "Error sending packet {name}
+{exception}"
+                    ),
+                );
                 if let Some(packet) = fallback {
-                    log::warn_from(&thread, &crate::messages::undelivered(name, &format!("net.minecraft.network.SkipPacketEncoderException: {exception}")));
+                    log::warn_from(
+                        &thread,
+                        &crate::messages::undelivered(
+                            name,
+                            &format!(
+                                "net.minecraft.network.SkipPacketEncoderException: {exception}"
+                            ),
+                        ),
+                    );
                     if let Err(error) = self.try_send(&packet) {
                         return self.fail(&error);
                     }
@@ -334,7 +353,8 @@ impl Connection<'_> {
     }
 
     fn send(&mut self, packet: &[u8]) {
-        self.try_send(packet).expect("the server's own packets fit a frame");
+        self.try_send(packet)
+            .expect("the server's own packets fit a frame");
     }
 
     fn try_send(&mut self, packet: &[u8]) -> Result<(), String> {
@@ -346,7 +366,10 @@ impl Connection<'_> {
         }
         let mut body = std::mem::take(&mut self.scratch);
         body.clear();
-        let pushed = match compression.compressor.encode(packet, compression.threshold, &mut body) {
+        let pushed = match compression
+            .compressor
+            .encode(packet, compression.threshold, &mut body)
+        {
             Ok(()) => self.push(&body),
             Err(error) => Err(error.java_message()),
         };
@@ -374,7 +397,8 @@ impl Connection<'_> {
         });
         match encoded {
             Some(body) if body.len() >= SENT_IN_PLACE && self.cipher.is_none() => {
-                frame_header_into(&mut self.out.bytes, body.len()).map_err(|_| frame_too_large(body.len()))?;
+                frame_header_into(&mut self.out.bytes, body.len())
+                    .map_err(|_| frame_too_large(body.len()))?;
                 self.out.follow_with(packet);
                 Ok(())
             }
@@ -394,7 +418,8 @@ impl Connection<'_> {
 
     fn push_uncompressed(&mut self, packet: &[u8]) -> Result<(), String> {
         let start = self.out.bytes.len();
-        frame_uncompressed_into(&mut self.out.bytes, packet).map_err(|_| frame_too_large(packet.len() + 1))?;
+        frame_uncompressed_into(&mut self.out.bytes, packet)
+            .map_err(|_| frame_too_large(packet.len() + 1))?;
         if let Some(cipher) = &mut self.cipher {
             cipher.encrypt(&mut self.out.bytes[start..]);
         }

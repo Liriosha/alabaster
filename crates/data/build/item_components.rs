@@ -2,8 +2,8 @@ use std::fmt::Write;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use serde_json::{Map, Value};
 use calcite_nbt::{Compound, Tag, write_any};
+use serde_json::{Map, Value};
 
 use crate::read_json;
 use crate::wire::registry_ids;

@@ -2,13 +2,15 @@ use std::collections::HashSet;
 use std::io;
 use std::path::Path;
 
-use calcite_codec::{DataResult, Fields, boolean, enum_name, field, int, list, map, optional_field, uuid};
+use calcite_codec::{
+    DataResult, Fields, boolean, enum_name, field, int, list, map, optional_field, uuid,
+};
 use calcite_nbt::{Compound, Tag};
 use calcite_world::{Parsed, decode_entries, identifier_key, map_entry, write_saved_data};
 
 use super::super::component::{Component, Decoding, decode, encode};
-use crate::world::boss_event;
 use super::{BarId, BossBar, BossBars, COLORS, DEFAULT_MAX, OVERLAYS, PlayerUuid, WHITE};
+use crate::world::boss_event;
 
 pub const BOSS_BARS_FILE: &str = "custom_boss_events";
 const NAME: &str = "Name";
@@ -21,7 +23,11 @@ const DARKEN_SCREEN: &str = "DarkenScreen";
 const PLAY_BOSS_MUSIC: &str = "PlayBossMusic";
 const CREATE_WORLD_FOG: &str = "CreateWorldFog";
 const PLAYERS: &str = "Players";
-const FLAGS: [(&str, u8); 3] = [(DARKEN_SCREEN, boss_event::DARKEN_SCREEN), (PLAY_BOSS_MUSIC, boss_event::PLAY_BOSS_MUSIC), (CREATE_WORLD_FOG, boss_event::CREATE_WORLD_FOG)];
+const FLAGS: [(&str, u8); 3] = [
+    (DARKEN_SCREEN, boss_event::DARKEN_SCREEN),
+    (PLAY_BOSS_MUSIC, boss_event::PLAY_BOSS_MUSIC),
+    (CREATE_WORLD_FOG, boss_event::CREATE_WORLD_FOG),
+];
 
 struct Packed {
     name: Component,
@@ -42,15 +48,23 @@ impl BossBars {
         };
         let empty = Compound::new();
         let mut seen = HashSet::new();
-        let (entries, problem) = decode_entries(saved.unwrap_or(&empty), |key, tag| match map_entry(identifier_key(key), unpack(tag)) {
-            (Some((id, _)), _) if !seen.insert(id.clone()) => (None, Some(format!("Duplicate entry for key: '{id}'"))),
-            decoded => decoded,
-        });
+        let (entries, problem) =
+            decode_entries(saved.unwrap_or(&empty), |key, tag| {
+                match map_entry(identifier_key(key), unpack(tag)) {
+                    (Some((id, _)), _) if !seen.insert(id.clone()) => {
+                        (None, Some(format!("Duplicate entry for key: '{id}'")))
+                    }
+                    decoded => decoded,
+                }
+            });
         for (id, packed) in entries {
             let bar = restore(&id, packed);
             bars.bars.insert(BarId(id), bar);
         }
-        Parsed { value: bars, problem }
+        Parsed {
+            value: bars,
+            problem,
+        }
     }
 
     pub fn save_if_dirty(&mut self, folder: &Path) -> io::Result<()> {
@@ -72,10 +86,20 @@ fn unpack(tag: &Tag) -> DataResult<'_, Packed> {
         let visible = fields.take(optional_field(packed, VISIBLE, boolean));
         let value = fields.take(optional_field(packed, VALUE, int));
         let max = fields.take(optional_field(packed, MAX, int));
-        let color = fields.take(optional_field(packed, COLOR, |color| enum_name(color, &COLORS.map(|(name, _)| name))));
-        let overlay = fields.take(optional_field(packed, OVERLAY, |overlay| enum_name(overlay, &OVERLAYS)));
-        let flags = FLAGS.map(|(key, flag)| fields.take(optional_field(packed, key, boolean)).map(|set| (set, flag)));
-        let players = fields.take(optional_field(packed, PLAYERS, |players| list(players, uuid)));
+        let color = fields.take(optional_field(packed, COLOR, |color| {
+            enum_name(color, &COLORS.map(|(name, _)| name))
+        }));
+        let overlay = fields.take(optional_field(packed, OVERLAY, |overlay| {
+            enum_name(overlay, &OVERLAYS)
+        }));
+        let flags = FLAGS.map(|(key, flag)| {
+            fields
+                .take(optional_field(packed, key, boolean))
+                .map(|set| (set, flag))
+        });
+        let players = fields.take(optional_field(packed, PLAYERS, |players| {
+            list(players, uuid)
+        }));
         fields.finish(|| {
             let properties = flags.into_iter().try_fold(0, |set, flag| {
                 let (on, flag) = flag?;
@@ -96,7 +120,8 @@ fn unpack(tag: &Tag) -> DataResult<'_, Packed> {
 }
 
 fn restore(id: &str, packed: Packed) -> BossBar {
-    let uuid = calcite_java::uuid::random_uuid().expect("the operating system provides random numbers");
+    let uuid =
+        calcite_java::uuid::random_uuid().expect("the operating system provides random numbers");
     let mut bar = BossBar::new(id, packed.name, uuid);
     let mut ignored = Vec::new();
     bar.set_visible(packed.visible, &mut ignored);
@@ -125,10 +150,16 @@ fn pack(bar: &BossBar) -> Compound {
         packed.insert(MAX.to_owned(), Tag::Int(bar.max));
     }
     if bar.color != WHITE {
-        packed.insert(COLOR.to_owned(), Tag::String(COLORS[bar.color].0.to_owned()));
+        packed.insert(
+            COLOR.to_owned(),
+            Tag::String(COLORS[bar.color].0.to_owned()),
+        );
     }
     if bar.overlay != 0 {
-        packed.insert(OVERLAY.to_owned(), Tag::String(OVERLAYS[bar.overlay].to_owned()));
+        packed.insert(
+            OVERLAY.to_owned(),
+            Tag::String(OVERLAYS[bar.overlay].to_owned()),
+        );
     }
     for (key, flag) in FLAGS {
         if properties & flag != 0 {
@@ -136,7 +167,11 @@ fn pack(bar: &BossBar) -> Compound {
         }
     }
     if !bar.players.is_empty() {
-        let players = bar.players.iter().map(|player| Tag::from_uuid(player.0)).collect();
+        let players = bar
+            .players
+            .iter()
+            .map(|player| Tag::from_uuid(player.0))
+            .collect();
         packed.insert(PLAYERS.to_owned(), Tag::List(players));
     }
     packed

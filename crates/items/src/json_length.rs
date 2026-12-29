@@ -16,7 +16,8 @@ fn quoted_length(text: &str) -> usize {
 }
 
 fn joined_length(lengths: impl Iterator<Item = usize>) -> usize {
-    let (count, total): (usize, usize) = lengths.fold((0, 0), |(count, total), length| (count + 1, total + length));
+    let (count, total): (usize, usize) =
+        lengths.fold((0, 0), |(count, total), length| (count + 1, total + length));
     BRACKETS + total + count.saturating_sub(1)
 }
 
@@ -34,6 +35,10 @@ pub fn json_length(tag: &Tag) -> usize {
         Tag::IntArray(values) => joined_length(values.iter().map(|value| value.to_string().len())),
         Tag::LongArray(values) => joined_length(values.iter().map(|value| value.to_string().len())),
         Tag::List(values) => joined_length(values.iter().map(json_length)),
-        Tag::Compound(fields) => joined_length(fields.iter().map(|(key, value)| quoted_length(key) + COLON + json_length(value))),
+        Tag::Compound(fields) => joined_length(
+            fields
+                .iter()
+                .map(|(key, value)| quoted_length(key) + COLON + json_length(value)),
+        ),
     }
 }

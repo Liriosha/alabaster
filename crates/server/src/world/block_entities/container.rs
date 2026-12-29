@@ -53,7 +53,10 @@ impl Container {
             && let Tag::Compound(loot) = loot
             && let Some(table) = loot.string("loot_table").and_then(identifier::parse)
         {
-            self.loot = Some(LootTable { table, seed: loot.long("seed").unwrap_or(0) });
+            self.loot = Some(LootTable {
+                table,
+                seed: loot.long("seed").unwrap_or(0),
+            });
         }
     }
 
@@ -86,7 +89,10 @@ impl Container {
             let mut tag = Compound::new();
             tag.insert("loot_table".to_owned(), Tag::String(loot.table.clone()));
             tag.insert("seed".to_owned(), Tag::Long(loot.seed));
-            out.set(CONTAINER_LOOT_COMPONENT, read(CONTAINER_LOOT_COMPONENT, &Tag::Compound(tag)));
+            out.set(
+                CONTAINER_LOOT_COMPONENT,
+                read(CONTAINER_LOOT_COMPONENT, &Tag::Compound(tag)),
+            );
         }
     }
 
@@ -106,14 +112,21 @@ pub fn apply_base(
     copy_into(view, items);
 }
 
-pub fn collect_base(out: &mut Collected, name: Option<&Component>, lock: Option<&Value>, items: &[Option<ItemStack>]) {
+pub fn collect_base(
+    out: &mut Collected,
+    name: Option<&Component>,
+    lock: Option<&Value>,
+    items: &[Option<ItemStack>],
+) {
     out.set(CUSTOM_NAME_COMPONENT, name.map(decorated::name_value));
     lock::collect(out, lock);
     out.set(CONTAINER_COMPONENT, contents(items));
 }
 
 pub fn implicit_name(view: &mut ItemView) -> Option<Box<Component>> {
-    view.get_tag(CUSTOM_NAME_COMPONENT).and_then(|name| decode_text(&name)).map(Box::new)
+    view.get_tag(CUSTOM_NAME_COMPONENT)
+        .and_then(|name| decode_text(&name))
+        .map(Box::new)
 }
 
 pub fn copy_into(view: &mut ItemView, items: &mut [Option<ItemStack>]) {
@@ -125,7 +138,9 @@ pub fn copy_into(view: &mut ItemView, items: &mut [Option<ItemStack>]) {
         let Tag::Compound(entry) = entry else {
             continue;
         };
-        let slot = entry.int("slot").and_then(|slot| usize::try_from(slot).ok());
+        let slot = entry
+            .int("slot")
+            .and_then(|slot| usize::try_from(slot).ok());
         if let (Some(slot), Some(stack)) = (slot, entry.get("item").and_then(ItemStack::decode))
             && let Some(item) = items.get_mut(slot)
         {
@@ -154,7 +169,10 @@ fn loot_table(tag: &Compound) -> Option<LootTable> {
         Some(Tag::String(table)) => identifier::parse(table)?,
         _ => return None,
     };
-    let seed = tag.get("LootTableSeed").and_then(Tag::long_value).unwrap_or(0);
+    let seed = tag
+        .get("LootTableSeed")
+        .and_then(Tag::long_value)
+        .unwrap_or(0);
     Some(LootTable { table, seed })
 }
 

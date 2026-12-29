@@ -12,7 +12,11 @@ pub struct ChunkStamps {
 
 impl Default for ChunkStamps {
     fn default() -> ChunkStamps {
-        ChunkStamps { marks: vec![0; SLOTS].into(), owners: vec![[0; 2]; SLOTS].into(), evicted: vec![0; SLOTS].into() }
+        ChunkStamps {
+            marks: vec![0; SLOTS].into(),
+            owners: vec![[0; 2]; SLOTS].into(),
+            evicted: vec![0; SLOTS].into(),
+        }
     }
 }
 
@@ -29,7 +33,9 @@ impl ChunkStamps {
     #[inline]
     pub fn quiet_since(&self, pos: ChunkPos, clock: u64) -> bool {
         let slot = ChunkStamps::slot(pos);
-        self.slot_quiet_since(slot, clock) || self.owners[usize::from(slot)] != [pos.0, pos.1] && self.evicted[usize::from(slot)] <= clock
+        self.slot_quiet_since(slot, clock)
+            || self.owners[usize::from(slot)] != [pos.0, pos.1]
+                && self.evicted[usize::from(slot)] <= clock
     }
 
     #[inline(always)]

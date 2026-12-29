@@ -32,7 +32,11 @@ impl HeldSaves {
 
     pub fn next_due(&mut self) -> Option<Instant> {
         while let Some((due, place)) = self.due.front() {
-            if self.jobs.get(&key(*place)).is_some_and(|(held_until, _)| held_until == due) {
+            if self
+                .jobs
+                .get(&key(*place))
+                .is_some_and(|(held_until, _)| held_until == due)
+            {
                 return Some(*due);
             }
             self.due.pop_front();
@@ -54,6 +58,8 @@ impl HeldSaves {
 
     pub fn take_all(&mut self) -> Vec<SaveJob> {
         let due = std::mem::take(&mut self.due);
-        due.into_iter().filter_map(|(_, place)| self.take(place)).collect()
+        due.into_iter()
+            .filter_map(|(_, place)| self.take(place))
+            .collect()
     }
 }

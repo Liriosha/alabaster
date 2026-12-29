@@ -2,15 +2,17 @@ use calcite_codec::DataResult;
 use calcite_nbt::Tag;
 use calcite_protocol::write_varint;
 
-use crate::components::shared::{BOOL, EXACT_COMPONENTS, FLOAT, INT, ITEM, POSITIVE_INT};
+use crate::ItemStack;
 use crate::components;
+use crate::components::shared::{BOOL, EXACT_COMPONENTS, FLOAT, INT, ITEM, POSITIVE_INT};
 use crate::decode::{Stored, decode};
 use crate::patch;
-use crate::schema::{Preset, Schema, always, defaulted, lenient, lenient_defaulted, list, required};
+use crate::schema::{
+    Preset, Schema, always, defaulted, lenient, lenient_defaulted, list, required,
+};
 use crate::stack::STACK;
 use crate::to_nbt::to_nbt;
 use crate::value::{Patch, Value};
-use crate::ItemStack;
 
 const DEFAULT_MAX_USES: i32 = 4;
 const DEFAULT_XP: i32 = 1;
@@ -72,7 +74,12 @@ impl ItemCost {
     }
 
     pub fn test(&self, stack: &ItemStack) -> bool {
-        stack.item == self.item && self.components.0.iter().all(|(id, expected)| expected.as_ref().is_none_or(|expected| stack.has_exact_component(*id, expected)))
+        stack.item == self.item
+            && self.components.0.iter().all(|(id, expected)| {
+                expected
+                    .as_ref()
+                    .is_none_or(|expected| stack.has_exact_component(*id, expected))
+            })
     }
 
     fn of(value: &Value) -> ItemCost {
@@ -83,17 +90,30 @@ impl ItemCost {
             Value::Patch(patch) => patch.clone(),
             _ => Patch::default(),
         };
-        ItemCost { item: *item, count: int(value.field(1)), components }
+        ItemCost {
+            item: *item,
+            count: int(value.field(1)),
+            components,
+        }
     }
 
     fn value(&self) -> Value {
-        Value::Record(vec![Value::Reference(self.item), Value::Int(self.count), Value::Patch(self.components.clone())])
+        Value::Record(vec![
+            Value::Reference(self.item),
+            Value::Int(self.count),
+            Value::Patch(self.components.clone()),
+        ])
     }
 
     fn write(&self, out: &mut Vec<u8>) {
         write_varint(out, self.item as i32);
         write_varint(out, self.count);
-        let expected: Vec<(u16, &Value)> = self.components.0.iter().filter_map(|(id, value)| Some((*id, value.as_ref()?))).collect();
+        let expected: Vec<(u16, &Value)> = self
+            .components
+            .0
+            .iter()
+            .filter_map(|(id, value)| Some((*id, value.as_ref()?)))
+            .collect();
         write_varint(out, expected.len() as i32);
         for (id, value) in expected {
             write_varint(out, i32::from(id));
@@ -103,8 +123,26 @@ impl ItemCost {
 }
 
 impl MerchantOffer {
-    pub fn new(cost_a: ItemCost, cost_b: Option<ItemCost>, result: ItemStack, max_uses: i32, xp: i32, price_multiplier: f32) -> MerchantOffer {
-        MerchantOffer { cost_a, cost_b, result, uses: 0, max_uses, reward_exp: true, special_price: 0, demand: 0, price_multiplier, xp }
+    pub fn new(
+        cost_a: ItemCost,
+        cost_b: Option<ItemCost>,
+        result: ItemStack,
+        max_uses: i32,
+        xp: i32,
+        price_multiplier: f32,
+    ) -> MerchantOffer {
+        MerchantOffer {
+            cost_a,
+            cost_b,
+            result,
+            uses: 0,
+            max_uses,
+            reward_exp: true,
+            special_price: 0,
+            demand: 0,
+            price_multiplier,
+            xp,
+        }
     }
 
     pub fn base_cost_a(&self) -> ItemStack {
@@ -123,12 +161,18 @@ impl MerchantOffer {
 
     fn modified_cost_count(&self, stack: &ItemStack) -> i32 {
         let base = self.cost_a.count;
-        let demand = ((base.wrapping_mul(self.demand) as f32 * self.price_multiplier) as f64).floor() as i32;
-        base.wrapping_add(demand.max(0)).wrapping_add(self.special_price).clamp(1, stack.max_stack_size())
+        let demand =
+            ((base.wrapping_mul(self.demand) as f32 * self.price_multiplier) as f64).floor() as i32;
+        base.wrapping_add(demand.max(0))
+            .wrapping_add(self.special_price)
+            .clamp(1, stack.max_stack_size())
     }
 
     pub fn update_demand(&mut self) {
-        self.demand = self.demand.wrapping_add(self.uses).wrapping_sub(self.max_uses.wrapping_sub(self.uses));
+        self.demand = self
+            .demand
+            .wrapping_add(self.uses)
+            .wrapping_sub(self.max_uses.wrapping_sub(self.uses));
     }
 
     pub fn out_of_stock(&self) -> bool {

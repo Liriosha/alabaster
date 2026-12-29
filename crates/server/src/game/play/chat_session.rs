@@ -1,5 +1,5 @@
-use sha2::{Digest, Sha256};
 use calcite_protocol::play::{ChatSession, MessageLink, message_payload};
+use sha2::{Digest, Sha256};
 
 use super::last_seen::SignatureBytes;
 

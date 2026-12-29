@@ -40,8 +40,16 @@ impl Game {
         let players: Vec<ConnectionId> = self.in_game().map(|(id, _)| id).collect();
         for id in players {
             let mut others = Vec::new();
-            if let Some(Peer { listener: Listener::Play(player), commands, .. }) = self.peers.get_mut(&id) {
-                let mut scores = Scores { board: &mut self.scoreboard, to_others: &mut others };
+            if let Some(Peer {
+                listener: Listener::Play(player),
+                commands,
+                ..
+            }) = self.peers.get_mut(&id)
+            {
+                let mut scores = Scores {
+                    board: &mut self.scoreboard,
+                    to_others: &mut others,
+                };
                 player.award_paused_tick(commands, &mut scores);
             }
             self.broadcast_from(id, &others);

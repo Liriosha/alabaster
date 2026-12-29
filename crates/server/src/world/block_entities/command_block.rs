@@ -18,7 +18,13 @@ pub struct CommandBlock {
 
 impl CommandBlock {
     pub fn new(auto: bool) -> CommandBlock {
-        CommandBlock { base: BaseCommandBlock::default(), powered: false, condition_met: false, auto, switched_on: false }
+        CommandBlock {
+            base: BaseCommandBlock::default(),
+            powered: false,
+            condition_met: false,
+            auto,
+            switched_on: false,
+        }
     }
 
     pub fn load(tag: &Compound, was_auto: Option<bool>) -> CommandBlock {
@@ -35,7 +41,10 @@ impl CommandBlock {
     pub fn save(&self, tag: &mut Compound) {
         self.base.save(tag);
         tag.insert(POWERED.to_owned(), Tag::Byte(i8::from(self.powered)));
-        tag.insert(CONDITION_MET.to_owned(), Tag::Byte(i8::from(self.condition_met)));
+        tag.insert(
+            CONDITION_MET.to_owned(),
+            Tag::Byte(i8::from(self.condition_met)),
+        );
         tag.insert(AUTO.to_owned(), Tag::Byte(i8::from(self.auto)));
     }
 }

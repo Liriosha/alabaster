@@ -37,17 +37,32 @@ pub fn join(first: &VoxelShape, second: &VoxelShape, op: BooleanOp) -> VoxelShap
 }
 
 pub fn join_unoptimized(first: &VoxelShape, second: &VoxelShape, op: BooleanOp) -> VoxelShape {
-    assert!(!op.apply(false, false), "a join can't fill the space outside both shapes");
+    assert!(
+        !op.apply(false, false),
+        "a join can't fill the space outside both shapes"
+    );
     if first.same(second) {
-        return if op.apply(true, true) { first.clone() } else { VoxelShape::empty() };
+        return if op.apply(true, true) {
+            first.clone()
+        } else {
+            VoxelShape::empty()
+        };
     }
     let only_first = op.apply(true, false);
     let only_second = op.apply(false, true);
     if first.is_empty() {
-        return if only_second { second.clone() } else { VoxelShape::empty() };
+        return if only_second {
+            second.clone()
+        } else {
+            VoxelShape::empty()
+        };
     }
     if second.is_empty() {
-        return if only_first { first.clone() } else { VoxelShape::empty() };
+        return if only_first {
+            first.clone()
+        } else {
+            VoxelShape::empty()
+        };
     }
     let [x, y, z] = mergers(first, second, only_first, only_second);
     let mut grid = Grid::new([x.size() - 1, y.size() - 1, z.size() - 1]);
@@ -58,7 +73,10 @@ pub fn join_unoptimized(first: &VoxelShape, second: &VoxelShape, op: BooleanOp) 
         for (y_result, &[y_first, y_second]) in y.pairs.iter().enumerate() {
             let mut column = false;
             for (z_result, &[z_first, z_second]) in z.pairs.iter().enumerate() {
-                if op.apply(first.is_full_wide([x_first, y_first, z_first]), second.is_full_wide([x_second, y_second, z_second])) {
+                if op.apply(
+                    first.is_full_wide([x_first, y_first, z_first]),
+                    second.is_full_wide([x_second, y_second, z_second]),
+                ) {
                     grid.set([x_result as i32, y_result as i32, z_result as i32]);
                     low[2] = low[2].min(z_result as i32);
                     high[2] = high[2].max(z_result as i32);
@@ -80,11 +98,18 @@ pub fn join_unoptimized(first: &VoxelShape, second: &VoxelShape, op: BooleanOp) 
     grid.last = high.map(|value| value.wrapping_add(1));
     let cube = x.cube && y.cube && z.cube;
     let ranges = [x.range, y.range, z.range];
-    VoxelShape::of_data(grid.into_shape([x.coords, y.coords, z.coords], if cube { [true; 3] } else { ranges }, cube))
+    VoxelShape::of_data(grid.into_shape(
+        [x.coords, y.coords, z.coords],
+        if cube { [true; 3] } else { ranges },
+        cube,
+    ))
 }
 
 pub fn join_is_not_empty(first: &VoxelShape, second: &VoxelShape, op: BooleanOp) -> bool {
-    assert!(!op.apply(false, false), "a join can't fill the space outside both shapes");
+    assert!(
+        !op.apply(false, false),
+        "a join can't fill the space outside both shapes"
+    );
     let (first_empty, second_empty) = (first.is_empty(), second.is_empty());
     if first_empty || second_empty {
         return op.apply(!first_empty, !second_empty);
@@ -95,7 +120,9 @@ pub fn join_is_not_empty(first: &VoxelShape, second: &VoxelShape, op: BooleanOp)
     let only_first = op.apply(true, false);
     let only_second = op.apply(false, true);
     for axis in 0..3 {
-        if first.max(axis) < second.min(axis) - EPSILON || second.max(axis) < first.min(axis) - EPSILON {
+        if first.max(axis) < second.min(axis) - EPSILON
+            || second.max(axis) < first.min(axis) - EPSILON
+        {
             return only_first || only_second;
         }
     }
@@ -103,15 +130,30 @@ pub fn join_is_not_empty(first: &VoxelShape, second: &VoxelShape, op: BooleanOp)
     x.pairs.iter().any(|&[x_first, x_second]| {
         y.pairs.iter().any(|&[y_first, y_second]| {
             z.pairs.iter().any(|&[z_first, z_second]| {
-                op.apply(first.is_full_wide([x_first, y_first, z_first]), second.is_full_wide([x_second, y_second, z_second]))
+                op.apply(
+                    first.is_full_wide([x_first, y_first, z_first]),
+                    second.is_full_wide([x_second, y_second, z_second]),
+                )
             })
         })
     })
 }
 
-fn mergers(first: &VoxelShape, second: &VoxelShape, only_first: bool, only_second: bool) -> [Merger; 3] {
+fn mergers(
+    first: &VoxelShape,
+    second: &VoxelShape,
+    only_first: bool,
+    only_second: bool,
+) -> [Merger; 3] {
     let x = Merger::new(1, first, second, 0, only_first, only_second);
     let y = Merger::new(x.size() - 1, first, second, 1, only_first, only_second);
-    let z = Merger::new((x.size() - 1) * (y.size() - 1), first, second, 2, only_first, only_second);
+    let z = Merger::new(
+        (x.size() - 1) * (y.size() - 1),
+        first,
+        second,
+        2,
+        only_first,
+        only_second,
+    );
     [x, y, z]
 }

@@ -14,16 +14,25 @@ pub fn stored_text(tag: &Tag) -> DataResult<'_, Tag> {
     decode(&Decoding::new(), tag).map(|component| encode(&component))
 }
 
-pub fn registry_text<'a>(input: &'a JsonElement, named: &mut calcite_registries::Named) -> DataResult<'a, Tag> {
+pub fn registry_text<'a>(
+    input: &'a JsonElement,
+    named: &mut calcite_registries::Named,
+) -> DataResult<'a, Tag> {
     let decoding = Decoding::new();
-    let text = json_nbt::decode_json(input, |tag| decode(&decoding, tag).map(|component| encode(&component)).detach());
+    let text = json_nbt::decode_json(input, |tag| {
+        decode(&decoding, tag)
+            .map(|component| encode(&component))
+            .detach()
+    });
     named.extend(decoding.take_named());
     text
 }
 
 pub fn install_text_codecs() {
     calcite_items::install_text_codec(stored_text);
-    calcite_items::hashing::install_dialog_hasher(|dialog| calcite_registries::hash_inline(DIALOGS, dialog));
+    calcite_items::hashing::install_dialog_hasher(|dialog| {
+        calcite_registries::hash_inline(DIALOGS, dialog)
+    });
     calcite_registries::install_text_decoder(registry_text);
 }
 
@@ -38,10 +47,15 @@ impl Context for TextItems<'_> {
 
     fn snbt(&self, text: &str) -> Result<Tag, String> {
         let mut reader = StringReader::new(text);
-        let parsed = calcite_snbt::parse::<Message>(&mut reader).map_err(|error| exception_text(&error))?;
+        let parsed =
+            calcite_snbt::parse::<Message>(&mut reader).map_err(|error| exception_text(&error))?;
         reader.skip_whitespace();
         if reader.can_read() {
-            return Err(exception_text(&failure_at("argument.nbt.trailing", Vec::new(), &reader)));
+            return Err(exception_text(&failure_at(
+                "argument.nbt.trailing",
+                Vec::new(),
+                &reader,
+            )));
         }
         Ok(parsed)
     }

@@ -41,7 +41,10 @@ pub const TEMPLATE_MIRRORS: [&str; 3] = ["none", "left_right", "front_back"];
 
 pub fn parse_named(reader: &mut StringReader, names: &[&str]) -> Result<usize, CommandError> {
     let name = reader.read_unquoted_string().to_owned();
-    names.iter().position(|known| *known == name).ok_or_else(|| failure_at(INVALID_ENUM, vec![string(&name)], reader))
+    names
+        .iter()
+        .position(|known| *known == name)
+        .ok_or_else(|| failure_at(INVALID_ENUM, vec![string(&name)], reader))
 }
 
 pub fn parse_swing_animation(reader: &mut StringReader) -> Result<usize, CommandError> {

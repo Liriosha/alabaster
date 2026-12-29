@@ -13,7 +13,10 @@ pub const CROSSBOW_ATTACK_TIME_OUT: i32 = 1200;
 const ATTACK_DELAY: i32 = 20;
 const ATTACK_DELAY_SPREAD: i32 = 20;
 const SHOT_POWER: f32 = 1.0;
-const ENTRY: [(MemoryKind, MemoryStatus); 2] = [(MemoryKind::LookTarget, MemoryStatus::Registered), (MemoryKind::AttackTarget, MemoryStatus::ValuePresent)];
+const ENTRY: [(MemoryKind, MemoryStatus); 2] = [
+    (MemoryKind::LookTarget, MemoryStatus::Registered),
+    (MemoryKind::AttackTarget, MemoryStatus::ValuePresent),
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum CrossbowState {
@@ -30,17 +33,28 @@ pub struct CrossbowAttack {
 
 impl Default for CrossbowAttack {
     fn default() -> CrossbowAttack {
-        CrossbowAttack { attack_delay: 0, state: CrossbowState::Uncharged }
+        CrossbowAttack {
+            attack_delay: 0,
+            state: CrossbowState::Uncharged,
+        }
     }
 }
 
 fn attack_target<C: BrainMob>(mob: &C) -> Option<i32> {
-    mob.memories().get_copy(ATTACK_TARGET).map(|EntityRef(id)| id)
+    mob.memories()
+        .get_copy(ATTACK_TARGET)
+        .map(|EntityRef(id)| id)
 }
 
 fn within_attack_range<C: BrainMob>(mob: &C, target: i32) -> bool {
     match mob.ranged_weapon_range() {
-        Some(range) => mob.glimpse(target).is_some_and(|glimpse| closer_than(crate::brain::BrainBody::position(mob), glimpse.position, f64::from(range))),
+        Some(range) => mob.glimpse(target).is_some_and(|glimpse| {
+            closer_than(
+                crate::brain::BrainBody::position(mob),
+                glimpse.position,
+                f64::from(range),
+            )
+        }),
         None => mob.within_melee_range(target),
     }
 }
@@ -68,7 +82,8 @@ impl CrossbowAttack {
                 if mob.ticks_using_item() >= mob.charge_duration() {
                     mob.release_using_item();
                     self.state = CrossbowState::Charged;
-                    self.attack_delay = ATTACK_DELAY + mob.random().next_int_bounded(ATTACK_DELAY_SPREAD);
+                    self.attack_delay =
+                        ATTACK_DELAY + mob.random().next_int_bounded(ATTACK_DELAY_SPREAD);
                     mob.set_charging_crossbow(false);
                 }
             }
@@ -103,7 +118,8 @@ impl<C: BrainMob + CrossbowView> Task<C> for CrossbowAttack {
         let Some(target) = attack_target(mob) else {
             return;
         };
-        mob.memories_mut().set(LOOK_TARGET, entity_tracker(target, true));
+        mob.memories_mut()
+            .set(LOOK_TARGET, entity_tracker(target, true));
         self.attack(mob, target);
     }
 

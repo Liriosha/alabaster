@@ -30,29 +30,67 @@ const SHOWN: usize = 20;
 #[test]
 fn debug_world_matches_vanilla() {
     let _slot = Slot::take();
-    let dirs = [scratch_dir("creation-debug-world-vanilla"), scratch_dir("creation-debug-world-ours")];
+    let dirs = [
+        scratch_dir("creation-debug-world-vanilla"),
+        scratch_dir("creation-debug-world-ours"),
+    ];
     for dir in &dirs {
         launch::prepare(dir, &format!("{BASE_PROPERTIES}{PROPERTIES}"));
     }
     thread::scope(|scope| {
-        scope.spawn(|| launch::start_and_type(launch::vanilla(&dirs[0], &["nogui"]), &dirs[0], "vanilla", true, SCENE));
-        scope.spawn(|| launch::start_and_type(launch::ours(&dirs[1], &["nogui"]), &dirs[1], "our server", true, SCENE));
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::vanilla(&dirs[0], &["nogui"]),
+                &dirs[0],
+                "vanilla",
+                true,
+                SCENE,
+            )
+        });
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::ours(&dirs[1], &["nogui"]),
+                &dirs[1],
+                "our server",
+                true,
+                SCENE,
+            )
+        });
     });
     let mut failures = startup::compare_after_ready(&dirs[0], &dirs[1], &THREADS);
     failures.extend(compare_entity_grid(&dirs[0], &dirs[1]));
-    assert!(failures.is_empty(), "debug world: {} differences\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "debug world: {} differences\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 fn compare_entity_grid(vanilla: &Path, ours: &Path) -> Vec<String> {
-    let (mut left, mut right) = (ChunkStorage::new(vanilla.join(ENTITIES)), ChunkStorage::new(ours.join(ENTITIES)));
+    let (mut left, mut right) = (
+        ChunkStorage::new(vanilla.join(ENTITIES)),
+        ChunkStorage::new(ours.join(ENTITIES)),
+    );
     let mut failures = Vec::new();
     for x in GRID_CHUNKS {
         for z in GRID_CHUNKS {
-            let (expected, actual) = (saved_entities(&mut left, x, z), saved_entities(&mut right, x, z));
+            let (expected, actual) = (
+                saved_entities(&mut left, x, z),
+                saved_entities(&mut right, x, z),
+            );
             if expected.len() != actual.len() {
-                failures.push(format!("chunk {x},{z} holds {} entities in vanilla and {} in ours", expected.len(), actual.len()));
+                failures.push(format!(
+                    "chunk {x},{z} holds {} entities in vanilla and {} in ours",
+                    expected.len(),
+                    actual.len()
+                ));
             }
-            for (want, got) in expected.iter().zip(&actual).filter(|(want, got)| want != got) {
+            for (want, got) in expected
+                .iter()
+                .zip(&actual)
+                .filter(|(want, got)| want != got)
+            {
                 failures.push(format!("chunk {x},{z}\n  vanilla {want}\n  ours    {got}"));
             }
         }
@@ -62,12 +100,19 @@ fn compare_entity_grid(vanilla: &Path, ours: &Path) -> Vec<String> {
 }
 
 fn saved_entities(storage: &mut ChunkStorage, x: i32, z: i32) -> Vec<String> {
-    let chunk = storage.read(x, z).unwrap_or_else(|error| panic!("chunk {x},{z} entities are unreadable: {error}"));
-    let entities = chunk.as_ref().and_then(|chunk| chunk.list("Entities")).unwrap_or_default();
+    let chunk = storage
+        .read(x, z)
+        .unwrap_or_else(|error| panic!("chunk {x},{z} entities are unreadable: {error}"));
+    let entities = chunk
+        .as_ref()
+        .and_then(|chunk| chunk.list("Entities"))
+        .unwrap_or_default();
     entities
         .iter()
         .filter_map(|entity| match entity {
-            Tag::Compound(entity) if entity.boolean("Invulnerable") == Some(true) => Some(normalized(entity).to_string()),
+            Tag::Compound(entity) if entity.boolean("Invulnerable") == Some(true) => {
+                Some(normalized(entity).to_string())
+            }
             _ => None,
         })
         .collect()

@@ -15,8 +15,15 @@ pub fn to_nbt(schema: &Schema, value: &Value) -> Tag {
         (Schema::Long, Value::Long(value)) => Tag::Long(*value),
         (Schema::Float(_), Value::Float(value)) => Tag::Float(*value),
         (Schema::Double, Value::Double(value)) => Tag::Double(*value),
-        (Schema::String { .. } | Schema::Identifier, Value::String(text)) => Tag::String(text.clone()),
-        (Schema::Compound { flattened_first: true }, Value::Nbt(tag)) => Tag::String(tag.to_string()),
+        (Schema::String { .. } | Schema::Identifier, Value::String(text)) => {
+            Tag::String(text.clone())
+        }
+        (
+            Schema::Compound {
+                flattened_first: true,
+            },
+            Value::Nbt(tag),
+        ) => Tag::String(tag.to_string()),
         (Schema::Text | Schema::Compound { .. }, Value::Nbt(tag)) => tag.clone(),
         (Schema::Ints { .. }, Value::List(values)) => Tag::IntArray(
             values
@@ -28,16 +35,24 @@ pub fn to_nbt(schema: &Schema, value: &Value) -> Tag {
                 .collect(),
         ),
         (Schema::Item, Value::Reference(id)) => name("minecraft:item", *id),
-        (Schema::Reference { registry, .. } | Schema::Holder { registry, .. }, Value::Reference(id)) => {
-            name(registry, *id)
-        }
+        (
+            Schema::Reference { registry, .. } | Schema::Holder { registry, .. },
+            Value::Reference(id),
+        ) => name(registry, *id),
         (Schema::Holder { inline, .. }, Value::Inline(value)) => to_nbt(inline, value),
         (Schema::HolderSet { .. }, Value::Named(tag)) => Tag::String(format!("#{tag}")),
         (Schema::HolderSet { registry }, Value::List(entries)) => match entries.as_slice() {
             [single] => name(registry, reference(single)),
-            _ => Tag::List(entries.iter().map(|entry| name(registry, reference(entry))).collect()),
+            _ => Tag::List(
+                entries
+                    .iter()
+                    .map(|entry| name(registry, reference(entry)))
+                    .collect(),
+            ),
         },
-        (Schema::Enum(names, _), Value::Enum(index)) => Tag::String(names[*index as usize].0.to_owned()),
+        (Schema::Enum(names, _), Value::Enum(index)) => {
+            Tag::String(names[*index as usize].0.to_owned())
+        }
         (Schema::CompactList(shape), Value::List(values)) if values.len() == 1 => {
             to_nbt(shape.element, &values[0])
         }
@@ -47,18 +62,38 @@ pub fn to_nbt(schema: &Schema, value: &Value) -> Tag {
                 .map(|value| to_nbt(shape.element, value))
                 .collect(),
         ),
-        (Schema::Map { key, value: element }, Value::Map(entries)) => compound(
+        (
+            Schema::Map {
+                key,
+                value: element,
+            },
+            Value::Map(entries),
+        ) => compound(
             entries
                 .iter()
-                .map(|(entry_key, entry_value)| (key_string(key, entry_key), to_nbt(element, entry_value)))
+                .map(|(entry_key, entry_value)| {
+                    (key_string(key, entry_key), to_nbt(element, entry_value))
+                })
                 .collect(),
         ),
         (Schema::Record(_), Value::Record(_)) => compound(record_entries(schema, value)),
-        (Schema::Either { first, tagged: false, .. }, value) => to_nbt(first, value),
+        (
+            Schema::Either {
+                first,
+                tagged: false,
+                ..
+            },
+            value,
+        ) => to_nbt(first, value),
         (Schema::Either { first, second, .. }, Value::Choice(side, value)) => {
             to_nbt(if *side == 0 { first } else { second }, value)
         }
-        (Schema::Legacy { inner, .. } | Schema::Checked { inner, .. } | Schema::Lift { inner, .. }, value) => to_nbt(inner, value),
+        (
+            Schema::Legacy { inner, .. }
+            | Schema::Checked { inner, .. }
+            | Schema::Lift { inner, .. },
+            value,
+        ) => to_nbt(inner, value),
         (Schema::Dispatch { key, cases, .. }, Value::Choice(index, value)) => {
             let case = &cases[*index as usize];
             let mut entries = record_entries(case.body, value);
@@ -104,8 +139,12 @@ fn record_entries(schema: &Schema, value: &Value) -> Vec<(String, Tag)> {
     for (field, value) in fields.iter().zip(values) {
         let written = match &field.presence {
             Presence::Optional | Presence::Lenient => !value.is_absent(),
-            Presence::Default(preset) | Presence::LenientDefault(preset) => *value != preset.value(),
-            Presence::Required | Presence::Always(_) | Presence::Fallback(_) | Presence::Inline => true,
+            Presence::Default(preset) | Presence::LenientDefault(preset) => {
+                *value != preset.value()
+            }
+            Presence::Required | Presence::Always(_) | Presence::Fallback(_) | Presence::Inline => {
+                true
+            }
         };
         if !written {
             continue;

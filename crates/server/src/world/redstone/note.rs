@@ -50,7 +50,11 @@ impl Level {
         }
     }
 
-    pub(in crate::world) fn note_triggered(&mut self, state: BlockState, pos: Pos) -> Option<EventSound> {
+    pub(in crate::world) fn note_triggered(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+    ) -> Option<EventSound> {
         let instrument = value(state, INSTRUMENT).and_then(instrument_named)?;
         let pitch = if instrument.tunable {
             note_pitch(number(state, NOTE) as usize).unwrap_or(UNTUNED_PITCH)

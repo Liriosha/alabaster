@@ -1,15 +1,17 @@
-use calcite_worldgen::template::TemplateLevel;
 use calcite_data::Direction;
 use calcite_nbt::{Compound, Tag};
+use calcite_worldgen::template::TemplateLevel;
 
-use calcite_worldgen::template::classes::is_randomizable_container;
 use crate::geometry::Mirror;
 use crate::legacy::LegacyData;
 use crate::piece::{Piece, PieceData};
 use crate::place::tuning::placement;
 use crate::place::{Placing, SpawnedEntity, template_piece};
-use calcite_worldgen::template::processor::{ignore_structure_blocks, ignore_structure_blocks_and_air};
 use calcite_worldgen::template::PlaceSettings;
+use calcite_worldgen::template::classes::is_randomizable_container;
+use calcite_worldgen::template::processor::{
+    ignore_structure_blocks, ignore_structure_blocks_and_air,
+};
 
 const SPAWNABLE_HEIGHT: i32 = 20_000_000;
 const WORLD_BORDER: i32 = 30_000_000;
@@ -20,14 +22,20 @@ const FRAME_ITEM: &str = "minecraft:elytra";
 const QUARTER_TURN: f32 = 90.0;
 
 fn spawnable([x, y, z]: [i32; 3]) -> bool {
-    (-SPAWNABLE_HEIGHT..SPAWNABLE_HEIGHT).contains(&y) && (-WORLD_BORDER..WORLD_BORDER).contains(&x) && (-WORLD_BORDER..WORLD_BORDER).contains(&z)
+    (-SPAWNABLE_HEIGHT..SPAWNABLE_HEIGHT).contains(&y)
+        && (-WORLD_BORDER..WORLD_BORDER).contains(&x)
+        && (-WORLD_BORDER..WORLD_BORDER).contains(&z)
 }
 
 fn item_frame_position(pos: [i32; 3], facing: Direction) -> [f64; 3] {
     let normal = facing.offset();
     std::array::from_fn(|axis| {
         let center = f64::from(pos[axis]) + 0.5 + FRAME_OFFSET * f64::from(normal[axis]);
-        let size = if normal[axis] != 0 { FRAME_DEPTH } else { FRAME_WIDTH };
+        let size = if normal[axis] != 0 {
+            FRAME_DEPTH
+        } else {
+            FRAME_WIDTH
+        };
         let (min, max) = (center - size / 2.0, center + size / 2.0);
         min + 0.5 * (max - min)
     })
@@ -43,13 +51,20 @@ fn horizontal_index(facing: Direction) -> u8 {
 }
 
 fn elytra_frame(pos: [i32; 3], facing: Direction) -> SpawnedEntity {
-    let mut frame = SpawnedEntity::new("minecraft:item_frame", item_frame_position(pos, facing), None);
+    let mut frame = SpawnedEntity::new(
+        "minecraft:item_frame",
+        item_frame_position(pos, facing),
+        None,
+    );
     let mut item = Compound::new();
     item.insert("id".to_owned(), Tag::String(FRAME_ITEM.to_owned()));
     item.insert("count".to_owned(), Tag::Int(1));
     let yaw = f32::from(horizontal_index(facing)) * QUARTER_TURN;
     let tag = &mut frame.tag;
-    tag.insert("Rotation".to_owned(), Tag::List(vec![Tag::Float(yaw), Tag::Float(0.0)]));
+    tag.insert(
+        "Rotation".to_owned(),
+        Tag::List(vec![Tag::Float(yaw), Tag::Float(0.0)]),
+    );
     tag.insert("block_pos".to_owned(), Tag::IntArray(pos.to_vec()));
     tag.insert("Item".to_owned(), Tag::Compound(item));
     tag.insert("ItemRotation".to_owned(), Tag::Byte(0));
@@ -60,15 +75,28 @@ fn elytra_frame(pos: [i32; 3], facing: Direction) -> SpawnedEntity {
     frame
 }
 
-fn marker<L: TemplateLevel>(name: &str, pos: [i32; 3], placing: &mut Placing<L>, facing: Direction) {
+fn marker<L: TemplateLevel>(
+    name: &str,
+    pos: [i32; 3],
+    placing: &mut Placing<L>,
+    facing: Direction,
+) {
     if name.starts_with("Chest") {
         let chest = [pos[0], pos[1] - 1, pos[2]];
         let state = placing.level.block(chest);
-        if placing.chunk_bb.is_inside(chest) && state.block_entity_type().is_some_and(is_randomizable_container) {
+        if placing.chunk_bb.is_inside(chest)
+            && state
+                .block_entity_type()
+                .is_some_and(is_randomizable_container)
+        {
             placing.set_loot_table(chest, &placement().loot.end_city);
         }
     } else if placing.chunk_bb.is_inside(pos) && spawnable(pos) {
-        let center = [f64::from(pos[0]) + 0.5, f64::from(pos[1]), f64::from(pos[2]) + 0.5];
+        let center = [
+            f64::from(pos[0]) + 0.5,
+            f64::from(pos[1]),
+            f64::from(pos[2]) + 0.5,
+        ];
         let spawned = if name.starts_with("Sentry") {
             SpawnedEntity::new("minecraft:shulker", center, None)
         } else if name.starts_with("Elytra") {
@@ -96,9 +124,20 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
         apply_waterlogging: true,
         known_shape: false,
         finalize_entities: false,
-        processors: vec![if overwrite { ignore_structure_blocks() } else { ignore_structure_blocks_and_air() }],
+        processors: vec![if overwrite {
+            ignore_structure_blocks()
+        } else {
+            ignore_structure_blocks_and_air()
+        }],
     };
     let facing = city.rotation.rotate(Direction::South);
     let (id, position) = (city.template, city.position);
-    template_piece::post_process(id, position, &mut piece.bb, &settings, placing, &mut |name, pos, placing| marker(name, pos, placing, facing));
+    template_piece::post_process(
+        id,
+        position,
+        &mut piece.bb,
+        &settings,
+        placing,
+        &mut |name, pos, placing| marker(name, pos, placing, facing),
+    );
 }

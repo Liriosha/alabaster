@@ -7,7 +7,10 @@ const PI: f32 = std::f64::consts::PI as f32;
 const LANES: usize = 4;
 const GONE: f64 = -1.0;
 const INSIDE_BLOCK: f64 = 1.0 - 1e-6;
-const UNTOUCHED: Reach = Reach { lowest: [f64::INFINITY; LANES], highest: [f64::NEG_INFINITY; LANES] };
+const UNTOUCHED: Reach = Reach {
+    lowest: [f64::INFINITY; LANES],
+    highest: [f64::NEG_INFINITY; LANES],
+};
 
 pub struct Frame {
     pub start: [i32; 2],
@@ -34,13 +37,24 @@ pub struct Blob {
 }
 
 impl Blob {
-    pub fn carve(&mut self, spheres: i32, ends: [[f64; 2]; 3], frame: &Frame, random: &mut impl RandomSource) {
+    pub fn carve(
+        &mut self,
+        spheres: i32,
+        ends: [[f64; 2]; 3],
+        frame: &Frame,
+        random: &mut impl RandomSource,
+    ) {
         self.scatter(spheres, ends, random);
         self.row = (frame.size as usize).div_ceil(LANES);
         self.columns.clear();
-        self.columns.resize(self.row * frame.size as usize, UNTOUCHED);
+        self.columns
+            .resize(self.row * frame.size as usize, UNTOUCHED);
         self.middles.clear();
-        self.middles.extend((0..self.row as i32).map(|group| std::array::from_fn(|lane| f64::from(frame.start[1] + group * LANES as i32 + lane as i32) + 0.5)));
+        self.middles.extend((0..self.row as i32).map(|group| {
+            std::array::from_fn(|lane| {
+                f64::from(frame.start[1] + group * LANES as i32 + lane as i32) + 0.5
+            })
+        }));
         self.from = [frame.size; 2];
         self.to = [-1; 2];
         let level = Level::new();
@@ -72,7 +86,8 @@ impl Blob {
             let step = index as f32 / spheres as f32;
             let spread = random.next_double() * f64::from(spheres) / 16.0;
             let radius = (f64::from(table_sin(f64::from(PI * step)) + 1.0) * spread + 1.0) / 2.0;
-            self.centers.push(ends.map(|[from, to]| from + f64::from(step) * (to - from)));
+            self.centers
+                .push(ends.map(|[from, to]| from + f64::from(step) * (to - from)));
             self.radii.push(radius);
             largest = largest.max(radius);
         }
@@ -80,7 +95,12 @@ impl Blob {
         let [dx, dy, dz] = ends.map(|[from, to]| to - from);
         let step_distance = (dx * dx + dy * dy + dz * dz).sqrt() / f64::from(spheres);
         self.gaps.clear();
-        self.gaps.extend((1..spheres).map(|steps| f64::from(steps) * step_distance).take_while(|&distance| distance <= largest).map(|distance| distance * distance));
+        self.gaps.extend(
+            (1..spheres)
+                .map(|steps| f64::from(steps) * step_distance)
+                .take_while(|&distance| distance <= largest)
+                .map(|distance| distance * distance),
+        );
         self.gaps.extend([f64::INFINITY; LANES]);
     }
 
@@ -88,7 +108,9 @@ impl Blob {
     fn sweep<S: Simd>(&mut self, simd: S, frame: &Frame) {
         let [start_x, start_z] = frame.start;
         let last = frame.size - 1;
-        let [lowest, highest] = frame.heights.map(|height| f64x4::splat(simd, f64::from(height)));
+        let [lowest, highest] = frame
+            .heights
+            .map(|height| f64x4::splat(simd, f64::from(height)));
         let one = f64x4::splat(simd, 1.0);
         let zero = f64x4::splat(simd, 0.0);
         let never = f64x4::splat(simd, f64::INFINITY);
@@ -115,13 +137,17 @@ impl Blob {
                 }
                 let after_x = f64x4::splat(simd, after_x);
                 let row = &mut self.columns[x as usize * self.row..][..self.row];
-                for (reach, middles) in row[groups.clone()].iter_mut().zip(&self.middles[groups.clone()]) {
+                for (reach, middles) in row[groups.clone()]
+                    .iter_mut()
+                    .zip(&self.middles[groups.clone()])
+                {
                     let dz = f64x4::from_slice(simd, middles) - middle_z;
                     let remaining = after_x - dz * dz;
                     let lowest_yet = f64x4::from_slice(simd, &reach.lowest);
                     let highest_yet = f64x4::from_slice(simd, &reach.highest);
                     let room = (middle_y - lowest_yet).min(highest_yet - middle_y) + inside_block;
-                    let within = remaining.simd_le(zero) | (room.simd_gt(zero) & remaining.simd_le(room * room));
+                    let within = remaining.simd_le(zero)
+                        | (room.simd_gt(zero) & remaining.simd_le(room * room));
                     if within.all_true() {
                         continue;
                     }
@@ -129,8 +155,14 @@ impl Blob {
                     let low = ((middle_y - half_span).floor() + one).max(lowest);
                     let high = ((middle_y + half_span).ceil() - one).min(highest);
                     let touched = remaining.simd_gt(zero) & low.simd_le(high);
-                    touched.select(low, never).min(lowest_yet).store_slice(&mut reach.lowest);
-                    touched.select(high, -never).max(highest_yet).store_slice(&mut reach.highest);
+                    touched
+                        .select(low, never)
+                        .min(lowest_yet)
+                        .store_slice(&mut reach.lowest);
+                    touched
+                        .select(high, -never)
+                        .max(highest_yet)
+                        .store_slice(&mut reach.highest);
                 }
             }
         }
@@ -153,7 +185,8 @@ fn drop_covered<S: Simd>(simd: S, radii: &mut [f64], gaps: &[f64]) {
             let others = &mut radii[first + 1 + ahead..][..LANES];
             let lanes = f64x4::from_slice(simd, others);
             let difference = own - lanes;
-            let covering = lanes.simd_gt(zero) & (difference * difference).simd_gt(f64x4::from_slice(simd, gaps));
+            let covering = lanes.simd_gt(zero)
+                & (difference * difference).simd_gt(f64x4::from_slice(simd, gaps));
             if !covering.any_true() {
                 continue;
             }
@@ -178,7 +211,12 @@ mod tests {
 
     use super::*;
 
-    fn by_block(spheres: i32, ends: [[f64; 2]; 3], frame: &Frame, random: &mut LegacyRandom) -> Vec<Option<[i32; 2]>> {
+    fn by_block(
+        spheres: i32,
+        ends: [[f64; 2]; 3],
+        frame: &Frame,
+        random: &mut LegacyRandom,
+    ) -> Vec<Option<[i32; 2]>> {
         let size = spheres as usize;
         let mut data: Vec<[f64; 4]> = Vec::new();
         let mut largest = 0.0f64;
@@ -190,7 +228,12 @@ mod tests {
             data.push([x, y, z, radius]);
             largest = largest.max(radius);
         }
-        let step_distance = ends.iter().map(|[from, to]| (to - from) * (to - from)).sum::<f64>().sqrt() / f64::from(spheres);
+        let step_distance = ends
+            .iter()
+            .map(|[from, to]| (to - from) * (to - from))
+            .sum::<f64>()
+            .sqrt()
+            / f64::from(spheres);
         for first in 0..size - 1 {
             if data[first][3] <= 0.0 {
                 continue;
@@ -225,9 +268,12 @@ mod tests {
                         continue;
                     }
                     let low = (floor(yy - 0.5 - remaining.sqrt()) + 1).max(frame.heights[0]);
-                    let high = ((yy - 0.5 + remaining.sqrt()).ceil() as i32 - 1).min(frame.heights[1]);
+                    let high =
+                        ((yy - 0.5 + remaining.sqrt()).ceil() as i32 - 1).min(frame.heights[1]);
                     if low <= high {
-                        reach = Some(reach.map_or([low, high], |[lowest, highest]| [lowest.min(low), highest.max(high)]));
+                        reach = Some(reach.map_or([low, high], |[lowest, highest]| {
+                            [lowest.min(low), highest.max(high)]
+                        }));
                     }
                 }
                 columns.push(reach);
@@ -244,22 +290,37 @@ mod tests {
             let spheres = 1 + round % 64;
             let spread = f64::from(spheres) / 8.0;
             let angle = layout.next_double() * 3.0;
-            let [x, y, z] = [layout.next_int_bounded(40_000) - 20_000, layout.next_int_bounded(90) - 70, layout.next_int_bounded(40_000) - 20_000];
+            let [x, y, z] = [
+                layout.next_int_bounded(40_000) - 20_000,
+                layout.next_int_bounded(90) - 70,
+                layout.next_int_bounded(40_000) - 20_000,
+            ];
             let (sin, cos) = angle.sin_cos();
             let ends = [
                 [f64::from(x) + sin * spread, f64::from(x) - sin * spread],
-                [f64::from(y + layout.next_int_bounded(3)), f64::from(y + layout.next_int_bounded(3))],
+                [
+                    f64::from(y + layout.next_int_bounded(3)),
+                    f64::from(y + layout.next_int_bounded(3)),
+                ],
                 [f64::from(z) + cos * spread, f64::from(z) - cos * spread],
             ];
             let reach = spread.ceil() as i32 + (spread as i32 + 2) / 2;
-            let frame = Frame { start: [x - reach, z - reach], size: 2 * reach, heights: [-64, 10] };
+            let frame = Frame {
+                start: [x - reach, z - reach],
+                size: 2 * reach,
+                heights: [-64, 10],
+            };
             let seed = i64::from(round);
             let expected = by_block(spheres, ends, &frame, &mut LegacyRandom::new(seed));
             blob.carve(spheres, ends, &frame, &mut LegacyRandom::new(seed));
             for (index, expected) in expected.into_iter().enumerate() {
                 let (x, z) = (index as i32 / frame.size, index as i32 % frame.size);
                 let inside = blob.columns_x().contains(&x) && blob.columns_z().contains(&z);
-                assert_eq!(if inside { blob.heights(x, z) } else { None }, expected, "round {round}, column {x} {z}");
+                assert_eq!(
+                    if inside { blob.heights(x, z) } else { None },
+                    expected,
+                    "round {round}, column {x} {z}"
+                );
             }
         }
     }

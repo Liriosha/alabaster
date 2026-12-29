@@ -4,7 +4,6 @@ use std::cell::RefCell;
 use calcite_protocol::play;
 use calcite_random::{LegacyRandom, RandomSource};
 
-
 use super::advancements::Broadcast;
 use super::scores::Scores;
 use super::{PlayListener, SPECTATOR};
@@ -53,25 +52,58 @@ impl PlayListener {
             return;
         }
         let own = self.bounding_box(toucher.shared);
-        let vehicle = self.vehicle.and_then(|vehicle| reach.entities.get(vehicle)).filter(|vehicle| !vehicle.removed);
+        let vehicle = self
+            .vehicle
+            .and_then(|vehicle| reach.entities.get(vehicle))
+            .filter(|vehicle| !vehicle.removed);
         let area = match vehicle {
-            Some(vehicle) => own.minmax(&vehicle.bounding_box()).inflate(VEHICLE_PICKUP_REACH),
+            Some(vehicle) => own
+                .minmax(&vehicle.bounding_box())
+                .inflate(VEHICLE_PICKUP_REACH),
             None => own.inflate(PICKUP_REACH),
         };
         let mut orbs = Vec::new();
         for id in reach.entities.search(&area) {
-            match reach.entities.get(id).map(|entity| (&entity.behavior, entity.removed)) {
+            match reach
+                .entities
+                .get(id)
+                .map(|entity| (&entity.behavior, entity.removed))
+            {
                 Some((Behavior::Orb(_), _)) => orbs.push(id),
                 Some((Behavior::Item(_), false)) => self.touch_item(id, reach, toucher),
                 Some((Behavior::Arrow(_), false)) => self.touch_arrow(id, reach, toucher),
-                Some((Behavior::Mob(_), false)) if reach.entities.get(id).is_some_and(crate::game::entities::mob::is_pufferfish) => {
-                    self.signal(super::sight::Signal::PufferTouch(id, self.movement.body.position));
+                Some((Behavior::Mob(_), false))
+                    if reach
+                        .entities
+                        .get(id)
+                        .is_some_and(crate::game::entities::mob::is_pufferfish) =>
+                {
+                    self.signal(super::sight::Signal::PufferTouch(
+                        id,
+                        self.movement.body.position,
+                    ));
                 }
-                Some((Behavior::Mob(_), false)) if reach.entities.get(id).is_some_and(crate::game::entities::mob::sulfur_swallowed) => {
-                    self.signal(super::sight::Signal::SulfurPush(id, self.movement.body.position));
+                Some((Behavior::Mob(_), false))
+                    if reach
+                        .entities
+                        .get(id)
+                        .is_some_and(crate::game::entities::mob::sulfur_swallowed) =>
+                {
+                    self.signal(super::sight::Signal::SulfurPush(
+                        id,
+                        self.movement.body.position,
+                    ));
                 }
-                Some((Behavior::Mob(_), false)) if reach.entities.get(id).is_some_and(crate::game::entities::mob::cube_deals_damage) => {
-                    self.signal(super::sight::Signal::CubeTouch(id, self.movement.body.position));
+                Some((Behavior::Mob(_), false))
+                    if reach
+                        .entities
+                        .get(id)
+                        .is_some_and(crate::game::entities::mob::cube_deals_damage) =>
+                {
+                    self.signal(super::sight::Signal::CubeTouch(
+                        id,
+                        self.movement.body.position,
+                    ));
                 }
                 _ => {}
             }
@@ -105,14 +137,27 @@ impl PlayListener {
         }
         let left = if emptied { whole } else { item.stack.clone() };
         reach.send_to_trackers(id, &play::take_item_entity(id, self.entity_id, original));
-        self.broadcast_inventory(toucher.commands, toucher.shared, toucher.scores.board, toucher.announcements);
+        self.broadcast_inventory(
+            toucher.commands,
+            toucher.shared,
+            toucher.scores.board,
+            toucher.announcements,
+        );
         reach.announce(self.entity_id, toucher.announcements.drain(..));
         if emptied {
             discard_taken(id, reach, toucher);
         }
-        self.award_named_stat(PICKED_UP, super::item_name(kind), original, toucher.commands, toucher.scores);
+        self.award_named_stat(
+            PICKED_UP,
+            super::item_name(kind),
+            original,
+            toucher.commands,
+            toucher.scores,
+        );
         if let Some(thrower) = thrower {
-            self.signal(super::sight::Signal::ThrownPickup(Box::new((left, thrower))));
+            self.signal(super::sight::Signal::ThrownPickup(Box::new((
+                left, thrower,
+            ))));
         }
     }
 
@@ -125,23 +170,31 @@ impl PlayListener {
         };
         let trident = state.kind == ArrowKind::Trident;
         let owned = state.owner == Some(self.uuid());
-        let owner_found = state.owner.is_some_and(|owner| reach.online.contains(&owner) || reach.entities.entity_with_uuid(owner).is_some());
+        let owner_found = state.owner.is_some_and(|owner| {
+            reach.online.contains(&owner) || reach.entities.entity_with_uuid(owner).is_some()
+        });
         if trident && !(owned || !owner_found) {
             return;
         }
         if !(arrow::in_ground(&entity.data) || entity.no_physics) || state.shake > 0 {
             return;
         }
-        let picked = match state.pickup {
-            Pickup::Disallowed => false,
-            Pickup::Allowed => self.add_item(&mut state.item.clone()),
-            Pickup::CreativeOnly => self.has_infinite_materials(),
-        } || (trident && entity.no_physics && owned && self.add_item(&mut state.item.clone()));
+        let picked =
+            match state.pickup {
+                Pickup::Disallowed => false,
+                Pickup::Allowed => self.add_item(&mut state.item.clone()),
+                Pickup::CreativeOnly => self.has_infinite_materials(),
+            } || (trident && entity.no_physics && owned && self.add_item(&mut state.item.clone()));
         if !picked {
             return;
         }
         reach.send_to_trackers(id, &play::take_item_entity(id, self.entity_id, 1));
-        self.broadcast_inventory(toucher.commands, toucher.shared, toucher.scores.board, toucher.announcements);
+        self.broadcast_inventory(
+            toucher.commands,
+            toucher.shared,
+            toucher.scores.board,
+            toucher.announcements,
+        );
         discard_taken(id, reach, toucher);
     }
 
@@ -158,14 +211,23 @@ impl PlayListener {
         let value = orb.value;
         self.timers.take_xp_delay = TAKE_XP_DELAY;
         reach.send_to_trackers(id, &play::take_item_entity(id, self.entity_id, 1));
-        self.broadcast_inventory(toucher.commands, toucher.shared, toucher.scores.board, toucher.announcements);
+        self.broadcast_inventory(
+            toucher.commands,
+            toucher.shared,
+            toucher.scores.board,
+            toucher.announcements,
+        );
         let remaining = self.repair_with_experience(value, toucher.shared);
         if remaining > 0
             && let Some(volume) = self.give_experience_points(remaining)
         {
             self.level_up_sound(toucher, volume);
         }
-        let Some(Behavior::Orb(orb)) = reach.entities.get_mut(id).map(|entity| &mut entity.behavior) else {
+        let Some(Behavior::Orb(orb)) = reach
+            .entities
+            .get_mut(id)
+            .map(|entity| &mut entity.behavior)
+        else {
             return;
         };
         orb.count -= 1;

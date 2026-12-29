@@ -3,8 +3,8 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, CaravanView, Controlled, Controls, Goal, Hops, LlamaFollowCaravanGoal, RandomLookAroundGoal, RandomStrollGoal, Selectors, Sensing,
-    server_ai_step,
+    BodyRotationControl, CaravanView, Controlled, Controls, Goal, Hops, LlamaFollowCaravanGoal,
+    RandomLookAroundGoal, RandomStrollGoal, Selectors, Sensing, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -41,7 +41,11 @@ fn change(world: &mut World) {
             let index = script.next_int_bounded(OTHERS) as usize;
             let head = script.next_int_bounded(OTHERS + 1);
             herd.leave(own, index);
-            let joined = if head == OTHERS { own } else { herd.llamas[head as usize].id };
+            let joined = if head == OTHERS {
+                own
+            } else {
+                herd.llamas[head as usize].id
+            };
             if joined != herd.llamas[index].id {
                 herd.join(own, index, joined);
             }
@@ -118,7 +122,13 @@ fn setup(seed: i64) -> World {
         placed: HashMap::new(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { herd: support::caravan::Herd { llamas, ..Default::default() }, ..Hunt::default() },
+        hunt: Hunt {
+            herd: support::caravan::Herd {
+                llamas,
+                ..Default::default()
+            },
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -133,7 +143,10 @@ fn selectors() -> Selectors<dyn Goal<World>> {
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>) -> Vec<&'static str> {
-    (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]).collect()
+    (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| GOALS[index])
+        .collect()
 }
 
 fn ours(seed: i64) -> Vec<String> {
@@ -151,7 +164,13 @@ fn ours(seed: i64) -> Vec<String> {
             world.body.position = shift(world.body.position, &mut world.script, 0.3);
         }
         body.tick(&mut world.body);
-        let caravans: String = world.hunt.herd.llamas.iter().map(|llama| format!("{},", id(llama.head, llama.tail))).collect();
+        let caravans: String = world
+            .hunt
+            .herd
+            .llamas
+            .iter()
+            .map(|llama| format!("{},", id(llama.head, llama.tail)))
+            .collect();
         let own = id(world.caravan_head(), world.hunt.herd.tail);
         let mob = &world.body;
         lines.push(format!(
@@ -177,7 +196,12 @@ fn llama_caravan_matches_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/LlamaGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/LlamaGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

@@ -89,12 +89,17 @@ const PREY_LOOKS: &[&str] = &[
     "gamemode survival",
 ];
 const AT_PLAYER: &str = "summon shulker_bullet 3.5 -59.2 0.5 {UUID:[I;7,20,5,4],TXD:-0.3d,TYD:0.0d,TZD:0.0d,Motion:[-0.3d,0.0d,0.0d]}";
-const AIMED: &[&str] = &["data modify entity 00000007-0000-0014-0000-000500000004 Target set from entity @s UUID"];
+const AIMED: &[&str] =
+    &["data modify entity 00000007-0000-0014-0000-000500000004 Target set from entity @s UUID"];
 const PLAYER_TICKS: u64 = 20;
 const CURED: &[&str] = &["effect clear @s", "gamemode creative"];
-const STILL: &[&str] = &["summon shulker_bullet 2 -59 0.5 {UUID:[I;7,20,5,5],NoGravity:1b,Dir:3b,Steps:7}"];
+const STILL: &[&str] =
+    &["summon shulker_bullet 2 -59 0.5 {UUID:[I;7,20,5,5],NoGravity:1b,Dir:3b,Steps:7}"];
 const STILL_LOOKS: &[&str] = &["data get entity 00000007-0000-0014-0000-000500000005"];
-const KILLS: &[&str] = &["kill 00000007-0000-0014-0000-000200000001", "kill 00000007-0000-0014-0000-000200000002"];
+const KILLS: &[&str] = &[
+    "kill 00000007-0000-0014-0000-000200000001",
+    "kill 00000007-0000-0014-0000-000200000002",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_parties((vanilla, None), (ours, None), "shulkers", shell)
@@ -124,13 +129,22 @@ fn shell(party: &mut Party<'_>) {
     let still = commands(party, STILL, SETTLE);
     commands(party, STILL_LOOKS, SETTLE);
     for bullet in still {
-        party.step_for(OPERATOR, "hits the still bullet", &[play::attack(bullet), punch()], SETTLE);
+        party.step_for(
+            OPERATOR,
+            "hits the still bullet",
+            &[play::attack(bullet), punch()],
+            SETTLE,
+        );
     }
     commands(party, KILLS, DYING);
 }
 
 fn summon_then_step(session: &mut Session, summons: &[&str], ticks: u64) -> u64 {
-    let first = summons.iter().map(|summon| synced_command(session, summon, SETTLE)).min().expect("a batch summons something");
+    let first = summons
+        .iter()
+        .map(|summon| synced_command(session, summon, SETTLE))
+        .min()
+        .expect("a batch summons something");
     step_ticks_in_phase(session, first, ticks);
     first
 }

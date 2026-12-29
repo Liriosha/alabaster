@@ -9,5 +9,8 @@ pub struct Memory {
 
 pub fn read() -> Option<Memory> {
     let total = system_info::total_kilobytes();
-    (total > 0).then_some(Memory { used: system_info::resident_kilobytes() * KIB, total: total * KIB })
+    (total > 0).then_some(Memory {
+        used: system_info::resident_kilobytes() * KIB,
+        total: total * KIB,
+    })
 }

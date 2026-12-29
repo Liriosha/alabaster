@@ -25,7 +25,11 @@ pub struct Job {
 
 impl Job {
     pub fn line(&self) -> String {
-        let mut fields = vec![self.kind.to_owned(), self.label.clone(), self.path.display().to_string()];
+        let mut fields = vec![
+            self.kind.to_owned(),
+            self.label.clone(),
+            self.path.display().to_string(),
+        ];
         fields.extend(self.extra.iter().cloned());
         fields.join("\t")
     }
@@ -58,16 +62,30 @@ pub fn jobs(world: &Path) -> Vec<Job> {
 }
 
 fn job(kind: &'static str, label: &str, path: PathBuf, extra: &[&str]) -> Job {
-    Job { kind, label: label.to_owned(), path, extra: extra.iter().map(|s| (*s).to_owned()).collect() }
+    Job {
+        kind,
+        label: label.to_owned(),
+        path,
+        extra: extra.iter().map(|s| (*s).to_owned()).collect(),
+    }
 }
 
 fn relative(world: &Path, path: &Path) -> String {
-    path.strip_prefix(world).unwrap_or(path).display().to_string()
+    path.strip_prefix(world)
+        .unwrap_or(path)
+        .display()
+        .to_string()
 }
 
 fn files(dir: &Path, extension: &str) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = fs::read_dir(dir)
-        .map(|entries| entries.filter_map(Result::ok).map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|e| e == extension)).collect())
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .map(|entry| entry.path())
+                .filter(|path| path.extension().is_some_and(|e| e == extension))
+                .collect()
+        })
         .unwrap_or_default();
     files.sort();
     files
@@ -104,15 +122,28 @@ pub fn run(job: &Job, out: &mut Vec<String>) {
     match job.kind {
         "level" => {
             let data = compound(read_file(&job.path).get_compound("Data"));
-            document(&job.label, &Tag::Compound(calcite_datafix::upgrade_level(data)), out);
+            document(
+                &job.label,
+                &Tag::Compound(calcite_datafix::upgrade_level(data)),
+                out,
+            );
         }
         "player" => {
             let data = compound(read_file(&job.path));
-            document(&job.label, &Tag::Compound(calcite_datafix::upgrade_player(data)), out);
+            document(
+                &job.label,
+                &Tag::Compound(calcite_datafix::upgrade_player(data)),
+                out,
+            );
         }
         "saved" => {
             let data = compound(read_file(&job.path));
-            let fixed = calcite_datafix::upgrade_typed(saved_type(&job.extra[0]), data, 1343, calcite_datafix::CURRENT);
+            let fixed = calcite_datafix::upgrade_typed(
+                saved_type(&job.extra[0]),
+                data,
+                1343,
+                calcite_datafix::CURRENT,
+            );
             document(&job.label, &Tag::Compound(fixed), out);
         }
         "chunks" => region(job, Ty::Chunk, -1, out),
@@ -126,17 +157,25 @@ fn region(job: &Job, root: Ty, default: i32, out: &mut Vec<String>) {
     let (mut file, _) = RegionFile::open(&job.path, Compression::Deflate).expect("open region");
     for z in 0..32 {
         for x in 0..32 {
-            let Ok(Some(bytes)) = file.read_chunk(x, z) else { continue };
+            let Ok(Some(bytes)) = file.read_chunk(x, z) else {
+                continue;
+            };
             let chunk = read_named(&bytes, &mut Accounter::unlimited()).expect("chunk nbt");
             if calcite_datafix::data_version(&chunk, default) >= calcite_datafix::CURRENT {
                 continue;
             }
             let fixed = match root {
-                Ty::Chunk => calcite_datafix::upgrade_chunk(chunk, &job.extra[0], Some(&job.extra[1])),
+                Ty::Chunk => {
+                    calcite_datafix::upgrade_chunk(chunk, &job.extra[0], Some(&job.extra[1]))
+                }
                 Ty::EntityChunk => calcite_datafix::upgrade_entity_chunk(chunk),
                 _ => calcite_datafix::upgrade_poi_chunk(chunk),
             };
-            document(&format!("{} {x},{z}", job.label), &Tag::Compound(fixed), out);
+            document(
+                &format!("{} {x},{z}", job.label),
+                &Tag::Compound(fixed),
+                out,
+            );
         }
     }
 }
@@ -152,7 +191,11 @@ fn read_file(path: &Path) -> Tag {
     let bytes = fs::read(path).expect("read nbt file");
     let mut raw = Vec::new();
     if bytes.starts_with(&[0x1f, 0x8b]) {
-        std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(bytes.as_slice()), &mut raw).expect("gunzip");
+        std::io::Read::read_to_end(
+            &mut flate2::read::GzDecoder::new(bytes.as_slice()),
+            &mut raw,
+        )
+        .expect("gunzip");
     } else {
         raw = bytes;
     }
@@ -166,7 +209,9 @@ trait GetCompound {
 impl GetCompound for Tag {
     fn get_compound(&self, key: &str) -> Tag {
         match self {
-            Tag::Compound(compound) => Tag::Compound(compound.compound(key).cloned().unwrap_or_default()),
+            Tag::Compound(compound) => {
+                Tag::Compound(compound.compound(key).cloned().unwrap_or_default())
+            }
             _ => Tag::Compound(Default::default()),
         }
     }

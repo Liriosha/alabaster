@@ -27,7 +27,10 @@ pub struct PosSet {
 }
 
 fn spread([x, y, z]: [i32; 3]) -> i32 {
-    let hash = y.wrapping_add(z.wrapping_mul(31)).wrapping_mul(31).wrapping_add(x);
+    let hash = y
+        .wrapping_add(z.wrapping_mul(31))
+        .wrapping_mul(31)
+        .wrapping_add(x);
     hash ^ ((hash as u32) >> 16) as i32
 }
 
@@ -63,7 +66,17 @@ impl PosSet {
     }
 
     fn allocate(&mut self, pos: [i32; 3], hash: i32, tree: bool) -> u32 {
-        let node = Node { pos, hash, next: NIL, prev: NIL, parent: NIL, left: NIL, right: NIL, red: false, tree };
+        let node = Node {
+            pos,
+            hash,
+            next: NIL,
+            prev: NIL,
+            parent: NIL,
+            left: NIL,
+            right: NIL,
+            red: false,
+            tree,
+        };
         self.nodes.push(node);
         (self.nodes.len() - 1) as u32
     }
@@ -129,7 +142,11 @@ impl PosSet {
 
     fn resize(&mut self) {
         let old_capacity = self.table.len();
-        let capacity = if old_capacity == 0 { DEFAULT_CAPACITY } else { old_capacity * 2 };
+        let capacity = if old_capacity == 0 {
+            DEFAULT_CAPACITY
+        } else {
+            old_capacity * 2
+        };
         self.threshold = capacity / 4 * 3;
         let old = std::mem::replace(&mut self.table, vec![NIL; capacity]);
         for (index, first) in old.into_iter().enumerate() {

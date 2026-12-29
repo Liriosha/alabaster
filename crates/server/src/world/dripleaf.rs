@@ -18,8 +18,10 @@ const FULL_TICKS: i32 = 100;
 const PITCH_MIN: f32 = 0.8;
 const PITCH_MAX: f32 = 1.2;
 
-static TILT_DOWN: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.big_dripleaf.tilt_down"));
-static TILT_UP: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.big_dripleaf.tilt_up"));
+static TILT_DOWN: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.big_dripleaf.tilt_down"));
+static TILT_UP: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.big_dripleaf.tilt_up"));
 
 fn delay_until_next(tilt: &str) -> Option<i32> {
     match tilt {
@@ -48,7 +50,10 @@ impl Level {
     }
 
     pub fn tilt_dripleaf_under_entity(&mut self, state: BlockState, pos: Pos) {
-        if self.block(pos) == state && value(state, TILT) == Some(NONE) && !self.has_neighbor_signal(pos) {
+        if self.block(pos) == state
+            && value(state, TILT) == Some(NONE)
+            && !self.has_neighbor_signal(pos)
+        {
             self.tilt_dripleaf(state, pos, UNSTABLE, false);
         }
     }
@@ -59,7 +64,13 @@ impl Level {
         }
     }
 
-    pub(in crate::world) fn tilt_dripleaf(&mut self, state: BlockState, pos: Pos, tilt: &'static str, sound: bool) {
+    pub(in crate::world) fn tilt_dripleaf(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        tilt: &'static str,
+        sound: bool,
+    ) {
         self.set_tilt(state, pos, tilt);
         if sound {
             self.play_tilt_sound(pos, *TILT_DOWN);

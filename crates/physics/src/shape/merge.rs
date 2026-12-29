@@ -15,7 +15,14 @@ impl Merger {
         self.pairs.len() as i32 + 1
     }
 
-    pub(crate) fn new(cost: i32, first: &VoxelShape, second: &VoxelShape, axis: usize, only_first: bool, only_second: bool) -> Merger {
+    pub(crate) fn new(
+        cost: i32,
+        first: &VoxelShape,
+        second: &VoxelShape,
+        axis: usize,
+        only_first: bool,
+        only_second: bool,
+    ) -> Merger {
         let first_size = first.data().coords[axis].len() - 1;
         let second_size = second.data().coords[axis].len() - 1;
         if first.is_point_range(axis) && second.is_point_range(axis) {
@@ -26,7 +33,9 @@ impl Merger {
                 let (first_div, second_div) = (first_size / common, second_size / common);
                 return Merger {
                     coords: (0..=size).map(|index| index as f64 / size as f64).collect(),
-                    pairs: (0..size).map(|index| [(index / second_div) as i32, (index / first_div) as i32]).collect(),
+                    pairs: (0..size)
+                        .map(|index| [(index / second_div) as i32, (index / first_div) as i32])
+                        .collect(),
                     cube: true,
                     range: true,
                 };
@@ -38,7 +47,12 @@ impl Merger {
         if second.coord(axis, second_size) < first.coord(axis, 0) - EPSILON {
             return Merger::non_overlapping(second, first, axis, true);
         }
-        if first_size == second_size && first.coords(axis).zip(second.coords(axis)).all(|(one, other)| one == other) {
+        if first_size == second_size
+            && first
+                .coords(axis)
+                .zip(second.coords(axis))
+                .all(|(one, other)| one == other)
+        {
             return Merger {
                 coords: first.coords(axis).collect(),
                 pairs: (0..first_size as i32).map(|index| [index, index]).collect(),
@@ -57,10 +71,21 @@ impl Merger {
         if swap {
             pairs.iter_mut().for_each(|pair| pair.swap(0, 1));
         }
-        Merger { coords: lower.coords(axis).chain(upper.coords(axis)).collect(), pairs, cube: false, range: false }
+        Merger {
+            coords: lower.coords(axis).chain(upper.coords(axis)).collect(),
+            pairs,
+            cube: false,
+            range: false,
+        }
     }
 
-    fn indirect(first: &VoxelShape, second: &VoxelShape, axis: usize, only_first: bool, only_second: bool) -> Merger {
+    fn indirect(
+        first: &VoxelShape,
+        second: &VoxelShape,
+        axis: usize,
+        only_first: bool,
+        only_second: bool,
+    ) -> Merger {
         let first_values: Vec<f64> = first.coords(axis).collect();
         let second_values: Vec<f64> = second.coords(axis).collect();
         let (first_size, second_size) = (first_values.len(), second_values.len());
@@ -75,7 +100,9 @@ impl Merger {
             if first_done && second_done {
                 break;
             }
-            let chose_first = !first_done && (second_done || first_values[first_index] < second_values[second_index] + EPSILON);
+            let chose_first = !first_done
+                && (second_done
+                    || first_values[first_index] < second_values[second_index] + EPSILON);
             if chose_first {
                 first_index += 1;
                 if can_skip_first && (second_index == 0 || second_done) {
@@ -88,9 +115,15 @@ impl Merger {
                 }
             }
             let pair = [first_index as i32 - 1, second_index as i32 - 1];
-            let next = if chose_first { first_values[first_index - 1] } else { second_values[second_index - 1] };
+            let next = if chose_first {
+                first_values[first_index - 1]
+            } else {
+                second_values[second_index - 1]
+            };
             if last >= next - EPSILON {
-                *pairs.last_mut().expect("a merged value exists once last is set") = pair;
+                *pairs
+                    .last_mut()
+                    .expect("a merged value exists once last is set") = pair;
             } else {
                 pairs.push(pair);
                 coords.push(next);
@@ -98,9 +131,19 @@ impl Merger {
             }
         }
         if coords.len() <= 1 {
-            return Merger { coords: vec![0.0], pairs: Vec::new(), cube: false, range: false };
+            return Merger {
+                coords: vec![0.0],
+                pairs: Vec::new(),
+                cube: false,
+                range: false,
+            };
         }
         pairs.pop();
-        Merger { coords, pairs, cube: false, range: false }
+        Merger {
+            coords,
+            pairs,
+            cube: false,
+            range: false,
+        }
     }
 }

@@ -3,8 +3,9 @@ use crate::support;
 use std::collections::{HashMap, HashSet};
 
 use calcite_ai::{
-    BodyRotationControl, BreedGoal, Controlled, Controls, EatBlockGoal, FloatGoal, FollowParentGoal, Goal, Home, Hops,
-    LookAtPlayerGoal, PanicGoal, RandomLookAroundGoal, RandomStrollGoal, Selectors, Sensing, TemptGoal, server_ai_step,
+    BodyRotationControl, BreedGoal, Controlled, Controls, EatBlockGoal, FloatGoal,
+    FollowParentGoal, Goal, Home, Hops, LookAtPlayerGoal, PanicGoal, RandomLookAroundGoal,
+    RandomStrollGoal, Selectors, Sensing, TemptGoal, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -13,11 +14,39 @@ use support::{CARROT, CARROT_ON_A_STICK, TestMob, angle, bits, item, offset, pit
 
 const SEEDS: [i64; 4] = [5, 64, 1999, -321];
 const TICKS: i32 = 2500;
-const PIG: [&str; 9] = ["float", "panic", "breed", "temptStick", "temptFood", "followParent", "stroll", "lookAtPlayer", "lookAround"];
-const HERD: [&str; 8] = ["float", "panic", "breed", "temptFood", "followParent", "stroll", "lookAtPlayer", "lookAround"];
-const SHEEP: [&str; 9] = ["float", "panic", "breed", "temptFood", "followParent", "eatBlock", "stroll", "lookAtPlayer", "lookAround"];
+const PIG: [&str; 9] = [
+    "float",
+    "panic",
+    "breed",
+    "temptStick",
+    "temptFood",
+    "followParent",
+    "stroll",
+    "lookAtPlayer",
+    "lookAround",
+];
+const HERD: [&str; 8] = [
+    "float",
+    "panic",
+    "breed",
+    "temptFood",
+    "followParent",
+    "stroll",
+    "lookAtPlayer",
+    "lookAround",
+];
+const SHEEP: [&str; 9] = [
+    "float",
+    "panic",
+    "breed",
+    "temptFood",
+    "followParent",
+    "eatBlock",
+    "stroll",
+    "lookAtPlayer",
+    "lookAround",
+];
 const BABY_AGE: i32 = -24000;
-
 
 fn change(world: &mut World) {
     let script = &mut world.script;
@@ -48,7 +77,10 @@ fn change(world: &mut World) {
         }
         8 => {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
-            player.hands = [item(script.next_int_bounded(4)), item(script.next_int_bounded(4))];
+            player.hands = [
+                item(script.next_int_bounded(4)),
+                item(script.next_int_bounded(4)),
+            ];
         }
         9 => {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
@@ -58,7 +90,13 @@ fn change(world: &mut World) {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
             player.visibility = if script.next_boolean() { 1.0 } else { 0.3 };
         }
-        11 => world.age = if script.next_int_bounded(3) == 0 { BABY_AGE } else { 0 },
+        11 => {
+            world.age = if script.next_int_bounded(3) == 0 {
+                BABY_AGE
+            } else {
+                0
+            }
+        }
         12 => {
             let pig = &mut world.pigs[script.next_int_bounded(3) as usize];
             let x = pig.position[0] + offset(script, 3.0);
@@ -78,7 +116,11 @@ fn setup(seed: i64, grassy: bool) -> World {
     body.set_y_rot(angle(&mut script));
     body.y_head_rot = angle(&mut script);
     body.y_body_rot = angle(&mut script);
-    let age = if script.next_int_bounded(3) == 0 { BABY_AGE } else { 0 };
+    let age = if script.next_int_bounded(3) == 0 {
+        BABY_AGE
+    } else {
+        0
+    };
     let home = (script.next_int_bounded(4) == 0).then(|| {
         let x = script.next_int_bounded(5) - 2;
         let z = script.next_int_bounded(5) - 2;
@@ -160,7 +202,14 @@ fn herd(goals: &mut Goals, panic: f64, tempt: f64, follow: f64) {
     goals.add_goal(0, Box::new(FloatGoal::new()));
     goals.add_goal(1, Box::new(PanicGoal::new(panic)));
     goals.add_goal(2, Box::new(BreedGoal::new(1.0)));
-    goals.add_goal(3, Box::new(TemptGoal::new(tempt, Box::new(|item| item == CARROT), false)));
+    goals.add_goal(
+        3,
+        Box::new(TemptGoal::new(
+            tempt,
+            Box::new(|item| item == CARROT),
+            false,
+        )),
+    );
     goals.add_goal(4, Box::new(FollowParentGoal::new(follow)));
     goals.add_goal(5, Box::new(RandomStrollGoal::water_avoiding(1.0)));
     goals.add_goal(6, Box::new(LookAtPlayerGoal::new(6.0)));
@@ -176,8 +225,18 @@ fn selectors(family: &str) -> (Goals, &'static [&'static str]) {
             goals.add_goal(0, Box::new(FloatGoal::new()));
             goals.add_goal(1, Box::new(PanicGoal::new(1.25)));
             goals.add_goal(3, Box::new(BreedGoal::new(1.0)));
-            goals.add_goal(4, Box::new(TemptGoal::new(1.2, Box::new(|item| item == CARROT_ON_A_STICK), false)));
-            goals.add_goal(4, Box::new(TemptGoal::new(1.2, Box::new(|item| item == CARROT), false)));
+            goals.add_goal(
+                4,
+                Box::new(TemptGoal::new(
+                    1.2,
+                    Box::new(|item| item == CARROT_ON_A_STICK),
+                    false,
+                )),
+            );
+            goals.add_goal(
+                4,
+                Box::new(TemptGoal::new(1.2, Box::new(|item| item == CARROT), false)),
+            );
             goals.add_goal(5, Box::new(FollowParentGoal::new(1.1)));
             goals.add_goal(6, Box::new(RandomStrollGoal::water_avoiding(1.0)));
             goals.add_goal(7, Box::new(LookAtPlayerGoal::new(6.0)));
@@ -197,7 +256,10 @@ fn selectors(family: &str) -> (Goals, &'static [&'static str]) {
             goals.add_goal(0, Box::new(FloatGoal::new()));
             goals.add_goal(1, Box::new(PanicGoal::new(1.25)));
             goals.add_goal(2, Box::new(BreedGoal::new(1.0)));
-            goals.add_goal(3, Box::new(TemptGoal::new(1.1, Box::new(|item| item == CARROT), false)));
+            goals.add_goal(
+                3,
+                Box::new(TemptGoal::new(1.1, Box::new(|item| item == CARROT), false)),
+            );
             goals.add_goal(4, Box::new(FollowParentGoal::new(1.1)));
             goals.add_goal(5, Box::new(EatBlockGoal::default()));
             goals.add_goal(6, Box::new(RandomStrollGoal::water_avoiding(1.0)));
@@ -256,7 +318,12 @@ fn compare_family(family: &str) {
     let mut args = vec![family.to_owned(), TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/FarmGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/FarmGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(family, seed)).collect();
     compare_lines(&vanilla, &ours);
 }

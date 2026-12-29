@@ -58,7 +58,10 @@ pub fn drain_journal() -> Journal {
     JOURNAL.with(|journal| {
         let mut journal = journal.borrow_mut();
         let entries = std::mem::take(journal.get_or_insert_with(Vec::new));
-        Journal { entries, overflowed: OVERFLOWED.replace(false) }
+        Journal {
+            entries,
+            overflowed: OVERFLOWED.replace(false),
+        }
     })
 }
 
@@ -88,7 +91,11 @@ impl TagIndex {
         };
         let tagged = match self.tagged.get_mut(tag) {
             Some(tagged) => tagged,
-            None => self.tagged.entry(tag.to_owned()).or_insert_with(|| Tagged { checked: self.removals, losses: 0, entries: Vec::new() }),
+            None => self.tagged.entry(tag.to_owned()).or_insert_with(|| Tagged {
+                checked: self.removals,
+                losses: 0,
+                entries: Vec::new(),
+            }),
         };
         let entries = &mut tagged.entries;
         if let Err(at) = entries.binary_search(&(sequence, id)) {
@@ -104,7 +111,12 @@ impl TagIndex {
         true
     }
 
-    pub(super) fn appended<'a>(&mut self, (before, after): (u64, u64), id: i32, tags: Option<impl IntoIterator<Item = &'a String>>) {
+    pub(super) fn appended<'a>(
+        &mut self,
+        (before, after): (u64, u64),
+        id: i32,
+        tags: Option<impl IntoIterator<Item = &'a String>>,
+    ) {
         if !self.synced(before, after) {
             return;
         }
@@ -122,7 +134,12 @@ impl TagIndex {
         }
     }
 
-    pub(super) fn forgotten<'a>(&mut self, version: u64, id: i32, tags: impl IntoIterator<Item = &'a String>) {
+    pub(super) fn forgotten<'a>(
+        &mut self,
+        version: u64,
+        id: i32,
+        tags: impl IntoIterator<Item = &'a String>,
+    ) {
         if self.built != Some(version) {
             return;
         }
@@ -169,7 +186,11 @@ impl Entities {
         }
     }
 
-    pub(in crate::game) fn tagged(&self, tag: &str, player_tags: &dyn Fn(ConnectionId) -> Vec<String>) -> Option<Vec<i32>> {
+    pub(in crate::game) fn tagged(
+        &self,
+        tag: &str,
+        player_tags: &dyn Fn(ConnectionId) -> Vec<String>,
+    ) -> Option<Vec<i32>> {
         let mut index = self.tag_index.borrow_mut();
         if index.built != Some(self.order_version) {
             self.rebuild_tag_index(&mut index, player_tags);
@@ -177,7 +198,12 @@ impl Entities {
         if !index.usable {
             return None;
         }
-        let TagIndex { tagged, sequences, removals, .. } = &mut *index;
+        let TagIndex {
+            tagged,
+            sequences,
+            removals,
+            ..
+        } = &mut *index;
         let Some(tagged) = tagged.get_mut(tag) else {
             return Some(Vec::new());
         };
@@ -195,7 +221,9 @@ impl Entities {
             if left && sequences.get(id) != Some(sequence) {
                 return false;
             }
-            let held = members.get(id).is_none_or(|entity| entity.tags.contains(tag));
+            let held = members
+                .get(id)
+                .is_none_or(|entity| entity.tags.contains(tag));
             if held {
                 found.push(*id);
             }
@@ -204,8 +232,16 @@ impl Entities {
         Some(found)
     }
 
-    fn rebuild_tag_index(&self, index: &mut TagIndex, player_tags: &dyn Fn(ConnectionId) -> Vec<String>) {
-        *index = TagIndex { built: Some(self.order_version), next: self.order.len() as u64, ..TagIndex::default() };
+    fn rebuild_tag_index(
+        &self,
+        index: &mut TagIndex,
+        player_tags: &dyn Fn(ConnectionId) -> Vec<String>,
+    ) {
+        *index = TagIndex {
+            built: Some(self.order_version),
+            next: self.order.len() as u64,
+            ..TagIndex::default()
+        };
         for (position, &super::members::Listed { id, .. }) in self.order.iter().enumerate() {
             if index.sequences.insert(id, position as u64).is_some() {
                 index.tagged.clear();

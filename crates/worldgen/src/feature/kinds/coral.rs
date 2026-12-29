@@ -1,12 +1,17 @@
 use calcite_data::Direction;
 use calcite_random::RandomSource;
 
-use crate::feature::level::FeatureLevel;
 use crate::feature::blocks::{HORIZONTAL, shuffle};
 use crate::feature::defs::PlacedId;
+use crate::feature::level::FeatureLevel;
 use crate::feature::placement::place as place_placed;
 
-pub fn tree<L: FeatureLevel>(placed: PlacedId, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn tree<L: FeatureLevel>(
+    placed: PlacedId,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let mut position = origin;
     let trunk = random.next_int_bounded(3) + 1;
     for _ in 0..trunk {
@@ -37,7 +42,12 @@ pub fn tree<L: FeatureLevel>(placed: PlacedId, region: &mut L, random: &mut L::R
     true
 }
 
-pub fn claw<L: FeatureLevel>(placed: PlacedId, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn claw<L: FeatureLevel>(
+    placed: PlacedId,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     if !place_placed(region, random, placed, origin, None) {
         return false;
     }

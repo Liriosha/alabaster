@@ -14,12 +14,16 @@ const ERRORS: &[&str] = &[
     "spreadplayers 8 8 0 1 under -64 maybe @s",
     "spreadplayers 8",
 ];
-const PILLARS: &[&str] = &[
-    "fill 7 -60 7 9 -58 9 glass",
-    "fill 8 -60 8 8 -58 8 air",
+const PILLARS: &[&str] = &["fill 7 -60 7 9 -58 9 glass", "fill 8 -60 8 8 -58 8 air"];
+const TEAMS: &[&str] = &[
+    "team add blue",
+    "team join blue Operator",
+    "team join blue Medic",
 ];
-const TEAMS: &[&str] = &["team add blue", "team join blue Operator", "team join blue Medic"];
-const QUIET: [&str; 2] = ["minecraft:waypoint_receive_range", "minecraft:waypoint_transmit_range"];
+const QUIET: [&str; 2] = [
+    "minecraft:waypoint_receive_range",
+    "minecraft:waypoint_transmit_range",
+];
 const SPREADS: &[&str] = &[
     "spreadplayers 8 8 0 1 under -58 false Operator",
     "spreadplayers 8 8 0 1 under -58 true @a",
@@ -62,6 +66,10 @@ fn spread(party: &mut Party<'_>) {
 
 fn silence(party: &mut Party<'_>, player: &str) {
     for attribute in QUIET {
-        command(party, OPERATOR, &[&format!("attribute {player} {attribute} base set 0")]);
+        command(
+            party,
+            OPERATOR,
+            &[&format!("attribute {player} {attribute} base set 0")],
+        );
     }
 }

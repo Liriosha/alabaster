@@ -1,7 +1,6 @@
 use crate::outbox::Outbox;
-use calcite_protocol::play::{self, Border, SpawnInfo};
 use calcite_protocol::EncodeError;
-
+use calcite_protocol::play::{self, Border, SpawnInfo};
 
 use super::combat::DeathPlace;
 use super::join::{pack_block_position, spawn_position};
@@ -20,7 +19,9 @@ pub fn send_spawn_packet(commands: &Outbox, packet: Result<Vec<u8>, EncodeError>
     match packet {
         Ok(packet) => send(commands, packet),
         Err(EncodeError::UnregisteredHolder) => {
-            let reason = internal_exception(&format!("{ENCODER_EXCEPTION}: Failed to encode packet 'clientbound/minecraft:{name}'"));
+            let reason = internal_exception(&format!(
+                "{ENCODER_EXCEPTION}: Failed to encode packet 'clientbound/minecraft:{name}'"
+            ));
             let _ = commands.send(Command::Disconnect(reason));
         }
         Err(error) => panic!("level names fit a packet, but it failed with {error:?}"),
@@ -67,13 +68,19 @@ pub fn send_level_info(commands: &Outbox, shared: &Shared, level: usize) {
             warning_time: border.warning_time(),
         }),
     );
-    send(commands, play::set_time(world.data.game_time, &clock_updates(world)));
+    send(
+        commands,
+        play::set_time(world.data.game_time, &clock_updates(world)),
+    );
     send(commands, spawn_position(&world.respawn_data));
     let sky = &world.levels[level].weather;
     if sky.is_raining() {
         send(commands, play::game_event(START_RAINING, 0.0));
         send(commands, play::game_event(RAIN_LEVEL, sky.rain_level()));
-        send(commands, play::game_event(THUNDER_LEVEL, sky.thunder_level()));
+        send(
+            commands,
+            play::game_event(THUNDER_LEVEL, sky.thunder_level()),
+        );
     }
     send(commands, play::game_event(LEVEL_CHUNKS_LOAD_START, 0.0));
     send(commands, shared.tick_rate.state_packet());

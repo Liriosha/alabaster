@@ -1,6 +1,6 @@
+use crate::clock::Moment;
 use std::thread;
 use std::time::Duration;
-use crate::clock::Moment;
 
 use super::Game;
 use super::play::Followup;
@@ -32,31 +32,52 @@ struct Wait {
 
 impl Wait {
     fn have_time(&self) -> bool {
-        Moment::now() < if self.may_have_delayed { self.delayed_until } else { self.next_tick }
+        Moment::now()
+            < if self.may_have_delayed {
+                self.delayed_until
+            } else {
+                self.next_tick
+            }
     }
 }
 
 impl Game {
     pub(super) fn submit_task(&mut self, origin: ConnectionId, followup: Followup) {
-        self.tasks.push_back(ServerTask { tick: self.tick_count, work: Work::Player(origin, followup) });
+        self.tasks.push_back(ServerTask {
+            tick: self.tick_count,
+            work: Work::Player(origin, followup),
+        });
     }
 
     pub(super) fn submit_rcon(&mut self, request: RconRequest) {
-        self.tasks.push_back(ServerTask { tick: self.tick_count, work: Work::Rcon(request) });
+        self.tasks.push_back(ServerTask {
+            tick: self.tick_count,
+            work: Work::Rcon(request),
+        });
     }
 
     pub(super) fn submit_management(&mut self, request: crate::management::ManagementRequest) {
-        self.tasks.push_back(ServerTask { tick: self.tick_count, work: Work::Management(request) });
+        self.tasks.push_back(ServerTask {
+            tick: self.tick_count,
+            work: Work::Management(request),
+        });
     }
 
     fn run_rcon(&mut self, request: RconRequest) {
         self.rcon_output.borrow_mut().clear();
         let source = CommandSource::rcon(&self.shared.world);
         self.perform_prefixed_command(Rc::new(source), &request.command);
-        let _ = request.reply.send(std::mem::take(&mut *self.rcon_output.borrow_mut()));
+        let _ = request
+            .reply
+            .send(std::mem::take(&mut *self.rcon_output.borrow_mut()));
     }
 
-    pub(super) fn wait_until_next_tick(&mut self, next_tick: Moment, tick_nanos: u64, sprinting: bool) {
+    pub(super) fn wait_until_next_tick(
+        &mut self,
+        next_tick: Moment,
+        tick_nanos: u64,
+        sprinting: bool,
+    ) {
         let mut wait = Wait {
             next_tick,
             delayed_until: (Moment::now() + Duration::from_nanos(tick_nanos)).max(next_tick),
@@ -79,7 +100,12 @@ impl Game {
 
     fn poll_task(&mut self, wait: &mut Wait) -> bool {
         self.receive_events();
-        let ran = self.run_server_task(wait) || ((wait.sprinting || wait.have_time()) && (self.release_tickets_once(wait) || self.poll_chunk_report() || self.poll_chunk_task() || self.poll_light()));
+        let ran = self.run_server_task(wait)
+            || ((wait.sprinting || wait.have_time())
+                && (self.release_tickets_once(wait)
+                    || self.poll_chunk_report()
+                    || self.poll_chunk_task()
+                    || self.poll_light()));
         wait.may_have_delayed = ran;
         ran
     }

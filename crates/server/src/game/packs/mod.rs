@@ -3,8 +3,8 @@ mod discover;
 mod features;
 mod filter;
 mod format;
-mod metadata;
 mod loot_tags;
+mod metadata;
 mod registry_load;
 mod registry_tags;
 mod reload;
@@ -25,10 +25,12 @@ use crate::world::validation::DirectoryValidator;
 
 pub use config::PACKS;
 pub use features::{Features, hash_set_order};
+pub use reload::{LoadedResources, load_startup_resources};
 pub use resources::Resources;
 pub use selection::Packs;
-pub use reload::{LoadedResources, load_startup_resources};
-pub use startup::{LOAD_FAILED, StartupPacks, failure_with, load_startup_registries, select_startup_packs};
+pub use startup::{
+    LOAD_FAILED, StartupPacks, failure_with, load_startup_registries, select_startup_packs,
+};
 pub use tags::{build_tags, load_tags, tags_dir};
 
 const NAME_AND_SOURCE: &str = "pack.nameAndSource";
@@ -73,8 +75,14 @@ impl Position {
 #[derive(Debug, Clone)]
 pub enum Contents {
     BuiltIn(&'static [PackFile]),
-    Folder { root: PathBuf, overlays: Vec<String> },
-    Zip { file: PathBuf, overlays: Vec<String> },
+    Folder {
+        root: PathBuf,
+        overlays: Vec<String>,
+    },
+    Zip {
+        file: PathBuf,
+        overlays: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -166,7 +174,11 @@ impl PackRepository {
     }
 
     pub fn set_selected(&mut self, ids: &[String]) {
-        self.selected = ids.iter().filter(|id| self.available.contains_key(*id)).cloned().collect();
+        self.selected = ids
+            .iter()
+            .filter(|id| self.available.contains_key(*id))
+            .cloned()
+            .collect();
     }
 
     pub fn available(&self) -> impl Iterator<Item = &Pack> {
@@ -186,7 +198,10 @@ impl PackRepository {
     }
 
     pub fn selected(&self) -> Vec<&Pack> {
-        self.selected.iter().filter_map(|id| self.available.get(id)).collect()
+        self.selected
+            .iter()
+            .filter_map(|id| self.available.get(id))
+            .collect()
     }
 
     pub fn is_selected(&self, id: &str) -> bool {
@@ -194,10 +209,18 @@ impl PackRepository {
     }
 
     pub fn requested_features(&self) -> Features {
-        self.selected().iter().fold(Features::default(), |features, pack| features.join(pack.features))
+        self.selected()
+            .iter()
+            .fold(Features::default(), |features, pack| {
+                features.join(pack.features)
+            })
     }
 
     pub fn disabled_ids(&self) -> Vec<String> {
-        self.available.keys().filter(|id| !self.is_selected(id)).cloned().collect()
+        self.available
+            .keys()
+            .filter(|id| !self.is_selected(id))
+            .cloned()
+            .collect()
     }
 }

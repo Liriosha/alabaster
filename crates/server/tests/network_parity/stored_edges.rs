@@ -21,7 +21,11 @@ const HOPPER: &[&str] = &[
     "setblock 0 -61 -6 chest",
     r#"setblock 0 -60 -6 hopper{TransferCooldown:-2147483648,Items:[{Slot:0b,id:"minecraft:stick",count:2}]}"#,
 ];
-const HOPPER_LOOKS: &[&str] = &["data get block 0 -60 -6 TransferCooldown", "data get block 0 -60 -6 Items", "data get block 0 -61 -6 Items"];
+const HOPPER_LOOKS: &[&str] = &[
+    "data get block 0 -60 -6 TransferCooldown",
+    "data get block 0 -60 -6 Items",
+    "data get block 0 -61 -6 Items",
+];
 const HOPPER_GONE: &[&str] = &["setblock 0 -60 -6 air", "setblock 0 -61 -6 air"];
 
 const CLOUD: &[&str] = &[

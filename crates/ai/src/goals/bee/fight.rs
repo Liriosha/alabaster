@@ -18,7 +18,9 @@ pub struct BeeAttackGoal {
 
 impl Default for BeeAttackGoal {
     fn default() -> BeeAttackGoal {
-        BeeAttackGoal { melee: MeleeAttackGoal::new(ATTACK_SPEED, true) }
+        BeeAttackGoal {
+            melee: MeleeAttackGoal::new(ATTACK_SPEED, true),
+        }
     }
 }
 
@@ -58,7 +60,9 @@ pub struct BeeBecomeAngryTargetGoal {
 
 impl Default for BeeBecomeAngryTargetGoal {
     fn default() -> BeeBecomeAngryTargetGoal {
-        BeeBecomeAngryTargetGoal { nearest: NearestAttackableTargetGoal::angry(Prey::Players, ANGER_INTERVAL, true) }
+        BeeBecomeAngryTargetGoal {
+            nearest: NearestAttackableTargetGoal::angry(Prey::Players, ANGER_INTERVAL, true),
+        }
     }
 }
 
@@ -94,7 +98,9 @@ pub struct BeeHurtByOtherGoal {
 
 impl Default for BeeHurtByOtherGoal {
     fn default() -> BeeHurtByOtherGoal {
-        BeeHurtByOtherGoal { hurt_by: HurtByTargetGoal::alerting_others(&[]) }
+        BeeHurtByOtherGoal {
+            hurt_by: HurtByTargetGoal::alerting_others(&[]),
+        }
     }
 }
 

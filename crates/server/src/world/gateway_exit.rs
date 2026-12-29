@@ -26,12 +26,20 @@ static END_STONE: LazyLock<Block> = LazyLock::new(|| named("minecraft:end_stone"
 type ChunkPos = (i32, i32);
 
 fn chunk_containing(xz: [f64; 2]) -> ChunkPos {
-    (mth::floor(xz[0] / CHUNK_STEP), mth::floor(xz[1] / CHUNK_STEP))
+    (
+        mth::floor(xz[0] / CHUNK_STEP),
+        mth::floor(xz[1] / CHUNK_STEP),
+    )
 }
 
 fn chunks_around([x, _, z]: Pos, reach: i32) -> Vec<ChunkPos> {
-    let (low, high) = ([(x - reach) >> 4, (z - reach) >> 4], [(x + reach) >> 4, (z + reach) >> 4]);
-    (low[0]..=high[0]).flat_map(|chunk_x| (low[1]..=high[1]).map(move |chunk_z| (chunk_x, chunk_z))).collect()
+    let (low, high) = (
+        [(x - reach) >> 4, (z - reach) >> 4],
+        [(x + reach) >> 4, (z + reach) >> 4],
+    );
+    (low[0]..=high[0])
+        .flat_map(|chunk_x| (low[1]..=high[1]).map(move |chunk_z| (chunk_x, chunk_z)))
+        .collect()
 }
 
 fn island_chunks(origin: Pos, random: &LegacyRandom) -> Vec<ChunkPos> {
@@ -64,7 +72,9 @@ impl World {
         let [x, y, z] = self.levels[level].tallest_block(spawn, TALLEST_REACH, true);
         let exit = [x, y + GATEWAY_RISE, z];
         let level = &mut self.levels[level];
-        level.with_own_random(&mut LegacyRandom::new(unique_seed()), |growing, random| place_gateway(growing, random, exit, Some(entry), false));
+        level.with_own_random(&mut LegacyRandom::new(unique_seed()), |growing, random| {
+            place_gateway(growing, random, exit, Some(entry), false)
+        });
         let exact = level.gateway_exact(entry);
         level.set_gateway_exit(entry, exit, exact);
     }
@@ -72,7 +82,11 @@ impl World {
     fn exit_xz_tentative(&mut self, level: usize, [x, _, z]: Pos) -> [f64; 2] {
         let (x, z) = (f64::from(x), f64::from(z));
         let length = (x * x + z * z).sqrt();
-        let direction = if length < f64::from(NORMALIZE_EPSILON) { [0.0, 0.0] } else { [x / length, z / length] };
+        let direction = if length < f64::from(NORMALIZE_EPSILON) {
+            [0.0, 0.0]
+        } else {
+            [x / length, z / length]
+        };
         let mut position = direction.map(|axis| axis * EXIT_DISTANCE);
         let mut limit = CHUNK_LIMIT;
         while !self.chunk_empty(level, position) && limit > 0 {
@@ -94,17 +108,26 @@ impl World {
     }
 
     fn place_exit_island(&mut self, level: usize, tentative: [f64; 2]) -> Pos {
-        let origin = [mth::floor(tentative[0] + 0.5), mth::floor(ISLAND_HEIGHT), mth::floor(tentative[1] + 0.5)];
+        let origin = [
+            mth::floor(tentative[0] + 0.5),
+            mth::floor(ISLAND_HEIGHT),
+            mth::floor(tentative[1] + 0.5),
+        ];
         let mut random = LegacyRandom::new(calcite_protocol::play::pack_position(origin));
         self.load_full_now(level, &island_chunks(origin, &random));
-        self.levels[level].with_own_random(&mut random, |growing, random| island(growing, random, origin));
+        self.levels[level].with_own_random(&mut random, |growing, random| {
+            island(growing, random, origin)
+        });
         origin
     }
 }
 
 impl Level {
     fn highest_filled_section(&self, chunk: ChunkPos) -> Option<usize> {
-        self.loaded_chunk(chunk.0, chunk.1)?.sections.iter().rposition(|section| !section.has_only_air())
+        self.loaded_chunk(chunk.0, chunk.1)?
+            .sections
+            .iter()
+            .rposition(|section| !section.has_only_air())
     }
 
     fn valid_spawn_in_chunk(&self, chunk: ChunkPos) -> Option<Pos> {
@@ -121,11 +144,17 @@ impl Level {
         for z in 0..16 {
             for y in SPAWN_FLOOR..=max_y {
                 for x in 0..16 {
-                    if loaded.block(x, y, z).block() != *END_STONE || !open(x, y + 1, z) || !open(x, y + 2, z) {
+                    if loaded.block(x, y, z).block() != *END_STONE
+                        || !open(x, y + 1, z)
+                        || !open(x, y + 2, z)
+                    {
                         continue;
                     }
                     let pos = [chunk.0 * 16 + x as i32, y, chunk.1 * 16 + z as i32];
-                    let distance = pos.iter().map(|&axis| (f64::from(axis) + 0.5).powi(2)).sum::<f64>();
+                    let distance = pos
+                        .iter()
+                        .map(|&axis| (f64::from(axis) + 0.5).powi(2))
+                        .sum::<f64>();
                     if closest.is_none_or(|(_, best)| distance < best) {
                         closest = Some((pos, distance));
                     }

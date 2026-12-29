@@ -34,7 +34,9 @@ const AFFECTED: &[&str] = &[
     "effect give @e[type=bogged] minecraft:poison 10",
     "effect give @e[type=stray] minecraft:slowness 10",
 ];
-const FROZEN: &[&str] = &[r#"summon skeleton ~7 ~ ~ {NoAI:1b,Silent:1b,equipment:{mainhand:{id:"minecraft:bow"}},StrayConversionTime:20}"#];
+const FROZEN: &[&str] = &[
+    r#"summon skeleton ~7 ~ ~ {NoAI:1b,Silent:1b,equipment:{mainhand:{id:"minecraft:bow"}},StrayConversionTime:20}"#,
+];
 const SHORN: &[&str] = &["summon bogged ~4 ~ ~ {NoAI:1b,Silent:1b,Rotation:[90f,0f]}"];
 const CLEANUP: &[&str] = &[
     "kill @e[type=skeleton]",
@@ -59,6 +61,11 @@ fn rattle(party: &mut Party<'_>) {
     let bogged = commands(party, SHORN, SETTLE);
     party.step_for(OPERATOR, "takes the shears", &[select(SHEARS)], SETTLE);
     party.step_for(OPERATOR, "shears a bogged", &[use_on(bogged[0])], SETTLE);
-    party.step_for(OPERATOR, "shears the shorn bogged", &[use_on(bogged[0])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "shears the shorn bogged",
+        &[use_on(bogged[0])],
+        SETTLE,
+    );
     commands(party, CLEANUP, DYING);
 }

@@ -31,12 +31,35 @@ impl ChunkEdges {
         for z in 0..16 {
             for x in 0..16 {
                 let lowest = lowest_or_open(sources, x, z);
-                let north = if z == 0 { lowest_or_open(north, x, 15) } else { lowest_or_open(sources, x, z - 1) };
-                let south = if z == 15 { lowest_or_open(south, x, 0) } else { lowest_or_open(sources, x, z + 1) };
-                let west = if x == 0 { lowest_or_open(west, 15, z) } else { lowest_or_open(sources, x - 1, z) };
-                let east = if x == 15 { lowest_or_open(east, 0, z) } else { lowest_or_open(sources, x + 1, z) };
+                let north = if z == 0 {
+                    lowest_or_open(north, x, 15)
+                } else {
+                    lowest_or_open(sources, x, z - 1)
+                };
+                let south = if z == 15 {
+                    lowest_or_open(south, x, 0)
+                } else {
+                    lowest_or_open(sources, x, z + 1)
+                };
+                let west = if x == 0 {
+                    lowest_or_open(west, 15, z)
+                } else {
+                    lowest_or_open(sources, x - 1, z)
+                };
+                let east = if x == 15 {
+                    lowest_or_open(east, 0, z)
+                } else {
+                    lowest_or_open(sources, x + 1, z)
+                };
                 let neighbor = north.max(south).max(west.max(east));
-                columns[(z * 16 + x) as usize] = Edges { lowest, north, south, west, east, neighbor };
+                columns[(z * 16 + x) as usize] = Edges {
+                    lowest,
+                    north,
+                    south,
+                    west,
+                    east,
+                    neighbor,
+                };
                 highest = highest.max(lowest);
             }
         }
@@ -45,7 +68,12 @@ impl ChunkEdges {
 }
 
 impl LightEngine<SkyLayer> {
-    pub(crate) fn propagate_sky_sources<G: LightChunkGetter>(&mut self, getter: &G, chunk_x: i32, chunk_z: i32) {
+    pub(crate) fn propagate_sky_sources<G: LightChunkGetter>(
+        &mut self,
+        getter: &G,
+        chunk_x: i32,
+        chunk_z: i32,
+    ) {
         let column = column_node(chunk_x, chunk_z);
         self.storage.set_light_enabled(column, true);
         let edges = ChunkEdges::new([
@@ -58,7 +86,10 @@ impl LightEngine<SkyLayer> {
         let top = self.storage.top_section_y(column);
         let bottom = self.storage.bottom_section_y();
         for section_y in (bottom..top).rev() {
-            let Some(layer) = self.storage.layer_mut(section_node(chunk_x, section_y, chunk_z)) else {
+            let Some(layer) = self
+                .storage
+                .layer_mut(section_node(chunk_x, section_y, chunk_z))
+            else {
                 continue;
             };
             let min_y = section_y << 4;
@@ -78,7 +109,11 @@ impl LightEngine<SkyLayer> {
                     layer.set_column(x, z, from & 15, 15, SOURCE);
                 }
                 let upper = max_y.min(edge.neighbor.saturating_sub(1));
-                let highest = if upper < from && edge.lowest == from { from } else { upper };
+                let highest = if upper < from && edge.lowest == from {
+                    from
+                } else {
+                    upper
+                };
                 for y in (from..=highest).rev() {
                     let entry = increase_sky_source(
                         y == edge.lowest,
@@ -87,7 +122,8 @@ impl LightEngine<SkyLayer> {
                         y < edge.west,
                         y < edge.east,
                     );
-                    self.increases.push(block_node(chunk_x << 4 | x, y, chunk_z << 4 | z), entry);
+                    self.increases
+                        .push(block_node(chunk_x << 4 | x, y, chunk_z << 4 | z), entry);
                 }
                 if edge.lowest < min_y {
                     sources_below = true;

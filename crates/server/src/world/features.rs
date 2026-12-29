@@ -2,17 +2,19 @@ use std::cell::{Ref, RefCell};
 use std::mem;
 use std::sync::Arc;
 
-use calcite_physics::BlockEntityShape;
 use calcite_data::{Block, BlockState, Direction, FluidType};
+use calcite_lighting::LightLayer;
 use calcite_nbt::Compound;
+use calcite_physics::BlockEntityShape;
 use calcite_random::{LegacyRandom, RandomSource};
 use calcite_world::HeightmapKind as Heightmap;
-use calcite_lighting::LightLayer;
 use calcite_worldgen::chunk::ChunkEntity;
 use calcite_worldgen::feature::defs::FeatureId;
 use calcite_worldgen::feature::shape::ShapeLevel;
 use calcite_worldgen::feature::traits::FluidKind;
-use calcite_worldgen::feature::{FeatureLevel, LevelReader, PosKind, SculkLevel, place_on_any_level};
+use calcite_worldgen::feature::{
+    FeatureLevel, LevelReader, PosKind, SculkLevel, place_on_any_level,
+};
 use calcite_worldgen::providers::Generation;
 use calcite_worldgen::template::{Bystanders, Nobody};
 use calcite_worldgen::{Biome, HeightmapKind};
@@ -61,14 +63,17 @@ impl LevelReader for Level {
             HeightmapKind::OceanFloor => Heightmap::OceanFloor,
             HeightmapKind::MotionBlocking => Heightmap::MotionBlocking,
             HeightmapKind::MotionBlockingNoLeaves => Heightmap::MotionBlockingNoLeaves,
-            HeightmapKind::WorldSurfaceWg => return self.worldgen_height(Primed::WorldSurfaceWg, x, z),
+            HeightmapKind::WorldSurfaceWg => {
+                return self.worldgen_height(Primed::WorldSurfaceWg, x, z);
+            }
             HeightmapKind::OceanFloorWg => return self.worldgen_height(Primed::OceanFloorWg, x, z),
         };
         Level::height(self, kind, x, z)
     }
 
     fn biome(&self, pos: Pos) -> Biome {
-        self.biome_at(pos).expect("features only read biomes in loaded chunks")
+        self.biome_at(pos)
+            .expect("features only read biomes in loaded chunks")
     }
 
     fn generation(&self) -> Generation {
@@ -84,7 +89,9 @@ impl LevelReader for Level {
     }
 
     fn gen_depth(&self) -> i32 {
-        self.generator.worldgen().map_or(DEFAULT_GEN_DEPTH, |worldgen| worldgen.gen_depth())
+        self.generator
+            .worldgen()
+            .map_or(DEFAULT_GEN_DEPTH, |worldgen| worldgen.gen_depth())
     }
 
     fn block_light(&self, pos: Pos) -> i32 {
@@ -95,7 +102,11 @@ impl LevelReader for Level {
 impl Level {
     fn worldgen_height(&self, kind: Primed, x: i32, z: i32) -> i32 {
         match self.chunks.get(&(x >> 4, z >> 4)) {
-            Some(Slot { chunk, worldgen_heights, .. }) => worldgen_heights.first_available(chunk, kind, x, z),
+            Some(Slot {
+                chunk,
+                worldgen_heights,
+                ..
+            }) => worldgen_heights.first_available(chunk, kind, x, z),
             None => Level::min_y(self),
         }
     }
@@ -107,12 +118,17 @@ impl Level {
         let Some(Slot { chunk, packet, .. }) = self.chunks.get_mut(&(x >> 4, z >> 4)) else {
             return;
         };
-        Arc::make_mut(&mut Arc::make_mut(chunk).sections)[index].set_block([(x & 15) as usize, (y & 15) as usize, (z & 15) as usize], state);
+        Arc::make_mut(&mut Arc::make_mut(chunk).sections)[index].set_block(
+            [(x & 15) as usize, (y & 15) as usize, (z & 15) as usize],
+            state,
+        );
         *packet = None;
     }
 
     fn section_index(&self, y: i32) -> Option<usize> {
-        (self.min_y()..=self.max_y()).contains(&y).then(|| ((y - self.min_y()) >> 4) as usize)
+        (self.min_y()..=self.max_y())
+            .contains(&y)
+            .then(|| ((y - self.min_y()) >> 4) as usize)
     }
 }
 
@@ -160,19 +176,46 @@ pub struct Growing<'l> {
 }
 
 impl Level {
-    pub fn grow_feature<T>(&mut self, grow: impl FnOnce(&mut Growing, &mut LegacyRandom) -> T) -> T {
+    pub fn grow_feature<T>(
+        &mut self,
+        grow: impl FnOnce(&mut Growing, &mut LegacyRandom) -> T,
+    ) -> T {
         self.grow_among(&Nobody, grow)
     }
 
-    pub fn grow_among<T>(&mut self, bystanders: &dyn Bystanders, grow: impl FnOnce(&mut Growing, &mut LegacyRandom) -> T) -> T {
+    pub fn grow_among<T>(
+        &mut self,
+        bystanders: &dyn Bystanders,
+        grow: impl FnOnce(&mut Growing, &mut LegacyRandom) -> T,
+    ) -> T {
         let mut random = mem::replace(&mut *self.random, LegacyRandom::new(0));
-        let grown = grow(&mut Growing { level: RefCell::new(self), level_random: true, template_entities: Vec::new(), bystanders }, &mut random);
+        let grown = grow(
+            &mut Growing {
+                level: RefCell::new(self),
+                level_random: true,
+                template_entities: Vec::new(),
+                bystanders,
+            },
+            &mut random,
+        );
         *self.random = random;
         grown
     }
 
-    pub(in crate::world) fn with_own_random<T>(&mut self, random: &mut LegacyRandom, place: impl FnOnce(&mut Growing, &mut LegacyRandom) -> T) -> T {
-        place(&mut Growing { level: RefCell::new(self), level_random: false, template_entities: Vec::new(), bystanders: &Nobody }, random)
+    pub(in crate::world) fn with_own_random<T>(
+        &mut self,
+        random: &mut LegacyRandom,
+        place: impl FnOnce(&mut Growing, &mut LegacyRandom) -> T,
+    ) -> T {
+        place(
+            &mut Growing {
+                level: RefCell::new(self),
+                level_random: false,
+                template_entities: Vec::new(),
+                bystanders: &Nobody,
+            },
+            random,
+        )
     }
 }
 
@@ -213,11 +256,23 @@ impl<'l> Growing<'l> {
         mem::take(&mut self.template_entities)
     }
 
-    pub(in crate::world) fn with_shared_random<T>(&mut self, random: &mut LegacyRandom, act: impl FnOnce(&mut LegacyRandom) -> T) -> T {
-        if self.level_random { act(random) } else { act(&mut self.level.get_mut().random) }
+    pub(in crate::world) fn with_shared_random<T>(
+        &mut self,
+        random: &mut LegacyRandom,
+        act: impl FnOnce(&mut LegacyRandom) -> T,
+    ) -> T {
+        if self.level_random {
+            act(random)
+        } else {
+            act(&mut self.level.get_mut().random)
+        }
     }
 
-    pub(in crate::world) fn with_random<T>(&mut self, random: &mut LegacyRandom, act: impl FnOnce(&mut Level) -> T) -> T {
+    pub(in crate::world) fn with_random<T>(
+        &mut self,
+        random: &mut LegacyRandom,
+        act: impl FnOnce(&mut Level) -> T,
+    ) -> T {
         if !self.level_random {
             return act(self.level.get_mut());
         }
@@ -293,7 +348,13 @@ impl LevelReader for Growing<'_> {
 impl FeatureLevel for Growing<'_> {
     type Random = LegacyRandom;
 
-    fn set_block(&mut self, random: &mut LegacyRandom, pos: Pos, state: BlockState, flags: u32) -> bool {
+    fn set_block(
+        &mut self,
+        random: &mut LegacyRandom,
+        pos: Pos,
+        state: BlockState,
+        flags: u32,
+    ) -> bool {
         self.level.get_mut().load_chunk_at(pos);
         self.with_random(random, |level| level.set_block(pos, state, flags))
     }
@@ -306,7 +367,9 @@ impl FeatureLevel for Growing<'_> {
         direction: Direction,
         neighbor: BlockState,
     ) -> BlockState {
-        self.with_random(random, |level| level.update_shape_ticking(state, pos, direction, neighbor))
+        self.with_random(random, |level| {
+            level.update_shape_ticking(state, pos, direction, neighbor)
+        })
     }
 
     fn is_beehive(&mut self, pos: Pos) -> bool {
@@ -325,7 +388,12 @@ impl FeatureLevel for Growing<'_> {
         random.next_boolean()
     }
 
-    fn place_feature(&mut self, random: &mut LegacyRandom, feature: FeatureId, origin: Pos) -> bool {
+    fn place_feature(
+        &mut self,
+        random: &mut LegacyRandom,
+        feature: FeatureId,
+        origin: Pos,
+    ) -> bool {
         place_on_any_level(feature, self, random, origin)
     }
 
@@ -334,7 +402,9 @@ impl FeatureLevel for Growing<'_> {
             PosKind::Fixed => "BlockPos",
             PosKind::Mutable => "MutableBlockPos",
         };
-        crate::log::warn(&format!("Trying to mark a block for post processing @ {class}{{x={x}, y={y}, z={z}}}, but this operation is not supported."));
+        crate::log::warn(&format!(
+            "Trying to mark a block for post processing @ {class}{{x={x}, y={y}, z={z}}}, but this operation is not supported."
+        ));
     }
 
     fn destroy_block(&mut self, random: &mut LegacyRandom, pos: Pos) {
@@ -355,27 +425,55 @@ impl FeatureLevel for Growing<'_> {
     }
 
     fn add_entity(&mut self, entity: ChunkEntity) {
-        self.level.get_mut().queue_effect(Effect::Template(Box::new(TemplateEffect::Spawn(vec![entity.tag()]))));
+        self.level
+            .get_mut()
+            .queue_effect(Effect::Template(Box::new(TemplateEffect::Spawn(vec![
+                entity.tag(),
+            ]))));
     }
 
     fn set_loot_table(&mut self, pos: Pos, table: &'static str, seed: &mut dyn FnMut() -> i64) {
-        if let Some(container) = self.level.get_mut().block_entity_mut(pos).and_then(|entity| entity.container_mut()) {
-            container.loot = Some(LootTable { table: table.to_owned(), seed: seed() });
+        if let Some(container) = self
+            .level
+            .get_mut()
+            .block_entity_mut(pos)
+            .and_then(|entity| entity.container_mut())
+        {
+            container.loot = Some(LootTable {
+                table: table.to_owned(),
+                seed: seed(),
+            });
         }
     }
 
-    fn set_spawner_entity(&mut self, random: &mut LegacyRandom, pos: Pos, entity: fn(&mut LegacyRandom) -> &'static str) -> bool {
-        if !self.level.get_mut().block_entity(pos).is_some_and(|block_entity| matches!(block_entity.data, Data::Spawner(_))) {
+    fn set_spawner_entity(
+        &mut self,
+        random: &mut LegacyRandom,
+        pos: Pos,
+        entity: fn(&mut LegacyRandom) -> &'static str,
+    ) -> bool {
+        if !self
+            .level
+            .get_mut()
+            .block_entity(pos)
+            .is_some_and(|block_entity| matches!(block_entity.data, Data::Spawner(_)))
+        {
             return false;
         }
         let kind = entity(random);
-        self.level.get_mut().set_spawner_entity_drawing(pos, kind, None, random);
+        self.level
+            .get_mut()
+            .set_spawner_entity_drawing(pos, kind, None, random);
         true
     }
 
-
     fn set_gateway_exit(&mut self, pos: Pos, exit: Pos, exact: bool) {
-        if let Some(Data::Gateway(gateway)) = self.level.get_mut().block_entity_mut(pos).map(|entity| &mut entity.data) {
+        if let Some(Data::Gateway(gateway)) = self
+            .level
+            .get_mut()
+            .block_entity_mut(pos)
+            .map(|entity| &mut entity.data)
+        {
             gateway.exit = Some(exit);
             gateway.exact = exact;
             self.level.get_mut().block_entity_changed(pos);

@@ -18,16 +18,25 @@ impl Filter {
         };
         let fields = json::map(value).into_result().map_err(|_| ())?;
         let block = json::get(fields, "block").ok_or(())?;
-        let patterns = block.elements().ok_or(())?.iter().map(pattern).collect::<Result<_, _>>()?;
+        let patterns = block
+            .elements()
+            .ok_or(())?
+            .iter()
+            .map(pattern)
+            .collect::<Result<_, _>>()?;
         Ok(Some(Filter { patterns }))
     }
 
     pub fn filters_namespace(&self, namespace: &str) -> bool {
-        self.patterns.iter().any(|(pattern, _)| matches(pattern.as_ref(), namespace))
+        self.patterns
+            .iter()
+            .any(|(pattern, _)| matches(pattern.as_ref(), namespace))
     }
 
     pub fn filters_path(&self, path: &str) -> bool {
-        self.patterns.iter().any(|(_, pattern)| matches(pattern.as_ref(), path))
+        self.patterns
+            .iter()
+            .any(|(_, pattern)| matches(pattern.as_ref(), path))
     }
 }
 

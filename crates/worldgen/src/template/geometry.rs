@@ -18,7 +18,14 @@ impl BoundingBox {
         BoundingBox::new(i32::MIN, i32::MIN, i32::MIN, i32::MAX, i32::MAX, i32::MAX)
     }
 
-    pub fn new(min_x: i32, min_y: i32, min_z: i32, max_x: i32, max_y: i32, max_z: i32) -> BoundingBox {
+    pub fn new(
+        min_x: i32,
+        min_y: i32,
+        min_z: i32,
+        max_x: i32,
+        max_y: i32,
+        max_z: i32,
+    ) -> BoundingBox {
         BoundingBox {
             min_x: min_x.min(max_x),
             min_y: min_y.min(max_y),
@@ -34,7 +41,14 @@ impl BoundingBox {
     }
 
     pub fn from_corners([ax, ay, az]: [i32; 3], [bx, by, bz]: [i32; 3]) -> BoundingBox {
-        BoundingBox::new(ax.min(bx), ay.min(by), az.min(bz), ax.max(bx), ay.max(by), az.max(bz))
+        BoundingBox::new(
+            ax.min(bx),
+            ay.min(by),
+            az.min(bz),
+            ax.max(bx),
+            ay.max(by),
+            az.max(bz),
+        )
     }
 
     pub fn orient_box(
@@ -79,7 +93,11 @@ impl BoundingBox {
         }
     }
 
-    pub fn piece_box([x, y, z]: [i32; 3], direction: Direction, [width, height, depth]: [i32; 3]) -> BoundingBox {
+    pub fn piece_box(
+        [x, y, z]: [i32; 3],
+        direction: Direction,
+        [width, height, depth]: [i32; 3],
+    ) -> BoundingBox {
         if direction.axis() == 2 {
             BoundingBox::new(x, y, z, x + width - 1, y + height - 1, z + depth - 1)
         } else {
@@ -109,7 +127,9 @@ impl BoundingBox {
         self.max_z = self.max_z.max(other.max_z);
     }
 
-    pub fn encapsulating<'a>(boxes: impl IntoIterator<Item = &'a BoundingBox>) -> Option<BoundingBox> {
+    pub fn encapsulating<'a>(
+        boxes: impl IntoIterator<Item = &'a BoundingBox>,
+    ) -> Option<BoundingBox> {
         let mut boxes = boxes.into_iter();
         let mut result = *boxes.next()?;
         for other in boxes {
@@ -145,7 +165,12 @@ impl BoundingBox {
     }
 
     pub fn is_inside(&self, [x, y, z]: [i32; 3]) -> bool {
-        x >= self.min_x && x <= self.max_x && z >= self.min_z && z <= self.max_z && y >= self.min_y && y <= self.max_y
+        x >= self.min_x
+            && x <= self.max_x
+            && z >= self.min_z
+            && z <= self.max_z
+            && y >= self.min_y
+            && y <= self.max_y
     }
 
     pub fn x_span(&self) -> i32 {
@@ -178,7 +203,12 @@ pub enum Rotation {
 }
 
 impl Rotation {
-    pub const ALL: [Rotation; 4] = [Rotation::None, Rotation::Clockwise90, Rotation::Clockwise180, Rotation::CounterClockwise90];
+    pub const ALL: [Rotation; 4] = [
+        Rotation::None,
+        Rotation::Clockwise90,
+        Rotation::Clockwise180,
+        Rotation::CounterClockwise90,
+    ];
 
     pub fn random(random: &mut impl RandomSource) -> Rotation {
         Rotation::ALL[random.next_int_bounded(4) as usize]
@@ -221,7 +251,12 @@ pub enum Mirror {
     FrontBack,
 }
 
-pub fn transform([x, y, z]: [i32; 3], mirror: Mirror, rotation: Rotation, [pivot_x, _, pivot_z]: [i32; 3]) -> [i32; 3] {
+pub fn transform(
+    [x, y, z]: [i32; 3],
+    mirror: Mirror,
+    rotation: Rotation,
+    [pivot_x, _, pivot_z]: [i32; 3],
+) -> [i32; 3] {
     let (x, z) = match mirror {
         Mirror::LeftRight => (x, -z),
         Mirror::FrontBack => (-x, z),
@@ -235,9 +270,20 @@ pub fn transform([x, y, z]: [i32; 3], mirror: Mirror, rotation: Rotation, [pivot
     }
 }
 
-pub fn template_box(position: [i32; 3], rotation: Rotation, pivot: [i32; 3], mirror: Mirror, size: [i32; 3]) -> BoundingBox {
+pub fn template_box(
+    position: [i32; 3],
+    rotation: Rotation,
+    pivot: [i32; 3],
+    mirror: Mirror,
+    size: [i32; 3],
+) -> BoundingBox {
     let corner = transform([0; 3], mirror, rotation, pivot);
-    let far = transform([size[0] - 1, size[1] - 1, size[2] - 1], mirror, rotation, pivot);
+    let far = transform(
+        [size[0] - 1, size[1] - 1, size[2] - 1],
+        mirror,
+        rotation,
+        pivot,
+    );
     BoundingBox::from_corners(corner, far).moved(position[0], position[1], position[2])
 }
 
@@ -252,10 +298,23 @@ pub fn rotated_size([x, y, z]: [i32; 3], rotation: Rotation) -> [i32; 3] {
     }
 }
 
-pub fn zero_position([x, y, z]: [i32; 3], mirror: Mirror, rotation: Rotation, [size_x, _, size_z]: [i32; 3]) -> [i32; 3] {
+pub fn zero_position(
+    [x, y, z]: [i32; 3],
+    mirror: Mirror,
+    rotation: Rotation,
+    [size_x, _, size_z]: [i32; 3],
+) -> [i32; 3] {
     let (size_x, size_z) = (size_x - 1, size_z - 1);
-    let mirror_x = if mirror == Mirror::FrontBack { size_x } else { 0 };
-    let mirror_z = if mirror == Mirror::LeftRight { size_z } else { 0 };
+    let mirror_x = if mirror == Mirror::FrontBack {
+        size_x
+    } else {
+        0
+    };
+    let mirror_z = if mirror == Mirror::LeftRight {
+        size_z
+    } else {
+        0
+    };
     let [dx, dz] = match rotation {
         Rotation::CounterClockwise90 => [mirror_z, size_x - mirror_x],
         Rotation::Clockwise90 => [size_z - mirror_z, mirror_x],

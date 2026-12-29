@@ -36,9 +36,18 @@ pub struct SpawnSettings<'a> {
 }
 
 impl PrepareSpawn {
-    pub fn start(profile: &Profile, owner: bool, world: &World, settings: &SpawnSettings) -> PrepareSpawn {
+    pub fn start(
+        profile: &Profile,
+        owner: bool,
+        world: &World,
+        settings: &SpawnSettings,
+    ) -> PrepareSpawn {
         let stored = match world.data.singleplayer_owner().filter(|_| owner) {
-            Some(id) => Profile { id, name: SINGLEPLAYER_OWNER.to_owned(), properties: Vec::new() },
+            Some(id) => Profile {
+                id,
+                name: SINGLEPLAYER_OWNER.to_owned(),
+                properties: Vec::new(),
+            },
             None => profile.clone(),
         };
         let saved = super::player_files::load_player(&world.dir, &stored);
@@ -65,7 +74,13 @@ impl PrepareSpawn {
             Some(_) => Stage::Loading,
             None => {
                 let origin = (respawn.x, respawn.y, respawn.z);
-                match SpawnSearch::start(world, level, origin, SpawnRule::of(settings.default_game_mode), settings.size) {
+                match SpawnSearch::start(
+                    world,
+                    level,
+                    origin,
+                    SpawnRule::of(settings.default_game_mode),
+                    settings.size,
+                ) {
                     Search::Found(position) => {
                         spawn.position = position;
                         Stage::Loading
@@ -92,7 +107,11 @@ impl PrepareSpawn {
         let level = self.spawn.level;
         let total = (i32::from(radius) * 2 + 1).pow(2);
         if matches!(self.stage, Stage::Loading) {
-            world.levels[level].chunk_map.add_ticket_with_radius(center, KINDS.player_spawn, radius);
+            world.levels[level].chunk_map.add_ticket_with_radius(
+                center,
+                KINDS.player_spawn,
+                radius,
+            );
             world.report_load_start(LoadStage::LoadPlayerChunks, total);
             world.report_load_focus(level, center);
             self.stage = Stage::Waiting;
@@ -101,7 +120,12 @@ impl PrepareSpawn {
             let ready = full_chunks(world, level, center, i32::from(radius));
             world.report_load_update(LoadStage::LoadPlayerChunks, ready, total);
         }
-        if matches!(self.stage, Stage::Waiting) && world.levels[level].chunk_map.range_readiness(center, i32::from(radius)) != Readiness::Waiting {
+        if matches!(self.stage, Stage::Waiting)
+            && world.levels[level]
+                .chunk_map
+                .range_readiness(center, i32::from(radius))
+                != Readiness::Waiting
+        {
             world.report_load_finish(LoadStage::LoadPlayerChunks);
             self.stage = Stage::Ready;
         }
@@ -111,12 +135,19 @@ impl PrepareSpawn {
     pub fn keep_alive(&self, world: &mut World, settings: &SpawnSettings) {
         if matches!(self.stage, Stage::Ready) {
             let chunk_map = &mut world.levels[self.spawn.level].chunk_map;
-            chunk_map.add_ticket_with_radius(self.chunk(), KINDS.player_spawn, settings.chunk_radius as u8);
+            chunk_map.add_ticket_with_radius(
+                self.chunk(),
+                KINDS.player_spawn,
+                settings.chunk_radius as u8,
+            );
         }
     }
 
     fn chunk(&self) -> (i32, i32) {
-        ((self.spawn.position[0].floor() as i32) >> 4, (self.spawn.position[2].floor() as i32) >> 4)
+        (
+            (self.spawn.position[0].floor() as i32) >> 4,
+            (self.spawn.position[2].floor() as i32) >> 4,
+        )
     }
 
     pub fn into_spawn(self) -> Spawn {

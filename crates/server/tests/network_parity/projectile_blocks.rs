@@ -54,50 +54,208 @@ const ADVENTURE: &[&str] = &[
 const ALLOWED: &str = r#",can_break:{blocks:"minecraft:chorus_flower"}"#;
 const ITEM_ONLY: &str = r#",item:{id:"minecraft:arrow",count:1,components:{"minecraft:can_break":{blocks:"minecraft:decorated_pot"}}}"#;
 const ADVENTURE_HITS: &[(&str, &str, &str, &str, &str, bool)] = &[
-    ("an adventure snowball allowed to break chorus flowers breaks one", "snowball", "3.5 -59.5 18.5", SLOW, ALLOWED, true),
-    ("an adventure snowball can't shatter the pot", "snowball", "3.5 -59.7 20.5", SLOW, "", true),
-    ("an adventure arrow whose item may break pots still can't", "arrow", "3.5 -59.7 22.5", FAST, ITEM_ONLY, true),
+    (
+        "an adventure snowball allowed to break chorus flowers breaks one",
+        "snowball",
+        "3.5 -59.5 18.5",
+        SLOW,
+        ALLOWED,
+        true,
+    ),
+    (
+        "an adventure snowball can't shatter the pot",
+        "snowball",
+        "3.5 -59.7 20.5",
+        SLOW,
+        "",
+        true,
+    ),
+    (
+        "an adventure arrow whose item may break pots still can't",
+        "arrow",
+        "3.5 -59.7 22.5",
+        FAST,
+        ITEM_ONLY,
+        true,
+    ),
 ];
 const SLOW: &str = "0.5d";
 const FAST: &str = "1.0d";
 const BURNING: &str = ",Fire:100s";
 const HITS: &[(&str, &str, &str, &str, &str, bool)] = &[
-    ("powers the target fully", "snowball", "3.5 -59.5 0.5", SLOW, "", true),
-    ("powers the other target off center for longer", "arrow", "3.5 -59.2 2.8", FAST, "", false),
-    ("rings the bell", "snowball", "3.5 -59.5 -2.5", SLOW, "", true),
-    ("chimes the amethyst", "snowball", "3.5 -59.5 -5.5", SLOW, "", false),
-    ("lights the candle", "arrow", "3.5 -59.8 -8.5", FAST, BURNING, false),
-    ("lights the campfire", "arrow", "3.5 -59.8 -11.5", FAST, BURNING, false),
-    ("breaks the chorus flower", "snowball", "3.5 -59.5 6.5", SLOW, "", false),
-    ("shatters the pot", "snowball", "3.5 -59.7 8.5", SLOW, "", false),
-    ("breaks the dripstone", "trident", "3.5 -59.8 12.5", FAST, "", false),
-    ("tilts the dripleaf", "snowball", "3.5 -59.2 14.5", SLOW, "", false),
-    ("hits a far target for the bullseye", "snowball", "38.5 -59.5 0.5", SLOW, "", true),
-    ("trips the tripwire", "arrow", "3.5 -59.9 -13.5", FAST, "", false),
-    ("presses the wooden button", "arrow", "3.5 -59.5 24.5", FAST, "", false),
-    ("leaves the stone button up", "arrow", "3.5 -59.5 26.5", FAST, "", false),
-    ("presses the wooden plate on the way", "arrow", "3.5 -59.97 28.5", FAST, "", false),
-    ("leaves the stone plate up", "arrow", "3.5 -59.97 30.5", FAST, "", false),
+    (
+        "powers the target fully",
+        "snowball",
+        "3.5 -59.5 0.5",
+        SLOW,
+        "",
+        true,
+    ),
+    (
+        "powers the other target off center for longer",
+        "arrow",
+        "3.5 -59.2 2.8",
+        FAST,
+        "",
+        false,
+    ),
+    (
+        "rings the bell",
+        "snowball",
+        "3.5 -59.5 -2.5",
+        SLOW,
+        "",
+        true,
+    ),
+    (
+        "chimes the amethyst",
+        "snowball",
+        "3.5 -59.5 -5.5",
+        SLOW,
+        "",
+        false,
+    ),
+    (
+        "lights the candle",
+        "arrow",
+        "3.5 -59.8 -8.5",
+        FAST,
+        BURNING,
+        false,
+    ),
+    (
+        "lights the campfire",
+        "arrow",
+        "3.5 -59.8 -11.5",
+        FAST,
+        BURNING,
+        false,
+    ),
+    (
+        "breaks the chorus flower",
+        "snowball",
+        "3.5 -59.5 6.5",
+        SLOW,
+        "",
+        false,
+    ),
+    (
+        "shatters the pot",
+        "snowball",
+        "3.5 -59.7 8.5",
+        SLOW,
+        "",
+        false,
+    ),
+    (
+        "breaks the dripstone",
+        "trident",
+        "3.5 -59.8 12.5",
+        FAST,
+        "",
+        false,
+    ),
+    (
+        "tilts the dripleaf",
+        "snowball",
+        "3.5 -59.2 14.5",
+        SLOW,
+        "",
+        false,
+    ),
+    (
+        "hits a far target for the bullseye",
+        "snowball",
+        "38.5 -59.5 0.5",
+        SLOW,
+        "",
+        true,
+    ),
+    (
+        "trips the tripwire",
+        "arrow",
+        "3.5 -59.9 -13.5",
+        FAST,
+        "",
+        false,
+    ),
+    (
+        "presses the wooden button",
+        "arrow",
+        "3.5 -59.5 24.5",
+        FAST,
+        "",
+        false,
+    ),
+    (
+        "leaves the stone button up",
+        "arrow",
+        "3.5 -59.5 26.5",
+        FAST,
+        "",
+        false,
+    ),
+    (
+        "presses the wooden plate on the way",
+        "arrow",
+        "3.5 -59.97 28.5",
+        FAST,
+        "",
+        false,
+    ),
+    (
+        "leaves the stone plate up",
+        "arrow",
+        "3.5 -59.97 30.5",
+        FAST,
+        "",
+        false,
+    ),
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "projectile-blocks", &[(OPERATOR, strike)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "projectile-blocks",
+        &[(OPERATOR, strike)],
+    )
 }
 
 fn strike(session: &mut Session) {
     session.transcript.scattered_drops = true;
     for command in SCENE {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
     shoot(session, HITS);
-    session.step(&format!("/{RELEASE}"), &[play::chat_command(RELEASE)], SETTLE);
-    session.step("waits for the dripleaf to tilt back", &[play::client_tick_end()], TILT_WAIT);
+    session.step(
+        &format!("/{RELEASE}"),
+        &[play::chat_command(RELEASE)],
+        SETTLE,
+    );
+    session.step(
+        "waits for the dripleaf to tilt back",
+        &[play::client_tick_end()],
+        TILT_WAIT,
+    );
     for command in ADVENTURE {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
     shoot(session, ADVENTURE_HITS);
     for command in CLEANUP.iter().chain(&["gamemode survival"]) {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
 }
 
@@ -105,7 +263,8 @@ fn shoot(session: &mut Session, hits: &[(&str, &str, &str, &str, &str, bool)]) {
     let owner = format!(",Owner:{}", uuid_array(OPERATOR));
     for (label, kind, at, speed, extra, owned) in hits {
         let owner = if *owned { owner.as_str() } else { "" };
-        let command = format!("summon {kind} {at} {{Motion:[{speed},0.0d,0.0d],NoGravity:1b{extra}{owner}}}");
+        let command =
+            format!("summon {kind} {at} {{Motion:[{speed},0.0d,0.0d],NoGravity:1b{extra}{owner}}}");
         session.step(label, &[play::chat_command(&command)], SETTLE);
     }
 }

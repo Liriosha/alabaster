@@ -36,7 +36,6 @@ impl Level {
             pos = Direction::Up.relative(pos);
         }
     }
-
 }
 
 fn can_occupy(state: BlockState) -> bool {
@@ -44,7 +43,10 @@ fn can_occupy(state: BlockState) -> bool {
         return true;
     }
     let fluid = state.fluid_state();
-    fluid.kind().bubble_column_can_occupy() && state.is_liquid_block() && fluid.is_source() && fluid.is_full()
+    fluid.kind().bubble_column_can_occupy()
+        && state.is_liquid_block()
+        && fluid.is_source()
+        && fluid.is_full()
 }
 
 fn column_state(below: BlockState, occupy: BlockState) -> BlockState {

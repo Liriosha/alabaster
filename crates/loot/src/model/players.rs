@@ -68,13 +68,20 @@ pub struct PlayerQueries {
 }
 
 impl PlayerQueries {
-    pub const NONE: PlayerQueries = PlayerQueries { stats: BTreeSet::new(), recipes: BTreeSet::new(), advancements: BTreeMap::new() };
+    pub const NONE: PlayerQueries = PlayerQueries {
+        stats: BTreeSet::new(),
+        recipes: BTreeSet::new(),
+        advancements: BTreeMap::new(),
+    };
 
     pub fn add(&mut self, other: &PlayerQueries) {
         self.stats.extend(other.stats.iter().copied());
         self.recipes.extend(other.recipes.iter().cloned());
         for (advancement, criteria) in &other.advancements {
-            self.advancements.entry(advancement.clone()).or_default().extend(criteria.iter().cloned());
+            self.advancements
+                .entry(advancement.clone())
+                .or_default()
+                .extend(criteria.iter().cloned());
         }
     }
 }

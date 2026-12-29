@@ -17,11 +17,17 @@ impl Game {
         let here = &self.shared.world.levels[level];
         let chunk = (x >> 4, z >> 4);
         let players = NearPlayers::new(here, &self.spawn_players(level));
-        if !players.close_for_spawning(here.chunk_map.players_nearby(chunk), chunk) || !is_valid_spawn(here, [x, y, z], kind) {
+        if !players.close_for_spawning(here.chunk_map.players_nearby(chunk), chunk)
+            || !is_valid_spawn(here, [x, y, z], kind)
+        {
             return;
         }
         let id = self.shared.next_entity_id();
-        let Some(mut piglin) = snapped(kind, ([x, y + 1, z], false, false), (&mut self.shared.world, level, id)) else {
+        let Some(mut piglin) = snapped(
+            kind,
+            ([x, y + 1, z], false, false),
+            (&mut self.shared.world, level, id),
+        ) else {
             return;
         };
         let rider = self.finalize_hosted(level, &mut piglin, SpawnReason::Structure);

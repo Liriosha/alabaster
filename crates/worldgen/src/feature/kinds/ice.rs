@@ -2,9 +2,9 @@ use calcite_data::{BlockState, Direction};
 use calcite_java::mth::ceil;
 use calcite_random::RandomSource;
 
-use crate::feature::level::FeatureLevel;
 use crate::feature::blocks::{block, offset};
 use crate::feature::defs::PredicateDef;
+use crate::feature::level::FeatureLevel;
 
 const UPDATE_ALL: u32 = 3;
 const UPDATE_CLIENTS: u32 = 2;
@@ -14,13 +14,15 @@ pub fn blue_ice<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origin:
         return false;
     }
     let water = block("minecraft:water");
-    if region.block(origin).block() != water && region.block(offset(origin, 0, -1, 0)).block() != water {
+    if region.block(origin).block() != water
+        && region.block(offset(origin, 0, -1, 0)).block() != water
+    {
         return false;
     }
     let packed = block("minecraft:packed_ice");
-    let found = Direction::ALL
-        .iter()
-        .any(|&direction| direction != Direction::Down && region.block(direction.relative(origin)).block() == packed);
+    let found = Direction::ALL.iter().any(|&direction| {
+        direction != Direction::Down && region.block(direction.relative(origin)).block() == packed
+    });
     if !found {
         return false;
     }
@@ -38,14 +40,24 @@ pub fn blue_ice<L: FeatureLevel>(region: &mut L, random: &mut L::Random, origin:
         let position = offset(origin, dx, dy, dz);
         let here = region.block(position);
         let replaceable = here.is_air() || [water, packed, ice].contains(&here.block());
-        if replaceable && Direction::ALL.iter().any(|direction| region.block(direction.relative(position)).block() == blue) {
+        if replaceable
+            && Direction::ALL
+                .iter()
+                .any(|direction| region.block(direction.relative(position)).block() == blue)
+        {
             region.set_block(random, position, blue.default_state(), UPDATE_CLIENTS);
         }
     }
     true
 }
 
-fn replace_spike_block<L: FeatureLevel>(region: &mut L, random: &mut L::Random, can_replace: &PredicateDef, state: BlockState, position: [i32; 3]) {
+fn replace_spike_block<L: FeatureLevel>(
+    region: &mut L,
+    random: &mut L::Random,
+    can_replace: &PredicateDef,
+    state: BlockState,
+    position: [i32; 3],
+) {
     if region.block(position).is_air() || can_replace.test(region, position) {
         region.set_block(random, position, state, UPDATE_ALL);
     }
@@ -86,9 +98,21 @@ pub fn spike<L: FeatureLevel>(
                 if edge && random.next_float() > 0.75 {
                     continue;
                 }
-                replace_spike_block(region, random, can_replace, state, offset(origin, dx, dy, dz));
+                replace_spike_block(
+                    region,
+                    random,
+                    can_replace,
+                    state,
+                    offset(origin, dx, dy, dz),
+                );
                 if dy != 0 && reach > 1 {
-                    replace_spike_block(region, random, can_replace, state, offset(origin, dx, -dy, dz));
+                    replace_spike_block(
+                        region,
+                        random,
+                        can_replace,
+                        state,
+                        offset(origin, dx, -dy, dz),
+                    );
                 }
             }
         }
@@ -97,7 +121,11 @@ pub fn spike<L: FeatureLevel>(
     for dx in -pillar..=pillar {
         for dz in -pillar..=pillar {
             let mut cursor = offset(origin, dx, -1, dz);
-            let mut run = if dx.abs() == 1 && dz.abs() == 1 { random.next_int_bounded(5) } else { 50 };
+            let mut run = if dx.abs() == 1 && dz.abs() == 1 {
+                random.next_int_bounded(5)
+            } else {
+                50
+            };
             while cursor[1] > 50 {
                 let here = region.block(cursor);
                 if !here.is_air() && !can_replace.test(region, cursor) && here != state {

@@ -2,7 +2,6 @@ use crate::outbox::Outbox;
 use calcite_protocol::Component;
 use calcite_protocol::play::{self, MoveVehicle};
 
-
 use super::PlayListener;
 use super::movement::{invalid, maximum_flying_ticks};
 use crate::game::entities::controlling::controlling_player;
@@ -28,7 +27,9 @@ impl PlayListener {
     }
 
     pub fn uncontrolled_vehicle(&self, store: &Entities) -> Option<(i32, Option<i32>)> {
-        let vehicle = self.vehicle.filter(|&vehicle| !self.controls(store, vehicle))?;
+        let vehicle = self
+            .vehicle
+            .filter(|&vehicle| !self.controls(store, vehicle))?;
         Some((vehicle, store.get(vehicle).and_then(boat::controller)))
     }
 
@@ -55,7 +56,13 @@ impl PlayListener {
         (self.vehicle_watch.first_good, self.vehicle_watch.last_good)
     }
 
-    pub fn vehicle_moved(&mut self, position: [f64; 3], (delta, floating): ([f64; 3], bool), active: bool, now: u64) {
+    pub fn vehicle_moved(
+        &mut self,
+        position: [f64; 3],
+        (delta, floating): ([f64; 3], bool),
+        active: bool,
+        now: u64,
+    ) {
         if active {
             self.last_action = now;
         }
@@ -64,10 +71,17 @@ impl PlayListener {
         self.vehicle_watch.last_good = position;
     }
 
-    pub fn reset_uncontrolled_vehicle(&mut self, store: &Entities, request: &MoveVehicle) -> Option<Vec<u8>> {
+    pub fn reset_uncontrolled_vehicle(
+        &mut self,
+        store: &Entities,
+        request: &MoveVehicle,
+    ) -> Option<Vec<u8>> {
         let vehicle = store.get(store.root_vehicle(self.vehicle?))?;
         let ticks = self.movement.connection_ticks();
-        let far = (0..3).map(|axis| (vehicle.body.position[axis] - request.position[axis]).powi(2)).sum::<f64>() > 1.0;
+        let far = (0..3)
+            .map(|axis| (vehicle.body.position[axis] - request.position[axis]).powi(2))
+            .sum::<f64>()
+            > 1.0;
         if ticks - self.vehicle_reset_at <= VEHICLE_RESET_TICKS && !far {
             return None;
         }
@@ -77,19 +91,33 @@ impl PlayListener {
             vehicle.definition().name.replace(':', ".")
         ));
         self.vehicle_reset_at = ticks;
-        Some(play::vehicle_position(vehicle.body.position, vehicle.body.rotation))
+        Some(play::vehicle_position(
+            vehicle.body.position,
+            vehicle.body.rotation,
+        ))
     }
 
-    pub(super) fn vehicle_move_wanted(&mut self, request: &MoveVehicle, shared: &Shared, commands: &Outbox) -> Result<bool, Component> {
+    pub(super) fn vehicle_move_wanted(
+        &mut self,
+        request: &MoveVehicle,
+        shared: &Shared,
+        commands: &Outbox,
+    ) -> Result<bool, Component> {
         if invalid(request.position, request.rotation) {
-            return Err(translatable("multiplayer.disconnect.invalid_vehicle_movement"));
+            return Err(translatable(
+                "multiplayer.disconnect.invalid_vehicle_movement",
+            ));
         }
-        let awaiting = self.situated(shared, commands, |movement, situation| movement.update_awaiting_teleport(situation));
+        let awaiting = self.situated(shared, commands, |movement, situation| {
+            movement.update_awaiting_teleport(situation)
+        });
         Ok(!awaiting && self.movement.client_loaded())
     }
 
     pub(super) fn watch_vehicle(&mut self, store: &Entities) -> Option<Component> {
-        let controlled = self.controlled_vehicle(store).and_then(|vehicle| store.get(vehicle));
+        let controlled = self
+            .controlled_vehicle(store)
+            .and_then(|vehicle| store.get(vehicle));
         let watch = &mut self.vehicle_watch;
         let Some(vehicle) = controlled else {
             *watch = VehicleWatch::default();
@@ -103,11 +131,18 @@ impl PlayListener {
             return None;
         }
         watch.above_ground_ticks += 1;
-        let gravity = if boat::state(vehicle).is_some() { boat::gravity(vehicle) } else { mob::gravity(vehicle) };
+        let gravity = if boat::state(vehicle).is_some() {
+            boat::gravity(vehicle)
+        } else {
+            mob::gravity(vehicle)
+        };
         if watch.above_ground_ticks <= maximum_flying_ticks(gravity) {
             return None;
         }
-        log::warn(&format!("{} was kicked for floating a vehicle too long!", self.profile.name));
+        log::warn(&format!(
+            "{} was kicked for floating a vehicle too long!",
+            self.profile.name
+        ));
         Some(translatable("multiplayer.disconnect.flying"))
     }
 }

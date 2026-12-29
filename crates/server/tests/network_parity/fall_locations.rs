@@ -38,7 +38,14 @@ const FIELD: &[&str] = &[
     "gamemode survival",
     "tp @s -3.5 -60 0.5 -90 0",
 ];
-const PETS: &[(&str, &str)] = &[("hatch", "2.5 -59 4.5"), ("vine", "5.5 -60 4.5"), ("twisting", "8.5 -60 4.5"), ("weeping", "10.5 -60 4.5"), ("scaffold", "12.5 -60 4.5"), ("cave", "14.5 -60 4.5")];
+const PETS: &[(&str, &str)] = &[
+    ("hatch", "2.5 -59 4.5"),
+    ("vine", "5.5 -60 4.5"),
+    ("twisting", "8.5 -60 4.5"),
+    ("weeping", "10.5 -60 4.5"),
+    ("scaffold", "12.5 -60 4.5"),
+    ("cave", "14.5 -60 4.5"),
+];
 const CLIMB_TICKS: u64 = 5;
 const DYING_TICKS: u64 = 25;
 const BODY_TICKS: u32 = 30;
@@ -68,12 +75,17 @@ fn falls(session: &mut Session) {
     commands::run(session, FIELD);
     let owner = uuid_array(OPERATOR);
     for (index, (tag, spot)) in PETS.iter().enumerate() {
-        let pet = format!("summon wolf {spot} {{UUID:[I;7,7,16,{index}],Owner:{owner},Sitting:1b,NoGravity:1b,Silent:1b,PersistenceRequired:1b,Tags:[\"{tag}\"]}}");
+        let pet = format!(
+            "summon wolf {spot} {{UUID:[I;7,7,16,{index}],Owner:{owner},Sitting:1b,NoGravity:1b,Silent:1b,PersistenceRequired:1b,Tags:[\"{tag}\"]}}"
+        );
         commands::run(session, &[&pet]);
     }
     step_ticks_at_once(session, CLIMB_TICKS);
     for (tag, _) in PETS {
-        commands::run(session, &[&format!("damage @e[tag={tag},limit=1] 100 minecraft:fall")]);
+        commands::run(
+            session,
+            &[&format!("damage @e[tag={tag},limit=1] 100 minecraft:fall")],
+        );
     }
     step_ticks_at_once(session, DYING_TICKS);
     sprinted(session, SETTLE_TICKS);

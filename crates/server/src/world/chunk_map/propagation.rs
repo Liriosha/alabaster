@@ -48,7 +48,11 @@ impl LevelGraph {
 
     fn source(&self, pos: ChunkPos) -> u8 {
         let own = self.own_source(pos);
-        if own > self.touch_level && self.touches.holds(pos) { self.touch_level } else { own }
+        if own > self.touch_level && self.touches.holds(pos) {
+            self.touch_level
+        } else {
+            own
+        }
     }
 
     pub fn set_source(&mut self, pos: ChunkPos, level: u8) {
@@ -114,7 +118,16 @@ impl LevelGraph {
         }
         let mut moved = std::mem::take(&mut self.moved);
         moved.sort_unstable();
-        out.extend(moved.into_iter().map(|pos| LevelChange { pos, old: self.before.put(pos, UNCHANGED), new: self.level(pos) }).filter(|change| change.old != change.new));
+        out.extend(
+            moved
+                .into_iter()
+                .map(|pos| LevelChange {
+                    pos,
+                    old: self.before.put(pos, UNCHANGED),
+                    new: self.level(pos),
+                })
+                .filter(|change| change.old != change.new),
+        );
     }
 
     fn set_level(&mut self, pos: ChunkPos, level: u8) {
@@ -155,7 +168,10 @@ impl LevelGraph {
             }
         }
         for pos in cleared.into_iter().flatten() {
-            let around = neighbours(pos).map(|neighbour| self.level(neighbour).saturating_add(1)).min().unwrap_or(self.absent);
+            let around = neighbours(pos)
+                .map(|neighbour| self.level(neighbour).saturating_add(1))
+                .min()
+                .unwrap_or(self.absent);
             let level = around.min(self.source(pos));
             if level < self.level(pos) {
                 self.lower(pos, level, lowered);
@@ -165,7 +181,9 @@ impl LevelGraph {
 }
 
 fn neighbours((x, z): ChunkPos) -> impl Iterator<Item = ChunkPos> {
-    (-1..=1).flat_map(move |dx| (-1..=1).map(move |dz| (x + dx, z + dz))).filter(move |&pos| pos != (x, z))
+    (-1..=1)
+        .flat_map(move |dx| (-1..=1).map(move |dz| (x + dx, z + dz)))
+        .filter(move |&pos| pos != (x, z))
 }
 
 #[cfg(test)]
@@ -181,7 +199,11 @@ mod tests {
     const SPREAD: i32 = 12;
 
     fn expected(sources: &BTreeMap<ChunkPos, u8>, (x, z): ChunkPos) -> u8 {
-        sources.iter().map(|(&(sx, sz), &level)| i32::from(level) + (sx - x).abs().max((sz - z).abs())).min().map_or(ABSENT, |level| level.min(i32::from(ABSENT)) as u8)
+        sources
+            .iter()
+            .map(|(&(sx, sz), &level)| i32::from(level) + (sx - x).abs().max((sz - z).abs()))
+            .min()
+            .map_or(ABSENT, |level| level.min(i32::from(ABSENT)) as u8)
     }
 
     #[test]
@@ -193,7 +215,10 @@ mod tests {
         let mut held: BTreeMap<ChunkPos, u8> = BTreeMap::new();
         for _ in 0..3000 {
             for _ in 0..random.next_int_bounded(8) {
-                let pos = (random.next_int_bounded(SPREAD), random.next_int_bounded(SPREAD));
+                let pos = (
+                    random.next_int_bounded(SPREAD),
+                    random.next_int_bounded(SPREAD),
+                );
                 match random.next_int_bounded(5) {
                     0 | 1 => {
                         let level = random.next_int_bounded(i32::from(ABSENT)) as u8;

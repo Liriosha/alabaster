@@ -55,7 +55,9 @@ pub fn lid_box(pos: Pos, direction: Direction) -> Aabb {
         }
     }
     let [x, y, z] = pos.map(f64::from);
-    Aabb::new(min, max).moved([x + 0.5, y, z + 0.5]).deflate(LID_MARGIN)
+    Aabb::new(min, max)
+        .moved([x + 0.5, y, z + 0.5])
+        .deflate(LID_MARGIN)
 }
 
 fn progress_delta_area(pos: Pos, direction: Direction, from: f32, to: f32) -> Aabb {
@@ -78,7 +80,10 @@ impl Level {
         if !closed {
             return None;
         }
-        Some(lid_box(pos, facing(self.block(pos)).unwrap_or(Direction::Up)))
+        Some(lid_box(
+            pos,
+            facing(self.block(pos)).unwrap_or(Direction::Up),
+        ))
     }
 
     pub fn shulker_collision(&self, pos: Pos) -> Option<calcite_physics::BlockEntityShape> {
@@ -134,7 +139,11 @@ impl Level {
             self.containers.shulkers.remove(&pos);
             return None;
         }
-        let opening = self.containers.shulkers.get(&pos).is_some_and(|lid| lid.animation == Animation::Opening);
+        let opening = self
+            .containers
+            .shulkers
+            .get(&pos)
+            .is_some_and(|lid| lid.animation == Animation::Opening);
         if self.animate_shulker(pos) {
             let state = self.block(pos);
             self.update_neighbour_shapes(state, pos, UPDATE_FLAGS, UPDATE_LIMIT);
@@ -142,7 +151,10 @@ impl Level {
         }
         let lid = self.containers.shulkers.get(&pos)?;
         let direction = facing(self.block(pos))?;
-        opening.then(|| ShulkerPush { area: progress_delta_area(pos, direction, lid.progress_old, lid.progress), direction })
+        opening.then(|| ShulkerPush {
+            area: progress_delta_area(pos, direction, lid.progress_old, lid.progress),
+            direction,
+        })
     }
 
     fn animate_shulker(&mut self, pos: Pos) -> bool {

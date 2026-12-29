@@ -32,7 +32,8 @@ impl<T> ShufflingList<T> {
             let exponent = f64::from(1.0f32 / entry.1 as f32);
             entry.2 = -calcite_math::pow(draw, exponent);
         }
-        self.entries.sort_by(|left, right| left.2.total_cmp(&right.2));
+        self.entries
+            .sort_by(|left, right| left.2.total_cmp(&right.2));
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &T> {
@@ -94,7 +95,13 @@ impl<B: ?Sized> GateBehavior<B> {
     }
 
     pub fn run_one(entry: &Conditions, behaviors: Vec<(Box<B>, i32)>) -> GateBehavior<B> {
-        GateBehavior::new(entry, &[], OrderPolicy::Shuffled, RunningPolicy::RunOne, behaviors)
+        GateBehavior::new(
+            entry,
+            &[],
+            OrderPolicy::Shuffled,
+            RunningPolicy::RunOne,
+            behaviors,
+        )
     }
 
     pub fn reseed(&mut self, seed: i64) {
@@ -124,7 +131,10 @@ impl<C: BrainView + ?Sized, B: Behavior<C> + ?Sized> Behavior<C> for GateBehavio
             self.behaviors.shuffle();
         }
         for behavior in self.behaviors.iter_mut() {
-            if behavior.status() == Status::Stopped && behavior.try_start(mob, time) && self.running == RunningPolicy::RunOne {
+            if behavior.status() == Status::Stopped
+                && behavior.try_start(mob, time)
+                && self.running == RunningPolicy::RunOne
+            {
                 break;
             }
         }
@@ -143,7 +153,11 @@ impl<C: BrainView + ?Sized, B: Behavior<C> + ?Sized> Behavior<C> for GateBehavio
                 behavior.tick_or_stop(mob, time);
             }
         }
-        if self.behaviors.iter().all(|behavior| behavior.status() != Status::Running) {
+        if self
+            .behaviors
+            .iter()
+            .all(|behavior| behavior.status() != Status::Running)
+        {
             self.do_stop(mob, time);
         }
     }
@@ -162,15 +176,26 @@ impl<C: BrainView + ?Sized, B: Behavior<C> + ?Sized> Behavior<C> for GateBehavio
 
     fn debug_string(&self) -> String {
         let mut running: Vec<String> = Vec::new();
-        for behavior in self.behaviors.iter().filter(|behavior| behavior.status() == Status::Running) {
+        for behavior in self
+            .behaviors
+            .iter()
+            .filter(|behavior| behavior.status() == Status::Running)
+        {
             let name = behavior.debug_string();
             if !running.contains(&name) {
                 running.push(name);
             }
         }
         let hashes: Vec<i32> = running.iter().map(|name| string_hash(name)).collect();
-        let names: Vec<&str> = hash_map_order(&hashes).into_iter().map(|index| running[index].as_str()).collect();
-        let gate = if self.order == OrderPolicy::Shuffled && self.running == RunningPolicy::RunOne { "RunOne" } else { "GateBehavior" };
+        let names: Vec<&str> = hash_map_order(&hashes)
+            .into_iter()
+            .map(|index| running[index].as_str())
+            .collect();
+        let gate = if self.order == OrderPolicy::Shuffled && self.running == RunningPolicy::RunOne {
+            "RunOne"
+        } else {
+            "GateBehavior"
+        };
         format!("{gate}: [{}]", names.join(", "))
     }
 }
@@ -182,12 +207,20 @@ pub struct TriggerGate<T: ?Sized> {
 }
 
 impl<T: ?Sized> TriggerGate<T> {
-    pub fn new(order: OrderPolicy, running: RunningPolicy, triggers: Vec<(Box<T>, i32)>) -> TriggerGate<T> {
+    pub fn new(
+        order: OrderPolicy,
+        running: RunningPolicy,
+        triggers: Vec<(Box<T>, i32)>,
+    ) -> TriggerGate<T> {
         let mut list = ShufflingList::new();
         for (trigger, weight) in triggers {
             list.add(trigger, weight);
         }
-        TriggerGate { order, running, triggers: list }
+        TriggerGate {
+            order,
+            running,
+            triggers: list,
+        }
     }
 
     pub fn one_shuffled(triggers: Vec<(Box<T>, i32)>) -> TriggerGate<T> {

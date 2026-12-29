@@ -8,7 +8,10 @@ const MOB: &str = "Mob";
 const ENTITY_TAGS: &str = "minecraft:entity_type";
 const NON_CONTROLLING_RIDER: &str = "minecraft:non_controlling_rider";
 
-pub fn controlling_player(entity: &Entity, hands_of: impl Fn(i32) -> Option<[u32; 2]>) -> Option<i32> {
+pub fn controlling_player(
+    entity: &Entity,
+    hands_of: impl Fn(i32) -> Option<[u32; 2]>,
+) -> Option<i32> {
     let is_player = |id: i32| hands_of(id).is_some();
     boat::controller(entity)
         .filter(|id| is_player(*id))
@@ -17,7 +20,11 @@ pub fn controlling_player(entity: &Entity, hands_of: impl Fn(i32) -> Option<[u32
         .or_else(|| mob::happy_ghast_controller(entity, is_player))
 }
 
-pub fn controlling_passenger(entity: &Entity, store: &Entities, hands_of: impl Fn(i32) -> Option<[u32; 2]>) -> Option<i32> {
+pub fn controlling_passenger(
+    entity: &Entity,
+    store: &Entities,
+    hands_of: impl Fn(i32) -> Option<[u32; 2]>,
+) -> Option<i32> {
     controlling_player(entity, hands_of).or_else(|| controlling_mob(entity, store))
 }
 
@@ -36,5 +43,7 @@ pub fn steers(vehicle: &Entity, rider: &Entity) -> bool {
 }
 
 fn can_control_vehicle(kind: usize) -> bool {
-    !tags().get(ENTITY_TAGS, NON_CONTROLLING_RIDER).is_some_and(|types| types.contains(&(kind as u32)))
+    !tags()
+        .get(ENTITY_TAGS, NON_CONTROLLING_RIDER)
+        .is_some_and(|types| types.contains(&(kind as u32)))
 }

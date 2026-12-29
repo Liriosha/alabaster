@@ -6,14 +6,25 @@ const CUBE_LIKE_TOLERANCE: f64 = 1.0e-7;
 
 impl VoxelShape {
     pub fn is_face_full(&self, axis: usize, positive: bool) -> bool {
-        !join_is_not_empty(&VoxelShape::block(), &self.face_shape(axis, positive), BooleanOp::NOT_SAME)
+        !join_is_not_empty(
+            &VoxelShape::block(),
+            &self.face_shape(axis, positive),
+            BooleanOp::NOT_SAME,
+        )
     }
 
     pub fn face_shape(&self, axis: usize, positive: bool) -> VoxelShape {
         if self.is_empty() || self.is_block() || self.cube_like_along(axis) {
             return self.clone();
         }
-        let index = self.find_index(axis, if positive { FACE_PROBE_HIGH } else { FACE_PROBE_LOW });
+        let index = self.find_index(
+            axis,
+            if positive {
+                FACE_PROBE_HIGH
+            } else {
+                FACE_PROBE_LOW
+            },
+        );
         if index < 0 || index >= self.size(axis) {
             return VoxelShape::empty();
         }

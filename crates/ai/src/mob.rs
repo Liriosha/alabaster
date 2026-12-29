@@ -29,7 +29,10 @@ impl Glimpse {
 pub fn body_box(position: [f64; 3], [width, height]: [f32; 2]) -> [[f64; 3]; 2] {
     let half = f64::from(width / 2.0);
     let [x, y, z] = position;
-    [[x - half, y, z - half], [x + half, y + f64::from(height), z + half]]
+    [
+        [x - half, y, z - half],
+        [x + half, y + f64::from(height), z + half],
+    ]
 }
 
 pub fn boxes_intersect([low, high]: [[f64; 3]; 2], [other_low, other_high]: [[f64; 3]; 2]) -> bool {
@@ -292,10 +295,16 @@ impl<G: ?Sized> Default for Selectors<G> {
 }
 
 impl<G: ?Sized> Selectors<G> {
-    pub fn update_control_flags(&mut self, tick_count: i32, (no_mob_controller, not_in_boat): (bool, bool), gates_targets: bool) {
+    pub fn update_control_flags(
+        &mut self,
+        tick_count: i32,
+        (no_mob_controller, not_in_boat): (bool, bool),
+        gates_targets: bool,
+    ) {
         if tick_count % CONTROL_FLAG_INTERVAL == 0 {
             self.goals.set_control_flag(Flag::Move, no_mob_controller);
-            self.goals.set_control_flag(Flag::Jump, no_mob_controller && not_in_boat);
+            self.goals
+                .set_control_flag(Flag::Jump, no_mob_controller && not_in_boat);
             self.goals.set_control_flag(Flag::Look, no_mob_controller);
             if gates_targets {
                 self.goals.set_control_flag(Flag::Target, no_mob_controller);
@@ -304,7 +313,10 @@ impl<G: ?Sized> Selectors<G> {
     }
 
     pub fn rests_between_checks(&self) -> bool {
-        !self.halted && !crate::selector::tracing() && self.targets.rests_between_checks() && self.goals.rests_between_checks()
+        !self.halted
+            && !crate::selector::tracing()
+            && self.targets.rests_between_checks()
+            && self.goals.rests_between_checks()
     }
 
     pub fn survey<C: ?Sized>(&mut self)
@@ -315,7 +327,11 @@ impl<G: ?Sized> Selectors<G> {
         self.goals.survey::<C>();
     }
 
-    pub fn overlooks<C: ?Sized>(&self, around: &dyn Bystander, random: &mut LegacyRandom) -> Option<[u32; 2]>
+    pub fn overlooks<C: ?Sized>(
+        &self,
+        around: &dyn Bystander,
+        random: &mut LegacyRandom,
+    ) -> Option<[u32; 2]>
     where
         G: Goal<C>,
     {
@@ -379,7 +395,11 @@ pub fn resume_server_ai_step<C: MobView + ?Sized>(mob: &mut C) {
     mob.tick_controls(navigating);
     let state = mob.random().state();
     let body = mob.body();
-    crate::selector::trace_turn((mob.id(), tick_count, state), [body.x_rot(), body.y_rot(), body.y_head_rot()], [body.position(), body.delta_movement()]);
+    crate::selector::trace_turn(
+        (mob.id(), tick_count, state),
+        [body.x_rot(), body.y_rot(), body.y_head_rot()],
+        [body.position(), body.delta_movement()],
+    );
     let id = mob.id();
     let look = mob.parts().1.look.traced();
     crate::selector::trace_look((id, tick_count), look);

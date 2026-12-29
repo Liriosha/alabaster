@@ -19,7 +19,11 @@ pub struct ParticleInput {
 pub fn parse_particle(reader: &mut StringReader) -> Result<ParticleInput, CommandError> {
     let id = read_identifier(reader)?;
     let Some(kind) = registry(PARTICLE_TYPES).and_then(|types| types.id_of(&id)) else {
-        return Err(failure_at("particle.notFound", vec![string_tag(&id)], reader));
+        return Err(failure_at(
+            "particle.notFound",
+            vec![string_tag(&id)],
+            reader,
+        ));
     };
     let options = if reader.peek() == Some(OPTIONS_START) {
         calcite_snbt::parse(reader)?
@@ -31,7 +35,8 @@ pub fn parse_particle(reader: &mut StringReader) -> Result<ParticleInput, Comman
     if let Some(interrupted) = context.interrupted(reader) {
         return Err(interrupted);
     }
-    let options = decoded.map_err(|message| failure("particle.invalidOptions", vec![string_tag(&message)]))?;
+    let options = decoded
+        .map_err(|message| failure("particle.invalidOptions", vec![string_tag(&message)]))?;
     Ok(ParticleInput {
         kind: kind as u32,
         options,

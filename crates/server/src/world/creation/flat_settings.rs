@@ -12,7 +12,10 @@ const BIOME_FIELD: usize = 4;
 pub fn parse(text: &str, thread: &str) -> Option<Compound> {
     let json = parse_strict(if text.is_empty() { "{}" } else { text }).ok()?;
     let (value, error) = decode_installed(&FLAT_SETTINGS, &json);
-    if value.as_ref().is_some_and(|value| value.field(BIOME_FIELD).is_none()) {
+    if value
+        .as_ref()
+        .is_some_and(|value| value.field(BIOME_FIELD).is_none())
+    {
         log::error_from(thread, "Unknown biome, defaulting to plains");
     }
     if let Some(error) = error {

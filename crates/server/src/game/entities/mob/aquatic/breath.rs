@@ -10,7 +10,12 @@ const WATER_AIR: i32 = 300;
 const DROWNED_AIR: i32 = -20;
 const DROWN_DAMAGE: f32 = 2.0;
 
-pub fn handle_air_supply(entity: &mut Entity, before: i32, place: &Place, effects: &mut Vec<Effect>) {
+pub fn handle_air_supply(
+    entity: &mut Entity,
+    before: i32,
+    place: &Place,
+    effects: &mut Vec<Effect>,
+) {
     if !super::lives_in_water(entity) || super::breathes_air(entity) {
         return;
     }
@@ -22,6 +27,12 @@ pub fn handle_air_supply(entity: &mut Entity, before: i32, place: &Place, effect
     entity.data.set_air(before - 1);
     if entity.data.air() <= DROWNED_AIR {
         entity.data.set_air(0);
-        hurt(entity, &DamageSource::of(DROWN.get()), DROWN_DAMAGE, place, effects);
+        hurt(
+            entity,
+            &DamageSource::of(DROWN.get()),
+            DROWN_DAMAGE,
+            place,
+            effects,
+        );
     }
 }

@@ -182,27 +182,40 @@ impl RecipeData {
     }
 
     pub fn property_set(&self, name: &str) -> &[u32] {
-        self.property_sets.iter().find(|(key, _)| *key == name).map_or(&[], |(_, items)| items)
+        self.property_sets
+            .iter()
+            .find(|(key, _)| *key == name)
+            .map_or(&[], |(_, items)| items)
     }
 
     pub fn cooking_recipe(&self, id: u16) -> Option<&CookingRecipe> {
-        let index = self.cooking.binary_search_by_key(&id, |cooking| cooking.recipe).ok()?;
+        let index = self
+            .cooking
+            .binary_search_by_key(&id, |cooking| cooking.recipe)
+            .ok()?;
         Some(&self.cooking[index])
     }
 
     pub fn smithing_recipe(&self, id: u16) -> Option<&SmithingRecipe> {
-        let index = self.smithing.binary_search_by_key(&id, |smithing| smithing.recipe).ok()?;
+        let index = self
+            .smithing
+            .binary_search_by_key(&id, |smithing| smithing.recipe)
+            .ok()?;
         Some(&self.smithing[index])
     }
 
     pub fn stonecutter_recipe(&self, id: u16) -> Option<&StonecutterRecipe> {
-        let index = self.stonecutter.binary_search_by_key(&id, |cutting| cutting.recipe).ok()?;
+        let index = self
+            .stonecutter
+            .binary_search_by_key(&id, |cutting| cutting.recipe)
+            .ok()?;
         Some(&self.stonecutter[index])
     }
 
     pub fn display_entry(&self, display: u32) -> &[u8] {
         let display = display as usize;
-        &self.display_bytes[self.display_offsets[display] as usize..self.display_offsets[display + 1] as usize]
+        &self.display_bytes
+            [self.display_offsets[display] as usize..self.display_offsets[display + 1] as usize]
     }
 
     pub fn display(&self, display: u32) -> Option<&[u8]> {
@@ -211,8 +224,13 @@ impl RecipeData {
     }
 
     pub fn recipe_of_display(&self, display: u32) -> Option<u16> {
-        let recipe = self.recipes.partition_point(|definition| definition.displays.end <= display);
-        self.recipes.get(recipe).filter(|definition| definition.displays.contains(&display)).map(|_| recipe as u16)
+        let recipe = self
+            .recipes
+            .partition_point(|definition| definition.displays.end <= display);
+        self.recipes
+            .get(recipe)
+            .filter(|definition| definition.displays.contains(&display))
+            .map(|_| recipe as u16)
     }
 
     pub fn smelted(&self, item: u32) -> Option<&CraftedStack> {
@@ -226,16 +244,22 @@ impl RecipeData {
 static CURRENT: RwLock<Option<Arc<RecipeData>>> = RwLock::new(None);
 
 pub fn recipes() -> Arc<RecipeData> {
-    let current = CURRENT.read().expect("the recipe data lock is never poisoned");
+    let current = CURRENT
+        .read()
+        .expect("the recipe data lock is never poisoned");
     current.clone().unwrap_or_default()
 }
 
 pub fn install_recipes(data: RecipeData) {
-    *CURRENT.write().expect("the recipe data lock is never poisoned") = Some(Arc::new(data));
+    *CURRENT
+        .write()
+        .expect("the recipe data lock is never poisoned") = Some(Arc::new(data));
 }
 
 pub fn crafting_remainder(item: u32) -> Option<(u32, i32)> {
-    let index = CRAFTING_REMAINDERS.binary_search_by_key(&item, |(source, _, _)| *source).ok()?;
+    let index = CRAFTING_REMAINDERS
+        .binary_search_by_key(&item, |(source, _, _)| *source)
+        .ok()?;
     let (_, remainder, count) = CRAFTING_REMAINDERS[index];
     Some((remainder, count))
 }
@@ -249,6 +273,8 @@ pub fn firework_color(dye: usize) -> i32 {
 }
 
 pub fn banner_color(item: u32) -> Option<u16> {
-    let index = BANNER_COLORS.binary_search_by_key(&item, |(banner, _)| *banner).ok()?;
+    let index = BANNER_COLORS
+        .binary_search_by_key(&item, |(banner, _)| *banner)
+        .ok()?;
     Some(BANNER_COLORS[index].1)
 }

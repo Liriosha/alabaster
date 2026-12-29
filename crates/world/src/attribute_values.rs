@@ -10,7 +10,12 @@ fn mul3(left: [f32; 3], right: [f32; 3]) -> [f32; 3] {
 }
 
 fn mul4(left: [f32; 4], right: [f32; 4]) -> [f32; 4] {
-    [left[0] * right[0], left[1] * right[1], left[2] * right[2], left[3] * right[3]]
+    [
+        left[0] * right[0],
+        left[1] * right[1],
+        left[2] * right[2],
+        left[3] * right[3],
+    ]
 }
 
 fn multiply3(left: [f32; 3], right: [f32; 3]) -> [f32; 3] {
@@ -78,7 +83,8 @@ fn alpha_blend_argb(destination: [f32; 4], source: [f32; 4]) -> [f32; 4] {
         return destination;
     }
     let alpha = source_alpha + destination[3] * (1.0 - source_alpha);
-    let channel = |index: usize| alpha_blend_channel(alpha, source_alpha, destination[index], source[index]);
+    let channel =
+        |index: usize| alpha_blend_channel(alpha, source_alpha, destination[index], source[index]);
     [channel(0), channel(1), channel(2), alpha]
 }
 
@@ -105,7 +111,9 @@ fn boolean(operation: Operation, subject: bool, argument: bool) -> bool {
 
 fn float(operation: Operation, subject: f32, argument: &EnvValue) -> f32 {
     match (operation, argument) {
-        (Operation::AlphaBlend, EnvValue::FloatAlpha(value, alpha)) => lerp(*alpha, subject, *value),
+        (Operation::AlphaBlend, EnvValue::FloatAlpha(value, alpha)) => {
+            lerp(*alpha, subject, *value)
+        }
         (Operation::Add, EnvValue::Float(value)) => subject + value,
         (Operation::Subtract, EnvValue::Float(value)) => subject - value,
         (Operation::Multiply, EnvValue::Float(value)) => subject * value,
@@ -128,10 +136,16 @@ fn integer(operation: Operation, subject: i32, argument: i32) -> i32 {
 fn rgb(operation: Operation, subject: [f32; 3], argument: &EnvValue) -> [f32; 3] {
     match (operation, argument) {
         (Operation::AlphaBlend, EnvValue::Argb(source)) => alpha_blend_rgb(subject, *source),
-        (Operation::Add, EnvValue::Rgb(right)) => [0, 1, 2].map(|index| add_channel(subject[index], right[index])),
-        (Operation::Subtract, EnvValue::Rgb(right)) => [0, 1, 2].map(|index| subtract_channel(subject[index], right[index])),
+        (Operation::Add, EnvValue::Rgb(right)) => {
+            [0, 1, 2].map(|index| add_channel(subject[index], right[index]))
+        }
+        (Operation::Subtract, EnvValue::Rgb(right)) => {
+            [0, 1, 2].map(|index| subtract_channel(subject[index], right[index]))
+        }
         (Operation::Multiply, EnvValue::Rgb(right)) => multiply3(subject, *right),
-        (_, EnvValue::GrayBlend(brightness, factor)) => blend_rgb_to_gray(subject, *brightness, *factor),
+        (_, EnvValue::GrayBlend(brightness, factor)) => {
+            blend_rgb_to_gray(subject, *brightness, *factor)
+        }
         (_, other) => panic!("{other:?} is not an RGB modifier argument"),
     }
 }
@@ -139,34 +153,62 @@ fn rgb(operation: Operation, subject: [f32; 3], argument: &EnvValue) -> [f32; 3]
 fn argb(operation: Operation, subject: [f32; 4], argument: &EnvValue) -> [f32; 4] {
     match (operation, argument) {
         (Operation::AlphaBlend, EnvValue::Argb(source)) => alpha_blend_argb(subject, *source),
-        (Operation::Add, EnvValue::Rgb(right)) => [add_channel(subject[0], right[0]), add_channel(subject[1], right[1]), add_channel(subject[2], right[2]), subject[3]],
-        (Operation::Subtract, EnvValue::Rgb(right)) => {
-            [subtract_channel(subject[0], right[0]), subtract_channel(subject[1], right[1]), subtract_channel(subject[2], right[2]), subject[3]]
-        }
+        (Operation::Add, EnvValue::Rgb(right)) => [
+            add_channel(subject[0], right[0]),
+            add_channel(subject[1], right[1]),
+            add_channel(subject[2], right[2]),
+            subject[3],
+        ],
+        (Operation::Subtract, EnvValue::Rgb(right)) => [
+            subtract_channel(subject[0], right[0]),
+            subtract_channel(subject[1], right[1]),
+            subtract_channel(subject[2], right[2]),
+            subject[3],
+        ],
         (Operation::Multiply, EnvValue::Argb(right)) => multiply4(subject, *right),
-        (_, EnvValue::GrayBlend(brightness, factor)) => blend_argb_to_gray(subject, *brightness, *factor),
+        (_, EnvValue::GrayBlend(brightness, factor)) => {
+            blend_argb_to_gray(subject, *brightness, *factor)
+        }
         (_, other) => panic!("{other:?} is not an ARGB modifier argument"),
     }
 }
 
-fn overlay(first: &Arc<SpawnSettings>, second: &Arc<SpawnSettings>, categories: usize) -> Arc<SpawnSettings> {
+fn overlay(
+    first: &Arc<SpawnSettings>,
+    second: &Arc<SpawnSettings>,
+    categories: usize,
+) -> Arc<SpawnSettings> {
     if first.is_empty() {
         return second.clone();
     }
     if second.is_empty() {
         return first.clone();
     }
-    let covers_categories = first.categories.iter().all(|(category, _)| second.category(*category).is_some());
-    let covers_costs = first.costs.iter().all(|cost| second.cost(cost.entity_type).is_some());
+    let covers_categories = first
+        .categories
+        .iter()
+        .all(|(category, _)| second.category(*category).is_some());
+    let covers_costs = first
+        .costs
+        .iter()
+        .all(|cost| second.cost(cost.entity_type).is_some());
     if covers_categories && covers_costs {
         return second.clone();
     }
     let categories = (0..categories)
-        .filter_map(|category| second.category(category).or_else(|| first.category(category)).map(|spawners| (category, spawners.to_vec())))
+        .filter_map(|category| {
+            second
+                .category(category)
+                .or_else(|| first.category(category))
+                .map(|spawners| (category, spawners.to_vec()))
+        })
         .collect();
     let mut costs = first.costs.clone();
     for cost in &second.costs {
-        match costs.iter_mut().find(|known| known.entity_type == cost.entity_type) {
+        match costs
+            .iter_mut()
+            .find(|known| known.entity_type == cost.entity_type)
+        {
             Some(known) => *known = *cost,
             None => costs.push(*cost),
         }
@@ -179,7 +221,9 @@ fn append(subject: &EnvValue, argument: &EnvValue) -> EnvValue {
     match (subject, argument) {
         (_, EnvValue::Particles(added)) if added.is_empty() => subject.clone(),
         (EnvValue::Particles(existing), _) if existing.is_empty() => argument.clone(),
-        (EnvValue::Particles(existing), EnvValue::Particles(added)) => EnvValue::Particles(existing.iter().chain(added.iter()).cloned().collect()),
+        (EnvValue::Particles(existing), EnvValue::Particles(added)) => {
+            EnvValue::Particles(existing.iter().chain(added.iter()).cloned().collect())
+        }
         (_, other) => panic!("{other:?} is not a list modifier argument"),
     }
 }
@@ -188,8 +232,14 @@ pub fn apply(operation: Operation, subject: &EnvValue, argument: &EnvValue) -> E
     match (operation, subject) {
         (Operation::Override, _) => argument.clone(),
         (Operation::Append, _) => append(subject, argument),
-        (Operation::Overlay, EnvValue::Spawns(first)) => EnvValue::Spawns(overlay(first, argument.spawns(), calcite_data::mob_categories().len())),
-        (_, EnvValue::Bool(value)) => EnvValue::Bool(boolean(operation, *value, argument.boolean())),
+        (Operation::Overlay, EnvValue::Spawns(first)) => EnvValue::Spawns(overlay(
+            first,
+            argument.spawns(),
+            calcite_data::mob_categories().len(),
+        )),
+        (_, EnvValue::Bool(value)) => {
+            EnvValue::Bool(boolean(operation, *value, argument.boolean()))
+        }
         (_, EnvValue::Float(value)) => EnvValue::Float(float(operation, *value, argument)),
         (_, EnvValue::Int(value)) => match argument {
             EnvValue::Int(right) => EnvValue::Int(integer(operation, *value, *right)),
@@ -204,7 +254,11 @@ pub fn apply(operation: Operation, subject: &EnvValue, argument: &EnvValue) -> E
 pub fn sanitize(data: &EnvironmentAttributeData, value: EnvValue) -> EnvValue {
     match (data.range, value) {
         (Some((min, max)), EnvValue::Float(value)) if !(value >= min && value <= max) => {
-            EnvValue::Float(if value < min { min } else { java_min(value, max) })
+            EnvValue::Float(if value < min {
+                min
+            } else {
+                java_min(value, max)
+            })
         }
         (_, value) => value,
     }

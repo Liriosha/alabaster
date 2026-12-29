@@ -20,7 +20,10 @@ impl BlockTag {
 }
 
 pub fn fluid_tag(name: &str) -> Vec<u32> {
-    calcite_data::tags().get(FLUID_REGISTRY, name).map(<[u32]>::to_vec).unwrap_or_default()
+    calcite_data::tags()
+        .get(FLUID_REGISTRY, name)
+        .map(<[u32]>::to_vec)
+        .unwrap_or_default()
 }
 
 #[derive(Debug)]
@@ -33,14 +36,25 @@ pub struct LiveIds {
 
 impl LiveIds {
     pub fn load(registry: &'static str, name: &str) -> LiveIds {
-        let live = LiveIds { registry, name: name.into(), generation: AtomicU64::new(0), ids: RwLock::new(Arc::from([])) };
+        let live = LiveIds {
+            registry,
+            name: name.into(),
+            generation: AtomicU64::new(0),
+            ids: RwLock::new(Arc::from([])),
+        };
         live.refresh(calcite_data::tag_generation());
         live
     }
 
     fn refresh(&self, generation: u64) {
-        let ids: Arc<[u32]> = calcite_data::tags().get(self.registry, &self.name).unwrap_or(&[]).into();
-        *self.ids.write().expect("the tag ids lock is never poisoned") = ids;
+        let ids: Arc<[u32]> = calcite_data::tags()
+            .get(self.registry, &self.name)
+            .unwrap_or(&[])
+            .into();
+        *self
+            .ids
+            .write()
+            .expect("the tag ids lock is never poisoned") = ids;
         self.generation.store(generation, Ordering::Relaxed);
     }
 
@@ -56,12 +70,18 @@ impl LiveIds {
 #[derive(Debug, Clone, Copy)]
 pub enum IdSet<T: 'static> {
     Listed(&'static [T]),
-    Tagged { ids: &'static LiveIds, member: fn(u32) -> T },
+    Tagged {
+        ids: &'static LiveIds,
+        member: fn(u32) -> T,
+    },
 }
 
 impl<T: Clone> IdSet<T> {
     pub fn tagged(registry: &'static str, name: &str, member: fn(u32) -> T) -> IdSet<T> {
-        IdSet::Tagged { ids: Box::leak(Box::new(LiveIds::load(registry, name))), member }
+        IdSet::Tagged {
+            ids: Box::leak(Box::new(LiveIds::load(registry, name))),
+            member,
+        }
     }
 
     pub fn is_tagged(&self) -> bool {
@@ -71,7 +91,9 @@ impl<T: Clone> IdSet<T> {
     pub fn members(&self) -> Cow<'static, [T]> {
         match self {
             IdSet::Listed(listed) => Cow::Borrowed(listed),
-            IdSet::Tagged { ids, member } => Cow::Owned(ids.ids().iter().map(|&id| member(id)).collect()),
+            IdSet::Tagged { ids, member } => {
+                Cow::Owned(ids.ids().iter().map(|&id| member(id)).collect())
+            }
         }
     }
 }

@@ -1,16 +1,18 @@
-use calcite_data::game_rule_ids::{COMMAND_BLOCK_OUTPUT, LOG_ADMIN_COMMANDS, SEND_COMMAND_FEEDBACK};
+use calcite_data::game_rule_ids::{
+    COMMAND_BLOCK_OUTPUT, LOG_ADMIN_COMMANDS, SEND_COMMAND_FEEDBACK,
+};
 use std::rc::Rc;
 
 use calcite_nbt::Tag;
 use calcite_protocol::plain_text;
 
 use super::super::chat::{ChatTypeBinding, PlayerChatMessage};
+use super::super::play::PlayListener;
 use super::super::text::Text;
 use super::super::{Game, Shared};
-use super::super::play::PlayListener;
-use super::target::{Target, View};
 use super::execution::Callback;
 use super::message::{CommandError, failure};
+use super::target::{Target, View};
 use crate::log;
 use crate::messages::ConnectionId;
 use crate::world::World;
@@ -83,7 +85,10 @@ impl CommandSource {
             origin: Origin::Console,
             entity: None,
             eye_height: 0.0,
-            names: Names::fixed(CONSOLE_NAME.to_owned(), Tag::String(CONSOLE_NAME.to_owned())),
+            names: Names::fixed(
+                CONSOLE_NAME.to_owned(),
+                Tag::String(CONSOLE_NAME.to_owned()),
+            ),
             permission: OWNER_LEVEL,
             silent: false,
             position: [spawn.x, spawn.y, spawn.z].map(f64::from),
@@ -122,7 +127,12 @@ impl CommandSource {
         }
     }
 
-    pub fn player(id: ConnectionId, player: &PlayListener, shared: &Shared, permission: u8) -> CommandSource {
+    pub fn player(
+        id: ConnectionId,
+        player: &PlayListener,
+        shared: &Shared,
+        permission: u8,
+    ) -> CommandSource {
         CommandSource {
             origin: Origin::Player(id),
             entity: Some(Target::Player(id)),
@@ -140,10 +150,18 @@ impl CommandSource {
         }
     }
 
-    pub fn sign(level: usize, position: [f64; 3], entity: Option<(ConnectionId, f64)>) -> CommandSource {
+    pub fn sign(
+        level: usize,
+        position: [f64; 3],
+        entity: Option<(ConnectionId, f64)>,
+    ) -> CommandSource {
         let (target, eye_height, names) = match entity {
             Some((id, eye_height)) => (Some(Target::Player(id)), eye_height, Names::Entity),
-            None => (None, 0.0, Names::fixed(SIGN_NAME.to_owned(), Tag::String(SIGN_NAME.to_owned()))),
+            None => (
+                None,
+                0.0,
+                Names::fixed(SIGN_NAME.to_owned(), Tag::String(SIGN_NAME.to_owned())),
+            ),
         };
         CommandSource {
             origin: Origin::Null,
@@ -162,9 +180,19 @@ impl CommandSource {
         }
     }
 
-    pub fn command_block(level: usize, position: [f64; 3], y_rot: f32, name: (String, Tag), tracked: bool) -> CommandSource {
+    pub fn command_block(
+        level: usize,
+        position: [f64; 3],
+        y_rot: f32,
+        name: (String, Tag),
+        tracked: bool,
+    ) -> CommandSource {
         CommandSource {
-            origin: if tracked { Origin::CommandBlock } else { Origin::Null },
+            origin: if tracked {
+                Origin::CommandBlock
+            } else {
+                Origin::Null
+            },
             entity: None,
             eye_height: 0.0,
             names: Names::fixed(name.0, name.1),
@@ -251,15 +279,24 @@ impl CommandSource {
 
 impl Game {
     pub(in crate::game) fn source_player(&self, source: &CommandSource) -> Option<ConnectionId> {
-        source.entity.and_then(Target::player).filter(|&id| self.player(id).is_some())
+        source
+            .entity
+            .and_then(Target::player)
+            .filter(|&id| self.player(id).is_some())
     }
 
-    pub(in crate::game) fn player_or_error(&self, source: &CommandSource) -> Result<ConnectionId, CommandError> {
+    pub(in crate::game) fn player_or_error(
+        &self,
+        source: &CommandSource,
+    ) -> Result<ConnectionId, CommandError> {
         self.source_player(source)
             .ok_or_else(|| failure("permissions.requires.player", Vec::new()))
     }
 
-    pub(in crate::game) fn entity_or_error(&self, source: &CommandSource) -> Result<Target, CommandError> {
+    pub(in crate::game) fn entity_or_error(
+        &self,
+        source: &CommandSource,
+    ) -> Result<Target, CommandError> {
         source
             .entity
             .filter(|&target| self.view(target).is_some())
@@ -280,9 +317,10 @@ impl Game {
     pub(in crate::game) fn source_display_name(&self, source: &CommandSource) -> Tag {
         match &source.names {
             Names::Fixed(names) => names.1.clone(),
-            Names::Entity => source
-                .entity
-                .map_or_else(|| Tag::String(String::new()), |target| self.display_name_of(target)),
+            Names::Entity => source.entity.map_or_else(
+                || Tag::String(String::new()),
+                |target| self.display_name_of(target),
+            ),
         }
     }
 
@@ -294,7 +332,12 @@ impl Game {
         multiple: impl FnOnce(i32) -> Tag,
     ) -> i32 {
         let tracked: Vec<(T, i32)> = targets.iter().map(|&target| (target, 1)).collect();
-        self.send_tracked_values(source, &tracked, |name, _| single(name), |count, _| multiple(count))
+        self.send_tracked_values(
+            source,
+            &tracked,
+            |name, _| single(name),
+            |count, _| multiple(count),
+        )
     }
 
     pub(in crate::game) fn send_tracked_values<T: Copy + Into<Target>>(
@@ -304,10 +347,18 @@ impl Game {
         single: impl FnOnce(Tag, i32) -> Tag,
         multiple: impl FnOnce(i32, i32) -> Tag,
     ) -> i32 {
-        let total = tracked.iter().fold(0_i32, |sum, (_, value)| sum.wrapping_add(*value));
-        let counted: Vec<Target> = tracked.iter().filter(|(_, value)| *value != 0).map(|(target, _)| (*target).into()).collect();
+        let total = tracked
+            .iter()
+            .fold(0_i32, |sum, (_, value)| sum.wrapping_add(*value));
+        let counted: Vec<Target> = tracked
+            .iter()
+            .filter(|(_, value)| *value != 0)
+            .map(|(target, _)| (*target).into())
+            .collect();
         match counted.as_slice() {
-            [only] => self.send_success(source, || single(self.display_name_of(*only), total), true),
+            [only] => {
+                self.send_success(source, || single(self.display_name_of(*only), total), true)
+            }
             _ => self.send_success(source, || multiple(counted.len() as i32, total), true),
         }
         total
@@ -316,7 +367,9 @@ impl Game {
     fn accepts_success(&self, origin: Origin) -> bool {
         match origin {
             Origin::Console | Origin::Tracer | Origin::Rcon => true,
-            Origin::Player(_) | Origin::CommandBlock => self.shared.world.rules.boolean(SEND_COMMAND_FEEDBACK),
+            Origin::Player(_) | Origin::CommandBlock => {
+                self.shared.world.rules.boolean(SEND_COMMAND_FEEDBACK)
+            }
             Origin::Null => false,
         }
     }
@@ -343,26 +396,43 @@ impl Game {
     }
 
     pub(in crate::game) fn tell_player(&self, id: ConnectionId, message: &Tag) {
-        if self.player(id).is_some_and(|player| player.accepts_system_chat()) {
+        if self
+            .player(id)
+            .is_some_and(|player| player.accepts_system_chat())
+        {
             self.send_system_chat(id, &crate::game::SystemChat::new(message, false));
         }
     }
 
-    pub(in crate::game) fn send_success_from(&self, thread: &str, source: &CommandSource, message: &Tag) {
+    pub(in crate::game) fn send_success_from(
+        &self,
+        thread: &str,
+        source: &CommandSource,
+        message: &Tag,
+    ) {
         if !self.accepts_success(source.origin) || source.silent {
             return;
         }
         match source.origin {
-            Origin::Console => log::info_from(thread, &format!("System chat: {}", plain_text(message))),
+            Origin::Console => {
+                log::info_from(thread, &format!("System chat: {}", plain_text(message)))
+            }
             origin => self.tell(origin, message),
         }
     }
 
     pub(in crate::game) fn shows_success(&self, source: &CommandSource, broadcast: bool) -> bool {
-        !source.silent && (self.accepts_success(source.origin) || broadcast && self.informs_admins(source.origin))
+        !source.silent
+            && (self.accepts_success(source.origin)
+                || broadcast && self.informs_admins(source.origin))
     }
 
-    pub(in crate::game) fn send_success(&self, source: &CommandSource, message: impl FnOnce() -> Tag, broadcast: bool) {
+    pub(in crate::game) fn send_success(
+        &self,
+        source: &CommandSource,
+        message: impl FnOnce() -> Tag,
+        broadcast: bool,
+    ) {
         let to_source = self.accepts_success(source.origin) && !source.silent;
         let to_admins = broadcast && self.informs_admins(source.origin) && !source.silent;
         if !to_source && !to_admins {
@@ -378,13 +448,18 @@ impl Game {
     }
 
     fn broadcast_to_admins(&self, source: &CommandSource, message: Tag) {
-        let broadcast = Text::translatable("chat.type.admin", vec![self.source_display_name(source), message])
-            .color("gray")
-            .italic()
-            .into_tag();
+        let broadcast = Text::translatable(
+            "chat.type.admin",
+            vec![self.source_display_name(source), message],
+        )
+        .color("gray")
+        .italic()
+        .into_tag();
         if self.shared.world.rules.boolean(SEND_COMMAND_FEEDBACK) {
             for (id, player) in self.in_game() {
-                if source.origin != Origin::Player(id) && self.shared.players.is_op(player.profile.id) {
+                if source.origin != Origin::Player(id)
+                    && self.shared.players.is_op(player.profile.id)
+                {
                     self.tell_player(id, &broadcast);
                 }
             }
@@ -415,7 +490,10 @@ impl Game {
         }
         match self.source_player(source) {
             Some(id) => self.send_chat_message(id, message, binding, false),
-            None => self.tell(source.origin, &binding.decorate(&message.decorated_content())),
+            None => self.tell(
+                source.origin,
+                &binding.decorate(&message.decorated_content()),
+            ),
         }
     }
 

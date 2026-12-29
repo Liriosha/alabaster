@@ -2,7 +2,8 @@ use super::PlayListener;
 
 impl PlayListener {
     pub fn give_experience_points(&mut self, points: i32) -> Option<f32> {
-        self.vitals.give_experience_points(points, &mut self.entity_data, self.timers.age)
+        self.vitals
+            .give_experience_points(points, &mut self.entity_data, self.timers.age)
     }
 
     pub fn give_experience_levels(&mut self, levels: i32) -> Option<f32> {

@@ -35,7 +35,12 @@ const SCENE: &[&str] = &[
     "setblock 26 -60 16 shelf_mushroom[facing=north,age=1]",
 ];
 const LANDINGS: &[(&str, f64, f64, f64)] = &[
-    ("hops onto the farmland, tramples it and is lifted onto the dirt", 2.5, -60.0625, 3.0),
+    (
+        "hops onto the farmland, tramples it and is lifted onto the dirt",
+        2.5,
+        -60.0625,
+        3.0,
+    ),
     ("hops onto honey", 5.5, -60.0625, 9.0),
     ("hops onto a stalagmite tip", 8.5, -59.3125, 2.0),
     ("hops onto slime", 11.5, -60.0, 4.0),
@@ -54,7 +59,12 @@ const FALLERS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "bounces", &[(OPERATOR, bounce)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "bounces",
+        &[(OPERATOR, bounce)],
+    )
 }
 
 fn bounce(session: &mut Session) {
@@ -71,7 +81,11 @@ fn bounce(session: &mut Session) {
     run(session, "tp @s 12.5 -60 4.5 0 0");
     run(session, "tick freeze");
     let sync = STANDS.iter().fold(0, |_, x| {
-        synced_command(session, &format!("summon armor_stand {x}.5 -54 16.5 {{Rotation:[0f,0f],Tags:[\"faller\"]}}"), SUMMONED)
+        synced_command(
+            session,
+            &format!("summon armor_stand {x}.5 -54 16.5 {{Rotation:[0f,0f],Tags:[\"faller\"]}}"),
+            SUMMONED,
+        )
     });
     step_ticks_on_sync(session, sync + 1, FALL_TICKS);
     run(session, "kill @e[tag=faller]");
@@ -82,30 +96,54 @@ fn bounce(session: &mut Session) {
 fn fall_inert(session: &mut Session) {
     run(session, "setblock 12 -60 6 shulker_box[facing=east]");
     synced_command(session, LID_PUSHED, SUMMONED);
-    session.step("opens the shulker box", &[Sequence::default().click(MAIN_HAND, SHULKER, Direction::Up, [0.5, 1.0, 0.5])], SETTLE);
+    session.step(
+        "opens the shulker box",
+        &[Sequence::default().click(MAIN_HAND, SHULKER, Direction::Up, [0.5, 1.0, 0.5])],
+        SETTLE,
+    );
     let sync = session.transcript.time_syncs + 1;
     step_ticks_on_sync(session, sync, OPENING_TICKS);
     run(session, "gamerule entity_drops false");
-    let sync = FALLERS.iter().fold(0, |_, faller| synced_command(session, faller, SUMMONED));
+    let sync = FALLERS
+        .iter()
+        .fold(0, |_, faller| synced_command(session, faller, SUMMONED));
     step_ticks_on_sync(session, sync + 1, FALL_TICKS);
     for index in 1..=FALLERS.len() + 1 {
-        run(session, &format!(r#"tellraw @s {{"nbt":"Pos","entity":"@e[nbt={{UUID:[I;7,7,7,{index}]}},limit=1]"}}"#));
+        run(
+            session,
+            &format!(
+                r#"tellraw @s {{"nbt":"Pos","entity":"@e[nbt={{UUID:[I;7,7,7,{index}]}},limit=1]"}}"#
+            ),
+        );
     }
     run(session, "kill @e[tag=faller]");
     run(session, "gamerule entity_drops true");
     run(session, "setblock 30 -60 6 shulker_box[facing=east]");
     run(session, "tp @s 31.3 -60 6.5 90 0");
-    session.step("opens a shulker box in front of itself", &[Sequence::default().click(MAIN_HAND, PUSHER, Direction::East, [1.0, 0.5, 0.5])], SETTLE);
+    session.step(
+        "opens a shulker box in front of itself",
+        &[Sequence::default().click(MAIN_HAND, PUSHER, Direction::East, [1.0, 0.5, 0.5])],
+        SETTLE,
+    );
     let sync = session.transcript.time_syncs + 1;
     step_ticks_on_sync(session, sync, OPENING_TICKS);
     run(session, r#"tellraw @s {"nbt":"Pos","entity":"@s"}"#);
 }
 
 fn moving(position: [f64; 3], on_ground: bool) -> [Vec<u8>; 2] {
-    let movement = MovePlayer { position: Some(position), rotation: None, on_ground, horizontal_collision: false };
+    let movement = MovePlayer {
+        position: Some(position),
+        rotation: None,
+        on_ground,
+        horizontal_collision: false,
+    };
     [play::move_player(&movement), play::client_tick_end()]
 }
 
 fn run(session: &mut Session, command: &str) {
-    session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+    session.step(
+        &format!("/{command}"),
+        &[play::chat_command(command)],
+        SETTLE,
+    );
 }

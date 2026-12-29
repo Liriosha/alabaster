@@ -1,9 +1,12 @@
-use calcite_data::BlockState;
-use crate::{CopyOperation, EntityTarget, LightningFacts, LootTable, PackedLoot, PlayerFacts, SlotItems, StoredNumber};
-use calcite_items::{ItemStack, Value};
-use calcite_nbt::{Compound, Tag};
 use crate::exploration::FoundMap;
 use crate::random::LootRandom;
+use crate::{
+    CopyOperation, EntityTarget, LightningFacts, LootTable, PackedLoot, PlayerFacts, SlotItems,
+    StoredNumber,
+};
+use calcite_data::BlockState;
+use calcite_items::{ItemStack, Value};
+use calcite_nbt::{Compound, Tag};
 
 const CUSTOM_NAME: &str = "minecraft:custom_name";
 
@@ -42,7 +45,12 @@ pub trait BlockSource {
         Tag::Compound(Compound::new())
     }
 
-    fn copy_custom_data(&self, _operations: &[CopyOperation], _source: &Tag, _target: Option<&Compound>) -> Option<Compound> {
+    fn copy_custom_data(
+        &self,
+        _operations: &[CopyOperation],
+        _source: &Tag,
+        _target: Option<&Compound>,
+    ) -> Option<Compound> {
         None
     }
 
@@ -78,7 +86,12 @@ pub trait BlockSource {
         None
     }
 
-    fn unpacked_slots(&self, _packed: &PackedLoot, items: &SlotItems, _outer: &mut dyn LootRandom) -> SlotItems {
+    fn unpacked_slots(
+        &self,
+        _packed: &PackedLoot,
+        items: &SlotItems,
+        _outer: &mut dyn LootRandom,
+    ) -> SlotItems {
         items.clone()
     }
 }
@@ -161,11 +174,16 @@ impl EntityFacts {
         if Some(id) == calcite_items::component_id(CUSTOM_NAME) {
             return self.custom_name.as_ref();
         }
-        self.components.iter().find(|(known, _)| *known == id).map(|(_, value)| value)
+        self.components
+            .iter()
+            .find(|(known, _)| *known == id)
+            .map(|(_, value)| value)
     }
 
     pub fn enchantment_level(&self, enchantment: u32) -> i32 {
-        self.mainhand.as_ref().map_or(0, |stack| stack.enchantment_level(enchantment))
+        self.mainhand
+            .as_ref()
+            .map_or(0, |stack| stack.enchantment_level(enchantment))
     }
 }
 
@@ -229,7 +247,12 @@ pub struct Escaped(pub String);
 
 impl<'a, R: LootRandom> LootContext<'a, R> {
     pub fn new(params: &'a LootParams<'a>, random: &'a mut R) -> Self {
-        LootContext { params, random, visited: Vec::new(), thrown: None }
+        LootContext {
+            params,
+            random,
+            visited: Vec::new(),
+            thrown: None,
+        }
     }
 
     pub fn finish<T>(self, value: T) -> Result<T, Escaped> {

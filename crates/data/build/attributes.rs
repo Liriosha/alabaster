@@ -5,14 +5,21 @@ use serde_json::Value;
 
 use crate::extractor::Extraction;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/AttributeDefaults.java", outputs: &["attributes.json"] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/AttributeDefaults.java",
+    outputs: &["attributes.json"],
+};
 
 pub fn generate(out_dir: &Path, out: &mut String) {
     let extracted = out_dir.join(EXTRACTION.outputs[0]);
     let text = std::fs::read_to_string(&extracted).expect("the extractor wrote its output");
     let output: Value = serde_json::from_str(&text).expect("extracted attributes are JSON");
-    let attributes = output["attributes"].as_array().expect("the attributes are a list");
-    let suppliers = output["suppliers"].as_array().expect("the suppliers are a list");
+    let attributes = output["attributes"]
+        .as_array()
+        .expect("the attributes are a list");
+    let suppliers = output["suppliers"]
+        .as_array()
+        .expect("the suppliers are a list");
     let bits = |entry: &Value, key: &str| -> String {
         let bits: i64 = entry[key]
             .as_str()

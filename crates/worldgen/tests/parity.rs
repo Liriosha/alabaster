@@ -1,9 +1,9 @@
 #[path = "support/density.rs"]
 mod density;
 
-use density::{FIXED, Output, SEEDS, compare, script};
 use calcite_parity::run_java;
 use calcite_worldgen::seeding::Seeding;
+use density::{FIXED, Output, SEEDS, compare, script};
 
 const SETTINGS: [&str; 7] = [
     "overworld",
@@ -14,7 +14,10 @@ const SETTINGS: [&str; 7] = [
     "amplified",
     "large_biomes",
 ];
-const SKIPPED_NOISES: [&str; 2] = ["minecraft:nether/temperature", "minecraft:nether/vegetation"];
+const SKIPPED_NOISES: [&str; 2] = [
+    "minecraft:nether/temperature",
+    "minecraft:nether/vegetation",
+];
 
 fn noises(out: &mut Output) {
     let mut names: Vec<(&str, u16)> = calcite_worldgen::definition::noises()
@@ -52,6 +55,11 @@ fn density_functions_match_vanilla() {
         }
     }
     noises(&mut out);
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/WorldgenParity.java", &[], &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/WorldgenParity.java",
+        &[],
+        &[],
+    );
     compare(&vanilla, &out.0);
 }

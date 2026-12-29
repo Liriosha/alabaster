@@ -3,8 +3,10 @@ use crate::support;
 use std::collections::HashSet;
 
 use calcite_ai::{
-    BodyRotationControl, CombatView, Combatant, Controlled, Controls, Flag, Goal, HurtByTargetGoal, InertGoal, LookAtPlayerGoal, MeleeAttackGoal,
-    NearestAttackableTargetGoal, Prey, RandomLookAroundGoal, OcelotAttackGoal, RandomStrollGoal, RemoveBlockGoal, Selectors, Sensing, SpearUseGoal, server_ai_step,
+    BodyRotationControl, CombatView, Combatant, Controlled, Controls, Flag, Goal, HurtByTargetGoal,
+    InertGoal, LookAtPlayerGoal, MeleeAttackGoal, NearestAttackableTargetGoal, OcelotAttackGoal,
+    Prey, RandomLookAroundGoal, RandomStrollGoal, RemoveBlockGoal, Selectors, Sensing,
+    SpearUseGoal, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -13,8 +15,24 @@ use support::{TestMob, bits};
 
 const SEEDS: [i64; 4] = [3, 77, 2024, -909];
 const TICKS: i32 = 3000;
-const GOALS: [&str; 7] = ["turtleEgg", "lookAtPlayer", "lookAround", "spear", "attack", "village", "stroll"];
-const OCELOT_GOALS: [&str; 7] = ["turtleEgg", "lookAtPlayer", "lookAround", "spear", "village", "stroll", "attack"];
+const GOALS: [&str; 7] = [
+    "turtleEgg",
+    "lookAtPlayer",
+    "lookAround",
+    "spear",
+    "attack",
+    "village",
+    "stroll",
+];
+const OCELOT_GOALS: [&str; 7] = [
+    "turtleEgg",
+    "lookAtPlayer",
+    "lookAround",
+    "spear",
+    "village",
+    "stroll",
+    "attack",
+];
 const TARGETS: [&str; 5] = ["hurtBy", "player", "villager", "golem", "turtle"];
 const NO_KINDS: &[&str] = &[];
 
@@ -122,7 +140,14 @@ fn setup(seed: i64, armed: bool) -> World {
         placed: Default::default(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { hunt_navigation: armed, lance: support::spear::Lance { armed, ..Default::default() }, ..Hunt::default() },
+        hunt: Hunt {
+            hunt_navigation: armed,
+            lance: support::spear::Lance {
+                armed,
+                ..Default::default()
+            },
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     }
 }
@@ -140,7 +165,10 @@ fn selectors(armed: bool, ocelot: bool) -> Selectors<dyn Goal<World>> {
     if armed {
         goals.add_goal(2, Box::new(SpearUseGoal::new(1.0, 1.0, 10.0, 2.0)));
     } else {
-        goals.add_goal(2, Box::new(InertGoal::new("InertGoal", &[Flag::Move, Flag::Look])));
+        goals.add_goal(
+            2,
+            Box::new(InertGoal::new("InertGoal", &[Flag::Move, Flag::Look])),
+        );
     }
     if !ocelot {
         goals.add_goal(3, Box::new(MeleeAttackGoal::zombie(1.0, false)));
@@ -152,16 +180,43 @@ fn selectors(armed: bool, ocelot: bool) -> Selectors<dyn Goal<World>> {
     }
     let targets = &mut selectors.targets;
     targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(NO_KINDS)));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(NO_KINDS), false)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(NO_KINDS), true)));
-    targets.add_goal(5, Box::new(NearestAttackableTargetGoal::with(Prey::Kinds(NO_KINDS), 10, true, Some(never))));
+    targets.add_goal(
+        2,
+        Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(NO_KINDS),
+            false,
+        )),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(NO_KINDS),
+            true,
+        )),
+    );
+    targets.add_goal(
+        5,
+        Box::new(NearestAttackableTargetGoal::with(
+            Prey::Kinds(NO_KINDS),
+            10,
+            true,
+            Some(never),
+        )),
+    );
     selectors
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>, labels: &[&'static str]) -> Vec<&'static str> {
-    let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| labels[index]);
-    let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+    let goals = (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| labels[index]);
+    let targets = (0..selectors.targets.len())
+        .filter(|&index| selectors.targets.is_running(index))
+        .map(|index| TARGETS[index]);
     goals.chain(targets).collect()
 }
 
@@ -210,8 +265,16 @@ fn compare(mode: &str) {
     let mut args = vec![mode.to_string(), TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/ZombieGoalParity.java", &args, &[]);
-    let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed, mode == "spear", mode == "ocelot")).collect();
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/ZombieGoalParity.java",
+        &args,
+        &[],
+    );
+    let ours: Vec<String> = SEEDS
+        .iter()
+        .flat_map(|&seed| ours(seed, mode == "spear", mode == "ocelot"))
+        .collect();
     compare_lines(&vanilla, &ours);
 }
 

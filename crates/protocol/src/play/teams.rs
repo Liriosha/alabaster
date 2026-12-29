@@ -9,7 +9,8 @@ const REMOVE: u8 = 1;
 const CHANGE: u8 = 2;
 const JOIN: u8 = 3;
 const LEAVE: u8 = 4;
-const SHORT_STRINGS: &str = "team and player names come from commands, which are shorter than packet strings";
+const SHORT_STRINGS: &str =
+    "team and player names come from commands, which are shorter than packet strings";
 
 pub struct TeamDisplay {
     pub display_name: Tag,
@@ -52,7 +53,10 @@ pub fn leave_team(name: &str, player: &str) -> Vec<u8> {
 
 fn team(name: &str, method: u8) -> PacketWriter {
     let mut packet = PacketWriter::new(clientbound::SET_PLAYER_TEAM);
-    packet.utf(name, MAX_STRING).expect(SHORT_STRINGS).u8(method);
+    packet
+        .utf(name, MAX_STRING)
+        .expect(SHORT_STRINGS)
+        .u8(method);
     packet
 }
 

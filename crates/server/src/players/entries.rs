@@ -1,9 +1,9 @@
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
-use serde_json::{Map, Value};
 use calcite_java::date::{JavaDate, ListDateFormat};
 use calcite_java::gson::Json;
 use calcite_java::uuid::{uuid_from_string, uuid_to_string};
+use serde_json::{Map, Value};
 
 use super::stored::{Entry, as_string, text};
 use crate::messages::Profile;
@@ -14,10 +14,13 @@ const MAX_PERMISSION_LEVEL: i64 = 4;
 
 type Object = Map<String, Value>;
 
-static BAN_LIST_DATES: LazyLock<Mutex<ListDateFormat>> = LazyLock::new(|| Mutex::new(ListDateFormat::default()));
+static BAN_LIST_DATES: LazyLock<Mutex<ListDateFormat>> =
+    LazyLock::new(|| Mutex::new(ListDateFormat::default()));
 
 pub fn ban_list_dates() -> MutexGuard<'static, ListDateFormat> {
-    BAN_LIST_DATES.lock().unwrap_or_else(PoisonError::into_inner)
+    BAN_LIST_DATES
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
 }
 
 pub struct BanDetails {
@@ -97,7 +100,12 @@ impl BanDetails {
         }
     }
 
-    pub fn converted(created: Option<JavaDate>, source: Option<String>, expires: Option<JavaDate>, reason: Option<String>) -> BanDetails {
+    pub fn converted(
+        created: Option<JavaDate>,
+        source: Option<String>,
+        expires: Option<JavaDate>,
+        reason: Option<String>,
+    ) -> BanDetails {
         BanDetails {
             created: created.unwrap_or_else(JavaDate::now),
             source: source.unwrap_or_else(|| UNKNOWN_SOURCE.to_owned()),
@@ -107,7 +115,8 @@ impl BanDetails {
     }
 
     fn parse(object: &Object, now: JavaDate) -> Result<BanDetails, String> {
-        let created = text(object, "created")?.map_or(Some(now), |date| ban_list_dates().parse(&date));
+        let created =
+            text(object, "created")?.map_or(Some(now), |date| ban_list_dates().parse(&date));
         Ok(BanDetails {
             created: created.unwrap_or(now),
             source: text(object, "source")?.unwrap_or_else(|| UNKNOWN_SOURCE.to_owned()),
@@ -126,7 +135,9 @@ impl BanDetails {
 
     fn fields(&self) -> Vec<(String, Json)> {
         let dates = ban_list_dates();
-        let expires = self.expires.map_or(NEVER_EXPIRES.to_owned(), |date| dates.format(date));
+        let expires = self
+            .expires
+            .map_or(NEVER_EXPIRES.to_owned(), |date| dates.format(date));
         vec![
             ("created".to_owned(), Json::Text(dates.format(self.created))),
             ("source".to_owned(), Json::Text(self.source.clone())),

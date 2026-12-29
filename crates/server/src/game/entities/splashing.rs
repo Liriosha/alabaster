@@ -5,7 +5,9 @@ use calcite_data::{entity_type_id, mob_effects};
 use super::Behavior;
 use super::members::Member;
 use super::mob;
-use super::projectile::{Splash, box_distance_squared, splash_area, splash_scale, splashed, within_splash};
+use super::projectile::{
+    Splash, box_distance_squared, splash_area, splash_scale, splashed, within_splash,
+};
 use crate::game::Game;
 use crate::game::commands::Target;
 use crate::game::explosion::Source;
@@ -17,7 +19,12 @@ use crate::world::interaction::{has_tag, is_lit_campfire};
 const FIRE: &str = "minecraft:fire";
 const PLAYER: &str = "minecraft:player";
 const DESTROY_LIMIT: i32 = 512;
-const HORIZONTAL: [Direction; 4] = [Direction::North, Direction::East, Direction::South, Direction::West];
+const HORIZONTAL: [Direction; 4] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
 
 pub(super) struct Splashed {
     pub member: Member,
@@ -27,8 +34,17 @@ pub(super) struct Splashed {
 }
 
 impl Game {
-    pub(in crate::game) fn splash_potion(&mut self, level: usize, potion: i32, splash: &Splash, struck: Option<Member>) {
-        let owner = match self.entities[level].get(potion).map(|entity| &entity.behavior) {
+    pub(in crate::game) fn splash_potion(
+        &mut self,
+        level: usize,
+        potion: i32,
+        splash: &Splash,
+        struck: Option<Member>,
+    ) {
+        let owner = match self.entities[level]
+            .get(potion)
+            .map(|entity| &entity.behavior)
+        {
             Some(Behavior::Projectile(projectile)) => projectile.owner,
             _ => None,
         };
@@ -45,12 +61,23 @@ impl Game {
         }
         let effect_source = self.effect_source(level, potion, owner);
         for target in self.splashed(level, &splash_area(&splash.area)) {
-            let distance = box_distance_squared(&splash.area, &target.area.inflate([f64::from(splash.margin); 3]));
+            let distance = box_distance_squared(
+                &splash.area,
+                &target.area.inflate([f64::from(splash.margin); 3]),
+            );
             if !within_splash(distance) {
                 continue;
             }
             let scale = splash_scale(distance);
-            let source = self.effect_damage(level, potion, owner, Some([target.position[0] - splash.center[0], target.position[2] - splash.center[2]]));
+            let source = self.effect_damage(
+                level,
+                potion,
+                owner,
+                Some([
+                    target.position[0] - splash.center[0],
+                    target.position[2] - splash.center[2],
+                ]),
+            );
             for effect in &splash.brew.effects {
                 if mob_effects()[effect.effect].instantaneous {
                     self.apply_instant(level, target.member, effect, scale, &source);
@@ -87,58 +114,117 @@ impl Game {
                 Member::Player(connection) => self
                     .player(connection)
                     .filter(|listener| !listener.is_spectator() && listener.is_alive())
-                    .map(|listener| (player, listener.bounding_box(&self.shared), listener.position())),
-                Member::Entity(id) => self
-                    .entities[level]
+                    .map(|listener| {
+                        (
+                            player,
+                            listener.bounding_box(&self.shared),
+                            listener.position(),
+                        )
+                    }),
+                Member::Entity(id) => self.entities[level]
                     .get(id)
-                    .filter(|entity| !entity.removed && matches!(entity.behavior, Behavior::Mob(_)) && mob::affected_by_potions(entity))
+                    .filter(|entity| {
+                        !entity.removed
+                            && matches!(entity.behavior, Behavior::Mob(_))
+                            && mob::affected_by_potions(entity)
+                    })
                     .map(|entity| (entity.kind, entity.bounding_box(), entity.body.position)),
             };
-            if let Some((kind, entity_area, position)) = target.filter(|(_, entity_area, _)| entity_area.intersects(area)) {
-                found.push(Splashed { member, kind, area: entity_area, position });
+            if let Some((kind, entity_area, position)) =
+                target.filter(|(_, entity_area, _)| entity_area.intersects(area))
+            {
+                found.push(Splashed {
+                    member,
+                    kind,
+                    area: entity_area,
+                    position,
+                });
             }
         }
         found
     }
 
-    pub(super) fn effect_damage(&self, level: usize, direct: i32, owner: Option<u128>, direction: Option<[f64; 2]>) -> DamageSource {
+    pub(super) fn effect_damage(
+        &self,
+        level: usize,
+        direct: i32,
+        owner: Option<u128>,
+        direction: Option<[f64; 2]>,
+    ) -> DamageSource {
         let mut source = DamageSource::of(INDIRECT_MAGIC.get());
-        source.direct = self.entities[level].get(direct).map(|entity| self.source_culprit(&Source::of(entity)));
+        source.direct = self.entities[level]
+            .get(direct)
+            .map(|entity| self.source_culprit(&Source::of(entity)));
         source.causing = owner.and_then(|owner| self.culprit_in_any_level(level, owner));
         source.projectile_motion = direction;
         source
     }
 
-    pub(super) fn apply_instant(&mut self, level: usize, member: Member, effect: &EffectInstance, scale: f64, source: &DamageSource) {
+    pub(super) fn apply_instant(
+        &mut self,
+        level: usize,
+        member: Member,
+        effect: &EffectInstance,
+        scale: f64,
+        source: &DamageSource,
+    ) {
         let strength = (effect.amplifier, scale);
         match member {
             Member::Player(connection) => {
                 let mut others = Vec::new();
-                self.with_arena(connection, &mut others, |player, arena| player.apply_instant_effect(effect.effect, strength, source, arena));
+                self.with_arena(connection, &mut others, |player, arena| {
+                    player.apply_instant_effect(effect.effect, strength, source, arena)
+                });
                 self.broadcast_from(connection, &others);
                 self.flush_signals(connection);
             }
             Member::Entity(id) => {
-                self.affect_mob(level, id, |entity, place, effects| mob::apply_instant_effect(entity, effect.effect, strength, source, place, effects));
+                self.affect_mob(level, id, |entity, place, effects| {
+                    mob::apply_instant_effect(
+                        entity,
+                        effect.effect,
+                        strength,
+                        source,
+                        place,
+                        effects,
+                    )
+                });
             }
         }
     }
 
-    pub(in crate::game) fn effect_source(&self, level: usize, projectile: i32, owner: Option<u128>) -> Target {
-        owner.and_then(|owner| self.target_by_uuid(owner)).unwrap_or(Target::Entity(level, projectile))
+    pub(in crate::game) fn effect_source(
+        &self,
+        level: usize,
+        projectile: i32,
+        owner: Option<u128>,
+    ) -> Target {
+        owner
+            .and_then(|owner| self.target_by_uuid(owner))
+            .unwrap_or(Target::Entity(level, projectile))
     }
 
-    pub(in crate::game) fn add_member_effect(&mut self, level: usize, member: Member, instance: EffectInstance, source: Option<Target>) {
+    pub(in crate::game) fn add_member_effect(
+        &mut self,
+        level: usize,
+        member: Member,
+        instance: EffectInstance,
+        source: Option<Target>,
+    ) {
         match member {
             Member::Player(connection) => {
                 let facts = source.and_then(|source| self.loot_facts(source));
                 let mut others = Vec::new();
-                self.with_arena(connection, &mut others, |player, arena| player.add_effect_from(instance, facts.as_ref(), arena));
+                self.with_arena(connection, &mut others, |player, arena| {
+                    player.add_effect_from(instance, facts.as_ref(), arena)
+                });
                 self.broadcast_from(connection, &others);
                 self.flush_signals(connection);
             }
             Member::Entity(id) => {
-                self.affect_mob(level, id, |entity, _, effects| mob::add_effect(entity, instance, effects));
+                self.affect_mob(level, id, |entity, _, effects| {
+                    mob::add_effect(entity, instance, effects)
+                });
             }
         }
     }

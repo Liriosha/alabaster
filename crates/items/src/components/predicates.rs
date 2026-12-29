@@ -33,7 +33,11 @@ pub static BLOCK_PREDICATE: Schema = Schema::Record(&[
     ),
     optional("nbt", &LENIENT_COMPOUND),
     defaulted("components", &EXACT_COMPONENTS, Preset::EmptyPatch),
-    defaulted("predicates", &COMPONENT_PREDICATES, Preset::Built(empty_map)),
+    defaulted(
+        "predicates",
+        &COMPONENT_PREDICATES,
+        Preset::Built(empty_map),
+    ),
 ]);
 
 pub static ADVENTURE_PREDICATE: Schema = Schema::CompactList(crate::schema::ListShape {
@@ -49,7 +53,11 @@ pub static ITEM_PREDICATE: Schema = Schema::Record(&[
     optional("items", &holder_set("minecraft:item")),
     defaulted("count", &INT_BOUNDS, Preset::Built(any_bounds)),
     defaulted("components", &EXACT_COMPONENTS, Preset::EmptyPatch),
-    defaulted("predicates", &COMPONENT_PREDICATES, Preset::Built(empty_map)),
+    defaulted(
+        "predicates",
+        &COMPONENT_PREDICATES,
+        Preset::Built(empty_map),
+    ),
 ]);
 
 pub(crate) fn any_bounds() -> Value {
@@ -111,7 +119,14 @@ struct ComponentPredicates;
 
 impl Custom for ComponentPredicates {
     fn decode<'a>(&self, context: &dyn Context, tag: &'a Tag) -> DataResult<'a, Value> {
-        codec::map(tag).flat_map(|entries| map_entries(entries, |key, value| predicate_entry(context, key, value), describe_kind).map(Value::Map))
+        codec::map(tag).flat_map(|entries| {
+            map_entries(
+                entries,
+                |key, value| predicate_entry(context, key, value),
+                describe_kind,
+            )
+            .map(Value::Map)
+        })
     }
 
     fn write(&self, value: &Value, out: &mut Vec<u8>) {
@@ -131,8 +146,15 @@ impl Custom for ComponentPredicates {
                 .iter()
                 .map(|(kind, data)| {
                     let (side, id) = kind_of(kind);
-                    let registry = if side == 0 { PREDICATE_TYPES } else { COMPONENT_TYPES };
-                    (registries::name_of(registry, id).to_owned(), data_tag(kind, data))
+                    let registry = if side == 0 {
+                        PREDICATE_TYPES
+                    } else {
+                        COMPONENT_TYPES
+                    };
+                    (
+                        registries::name_of(registry, id).to_owned(),
+                        data_tag(kind, data),
+                    )
                 })
                 .collect(),
         )
@@ -158,15 +180,22 @@ impl Custom for ComponentPredicates {
         let mut predicates = Vec::with_capacity(count);
         for _ in 0..count {
             let side = u16::from(!reader.bool()?);
-            let registry = if side == 0 { PREDICATE_TYPES } else { COMPONENT_TYPES };
+            let registry = if side == 0 {
+                PREDICATE_TYPES
+            } else {
+                COMPONENT_TYPES
+            };
             let id = u32::try_from(reader.varint()?)
                 .ok()
                 .filter(|id| registries::contains(registry, *id))
                 .ok_or(DecodeError::BadEnum)?;
             let data = tag(reader)?;
             let value = if side == 0 {
-                let schema = predicate_schema(registries::name_of(registry, id)).ok_or(DecodeError::BadEnum)?;
-                decode(&Stored, schema, &data).into_result().map_err(|_| DecodeError::BadNbt)?
+                let schema = predicate_schema(registries::name_of(registry, id))
+                    .ok_or(DecodeError::BadEnum)?;
+                decode(&Stored, schema, &data)
+                    .into_result()
+                    .map_err(|_| DecodeError::BadNbt)?
             } else {
                 Value::Unit
             };
@@ -176,7 +205,11 @@ impl Custom for ComponentPredicates {
     }
 }
 
-fn predicate_entry<'a>(context: &dyn Context, key: &'a str, value: &'a Tag) -> DataResult<'a, (Value, Value)> {
+fn predicate_entry<'a>(
+    context: &dyn Context,
+    key: &'a str,
+    value: &'a Tag,
+) -> DataResult<'a, (Value, Value)> {
     let key_tag = Tag::String(key.to_owned());
     let kind = either(
         identifier(&key_tag).flat_map(|name| lookup_built_in(PREDICATE_TYPES, name)),
@@ -186,7 +219,12 @@ fn predicate_entry<'a>(context: &dyn Context, key: &'a str, value: &'a Tag) -> D
     match kind {
         DataResult::Success(Either::Left(id)) => pair(
             DataResult::Success(Value::Choice(0, Box::new(Value::Reference(id)))),
-            decode(context, predicate_schema(registries::name_of(PREDICATE_TYPES, id)).expect("every predicate type has a codec"), value),
+            decode(
+                context,
+                predicate_schema(registries::name_of(PREDICATE_TYPES, id))
+                    .expect("every predicate type has a codec"),
+                value,
+            ),
         ),
         DataResult::Success(Either::Right(id)) => pair(
             DataResult::Success(Value::Choice(1, Box::new(Value::Reference(id)))),
@@ -201,7 +239,11 @@ fn predicate_entry<'a>(context: &dyn Context, key: &'a str, value: &'a Tag) -> D
 
 fn describe_kind(kind: &Value) -> String {
     let (side, id) = kind_of(kind);
-    let registry = if side == 0 { PREDICATE_TYPES } else { COMPONENT_TYPES };
+    let registry = if side == 0 {
+        PREDICATE_TYPES
+    } else {
+        COMPONENT_TYPES
+    };
     registries::name_of(registry, id).to_owned()
 }
 

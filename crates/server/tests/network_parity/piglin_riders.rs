@@ -44,14 +44,22 @@ const RIDDEN: &[&str] = &[
     "data get entity @e[tag=jockey,limit=1] Pos",
     "data get entity @e[tag=tower,limit=1] Pos",
 ];
-const GONE: &[&str] = &["kill @e[type=piglin]", "kill @e[type=hoglin]", "kill @e[type=chicken]"];
+const GONE: &[&str] = &[
+    "kill @e[type=piglin]",
+    "kill @e[type=hoglin]",
+    "kill @e[type=chicken]",
+];
 const DYING_TICKS: u64 = 25;
 const THAW: &[&str] = &["tick unfreeze"];
 
 pub fn riders(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     session.transcript.mask_mob_heads = true;
-    session.transcript.hidden_mover_kinds.extend([type_id(PIGLIN), type_id(HOGLIN), type_id(CHICKEN)]);
+    session.transcript.hidden_mover_kinds.extend([
+        type_id(PIGLIN),
+        type_id(HOGLIN),
+        type_id(CHICKEN),
+    ]);
     commands::run(session, PADDOCK);
     let summoned = synced_command(session, SOW, SETTLE);
     commands::run(session, HERD);

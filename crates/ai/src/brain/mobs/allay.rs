@@ -28,7 +28,9 @@ pub const MAX_NOTEBLOCK_DISTANCE: i32 = 1024;
 pub const LIKED_PLAYER_RANGE: f64 = 64.0;
 pub const THROW_SOUND_PERIOD: i64 = 7;
 pub const THROW_SOUND_CHANCE: f64 = 0.9;
-pub const THROW_SOUND_PITCHES: [f32; 16] = [0.5625, 0.625, 0.75, 0.9375, 1.0, 1.0, 1.125, 1.25, 1.5, 1.875, 2.0, 2.25, 2.5, 3.0, 3.75, 4.0];
+pub const THROW_SOUND_PITCHES: [f32; 16] = [
+    0.5625, 0.625, 0.75, 0.9375, 1.0, 1.0, 1.125, 1.25, 1.5, 1.875, 2.0, 2.25, 2.5, 3.0, 3.75, 4.0,
+];
 
 pub trait AllayView: BrainMob {
     fn note_block_at(&self, pos: [i32; 3]) -> bool;
@@ -39,11 +41,15 @@ pub trait AllayView: BrainMob {
 }
 
 pub fn update_activity<C: BrainView>(mob: &mut C) {
-    mob.mind_mut().set_active_activity_to_first_valid(&[Activity::Idle]);
+    mob.mind_mut()
+        .set_active_activity_to_first_valid(&[Activity::Idle]);
 }
 
 pub fn hear_noteblock(memories: &mut Memories, dimension: &str, pos: [i32; 3]) {
-    let heard = GlobalPos { dimension: dimension.to_owned(), pos };
+    let heard = GlobalPos {
+        dimension: dimension.to_owned(),
+        pos,
+    };
     let first = match memories.get(LIKED_NOTEBLOCK) {
         None => true,
         Some(liked) if *liked == heard => false,

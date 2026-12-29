@@ -7,7 +7,11 @@ const HARD_INTERVAL: i32 = 20;
 
 impl World {
     pub fn bow_interval_now(&self) -> i32 {
-        if self.hunt.hard { HARD_INTERVAL } else { NORMAL_INTERVAL }
+        if self.hunt.hard {
+            HARD_INTERVAL
+        } else {
+            NORMAL_INTERVAL
+        }
     }
 }
 
@@ -37,6 +41,10 @@ impl SunView for World {
     }
 
     fn can_see_sky(&self, [x, y, z]: [i32; 3]) -> bool {
-        (x.wrapping_mul(3).wrapping_add(z.wrapping_mul(5)).wrapping_add(y)).rem_euclid(4) != 0
+        (x.wrapping_mul(3)
+            .wrapping_add(z.wrapping_mul(5))
+            .wrapping_add(y))
+        .rem_euclid(4)
+            != 0
     }
 }

@@ -1,8 +1,8 @@
 use crate::brain::behavior::{Conditions, Trigger};
-use crate::brain::view::BrainBody;
 use crate::brain::keys::{DOORS_TO_CLOSE, NEAREST_LIVING_ENTITIES};
 use crate::brain::kinds::MemoryKind;
 use crate::brain::memory::{GlobalPos, MemoryStatus, Positions};
+use crate::brain::view::BrainBody;
 
 const RECHECK_COOLDOWN: i32 = 20;
 const CLOSE_DISTANCE: f64 = 3.0;
@@ -35,7 +35,9 @@ pub trait DoorUserView: BrainBody {
 }
 
 fn closer_to_center(pos: [i32; 3], point: [f64; 3], distance: f64) -> bool {
-    let sqr: f64 = (0..3).map(|axis| (f64::from(pos[axis]) + 0.5 - point[axis]).powi(2)).sum();
+    let sqr: f64 = (0..3)
+        .map(|axis| (f64::from(pos[axis]) + 0.5 - point[axis]).powi(2))
+        .sum();
     sqr < distance * distance
 }
 
@@ -49,19 +51,28 @@ fn mob_coming_through<C: DoorUserView>(mob: &C, other: i32, door: [i32; 3]) -> b
     door == previous || door == next
 }
 
-fn others_coming_through<C: DoorUserView>(mob: &C, door: [i32; 3], nearest: Option<&[i32]>) -> bool {
+fn others_coming_through<C: DoorUserView>(
+    mob: &C,
+    door: [i32; 3],
+    nearest: Option<&[i32]>,
+) -> bool {
     let Some(nearest) = nearest else {
         return false;
     };
     let kind = mob.door_user().kind;
     nearest.iter().any(|&other| {
-        mob.nearby_door_user(other)
-            .is_some_and(|user| user.kind == kind && closer_to_center(door, user.position, HOLD_OPEN_DISTANCE) && mob_coming_through(mob, other, door))
+        mob.nearby_door_user(other).is_some_and(|user| {
+            user.kind == kind
+                && closer_to_center(door, user.position, HOLD_OPEN_DISTANCE)
+                && mob_coming_through(mob, other, door)
+        })
     })
 }
 
 fn close_if_unused<C: DoorUserView>(mob: &mut C, at: &GlobalPos, nearest: Option<&[i32]>) {
-    if at.dimension != mob.dimension() || !closer_to_center(at.pos, mob.door_user().position, CLOSE_DISTANCE) {
+    if at.dimension != mob.dimension()
+        || !closer_to_center(at.pos, mob.door_user().position, CLOSE_DISTANCE)
+    {
         return;
     }
     if mob.mob_door_open(at.pos) != Some(true) || others_coming_through(mob, at.pos, nearest) {
@@ -70,11 +81,22 @@ fn close_if_unused<C: DoorUserView>(mob: &mut C, at: &GlobalPos, nearest: Option
     mob.set_mob_door_open(at.pos, false);
 }
 
-pub fn close_doors_passed_through<C: DoorUserView>(mob: &mut C, from: Option<[i32; 3]>, to: Option<[i32; 3]>) {
-    let Some(doors) = mob.memories().get(DOORS_TO_CLOSE).map(|doors| doors.0.clone()) else {
+pub fn close_doors_passed_through<C: DoorUserView>(
+    mob: &mut C,
+    from: Option<[i32; 3]>,
+    to: Option<[i32; 3]>,
+) {
+    let Some(doors) = mob
+        .memories()
+        .get(DOORS_TO_CLOSE)
+        .map(|doors| doors.0.clone())
+    else {
         return;
     };
-    let nearest = mob.memories().get(NEAREST_LIVING_ENTITIES).map(|nearest| nearest.0.clone());
+    let nearest = mob
+        .memories()
+        .get(NEAREST_LIVING_ENTITIES)
+        .map(|nearest| nearest.0.clone());
     let mut kept = Vec::new();
     for at in doors {
         if from == Some(at.pos) || to == Some(at.pos) {
@@ -89,7 +111,10 @@ pub fn close_doors_passed_through<C: DoorUserView>(mob: &mut C, from: Option<[i3
 }
 
 fn remember_door_to_close<C: DoorUserView>(mob: &mut C, pos: [i32; 3]) {
-    let at = GlobalPos { dimension: mob.dimension(), pos };
+    let at = GlobalPos {
+        dimension: mob.dimension(),
+        pos,
+    };
     match mob.memories_mut().get_mut(DOORS_TO_CLOSE) {
         Some(doors) if !doors.0.contains(&at) => doors.0.push(at),
         Some(_) => {}
@@ -129,7 +154,11 @@ impl<C: DoorUserView> Trigger<C> for InteractWithDoor {
     }
 
     fn run(&mut self, mob: &mut C, _time: i64) -> bool {
-        let Some(PathStep { previous: Some(from), next: Some(to) }) = mob.path_step() else {
+        let Some(PathStep {
+            previous: Some(from),
+            next: Some(to),
+        }) = mob.path_step()
+        else {
             return false;
         };
         if self.last_checked == Some(to) {

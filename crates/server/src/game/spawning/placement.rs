@@ -1,13 +1,21 @@
 use std::cell::RefCell;
 
-use calcite_data::{BlockState, Placement, ValidSpawn, entity_types, spawn_type, tag_generation, tagged, valid_spawn};
+use calcite_data::{
+    BlockState, Placement, ValidSpawn, entity_types, spawn_type, tag_generation, tagged,
+    valid_spawn,
+};
 
 use super::space::SpawnView;
 use crate::world::interaction::is_true;
 
 const BLOCK_REGISTRY: &str = "minecraft:block";
 const PREVENT_MOB_SPAWNING_INSIDE: &str = "minecraft:prevent_mob_spawning_inside";
-const ALWAYS_DANGEROUS: [&str; 4] = ["minecraft:wither_rose", "minecraft:sweet_berry_bush", "minecraft:cactus", "minecraft:powder_snow"];
+const ALWAYS_DANGEROUS: [&str; 4] = [
+    "minecraft:wither_rose",
+    "minecraft:sweet_berry_bush",
+    "minecraft:cactus",
+    "minecraft:powder_snow",
+];
 const MAX_EMISSION: u8 = 14;
 const LIT: &str = "lit";
 const DEFAULT_IMMUNE_TO: &str = "minecraft:default_immune_to";
@@ -32,7 +40,11 @@ pub fn remembered_foothold(floor: BlockState, kind: usize, decide: impl FnOnce()
         let mut known = cell.borrow_mut();
         let tags = tag_generation();
         if known.floor != Some(floor) || known.tags != tags {
-            *known = Footholds { tags, floor: Some(floor), verdicts: vec![None; entity_types().len()] };
+            *known = Footholds {
+                tags,
+                floor: Some(floor),
+                verdicts: vec![None; entity_types().len()],
+            };
         }
         *known.verdicts[kind].get_or_insert_with(decide)
     })
@@ -44,7 +56,12 @@ fn spawn_facts(state: BlockState) -> u8 {
         let generation = tag_generation();
         if facts.0 != generation {
             let table = (0..BlockState::count())
-                .map(|id| computed_facts(BlockState::from_id(id as u16).expect("every id below the count is a state")))
+                .map(|id| {
+                    computed_facts(
+                        BlockState::from_id(id as u16)
+                            .expect("every id below the count is a state"),
+                    )
+                })
                 .collect();
             *facts = (generation, table);
         }
@@ -80,7 +97,8 @@ fn in_any(names: &[String], tag_names: &[String], state: BlockState) -> bool {
 
 pub fn is_burning(state: BlockState) -> bool {
     let names = &calcite_pathfinding::tuning().blocks;
-    in_any(&names.burning_blocks, &names.burning_tags, state) || is_true(state, LIT) && in_any(&[], &names.campfire_tags, state)
+    in_any(&names.burning_blocks, &names.burning_tags, state)
+        || is_true(state, LIT) && in_any(&[], &names.campfire_tags, state)
 }
 
 pub fn is_block_dangerous(kind: usize, state: BlockState) -> bool {
@@ -89,7 +107,11 @@ pub fn is_block_dangerous(kind: usize, state: BlockState) -> bool {
 
 fn dangerous(kind: usize, state: BlockState, facts: u8) -> bool {
     let immune_to = spawn_type(kind).immune_to;
-    let immune = if immune_to == DEFAULT_IMMUNE_TO { facts & DEFAULT_IMMUNE != 0 } else { in_block_tag(immune_to, state) };
+    let immune = if immune_to == DEFAULT_IMMUNE_TO {
+        facts & DEFAULT_IMMUNE != 0
+    } else {
+        in_block_tag(immune_to, state)
+    };
     if immune {
         return false;
     }
@@ -114,9 +136,18 @@ pub fn is_valid_empty_spawn_block(level: &impl SpawnView, pos: [i32; 3], kind: u
     is_valid_empty_spawn_space(level, pos, state, state.fluid().is_empty(), kind)
 }
 
-pub fn is_valid_empty_spawn_space(level: &impl SpawnView, pos: [i32; 3], state: BlockState, fluid_empty: bool, kind: usize) -> bool {
+pub fn is_valid_empty_spawn_space(
+    level: &impl SpawnView,
+    pos: [i32; 3],
+    state: BlockState,
+    fluid_empty: bool,
+    kind: usize,
+) -> bool {
     let facts = spawn_facts(state);
-    !level.collision_shape_full_block(state, pos) && facts & EMPTY_SPACE != 0 && fluid_empty && !dangerous(kind, state, facts)
+    !level.collision_shape_full_block(state, pos)
+        && facts & EMPTY_SPACE != 0
+        && fluid_empty
+        && !dangerous(kind, state, facts)
 }
 
 pub fn is_spawn_position_ok(level: &impl SpawnView, kind: usize, [x, y, z]: [i32; 3]) -> bool {
@@ -129,7 +160,9 @@ pub fn is_spawn_position_ok(level: &impl SpawnView, kind: usize, [x, y, z]: [i32
     }
     match placement {
         Placement::NoRestrictions => true,
-        Placement::InWater => level.block([x, y, z]).fluid().is_water() && !level.redstone_conductor([x, y + 1, z]),
+        Placement::InWater => {
+            level.block([x, y, z]).fluid().is_water() && !level.redstone_conductor([x, y + 1, z])
+        }
         Placement::InLava => level.block([x, y, z]).fluid().is_lava(),
         Placement::OnGround => {
             is_valid_spawn(level, [x, y - 1, z], kind)

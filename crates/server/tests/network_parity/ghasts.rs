@@ -57,7 +57,12 @@ const RECORDS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "ghasts", &[(OPERATOR, hangar)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "ghasts",
+        &[(OPERATOR, hangar)],
+    )
 }
 
 fn hangar(session: &mut Session) {

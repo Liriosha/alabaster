@@ -80,7 +80,9 @@ pub(super) enum Half {
 
 impl Repose {
     pub(super) fn holds(&mut self, entity: &Entity, level: &Level) -> bool {
-        calm(entity, level) && self.posture.holds(entity, level) && level.undisturbed(&mut self.moment, &self.traces)
+        calm(entity, level)
+            && self.posture.holds(entity, level)
+            && level.undisturbed(&mut self.moment, &self.traces)
     }
 
     pub(super) fn replay(&self, half: Half, level: &Level) {
@@ -91,7 +93,8 @@ impl Repose {
 fn calm(entity: &Entity, level: &Level) -> bool {
     entity.last_known_position == Some(entity.body.position)
         && entity.body.stands_settled()
-        && entity.body.delta.map(|axis| settle(axis).to_bits()) == entity.body.delta.map(f64::to_bits)
+        && entity.body.delta.map(|axis| settle(axis).to_bits())
+            == entity.body.delta.map(f64::to_bits)
         && entity.fire_ticks == 0
         && !entity.in_powder_snow
         && entity.wetness.contact.is_clear()
@@ -100,7 +103,11 @@ fn calm(entity: &Entity, level: &Level) -> bool {
 
 pub(super) enum Stage {
     Held(Box<Repose>),
-    Arming { repose: Box<Repose>, attempts: u8, sound: bool },
+    Arming {
+        repose: Box<Repose>,
+        attempts: u8,
+        sound: bool,
+    },
     Waiting(u8),
     Moving,
 }
@@ -121,10 +128,23 @@ impl Stage {
             return Stage::Moving;
         }
         if attempts >= ATTEMPTS {
-            return Stage::Waiting(if attempts >= PATIENCE { 0 } else { attempts + 1 });
+            return Stage::Waiting(if attempts >= PATIENCE {
+                0
+            } else {
+                attempts + 1
+            });
         }
-        let repose = Repose { posture: Posture::of(entity, level), moment: level.moment(), traces: [Trace::default(); 2], size: entity.size() };
-        Stage::Arming { repose: Box::new(repose), attempts, sound: true }
+        let repose = Repose {
+            posture: Posture::of(entity, level),
+            moment: level.moment(),
+            traces: [Trace::default(); 2],
+            size: entity.size(),
+        };
+        Stage::Arming {
+            repose: Box::new(repose),
+            attempts,
+            sound: true,
+        }
     }
 
     pub(super) fn remembers(&self) -> bool {
@@ -140,20 +160,41 @@ impl Stage {
 
     pub(super) fn go_on(self, entity: &Entity, level: &Level, still: bool) -> Stage {
         match self {
-            Stage::Held(repose) if still && repose.posture.holds(entity, level) => Stage::Held(repose),
-            Stage::Arming { repose, attempts, sound } if still => Stage::Arming { repose, attempts, sound },
+            Stage::Held(repose) if still && repose.posture.holds(entity, level) => {
+                Stage::Held(repose)
+            }
+            Stage::Arming {
+                repose,
+                attempts,
+                sound,
+            } if still => Stage::Arming {
+                repose,
+                attempts,
+                sound,
+            },
             Stage::Waiting(attempts) if still => Stage::Waiting(attempts),
             _ => Stage::Moving,
         }
     }
 
-    pub(super) fn run(&mut self, half: Half, entity: &mut Entity, level: &Level, effects: &mut Vec<Effect>, act: impl FnOnce(&mut Entity, &mut Vec<Effect>) -> bool) {
+    pub(super) fn run(
+        &mut self,
+        half: Half,
+        entity: &mut Entity,
+        level: &Level,
+        effects: &mut Vec<Effect>,
+        act: impl FnOnce(&mut Entity, &mut Vec<Effect>) -> bool,
+    ) {
         match self {
             Stage::Held(repose) => repose.replay(half, level),
             Stage::Arming { repose, sound, .. } => {
                 let (random, known) = (entity.random.state(), effects.len());
                 let (harmless, trace) = level.chunk_reads.traced(|| act(entity, effects));
-                *sound &= harmless && trace.exact() && effects.len() == known && entity.random.state() == random && repose.posture.holds(entity, level);
+                *sound &= harmless
+                    && trace.exact()
+                    && effects.len() == known
+                    && entity.random.state() == random
+                    && repose.posture.holds(entity, level);
                 repose.traces[half as usize] = trace;
             }
             Stage::Waiting(_) | Stage::Moving => {
@@ -165,7 +206,14 @@ impl Stage {
     pub(super) fn settle(self, entity: &mut Entity) {
         let rest = match self {
             Stage::Held(repose) => Rest::Held(repose),
-            Stage::Arming { repose, sound: true, .. } if entity.body.is_undisturbed() && entity.fire_ticks == 0 && !entity.in_powder_snow => {
+            Stage::Arming {
+                repose,
+                sound: true,
+                ..
+            } if entity.body.is_undisturbed()
+                && entity.fire_ticks == 0
+                && !entity.in_powder_snow =>
+            {
                 entity.body.forget_memos();
                 Rest::Held(repose)
             }

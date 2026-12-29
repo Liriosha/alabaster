@@ -11,7 +11,10 @@ pub struct LevelRandom {
 
 impl LevelRandom {
     pub fn new(random: LegacyRandom) -> LevelRandom {
-        LevelRandom { random, shared_draws: Mutex::new(None) }
+        LevelRandom {
+            random,
+            shared_draws: Mutex::new(None),
+        }
     }
 
     pub fn reseed(&mut self, seed: i64) {
@@ -25,13 +28,21 @@ impl LevelRandom {
     }
 
     fn settle(&mut self) {
-        if let Some(advanced) = self.shared_draws.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner).take() {
+        if let Some(advanced) = self
+            .shared_draws
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+        {
             self.random = advanced;
         }
     }
 
     pub fn draw_shared<T>(&self, draw: impl FnOnce(&mut LegacyRandom) -> T) -> T {
-        let mut pending = self.shared_draws.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut pending = self
+            .shared_draws
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let random = pending.get_or_insert_with(|| self.random.clone());
         draw(random)
     }
@@ -39,7 +50,10 @@ impl LevelRandom {
 
 impl Clone for LevelRandom {
     fn clone(&self) -> LevelRandom {
-        let pending = self.shared_draws.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let pending = self
+            .shared_draws
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         LevelRandom::new(pending.clone().unwrap_or_else(|| self.random.clone()))
     }
 }

@@ -1,9 +1,9 @@
+use crate::clock::Moment;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
-use crate::clock::Moment;
 
 use calcite_java::json::JsonElement;
 
@@ -30,7 +30,10 @@ pub struct Hub {
 }
 
 impl Hub {
-    pub(super) fn new(authentication: Authentication, tls: Option<Arc<rustls::ServerConfig>>) -> Hub {
+    pub(super) fn new(
+        authentication: Authentication,
+        tls: Option<Arc<rustls::ServerConfig>>,
+    ) -> Hub {
         Hub {
             running: AtomicBool::new(true),
             authentication,
@@ -97,10 +100,17 @@ impl Hub {
     }
 
     pub fn broadcast(&self, name: &str, param: Option<JsonElement>) {
-        if !self.is_started() && !spec().notification(name).is_some_and(|notification| notification.before_start) {
+        if !self.is_started()
+            && !spec()
+                .notification(name)
+                .is_some_and(|notification| notification.before_start)
+        {
             return;
         }
-        let mut members = vec![("jsonrpc", text(&spec().jsonrpc)), ("method", text(&spec().notification_identifier(name)))];
+        let mut members = vec![
+            ("jsonrpc", text(&spec().jsonrpc)),
+            ("method", text(&spec().notification_identifier(name))),
+        ];
         if let Some(param) = param {
             members.push(("params", JsonElement::Array(vec![param])));
         }
@@ -112,7 +122,8 @@ impl Hub {
 
     pub fn report_login_activity(&self) {
         let mut last = lock(&self.activity);
-        let due = last.is_none_or(|at| at.elapsed() >= Duration::from_secs(spec().activity_seconds));
+        let due =
+            last.is_none_or(|at| at.elapsed() >= Duration::from_secs(spec().activity_seconds));
         if due {
             *last = Some(Moment::now());
             drop(last);
@@ -131,7 +142,9 @@ impl Hub {
             *heartbeat = Some(cancel);
             let hub = Arc::clone(self);
             let period = Duration::from_secs(seconds as u64);
-            let _ = thread::Builder::new().name(self.loop_name(0)).spawn(move || beat(&hub, &cancelled, period));
+            let _ = thread::Builder::new()
+                .name(self.loop_name(0))
+                .spawn(move || beat(&hub, &cancelled, period));
         }
         true
     }
@@ -161,7 +174,9 @@ fn beat(hub: &Hub, cancelled: &Receiver<()>, period: Duration) {
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    mutex
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 #[derive(Clone, Default)]

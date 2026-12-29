@@ -7,8 +7,13 @@ use crate::id::namespaced;
 use crate::layout::{Registry, Ty};
 use crate::raw::restore;
 use crate::read::{reread, typed};
-use crate::tables::{CAT_ADVANCEMENT_VARIANTS, CAT_VARIANTS, GAME_EVENT_RENAMES, POTTERY_SHARDS, SPAWN_EGGS};
-use crate::tag::{boolean, compound, get, get_mut, list_of, number_bool, number_int, remove, rename_field, set, stream, string, text, update};
+use crate::tables::{
+    CAT_ADVANCEMENT_VARIANTS, CAT_VARIANTS, GAME_EVENT_RENAMES, POTTERY_SHARDS, SPAWN_EGGS,
+};
+use crate::tag::{
+    boolean, compound, get, get_mut, list_of, number_bool, number_int, remove, rename_field, set,
+    stream, string, text, update,
+};
 
 const GOAT_HORN_INSTRUMENTS: [&str; 8] = [
     "minecraft:ponder_goat_horn",
@@ -21,15 +26,43 @@ const GOAT_HORN_INSTRUMENTS: [&str; 8] = [
     "minecraft:dream_goat_horn",
 ];
 
-pub const POTION_ITEMS: [&str; 4] = ["minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow"];
+pub const POTION_ITEMS: [&str; 4] = [
+    "minecraft:potion",
+    "minecraft:splash_potion",
+    "minecraft:lingering_potion",
+    "minecraft:tipped_arrow",
+];
 
-pub const SIGN_FIELDS_TO_DROP: [&str; 10] = ["Text1", "Text2", "Text3", "Text4", "FilteredText1", "FilteredText2", "FilteredText3", "FilteredText4", "Color", "GlowingText"];
+pub const SIGN_FIELDS_TO_DROP: [&str; 10] = [
+    "Text1",
+    "Text2",
+    "Text3",
+    "Text4",
+    "FilteredText1",
+    "FilteredText2",
+    "FilteredText3",
+    "FilteredText4",
+    "Color",
+    "GlowingText",
+];
 
 const POTTERY_SHARD_RENAMES: [(&str, &str); 4] = [
-    ("minecraft:pottery_shard_archer", "minecraft:archer_pottery_shard"),
-    ("minecraft:pottery_shard_prize", "minecraft:prize_pottery_shard"),
-    ("minecraft:pottery_shard_arms_up", "minecraft:arms_up_pottery_shard"),
-    ("minecraft:pottery_shard_skull", "minecraft:skull_pottery_shard"),
+    (
+        "minecraft:pottery_shard_archer",
+        "minecraft:archer_pottery_shard",
+    ),
+    (
+        "minecraft:pottery_shard_prize",
+        "minecraft:prize_pottery_shard",
+    ),
+    (
+        "minecraft:pottery_shard_arms_up",
+        "minecraft:arms_up_pottery_shard",
+    ),
+    (
+        "minecraft:pottery_shard_skull",
+        "minecraft:skull_pottery_shard",
+    ),
 ];
 
 pub fn register(out: &mut Vec<(u32, FixFn)>) {
@@ -40,9 +73,29 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             }
         });
     }));
-    out.push((30840, |cx| cx.rename(Ty::GameEventName, |id| GAME_EVENT_RENAMES.iter().find(|(old, _)| *old == id).map(|(_, new)| *new))));
-    out.push((30860, |cx| entity_variant(cx, "minecraft:cat", "CatType", |n| Some(CAT_VARIANTS.iter().find(|(id, _)| *id == n).map_or("minecraft:tabby", |(_, name)| *name)))));
-    out.push((30860, |cx| rename_criteria(cx, "minecraft:husbandry/complete_catalogue", |key| lookup(CAT_ADVANCEMENT_VARIANTS, key))));
+    out.push((30840, |cx| {
+        cx.rename(Ty::GameEventName, |id| {
+            GAME_EVENT_RENAMES
+                .iter()
+                .find(|(old, _)| *old == id)
+                .map(|(_, new)| *new)
+        })
+    }));
+    out.push((30860, |cx| {
+        entity_variant(cx, "minecraft:cat", "CatType", |n| {
+            Some(
+                CAT_VARIANTS
+                    .iter()
+                    .find(|(id, _)| *id == n)
+                    .map_or("minecraft:tabby", |(_, name)| *name),
+            )
+        })
+    }));
+    out.push((30860, |cx| {
+        rename_criteria(cx, "minecraft:husbandry/complete_catalogue", |key| {
+            lookup(CAT_ADVANCEMENT_VARIANTS, key)
+        })
+    }));
     out.push((30870, |cx| {
         entity_variant(cx, "minecraft:frog", "Variant", |n| match n {
             0 => Some("minecraft:temperate"),
@@ -64,17 +117,28 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
         });
     }));
     out.push((30940, |cx| {
-        item_tag(cx, |id| id == "minecraft:goat_horn", |tag| {
-            let variant = number_int(get(tag, "SoundVariant"), 0);
-            let sound = GOAT_HORN_INSTRUMENTS[if (0..8).contains(&variant) { variant as usize } else { 0 }];
-            remove(tag, "SoundVariant");
-            set(tag, "instrument", string(sound));
-        });
+        item_tag(
+            cx,
+            |id| id == "minecraft:goat_horn",
+            |tag| {
+                let variant = number_int(get(tag, "SoundVariant"), 0);
+                let sound = GOAT_HORN_INSTRUMENTS[if (0..8).contains(&variant) {
+                    variant as usize
+                } else {
+                    0
+                }];
+                remove(tag, "SoundVariant");
+                set(tag, "instrument", string(sound));
+            },
+        );
     }));
     out.push((30970, |cx| {
         let input = cx.input();
         cx.each(Ty::ItemStack, |stack| {
-            let book = matches!(text(get(stack, "id")), Some("minecraft:writable_book" | "minecraft:written_book"));
+            let book = matches!(
+                text(get(stack, "id")),
+                Some("minecraft:writable_book" | "minecraft:written_book")
+            );
             if book && let Some(tag) = get_mut(stack, "tag") {
                 remove(tag, "filtered_title");
                 remove(tag, "filtered_pages");
@@ -98,7 +162,11 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             }
         });
     }));
-    out.push((30970, |cx| rename_criteria(cx, "minecraft:husbandry/complete_catalogue", |key| (key == "minecraft:british").then(|| "minecraft:british_shorthair".to_owned()))));
+    out.push((30970, |cx| {
+        rename_criteria(cx, "minecraft:husbandry/complete_catalogue", |key| {
+            (key == "minecraft:british").then(|| "minecraft:british_shorthair".to_owned())
+        })
+    }));
     out.push((30970, |cx| {
         cx.each(Ty::PoiChunk, |chunk| {
             let Some(Tag::Compound(sections)) = get_mut(chunk, "Sections") else { return };
@@ -112,7 +180,8 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     }));
     out.push((31080, |cx| {
         cx.each_out(Ty::Chunk, |chunk| {
-            let dimension = get(chunk, "__context").and_then(|context| text(get(context, "dimension")));
+            let dimension =
+                get(chunk, "__context").and_then(|context| text(get(context, "dimension")));
             if dimension != Some("minecraft:overworld") {
                 remove(chunk, "blending_data");
             }
@@ -121,9 +190,12 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((32090, |cx| {
         let input = cx.input();
         cx.items("minecraft:pig_spawn_egg", |stack| {
-            let entity = get(stack, "tag").and_then(|tag| get(tag, "EntityTag")).filter(|entity| typed(input, Ty::EntityTree, entity));
+            let entity = get(stack, "tag")
+                .and_then(|tag| get(tag, "EntityTag"))
+                .filter(|entity| typed(input, Ty::EntityTree, entity));
             if let Some(id) = entity.and_then(|entity| text(get(entity, "id"))) {
-                let egg = lookup(SPAWN_EGGS, id).unwrap_or_else(|| "minecraft:pig_spawn_egg".to_owned());
+                let egg =
+                    lookup(SPAWN_EGGS, id).unwrap_or_else(|| "minecraft:pig_spawn_egg".to_owned());
                 set(stack, "id", Tag::String(egg));
             }
         });
@@ -131,7 +203,11 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((33220, |cx| {
         cx.each(Ty::Entity, effect_durations);
         cx.each(Ty::Player, effect_durations);
-        item_tag(cx, |id| POTION_ITEMS.contains(&id), |tag| update(tag, "CustomPotionEffects", effect_list_durations));
+        item_tag(
+            cx,
+            |id| POTION_ITEMS.contains(&id),
+            |tag| update(tag, "CustomPotionEffects", effect_list_durations),
+        );
     }));
     out.push((34380, |cx| {
         cx.each(Ty::BlockEntity, |block_entity| {
@@ -159,13 +235,33 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     }));
     out.push((34390, |cx| double_sided_sign(cx, "minecraft:sign")));
     out.push((34391, |cx| double_sided_sign(cx, "minecraft:hanging_sign")));
-    out.push((34400, |cx| cx.rename(Ty::MultiNoiseBiomeSourceParameterList, |id| (id == "minecraft:overworld_update_1_20").then_some("minecraft:overworld"))));
-    out.push((34400, |cx| remove_feature_flags(cx, &["minecraft:update_1_20"])));
-    out.push((34470, |cx| rename_items(cx, |id| POTTERY_SHARDS.contains(&id).then(|| id.replace("_pottery_shard", "_pottery_sherd")))));
+    out.push((34400, |cx| {
+        cx.rename(Ty::MultiNoiseBiomeSourceParameterList, |id| {
+            (id == "minecraft:overworld_update_1_20").then_some("minecraft:overworld")
+        })
+    }));
+    out.push((34400, |cx| {
+        remove_feature_flags(cx, &["minecraft:update_1_20"])
+    }));
+    out.push((34470, |cx| {
+        rename_items(cx, |id| {
+            POTTERY_SHARDS
+                .contains(&id)
+                .then(|| id.replace("_pottery_shard", "_pottery_sherd"))
+        })
+    }));
     out.push((34480, |cx| {
         let input = cx.input();
         cx.block_entity("minecraft:decorated_pot", |pot| {
-            if get(pot, "shards").is_some_and(|shards| typed_field(input, Registry::BlockEntities, "minecraft:decorated_pot", "shards", shards)) {
+            if get(pot, "shards").is_some_and(|shards| {
+                typed_field(
+                    input,
+                    Registry::BlockEntities,
+                    "minecraft:decorated_pot",
+                    "shards",
+                    shards,
+                )
+            }) {
                 rename_field(pot, "shards", "sherds");
                 restore(pot, "shards");
             }
@@ -190,7 +286,11 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             if get(level, "DragonFight").is_some() {
                 return;
             }
-            let mut fight = get(level, "DimensionData").and_then(|data| get(data, "1")).and_then(|end| get(end, "DragonFight")).cloned().unwrap_or_else(|| Tag::Compound(Compound::new()));
+            let mut fight = get(level, "DimensionData")
+                .and_then(|data| get(data, "1"))
+                .and_then(|end| get(end, "DragonFight"))
+                .cloned()
+                .unwrap_or_else(|| Tag::Compound(Compound::new()));
             update(&mut fight, "ExitPortalLocation", block_pos);
             set(level, "DragonFight", fight);
         });
@@ -198,7 +298,10 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
 }
 
 fn lookup(pairs: &[(&str, &str)], key: &str) -> Option<String> {
-    pairs.iter().find(|(old, _)| *old == key).map(|(_, new)| (*new).to_owned())
+    pairs
+        .iter()
+        .find(|(old, _)| *old == key)
+        .map(|(_, new)| (*new).to_owned())
 }
 
 fn delete_section_light(chunk: &mut Tag) {
@@ -210,11 +313,20 @@ fn delete_section_light(chunk: &mut Tag) {
     }
 }
 
-fn entity_variant(cx: &mut Cx, id: &str, field: &'static str, names: fn(i32) -> Option<&'static str>) {
+fn entity_variant(
+    cx: &mut Cx,
+    id: &str,
+    field: &'static str,
+    names: fn(i32) -> Option<&'static str>,
+) {
     cx.entity(id, |entity| {
-        let Some(value) = get(entity, field).cloned() else { return };
+        let Some(value) = get(entity, field).cloned() else {
+            return;
+        };
         let variant = match &value {
-            number if crate::tag::is_number(number) => names(number_int(Some(number), 0)).map_or(value.clone(), string),
+            number if crate::tag::is_number(number) => {
+                names(number_int(Some(number), 0)).map_or(value.clone(), string)
+            }
             _ => value,
         };
         set(entity, "variant", variant);
@@ -227,7 +339,10 @@ fn rename_criteria(cx: &mut Cx, advancement: &'static str, rename: fn(&str) -> O
             && let Some(Tag::Compound(criteria)) = get_mut(entry, "criteria")
         {
             let old = std::mem::take(criteria);
-            *criteria = old.into_iter().map(|(key, value)| (rename(&key).unwrap_or(key), value)).collect();
+            *criteria = old
+                .into_iter()
+                .map(|(key, value)| (rename(&key).unwrap_or(key), value))
+                .collect();
         }
     });
 }
@@ -257,7 +372,11 @@ fn effect_list_durations(effects: Tag) -> Tag {
                 update(&mut effect, "FactorCalculationData", |mut data| {
                     let timestamp = number_int(get(&data, "effect_changed_timestamp"), -1);
                     remove(&mut data, "effect_changed_timestamp");
-                    set(&mut data, "ticks_active", Tag::Int(timestamp.wrapping_sub(duration)));
+                    set(
+                        &mut data,
+                        "ticks_active",
+                        Tag::Int(timestamp.wrapping_sub(duration)),
+                    );
                     data
                 });
                 effect
@@ -269,19 +388,45 @@ fn effect_list_durations(effects: Tag) -> Tag {
 fn double_sided_sign(cx: &mut Cx, id: &str) {
     let output = cx.output();
     cx.block_entity(id, |sign| {
-        let lines: Vec<Tag> = (1..=4).map(|line| get(sign, &format!("Text{line}")).cloned().unwrap_or_else(empty_component)).collect();
-        let filtered: Vec<Option<Tag>> = (1..=4).map(|line| get(sign, &format!("FilteredText{line}")).cloned()).collect();
+        let lines: Vec<Tag> = (1..=4)
+            .map(|line| {
+                get(sign, &format!("Text{line}"))
+                    .cloned()
+                    .unwrap_or_else(empty_component)
+            })
+            .collect();
+        let filtered: Vec<Option<Tag>> = (1..=4)
+            .map(|line| get(sign, &format!("FilteredText{line}")).cloned())
+            .collect();
         let mut front = compound([
             ("messages", Tag::List(lines.clone())),
-            ("color", get(sign, "Color").cloned().unwrap_or_else(|| string("black"))),
-            ("has_glowing_text", get(sign, "GlowingText").cloned().unwrap_or_else(|| boolean(false))),
+            (
+                "color",
+                get(sign, "Color")
+                    .cloned()
+                    .unwrap_or_else(|| string("black")),
+            ),
+            (
+                "has_glowing_text",
+                get(sign, "GlowingText")
+                    .cloned()
+                    .unwrap_or_else(|| boolean(false)),
+            ),
         ]);
         if filtered.iter().any(Option::is_some) {
-            let messages = filtered.into_iter().zip(&lines).map(|(line, fallback)| line.unwrap_or_else(|| fallback.clone())).collect();
+            let messages = filtered
+                .into_iter()
+                .zip(&lines)
+                .map(|(line, fallback)| line.unwrap_or_else(|| fallback.clone()))
+                .collect();
             set(&mut front, "filtered_messages", Tag::List(messages));
         }
         set(sign, "front_text", front);
-        let back = compound([("messages", Tag::List(vec![empty_component(); 4])), ("color", string("black")), ("has_glowing_text", boolean(false))]);
+        let back = compound([
+            ("messages", Tag::List(vec![empty_component(); 4])),
+            ("color", string("black")),
+            ("has_glowing_text", boolean(false)),
+        ]);
         set(sign, "back_text", back);
         set(sign, "is_waxed", boolean(false));
         set(sign, "_filtered_correct", boolean(true));

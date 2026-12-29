@@ -1,9 +1,11 @@
 use calcite_codec::{DataResult, field, map, string};
 use calcite_nbt::Tag;
-use calcite_world::identifier_key;
 use calcite_protocol::play;
+use calcite_world::identifier_key;
 
-use super::super::component::{Component, Decoding, Style, decode, decode_style, encode, encode_style};
+use super::super::component::{
+    Component, Decoding, Style, decode, decode_style, encode, encode_style,
+};
 use super::super::text::compound;
 
 const TYPE: &str = "type";
@@ -35,7 +37,9 @@ impl NumberFormat {
             None => Component::literal(value.to_string()),
             Some(NumberFormat::Blank) => Component::empty(),
             Some(NumberFormat::Fixed(contents)) => contents.clone(),
-            Some(NumberFormat::Styled(style)) => Component::literal(value.to_string()).with_style(style),
+            Some(NumberFormat::Styled(style)) => {
+                Component::literal(value.to_string()).with_style(style)
+            }
         }
     }
 
@@ -56,12 +60,23 @@ impl NumberFormat {
 
     pub fn decode<'a>(decoding: &Decoding, tag: &'a Tag) -> DataResult<'a, NumberFormat> {
         map(tag).flat_map(|fields| {
-            let kind = field(fields, TYPE, |kind| string(kind).flat_map(|kind| identifier_key(&kind).map_or_else(|error| DataResult::error(move || error), DataResult::Success)));
+            let kind = field(fields, TYPE, |kind| {
+                string(kind).flat_map(|kind| {
+                    identifier_key(&kind).map_or_else(
+                        |error| DataResult::error(move || error),
+                        DataResult::Success,
+                    )
+                })
+            });
             kind.flat_map(|kind| match kind.strip_prefix(NAMESPACE) {
                 Some(BLANK) => DataResult::Success(NumberFormat::Blank),
                 Some(STYLED) => decode_style(decoding, fields).map(NumberFormat::Styled),
-                Some(FIXED) => field(fields, VALUE, |value| decode(decoding, value)).map(NumberFormat::Fixed),
-                _ => DataResult::error(move || format!("Unknown registry key in {REGISTRY}: {kind}")),
+                Some(FIXED) => {
+                    field(fields, VALUE, |value| decode(decoding, value)).map(NumberFormat::Fixed)
+                }
+                _ => {
+                    DataResult::error(move || format!("Unknown registry key in {REGISTRY}: {kind}"))
+                }
             })
         })
     }

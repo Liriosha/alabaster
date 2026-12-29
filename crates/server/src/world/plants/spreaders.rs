@@ -3,7 +3,10 @@ use std::sync::LazyLock;
 use calcite_data::{Block, BlockState, BonemealRule};
 use calcite_random::RandomSource;
 use calcite_worldgen::feature::defs::FeatureId;
-use calcite_worldgen::feature::{FeatureLevel, LevelReader, bone_meal_features, huge_mushroom_radius, named_feature, place_feature, placed_feature};
+use calcite_worldgen::feature::{
+    FeatureLevel, LevelReader, bone_meal_features, huge_mushroom_radius, named_feature,
+    place_feature, placed_feature,
+};
 
 use super::super::Level;
 use super::super::blocks::{Pos, UPDATE_ALL, named};
@@ -51,14 +54,17 @@ impl Level {
     }
 
     fn stops_bonemeal_spread(&self, grass: BlockState, [x, y, z]: Pos) -> bool {
-        self.block([x, y - 1, z]).block() != grass.block() || LevelReader::collision_shape_full_block(self, self.block([x, y, z]), [x, y, z])
+        self.block([x, y - 1, z]).block() != grass.block()
+            || LevelReader::collision_shape_full_block(self, self.block([x, y, z]), [x, y, z])
     }
 
     fn grass_bonemeal_effect(&mut self, grass: BlockState, test: Pos) {
         let current = self.block(test);
         if current.block() == *SHORT_GRASS
             && self.random.next_float() < TALL_GRASS_CHANCE
-            && self.valid_bonemeal_target(BonemealRule::TallGrass, current, test).unwrap_or(false)
+            && self
+                .valid_bonemeal_target(BonemealRule::TallGrass, current, test)
+                .unwrap_or(false)
         {
             self.perform_bonemeal(BonemealRule::TallGrass, current, test);
         }
@@ -113,7 +119,9 @@ impl Level {
 
     pub(super) fn place_from_above(&mut self, state: BlockState, pos: Pos) {
         let above = above(pos);
-        if state.block().bonemeal_rule() == BonemealRule::Nylium && !self.is_inside_build_height(above[1]) {
+        if state.block().bonemeal_rule() == BonemealRule::Nylium
+            && !self.is_inside_build_height(above[1])
+        {
             return;
         }
         if let Some(feature) = feature_of(state) {
@@ -127,13 +135,17 @@ impl Level {
 
     fn any_nylium_around(&self, [x, y, z]: Pos) -> bool {
         let nylium = block_tag(NYLIUM);
-        (x - 1..=x + 1).any(|x| (y - 1..=y + 1).any(|y| (z - 1..=z + 1).any(|z| nylium.contains(self.block([x, y, z])))))
+        (x - 1..=x + 1).any(|x| {
+            (y - 1..=y + 1).any(|y| (z - 1..=z + 1).any(|z| nylium.contains(self.block([x, y, z]))))
+        })
     }
 
     fn nylium_around(&self, [x, y, z]: Pos) -> (bool, bool) {
         let nylium = block_tag(NYLIUM);
         let mut found = (false, false);
-        for at in (x - 1..=x + 1).flat_map(|x| (y - 1..=y + 1).flat_map(move |y| (z - 1..=z + 1).map(move |z| [x, y, z]))) {
+        for at in (x - 1..=x + 1).flat_map(|x| {
+            (y - 1..=y + 1).flat_map(move |y| (z - 1..=z + 1).map(move |z| [x, y, z]))
+        }) {
             let state = self.block(at);
             if !nylium.contains(state) {
                 continue;
@@ -166,7 +178,11 @@ impl Level {
 
 impl Level {
     pub(super) fn fungus_can_grow(&self, state: BlockState, [x, y, z]: Pos) -> bool {
-        state.block().fungus_base().is_some_and(|base| self.block([x, y - 1, z]).block() == base) && self.is_inside_build_height(y + 1)
+        state
+            .block()
+            .fungus_base()
+            .is_some_and(|base| self.block([x, y - 1, z]).block() == base)
+            && self.is_inside_build_height(y + 1)
     }
 
     pub(super) fn grow_fungus(&mut self, state: BlockState, pos: Pos) {

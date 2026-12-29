@@ -97,7 +97,11 @@ pub fn reduced_tick_delay(ticks: i32) -> i32 {
 }
 
 pub fn adjusted_tick_delay(every_tick: bool, ticks: i32) -> i32 {
-    if every_tick { ticks } else { reduced_tick_delay(ticks) }
+    if every_tick {
+        ticks
+    } else {
+        reduced_tick_delay(ticks)
+    }
 }
 
 struct Wrapped<G: ?Sized> {
@@ -155,8 +159,16 @@ impl<G: ?Sized> Default for GoalSelector<G> {
 
 impl<G: ?Sized> GoalSelector<G> {
     pub fn add_goal(&mut self, priority: i32, goal: Box<G>) {
-        assert!(self.goals.len() < MOST_GOALS, "a selector holds at most {MOST_GOALS} goals");
-        self.goals.push(Wrapped { opening: Opening::Ask, goal, priority, flags: Flags::NONE });
+        assert!(
+            self.goals.len() < MOST_GOALS,
+            "a selector holds at most {MOST_GOALS} goals"
+        );
+        self.goals.push(Wrapped {
+            opening: Opening::Ask,
+            goal,
+            priority,
+            flags: Flags::NONE,
+        });
         self.learned = false;
         self.surveyed = false;
     }
@@ -203,7 +215,11 @@ impl<G: ?Sized> GoalSelector<G> {
         self.surveyed = true;
     }
 
-    pub fn overlooks<C: ?Sized>(&self, around: &dyn Bystander, random: &mut LegacyRandom) -> Option<u32>
+    pub fn overlooks<C: ?Sized>(
+        &self,
+        around: &dyn Bystander,
+        random: &mut LegacyRandom,
+    ) -> Option<u32>
     where
         G: Goal<C>,
     {
@@ -218,7 +234,12 @@ impl<G: ?Sized> GoalSelector<G> {
         }
         let mut worn = 0;
         for (index, wrapped) in self.goals.iter().enumerate() {
-            if self.is_running(index) || wrapped.flags.intersects(self.disabled) || !self.replaceable_for_all::<C>(index, |flag| self.holder(flag).filter(|&holder| self.is_running(holder))) {
+            if self.is_running(index)
+                || wrapped.flags.intersects(self.disabled)
+                || !self.replaceable_for_all::<C>(index, |flag| {
+                    self.holder(flag).filter(|&holder| self.is_running(holder))
+                })
+            {
                 continue;
             }
             match wrapped.opening.answer(around, random) {
@@ -274,7 +295,10 @@ impl<G: ?Sized> GoalSelector<G> {
     }
 
     pub fn entries(&self) -> impl Iterator<Item = (i32, bool, &G)> {
-        self.goals.iter().enumerate().map(move |(index, wrapped)| (wrapped.priority, self.is_running(index), &*wrapped.goal))
+        self.goals
+            .iter()
+            .enumerate()
+            .map(move |(index, wrapped)| (wrapped.priority, self.is_running(index), &*wrapped.goal))
     }
 
     pub fn running_where(&self, matches: impl Fn(&G) -> bool) -> bool {
@@ -292,7 +316,10 @@ impl<G: ?Sized> GoalSelector<G> {
     where
         G: Goal<C>,
     {
-        let index = self.goals.iter().position(|wrapped| matches(&wrapped.goal))?;
+        let index = self
+            .goals
+            .iter()
+            .position(|wrapped| matches(&wrapped.goal))?;
         self.reclaim::<C>();
         let running = self.is_running(index);
         let taken = self.goals.remove(index);
@@ -315,11 +342,18 @@ impl<G: ?Sized> GoalSelector<G> {
         self.locked = [None; 4];
     }
 
-    pub fn take_stopped<C: ?Sized>(&mut self, matches: impl Fn(&G) -> bool, mob: &mut C) -> Option<Box<G>>
+    pub fn take_stopped<C: ?Sized>(
+        &mut self,
+        matches: impl Fn(&G) -> bool,
+        mob: &mut C,
+    ) -> Option<Box<G>>
     where
         G: Goal<C>,
     {
-        let index = self.goals.iter().position(|wrapped| matches(&wrapped.goal))?;
+        let index = self
+            .goals
+            .iter()
+            .position(|wrapped| matches(&wrapped.goal))?;
         self.reclaim::<C>();
         self.stop(index, mob);
         self.take_where::<C>(matches)
@@ -360,21 +394,39 @@ impl<G: ?Sized> GoalSelector<G> {
         self.reclaim::<C>();
         for index in bits(self.running) {
             let wrapped = &mut self.goals[index];
-            if wrapped.flags.intersects(self.disabled) || !checked(wrapped.goal.as_mut(), (mob, state), "canContinueToUse", G::can_continue_to_use) {
+            if wrapped.flags.intersects(self.disabled)
+                || !checked(
+                    wrapped.goal.as_mut(),
+                    (mob, state),
+                    "canContinueToUse",
+                    G::can_continue_to_use,
+                )
+            {
                 self.stop(index, mob);
             }
         }
         for flag in Flag::ALL {
-            if self.holder(flag).is_some_and(|holder| !self.is_running(holder)) {
+            if self
+                .holder(flag)
+                .is_some_and(|holder| !self.is_running(holder))
+            {
                 self.locked[flag as usize] = None;
             }
         }
         for index in 0..self.goals.len() {
             let flags = self.goals[index].flags;
-            if self.is_running(index) || flags.intersects(self.disabled) || !self.replaceable_for_all::<C>(index, |flag| self.holder(flag)) {
+            if self.is_running(index)
+                || flags.intersects(self.disabled)
+                || !self.replaceable_for_all::<C>(index, |flag| self.holder(flag))
+            {
                 continue;
             }
-            if !checked(self.goals[index].goal.as_mut(), (mob, state), "canUse", G::can_use) {
+            if !checked(
+                self.goals[index].goal.as_mut(),
+                (mob, state),
+                "canUse",
+                G::can_use,
+            ) {
                 continue;
             }
             for flag in flags.iter() {
@@ -398,7 +450,11 @@ impl<G: ?Sized> GoalSelector<G> {
         G: Goal<C>,
     {
         self.learn::<C>();
-        let due = if force { self.running } else { self.running & self.eager };
+        let due = if force {
+            self.running
+        } else {
+            self.running & self.eager
+        };
         for index in bits(due) {
             self.goals[index].goal.tick(mob);
         }
@@ -408,13 +464,22 @@ impl<G: ?Sized> GoalSelector<G> {
         self.locked[flag as usize].map(usize::from)
     }
 
-    fn replaceable_for_all<C: ?Sized>(&self, index: usize, holder: impl Fn(Flag) -> Option<usize>) -> bool
+    fn replaceable_for_all<C: ?Sized>(
+        &self,
+        index: usize,
+        holder: impl Fn(Flag) -> Option<usize>,
+    ) -> bool
     where
         G: Goal<C>,
     {
-        let Wrapped { priority, flags, .. } = &self.goals[index];
+        let Wrapped {
+            priority, flags, ..
+        } = &self.goals[index];
         flags.iter().all(|flag| match holder(flag) {
-            Some(holder) => self.goals[holder].goal.is_interruptable() && *priority < self.goals[holder].priority,
+            Some(holder) => {
+                self.goals[holder].goal.is_interruptable()
+                    && *priority < self.goals[holder].priority
+            }
             None => *priority < i32::MAX,
         })
     }
@@ -464,19 +529,34 @@ pub fn trace_move((id, tick): (i32, i32), wanted: [f64; 3]) {
     eprintln!("MOVETRACE {id} {tick} {x:016x} {y:016x} {z:016x}");
 }
 
-pub fn trace_turn((id, tick, state): (i32, i32, i64), rotations: [f32; 3], [position, motion]: [[f64; 3]; 2]) {
+pub fn trace_turn(
+    (id, tick, state): (i32, i32, i64),
+    rotations: [f32; 3],
+    [position, motion]: [[f64; 3]; 2],
+) {
     if !tracing() {
         return;
     }
     let [x_rot, y_rot, y_head_rot] = rotations.map(f32::to_bits);
     let [x, y, z] = position.map(f64::to_bits);
     let [dx, dy, dz] = motion.map(f64::to_bits);
-    eprintln!("TURNTRACE {id} {tick} {x_rot:08x} {y_rot:08x} {y_head_rot:08x} {x:016x} {y:016x} {z:016x} {dx:016x} {dy:016x} {dz:016x} {state}");
+    eprintln!(
+        "TURNTRACE {id} {tick} {x_rot:08x} {y_rot:08x} {y_head_rot:08x} {x:016x} {y:016x} {z:016x} {dx:016x} {dy:016x} {dz:016x} {state}"
+    );
 }
 
-fn checked<C: ?Sized, G: Goal<C> + ?Sized>(goal: &mut G, (mob, state): (&mut C, fn(&mut C) -> i64), event: &str, check: fn(&mut G, &mut C) -> bool) -> bool {
+fn checked<C: ?Sized, G: Goal<C> + ?Sized>(
+    goal: &mut G,
+    (mob, state): (&mut C, fn(&mut C) -> i64),
+    event: &str,
+    check: fn(&mut G, &mut C) -> bool,
+) -> bool {
     if let Some((id, tick)) = TRACED_MOB.get() {
-        eprintln!("GOALTRACE {id} {tick} {event} {} {}", state(mob), goal.trace_name());
+        eprintln!(
+            "GOALTRACE {id} {tick} {event} {} {}",
+            state(mob),
+            goal.trace_name()
+        );
     }
     check(goal, mob)
 }

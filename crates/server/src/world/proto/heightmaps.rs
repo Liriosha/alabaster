@@ -3,7 +3,6 @@ use calcite_world::{Chunk, HeightmapKind};
 
 use crate::world::chunk_map::ChunkStatus;
 
-
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Heightmap {
     WorldSurfaceWg,
@@ -33,7 +32,11 @@ impl Heightmap {
     ];
 
     pub fn after(status: ChunkStatus) -> &'static [Heightmap] {
-        if status >= ChunkStatus::Terrain { &FINAL } else { &WORLDGEN }
+        if status >= ChunkStatus::Terrain {
+            &FINAL
+        } else {
+            &WORLDGEN
+        }
     }
 
     pub fn key(self) -> &'static str {
@@ -62,7 +65,9 @@ impl Heightmap {
             Heightmap::WorldSurfaceWg | Heightmap::WorldSurface => !state.is_air(),
             Heightmap::OceanFloorWg | Heightmap::OceanFloor => state.blocks_motion_in_heightmap(),
             Heightmap::MotionBlocking => state.blocks_motion_in_heightmap() || state.has_fluid(),
-            Heightmap::MotionBlockingNoLeaves => state.blocks_motion_in_heightmap_no_leaves() || state.has_fluid(),
+            Heightmap::MotionBlockingNoLeaves => {
+                state.blocks_motion_in_heightmap_no_leaves() || state.has_fluid()
+            }
         }
     }
 
@@ -71,7 +76,9 @@ impl Heightmap {
             .sections
             .iter()
             .rposition(|section| !section.has_only_air())
-            .map_or(chunk.min_y, |section| chunk.min_y + section as i32 * 16 + 16);
+            .map_or(chunk.min_y, |section| {
+                chunk.min_y + section as i32 * 16 + 16
+            });
         let packing = chunk.height_packing();
         let mut longs = vec![0; packing.longs()];
         for z in 0..16 {

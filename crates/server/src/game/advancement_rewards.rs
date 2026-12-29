@@ -11,8 +11,8 @@ use super::scoreboard::Scoreboard;
 use super::{Game, Listener, Shared};
 use crate::messages::ConnectionId;
 
-
-type RewardStep = fn(&mut PlayListener, &Outbox, &Shared, &Scoreboard, &PendingReward, &mut Vec<Broadcast>);
+type RewardStep =
+    fn(&mut PlayListener, &Outbox, &Shared, &Scoreboard, &PendingReward, &mut Vec<Broadcast>);
 
 impl Game {
     pub(in crate::game) fn grant_pending_rewards(&mut self, id: ConnectionId) {
@@ -55,7 +55,14 @@ impl Game {
             return;
         };
         let mut announcements = Vec::new();
-        step(player, &peer.commands, &self.shared, &self.scoreboard, reward, &mut announcements);
+        step(
+            player,
+            &peer.commands,
+            &self.shared,
+            &self.scoreboard,
+            reward,
+            &mut announcements,
+        );
         self.announce(id, &announcements);
         self.grant_pending_rewards(id);
     }
@@ -70,11 +77,22 @@ impl Game {
             let Some(this) = self.loot_facts(crate::game::commands::Target::Player(id)) else {
                 return;
             };
-            let mut receiver = EntityParams { this, ..EntityParams::default() };
+            let mut receiver = EntityParams {
+                this,
+                ..EntityParams::default()
+            };
             self.resolve_loot_texts(&mut receiver);
             let drops = match nested {
-                NestedTable::Named(name) => crate::uncaught::uncaught(self.shared.world.levels[level].chest_loot(&calcite_loot::loot_table_or_empty(name), origin, Some(&receiver))),
-                NestedTable::Inline(table) => crate::uncaught::uncaught(self.shared.world.levels[level].chest_loot(table, origin, Some(&receiver))),
+                NestedTable::Named(name) => {
+                    crate::uncaught::uncaught(self.shared.world.levels[level].chest_loot(
+                        &calcite_loot::loot_table_or_empty(name),
+                        origin,
+                        Some(&receiver),
+                    ))
+                }
+                NestedTable::Inline(table) => crate::uncaught::uncaught(
+                    self.shared.world.levels[level].chest_loot(table, origin, Some(&receiver)),
+                ),
             };
             for mut stack in drops {
                 let Some(player) = self.player_mut(id) else {
@@ -117,6 +135,12 @@ fn reward_recipes(
     announcements: &mut Vec<Broadcast>,
 ) {
     let data = recipes();
-    let rewarded: Vec<u16> = reward.definition().rewards.recipes.iter().filter_map(|name| data.id_of(name)).collect();
+    let rewarded: Vec<u16> = reward
+        .definition()
+        .rewards
+        .recipes
+        .iter()
+        .filter_map(|name| data.id_of(name))
+        .collect();
     player.award_recipes(commands, shared, board, &rewarded, announcements);
 }

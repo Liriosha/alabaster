@@ -45,11 +45,17 @@ impl CommandStorage {
         let saved = saved?;
         let entry = |path: &str, contents: &Tag| {
             if !identifier::valid_path(path) {
-                return Err(format!("Invalid string to use as a resource path element: {path}"));
+                return Err(format!(
+                    "Invalid string to use as a resource path element: {path}"
+                ));
             }
-            map(contents).into_result().map(|_| (path.to_owned(), contents.clone()))
+            map(contents)
+                .into_result()
+                .map(|_| (path.to_owned(), contents.clone()))
         };
-        let decoded = field(saved, CONTENTS, |tag| map(tag).flat_map(|contents| map_result(decode_map(contents, entry))));
+        let decoded = field(saved, CONTENTS, |tag| {
+            map(tag).flat_map(|contents| map_result(decode_map(contents, entry)))
+        });
         let (problem, contents) = match decoded {
             DataResult::Success(contents) => (None, Some(contents)),
             DataResult::Error(message, contents) => (Some(message.render()), contents),
@@ -59,7 +65,13 @@ impl CommandStorage {
             for (path, contents) in contents {
                 storage.insert(path, contents);
             }
-            self.containers.insert(namespace.to_owned(), Container { storage, dirty: false });
+            self.containers.insert(
+                namespace.to_owned(),
+                Container {
+                    storage,
+                    dirty: false,
+                },
+            );
         }
         problem
     }
@@ -87,7 +99,9 @@ impl CommandStorage {
         if contents.is_empty() {
             container.storage.remove(path);
         } else {
-            container.storage.insert(path.to_owned(), Tag::Compound(contents));
+            container
+                .storage
+                .insert(path.to_owned(), Tag::Compound(contents));
         }
         container.dirty = true;
     }
@@ -108,8 +122,16 @@ impl CommandStorage {
                 continue;
             }
             let mut data = Compound::new();
-            data.insert(CONTENTS.to_owned(), Tag::Compound(container.storage.clone()));
-            results.push(write_named_saved_data(&self.folder, namespace, COMMAND_STORAGE_FILE, data));
+            data.insert(
+                CONTENTS.to_owned(),
+                Tag::Compound(container.storage.clone()),
+            );
+            results.push(write_named_saved_data(
+                &self.folder,
+                namespace,
+                COMMAND_STORAGE_FILE,
+                data,
+            ));
         }
         results
     }

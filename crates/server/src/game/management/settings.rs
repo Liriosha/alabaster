@@ -22,7 +22,11 @@ impl Game {
             Some(name) => (name, true),
             None => (setting, false),
         };
-        Some(if set { self.change_setting(name, call) } else { self.read_setting(name) })
+        Some(if set {
+            self.change_setting(name, call)
+        } else {
+            self.read_setting(name)
+        })
     }
 
     fn read_setting(&self, name: &str) -> Answer {
@@ -56,34 +60,57 @@ impl Game {
         match name {
             "difficulty" => {
                 let difficulty = call.param(|input| choice(input, &DIFFICULTIES))? as u8;
-                call.log(&format!("Update difficulty from '{}' to '{}'", upper(&DIFFICULTIES, self.shared.difficulty()), upper(&DIFFICULTIES, difficulty)));
+                call.log(&format!(
+                    "Update difficulty from '{}' to '{}'",
+                    upper(&DIFFICULTIES, self.shared.difficulty()),
+                    upper(&DIFFICULTIES, difficulty)
+                ));
                 self.shared.properties.set_difficulty(difficulty);
                 self.force_difficulty();
             }
             "game_mode" => {
                 let mode = call.param(|input| choice(input, &GAME_MODES))? as u8;
-                call.log(&format!("Update game mode from '{}' to '{}'", upper(&GAME_MODES, self.shared.properties.game_mode), upper(&GAME_MODES, mode)));
+                call.log(&format!(
+                    "Update game mode from '{}' to '{}'",
+                    upper(&GAME_MODES, self.shared.properties.game_mode),
+                    upper(&GAME_MODES, mode)
+                ));
                 self.shared.properties.set_game_mode(mode);
                 self.shared.settings.default_game_mode = mode;
                 self.enforce_game_type();
             }
             "motd" => {
                 let motd = call.param(read_string)?.to_owned();
-                call.log(&format!("Update MOTD from '{}' to '{motd}'", self.shared.properties.motd));
+                call.log(&format!(
+                    "Update MOTD from '{}' to '{motd}'",
+                    self.shared.properties.motd
+                ));
                 self.shared.properties.set_motd(&motd);
             }
             "operator_user_permission_level" => {
                 let level = call.param(read_int)?.clamp(0, MAX_LEVEL) as u8;
-                let old = PERMISSION_LEVELS[usize::from(self.shared.properties.op_permission_level)];
-                call.log(&format!("Update operator user permission level from permission level: {old} to {}", PERMISSION_LEVELS[usize::from(level)]));
+                let old =
+                    PERMISSION_LEVELS[usize::from(self.shared.properties.op_permission_level)];
+                call.log(&format!(
+                    "Update operator user permission level from permission level: {old} to {}",
+                    PERMISSION_LEVELS[usize::from(level)]
+                ));
                 self.shared.properties.set_op_permission_level(level);
             }
             "status_heartbeat_interval" => {
                 let seconds = call.param(read_int)?;
-                let scheduled = self.shared.notifier.hub().is_some_and(|hub| hub.schedule_heartbeat(seconds));
+                let scheduled = self
+                    .shared
+                    .notifier
+                    .hub()
+                    .is_some_and(|hub| hub.schedule_heartbeat(seconds));
                 if scheduled {
-                    self.shared.properties.set_status_heartbeat_interval(seconds);
-                    call.log(&format!("Updated status heartbeat interval from {seconds} to {seconds}"));
+                    self.shared
+                        .properties
+                        .set_status_heartbeat_interval(seconds);
+                    call.log(&format!(
+                        "Updated status heartbeat interval from {seconds} to {seconds}"
+                    ));
                 } else {
                     call.log(&format!("The heartbeat interval was not updated to the new value of {seconds} seconds as the json rpc server is null or a pre-existing heartbeat failed to get canceled"));
                 }
@@ -138,12 +165,18 @@ impl Game {
             }
             "accept_transfers" => {
                 properties.set_accepts_transfers(value);
-                self.shared.live.accepts_transfers.store(value, Ordering::Relaxed);
+                self.shared
+                    .live
+                    .accepts_transfers
+                    .store(value, Ordering::Relaxed);
             }
             "hide_online_players" => properties.set_hide_online_players(value),
             _ => {
                 properties.set_enable_status(value);
-                self.shared.live.replies_to_status.store(value, Ordering::Relaxed);
+                self.shared
+                    .live
+                    .replies_to_status
+                    .store(value, Ordering::Relaxed);
             }
         }
     }
@@ -152,12 +185,26 @@ impl Game {
         let properties = &self.shared.properties;
         match name {
             "max_players" => ("max players", properties.max_players, ""),
-            "pause_when_empty_seconds" => ("pause when empty", properties.pause_when_empty_seconds, " seconds"),
-            "player_idle_timeout" => ("player idle timeout", properties.player_idle_timeout, " minutes"),
-            "spawn_protection_radius" => ("spawn protection radius", properties.spawn_protection, ""),
+            "pause_when_empty_seconds" => (
+                "pause when empty",
+                properties.pause_when_empty_seconds,
+                " seconds",
+            ),
+            "player_idle_timeout" => (
+                "player idle timeout",
+                properties.player_idle_timeout,
+                " minutes",
+            ),
+            "spawn_protection_radius" => {
+                ("spawn protection radius", properties.spawn_protection, "")
+            }
             "view_distance" => ("view distance", properties.view_distance, ""),
             "simulation_distance" => ("simulation distance", properties.simulation_distance, ""),
-            _ => ("entity broadcast range percentage", properties.entity_broadcast_range_percentage, "%"),
+            _ => (
+                "entity broadcast range percentage",
+                properties.entity_broadcast_range_percentage,
+                "%",
+            ),
         }
     }
 

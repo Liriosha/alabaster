@@ -7,10 +7,10 @@ use super::super::super::scoreboard::{Holder, Objective};
 use super::super::arguments::{double, identifier, nbt_path};
 use super::super::bossbar::bar;
 use super::super::data::Accessor;
+use super::super::execution::Sink;
 use super::super::message::CommandError;
 use super::super::nbt_path::NbtPath;
 use super::super::scoreboard::read_only_failure;
-use super::super::execution::Sink;
 use super::super::source::Sources;
 use super::super::{Ctx, Modifier};
 use crate::game::Game;
@@ -64,7 +64,11 @@ pub struct DataStore {
 
 impl DataStore {
     fn tag(&self, success: bool, result: i32) -> Tag {
-        let value = if self.result { result } else { i32::from(success) };
+        let value = if self.result {
+            result
+        } else {
+            i32::from(success)
+        };
         let scaled = f64::from(value) * self.scale;
         match self.number {
             INT => Tag::Int(scaled as i32),
@@ -81,20 +85,47 @@ pub fn modifiers() -> Vec<(String, Modifier)> {
     let mut list = Vec::new();
     for holder in HOLDERS {
         for (number, result, success) in NUMBERS {
-            list.push((format!("execute store result {holder} target path {number} scale"), result));
-            list.push((format!("execute store success {holder} target path {number} scale"), success));
+            list.push((
+                format!("execute store result {holder} target path {number} scale"),
+                result,
+            ));
+            list.push((
+                format!("execute store success {holder} target path {number} scale"),
+                success,
+            ));
         }
     }
-    list.push(("execute store result score targets objective".to_owned(), store_score::<true>));
-    list.push(("execute store success score targets objective".to_owned(), store_score::<false>));
-    list.push(("execute store result bossbar id value".to_owned(), store_bar::<true, true>));
-    list.push(("execute store result bossbar id max".to_owned(), store_bar::<true, false>));
-    list.push(("execute store success bossbar id value".to_owned(), store_bar::<false, true>));
-    list.push(("execute store success bossbar id max".to_owned(), store_bar::<false, false>));
+    list.push((
+        "execute store result score targets objective".to_owned(),
+        store_score::<true>,
+    ));
+    list.push((
+        "execute store success score targets objective".to_owned(),
+        store_score::<false>,
+    ));
+    list.push((
+        "execute store result bossbar id value".to_owned(),
+        store_bar::<true, true>,
+    ));
+    list.push((
+        "execute store result bossbar id max".to_owned(),
+        store_bar::<true, false>,
+    ));
+    list.push((
+        "execute store success bossbar id value".to_owned(),
+        store_bar::<false, true>,
+    ));
+    list.push((
+        "execute store success bossbar id max".to_owned(),
+        store_bar::<false, false>,
+    ));
     list
 }
 
-fn store_bar<const RESULT: bool, const VALUE: bool>(game: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
+fn store_bar<const RESULT: bool, const VALUE: bool>(
+    game: &mut Game,
+    context: &Ctx,
+) -> Result<Sources, CommandError> {
     bar(game, context)?;
     let store = Store::BossBar {
         result: RESULT,
@@ -106,7 +137,10 @@ fn store_bar<const RESULT: bool, const VALUE: bool>(game: &mut Game, context: &C
     Ok(smallvec::smallvec![Rc::new(source)])
 }
 
-fn store_score<const RESULT: bool>(game: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
+fn store_score<const RESULT: bool>(
+    game: &mut Game,
+    context: &Ctx,
+) -> Result<Sources, CommandError> {
     let holders = game.score_holders(context, TARGETS, true)?;
     let objective = game.objective_named(context, OBJECTIVE)?.clone();
     let store = Store::Score {
@@ -120,7 +154,10 @@ fn store_score<const RESULT: bool>(game: &mut Game, context: &Ctx) -> Result<Sou
     Ok(smallvec::smallvec![Rc::new(source)])
 }
 
-fn store<const RESULT: bool, const NUMBER: usize>(game: &mut Game, context: &Ctx) -> Result<Sources, CommandError> {
+fn store<const RESULT: bool, const NUMBER: usize>(
+    game: &mut Game,
+    context: &Ctx,
+) -> Result<Sources, CommandError> {
     let store = Store::Data(DataStore {
         result: RESULT,
         accessor: game.accessor(context, TARGET)?,
@@ -134,11 +171,21 @@ fn store<const RESULT: bool, const NUMBER: usize>(game: &mut Game, context: &Ctx
 }
 
 impl Game {
-    pub(in crate::game) fn store_result(&mut self, store: &Store, success: bool, result: i32) -> Result<(), CommandError> {
+    pub(in crate::game) fn store_result(
+        &mut self,
+        store: &Store,
+        success: bool,
+        result: i32,
+    ) -> Result<(), CommandError> {
         match store {
             Store::Data(store) => {
                 let value = store.tag(success, result);
-                let stored = self.change_data(&store.accessor, (Some(&store.path), false), store.path.children_only(), |data| store.path.set(data, Cow::Owned(value)).map(|_| 1));
+                let stored = self.change_data(
+                    &store.accessor,
+                    (Some(&store.path), false),
+                    store.path.children_only(),
+                    |data| store.path.set(data, Cow::Owned(value)).map(|_| 1),
+                );
                 if let Err(error) = stored
                     && error.message.exception.is_some()
                 {
@@ -151,12 +198,22 @@ impl Game {
                 objective,
                 serial,
             } => {
-                let value = if *stores_result { result } else { i32::from(success) };
+                let value = if *stores_result {
+                    result
+                } else {
+                    i32::from(success)
+                };
                 let mut packets = Vec::new();
                 let current = self.scoreboard.objective_serial(&objective.name) == *serial;
                 let stored = holders.iter().try_for_each(|holder| match serial {
-                    Some(serial) if !current => self.scoreboard.set_orphan(holder, *serial, objective, value),
-                    _ => self.scoreboard.access(holder, &objective.name, false).set(&mut self.scoreboard, value, &mut packets),
+                    Some(serial) if !current => self
+                        .scoreboard
+                        .set_orphan(holder, *serial, objective, value),
+                    _ => self.scoreboard.access(holder, &objective.name, false).set(
+                        &mut self.scoreboard,
+                        value,
+                        &mut packets,
+                    ),
                 });
                 self.scoreboard_packets(packets);
                 stored.map_err(read_only_failure)?;
@@ -166,7 +223,11 @@ impl Game {
                 id,
                 into_value,
             } => {
-                let value = if *stores_result { result } else { i32::from(success) };
+                let value = if *stores_result {
+                    result
+                } else {
+                    i32::from(success)
+                };
                 let mut out = Vec::new();
                 self.boss_bars.change(id, |bar| {
                     if *into_value {

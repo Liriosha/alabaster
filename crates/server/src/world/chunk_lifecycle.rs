@@ -7,9 +7,9 @@ use super::chunk_map::{ChunkStatus, Step};
 use super::generation::OriginalMobs;
 use calcite_nbt::Compound;
 
+use super::chunk_link::ChunkLink;
 use super::loader::load_entities;
 use super::proto::Proto;
-use super::chunk_link::ChunkLink;
 use super::workers::{Background, Crashes};
 use super::{Level, LoadedEntities, Slot, World};
 
@@ -30,7 +30,12 @@ impl World {
 
     fn keep_entity_read(&mut self, EntityRead { level, pos, nbt }: EntityRead) {
         let entities = load_entities(nbt, pos.0, pos.1, &self.levels[level].reporter);
-        self.loaded_entities.push(LoadedEntities { level, chunk: pos, stored: entities.is_some(), entities: entities.unwrap_or_default() });
+        self.loaded_entities.push(LoadedEntities {
+            level,
+            chunk: pos,
+            stored: entities.is_some(),
+            entities: entities.unwrap_or_default(),
+        });
     }
 
     pub fn poll_background(&mut self) -> Option<Vec<LoadedEntities>> {
@@ -82,7 +87,14 @@ impl World {
         let mobs = self.original_mobs();
         let seed = self.seed;
         for (index, level) in self.levels.iter_mut().enumerate() {
-            level.attach(ChunkLink::new(index, self.workers.sender(), io.clone(), self.workers.results(), mobs, seed));
+            level.attach(ChunkLink::new(
+                index,
+                self.workers.sender(),
+                io.clone(),
+                self.workers.results(),
+                mobs,
+                seed,
+            ));
         }
     }
 
@@ -116,7 +128,11 @@ impl World {
             level.chunk_map.purge_tickets();
         }
         level.chunk_map.stage_player_tickets();
-        if level.generator.worldgen().is_some_and(|worldgen| worldgen.trim_idle_caches()) {
+        if level
+            .generator
+            .worldgen()
+            .is_some_and(|worldgen| worldgen.trim_idle_caches())
+        {
             self.templates.lock().forget_reloadable();
         }
         let mobs = self.original_mobs();
@@ -161,7 +177,8 @@ impl World {
             for pos in held {
                 self.levels[index].sync_column_light(pos);
             }
-            let mut protos: Vec<((i32, i32), Box<Proto>)> = self.levels[index].protos.drain().collect();
+            let mut protos: Vec<((i32, i32), Box<Proto>)> =
+                self.levels[index].protos.drain().collect();
             protos.sort_unstable_by_key(|(pos, _)| *pos);
             for (pos, proto) in protos {
                 if let Some(job) = self.levels[index].proto_job(index, pos, proto, game_time) {
@@ -208,12 +225,21 @@ impl Level {
         job
     }
 
-    fn proto_job(&mut self, level: usize, pos: (i32, i32), proto: Box<Proto>, game_time: i64) -> Option<SaveJob> {
+    fn proto_job(
+        &mut self,
+        level: usize,
+        pos: (i32, i32),
+        proto: Box<Proto>,
+        game_time: i64,
+    ) -> Option<SaveJob> {
         if !proto.unsaved {
             return None;
         }
         let full = proto.status == ChunkStatus::Full;
-        if !full && (self.saving.existing_chunk_full(pos) || proto.status == ChunkStatus::Empty && !self.structures.has_valid_start(pos)) {
+        if !full
+            && (self.saving.existing_chunk_full(pos)
+                || proto.status == ChunkStatus::Empty && !self.structures.has_valid_start(pos))
+        {
             return None;
         }
         self.saving.mark_stored(pos, full);

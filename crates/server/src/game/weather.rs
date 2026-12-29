@@ -1,5 +1,5 @@
-use calcite_math::JavaFloat;
 use calcite_data::game_rule_ids::ADVANCE_WEATHER;
+use calcite_math::JavaFloat;
 use calcite_protocol::play;
 use calcite_random::{LegacyRandom, RandomSource};
 use calcite_world::Weather;
@@ -21,7 +21,11 @@ pub fn sample(random: &mut LegacyRandom, (min, max): (i32, i32)) -> i32 {
 }
 
 fn step(level: f32, rising: bool) -> f32 {
-    let moved = if rising { level + LEVEL_STEP } else { level - LEVEL_STEP };
+    let moved = if rising {
+        level + LEVEL_STEP
+    } else {
+        level - LEVEL_STEP
+    };
     moved.java_clamp(0.0, 1.0)
 }
 
@@ -44,7 +48,14 @@ fn advance_timers(weather: &mut Weather, random: &mut LegacyRandom) {
                 thundering = !thundering;
             }
         } else {
-            thunder_time = sample(random, if thundering { THUNDER_DURATION } else { THUNDER_DELAY });
+            thunder_time = sample(
+                random,
+                if thundering {
+                    THUNDER_DURATION
+                } else {
+                    THUNDER_DELAY
+                },
+            );
         }
         if rain_time > 0 {
             rain_time -= 1;
@@ -55,7 +66,13 @@ fn advance_timers(weather: &mut Weather, random: &mut LegacyRandom) {
             rain_time = sample(random, if raining { RAIN_DURATION } else { RAIN_DELAY });
         }
     }
-    weather.set(clear_weather_time, rain_time, thunder_time, raining, thundering);
+    weather.set(
+        clear_weather_time,
+        rain_time,
+        thunder_time,
+        raining,
+        thundering,
+    );
 }
 
 impl Game {
@@ -84,12 +101,23 @@ impl Game {
         }
         let mut everyone = Vec::new();
         if was_raining != sky.is_raining() {
-            everyone.push(play::game_event(if was_raining { STOP_RAINING } else { START_RAINING }, 0.0));
+            everyone.push(play::game_event(
+                if was_raining {
+                    STOP_RAINING
+                } else {
+                    START_RAINING
+                },
+                0.0,
+            ));
             everyone.push(play::game_event(RAIN_LEVEL_CHANGE, sky.rain));
             everyone.push(play::game_event(THUNDER_LEVEL_CHANGE, sky.thunder));
         }
         for (id, player) in self.in_game() {
-            let local: &[Vec<u8>] = if player.level_index() == index { &in_level } else { &[] };
+            let local: &[Vec<u8>] = if player.level_index() == index {
+                &in_level
+            } else {
+                &[]
+            };
             for packet in local.iter().chain(&everyone) {
                 send(&self.peers[&id].commands, packet.clone());
             }

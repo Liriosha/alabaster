@@ -13,9 +13,9 @@ use calcite_protocol::{Reader, login, write_varint};
 
 use super::clock;
 use super::intention;
+use super::join::information;
 use super::normalize::brand_unnamed;
 use super::tape::on_vanilla;
-use super::join::information;
 use super::waits::{JOIN, RESPONSE};
 
 pub const GROUP: &str = "configuration-tasks";
@@ -29,7 +29,10 @@ pub const PROPERTIES: &str = concat!(
     "bug-report-link=https://example.com/bugs\n",
 );
 pub const FILES: &[(&str, &str)] = &[
-    ("codeofconduct/en_us.txt", "Be kind.\n\u{a7}cNo griefing.\nHave fun!"),
+    (
+        "codeofconduct/en_us.txt",
+        "Be kind.\n\u{a7}cNo griefing.\nHave fun!",
+    ),
     ("codeofconduct/FR_fr.txt", "Soyez gentil."),
     ("codeofconduct/notes.md", "Not a code of conduct."),
 ];
@@ -57,21 +60,64 @@ struct Bot {
 }
 
 const BOTS: [Bot; 6] = [
-    Bot { name: "Agreeable", language: "fr_fr", accept_conduct: true, pack_answers: LOADED_PACK, linger: SETTLED },
-    Bot { name: "Refuser", language: "en_us", accept_conduct: true, pack_answers: &[DECLINED], linger: SETTLED },
-    Bot { name: "Stranger", language: "xx_xx", accept_conduct: true, pack_answers: &[ACCEPTED, FAILED_DOWNLOAD], linger: SETTLED },
-    Bot { name: "Leaver", language: "en_us", accept_conduct: false, pack_answers: &[], linger: SETTLED },
-    Bot { name: "Hasty", language: "en_us", accept_conduct: true, pack_answers: LOADED_PACK, linger: Linger::FirstTick },
-    Bot { name: "Brief", language: "en_us", accept_conduct: true, pack_answers: LOADED_PACK, linger: Linger::For(Duration::from_millis(500)) },
+    Bot {
+        name: "Agreeable",
+        language: "fr_fr",
+        accept_conduct: true,
+        pack_answers: LOADED_PACK,
+        linger: SETTLED,
+    },
+    Bot {
+        name: "Refuser",
+        language: "en_us",
+        accept_conduct: true,
+        pack_answers: &[DECLINED],
+        linger: SETTLED,
+    },
+    Bot {
+        name: "Stranger",
+        language: "xx_xx",
+        accept_conduct: true,
+        pack_answers: &[ACCEPTED, FAILED_DOWNLOAD],
+        linger: SETTLED,
+    },
+    Bot {
+        name: "Leaver",
+        language: "en_us",
+        accept_conduct: false,
+        pack_answers: &[],
+        linger: SETTLED,
+    },
+    Bot {
+        name: "Hasty",
+        language: "en_us",
+        accept_conduct: true,
+        pack_answers: LOADED_PACK,
+        linger: Linger::FirstTick,
+    },
+    Bot {
+        name: "Brief",
+        language: "en_us",
+        accept_conduct: true,
+        pack_answers: LOADED_PACK,
+        linger: Linger::For(Duration::from_millis(500)),
+    },
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     let mut failures = Vec::new();
     for bot in &BOTS {
-        let left = on_vanilla(vanilla, &format!("{GROUP} {}", bot.name), || converse(vanilla, bot));
+        let left = on_vanilla(vanilla, &format!("{GROUP} {}", bot.name), || {
+            converse(vanilla, bot)
+        });
         let right = converse(ours, bot);
         if left != right {
-            failures.push(format!("{GROUP} {}: the configuration differs\n  vanilla:\n    {}\n  ours:\n    {}", bot.name, left.join("\n    "), right.join("\n    ")));
+            failures.push(format!(
+                "{GROUP} {}: the configuration differs\n  vanilla:\n    {}\n  ours:\n    {}",
+                bot.name,
+                left.join("\n    "),
+                right.join("\n    ")
+            ));
         }
     }
     failures
@@ -97,12 +143,19 @@ fn pack_answer(push: &[u8], action: i32) -> Vec<u8> {
 fn converse(address: SocketAddr, bot: &Bot) -> Vec<String> {
     let mut transcript = Vec::new();
     let mut client = Client::connect(address).expect("server accepts connections");
-    client.send(&intention(PROTOCOL_VERSION, Intent::Login)).expect("handshake sent");
-    client.send(&login::hello(bot.name, 0).expect("short name")).expect("hello sent");
+    client
+        .send(&intention(PROTOCOL_VERSION, Intent::Login))
+        .expect("handshake sent");
+    client
+        .send(&login::hello(bot.name, 0).expect("short name"))
+        .expect("hello sent");
     let mut configuring = false;
     let mut playing = false;
     loop {
-        let packet = match client.next(clock::scaled(address, RESPONSE)).expect("socket works") {
+        let packet = match client
+            .next(clock::scaled(address, RESPONSE))
+            .expect("socket works")
+        {
             Event::Packet(packet) => packet,
             other => {
                 transcript.push(format!("{other:?}"));
@@ -111,7 +164,14 @@ fn converse(address: SocketAddr, bot: &Bot) -> Vec<String> {
         };
         let id = Reader::new(&packet).varint().expect("packet id");
         if playing {
-            transcript.push(format!("play {}", if id == play_out::LOGIN { "login".to_owned() } else { hex(&packet) }));
+            transcript.push(format!(
+                "play {}",
+                if id == play_out::LOGIN {
+                    "login".to_owned()
+                } else {
+                    hex(&packet)
+                }
+            ));
             linger(&mut client, &bot.linger, address);
             return transcript;
         }
@@ -126,7 +186,9 @@ fn converse(address: SocketAddr, bot: &Bot) -> Vec<String> {
                     client.finish_login(&packet).expect("acknowledgement sent");
                     let mut info = information();
                     info.language = bot.language.to_owned();
-                    client.send(&configuration::client_information(&info).expect("short")).expect("information sent");
+                    client
+                        .send(&configuration::client_information(&info).expect("short"))
+                        .expect("information sent");
                 }
                 _ => transcript.push(format!("login {}", hex(&packet))),
             }
@@ -135,7 +197,9 @@ fn converse(address: SocketAddr, bot: &Bot) -> Vec<String> {
         match id {
             configuration_out::KEEP_ALIVE => {
                 let challenge = Reader::new(&packet[1..]).i64().expect("challenge");
-                client.send(&configuration::keep_alive_reply(challenge)).expect("keep-alive answered");
+                client
+                    .send(&configuration::keep_alive_reply(challenge))
+                    .expect("keep-alive answered");
             }
             configuration_out::SELECT_KNOWN_PACKS => {
                 let mut reply = packet.clone();
@@ -148,17 +212,23 @@ fn converse(address: SocketAddr, bot: &Bot) -> Vec<String> {
                 if !bot.accept_conduct {
                     return transcript;
                 }
-                client.send(&framed(configuration_in::ACCEPT_CODE_OF_CONDUCT, &[])).expect("conduct accepted");
+                client
+                    .send(&framed(configuration_in::ACCEPT_CODE_OF_CONDUCT, &[]))
+                    .expect("conduct accepted");
             }
             configuration_out::RESOURCE_PACK_PUSH => {
                 transcript.push(format!("pack {}", hex(&packet)));
                 for action in bot.pack_answers {
-                    client.send(&pack_answer(&packet, *action)).expect("pack answered");
+                    client
+                        .send(&pack_answer(&packet, *action))
+                        .expect("pack answered");
                 }
             }
             configuration_out::FINISH_CONFIGURATION => {
                 transcript.push("finish configuration".to_owned());
-                client.send(&configuration::finish_configuration_reply()).expect("configuration finished");
+                client
+                    .send(&configuration::finish_configuration_reply())
+                    .expect("configuration finished");
                 playing = true;
             }
             _ => transcript.push(brand_unnamed(&packet)),
@@ -186,7 +256,10 @@ fn linger(client: &mut Client, linger: &Linger, address: SocketAddr) {
         }
         Linger::For(duration) => {
             let until = Instant::now() + clock::scaled(address, *duration);
-            while let Some(left) = until.checked_duration_since(Instant::now()).filter(|left| !left.is_zero()) {
+            while let Some(left) = until
+                .checked_duration_since(Instant::now())
+                .filter(|left| !left.is_zero())
+            {
                 if !matches!(client.next(left), Ok(Event::Packet(_))) {
                     return;
                 }

@@ -3,10 +3,10 @@ use std::net::SocketAddr;
 use calcite_protocol::play;
 
 use super::block_entities;
-use super::redstone;
 use super::commands::{run, suggest};
 use super::join::Session;
 use super::players::OPERATOR;
+use super::redstone;
 use super::scenario::compare_scenarios;
 use super::waits::STEP;
 
@@ -300,7 +300,12 @@ const FAR_COMMANDS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "block commands", &[(OPERATOR, commands)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "block commands",
+        &[(OPERATOR, commands)],
+    )
 }
 
 pub fn compare_chunks(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
@@ -314,7 +319,13 @@ pub fn compare_chunks(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 
 fn commands(session: &mut Session) {
     session.transcript.confirm_teleports = true;
-    run(session, &["gamerule random_tick_speed 0", "scoreboard objectives add blocks dummy"]);
+    run(
+        session,
+        &[
+            "gamerule random_tick_speed 0",
+            "scoreboard objectives add blocks dummy",
+        ],
+    );
     run(session, SETBLOCK_COMMANDS);
     run(session, WALL_UNDER_BAMBOO);
     run(session, FILL_COMMANDS);
@@ -334,7 +345,10 @@ fn palettes(session: &mut Session) {
     run(session, block_entities::UNDERGROUND);
     let notes = note_blocks();
     for (index, batch) in notes.chunks(NOTES_PER_STEP).enumerate() {
-        let packets: Vec<Vec<u8>> = batch.iter().map(|command| play::chat_command(command)).collect();
+        let packets: Vec<Vec<u8>> = batch
+            .iter()
+            .map(|command| play::chat_command(command))
+            .collect();
         session.burst(&format!("note blocks {index}"), &packets);
     }
 }
@@ -346,7 +360,17 @@ fn watch(session: &mut Session) {
 const NOTES_PER_STEP: usize = 20;
 const KEEP_LOADED: &str = "forceload add -32 -32 31 31";
 const NOTE_INSTRUMENTS: [&str; 11] = [
-    "harp", "basedrum", "snare", "hat", "bass", "flute", "bell", "guitar", "chime", "xylophone", "iron_xylophone",
+    "harp",
+    "basedrum",
+    "snare",
+    "hat",
+    "bass",
+    "flute",
+    "bell",
+    "guitar",
+    "chime",
+    "xylophone",
+    "iron_xylophone",
 ];
 const NOTES: i32 = 25;
 
@@ -356,7 +380,9 @@ fn note_blocks() -> Vec<String> {
         for note in 0..NOTES {
             let slot = index as i32 * NOTES + note;
             let (x, z, y) = (16 + slot % 16, 16 + slot / 16 % 16, -63 + slot / 256);
-            commands.push(format!("setblock {x} {y} {z} note_block[instrument={instrument},note={note}] strict"));
+            commands.push(format!(
+                "setblock {x} {y} {z} note_block[instrument={instrument},note={note}] strict"
+            ));
         }
     }
     commands

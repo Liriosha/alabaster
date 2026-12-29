@@ -10,7 +10,8 @@ use super::orientation::{Orientation, SideBias};
 use super::wire::{is_wire, power};
 use super::{POWER, with_number};
 
-const TURNED_OFF_WHILE_TURNING_ON: &str = "Turning off wire while trying to turn it on. Should not happen.";
+const TURNED_OFF_WHILE_TURNING_ON: &str =
+    "Turning off wire while trying to turn it on. Should not happen.";
 
 #[derive(Default)]
 struct Evaluation {
@@ -55,12 +56,20 @@ fn wire_reaches(state: BlockState, direction: Direction) -> bool {
 }
 
 impl Level {
-    pub(super) fn experimental_power_strength(&mut self, wire: Block, initial: Pos, orientation: Option<Orientation>, shape_update_initial: bool) {
+    pub(super) fn experimental_power_strength(
+        &mut self,
+        wire: Block,
+        initial: Pos,
+        orientation: Option<Orientation>,
+        shape_update_initial: bool,
+    ) {
         let orientation = match orientation {
             Some(orientation) => orientation,
             None => self.random_orientation(),
         };
-        let orientation = orientation.with_up(Direction::Up).with_side_bias(SideBias::Left);
+        let orientation = orientation
+            .with_up(Direction::Up)
+            .with_side_bias(SideBias::Left);
         let mut evaluation = Evaluation::default();
         self.calculate_wire_changes(&mut evaluation, initial, orientation);
         let mut changed = Vec::with_capacity(evaluation.updated.len());
@@ -89,24 +98,44 @@ impl Level {
                 let neighbor = direction.relative(pos);
                 let neighbor_state = self.block(neighbor);
                 let neighbor_orientation = orientation.with_front_preserve_up(direction);
-                self.neighbor_changed_moved(neighbor_state, neighbor, wire, Some(neighbor_orientation), false);
+                self.neighbor_changed_moved(
+                    neighbor_state,
+                    neighbor,
+                    wire,
+                    Some(neighbor_orientation),
+                    false,
+                );
                 if !self.redstone_conductor(neighbor_state, neighbor) {
                     continue;
                 }
                 for onward in neighbor_orientation.directions() {
                     if onward != direction.opposite() {
-                        let onward_orientation = neighbor_orientation.with_front_preserve_up(onward);
-                        self.neighbor_changed_at(onward.relative(neighbor), wire, Some(onward_orientation));
+                        let onward_orientation =
+                            neighbor_orientation.with_front_preserve_up(onward);
+                        self.neighbor_changed_at(
+                            onward.relative(neighbor),
+                            wire,
+                            Some(onward_orientation),
+                        );
                     }
                 }
             }
         }
         if let Some(watched) = &mut self.redstone.wire_orientations {
-            watched.extend(changed.iter().map(|&(pos, orientation)| (pos, orientation.index())));
+            watched.extend(
+                changed
+                    .iter()
+                    .map(|&(pos, orientation)| (pos, orientation.index())),
+            );
         }
     }
 
-    fn calculate_wire_changes(&mut self, evaluation: &mut Evaluation, initial: Pos, orientation: Orientation) {
+    fn calculate_wire_changes(
+        &mut self,
+        evaluation: &mut Evaluation,
+        initial: Pos,
+        orientation: Orientation,
+    ) {
         let initial_state = self.block(initial);
         if is_wire(initial_state) {
             evaluation.set_power(initial, power(initial_state), orientation);
@@ -118,7 +147,10 @@ impl Level {
             let (orientation, old_power) = evaluation.entry(pos);
             let blocks = |pos: Pos| self.block(pos);
             let block_power = self.wire_block_signal(&blocks, pos);
-            let new_power = block_power.max(self.incoming_wire_signal(&blocks, pos, |wire, state| evaluation.wire_power(wire, state)));
+            let new_power =
+                block_power.max(self.incoming_wire_signal(&blocks, pos, |wire, state| {
+                    evaluation.wire_power(wire, state)
+                }));
             let power_to_set = if new_power < old_power {
                 if block_power > 0 && !evaluation.turn_on.contains(&pos) {
                     evaluation.turn_on.push_back(pos);
@@ -130,13 +162,22 @@ impl Level {
             if power_to_set != old_power {
                 evaluation.set_power(pos, power_to_set, orientation);
             }
-            self.propagate_wire_change(evaluation, pos, power_to_set, orientation, old_power > new_power);
+            self.propagate_wire_change(
+                evaluation,
+                pos,
+                power_to_set,
+                orientation,
+                old_power > new_power,
+            );
         }
         while let Some(pos) = evaluation.turn_on.pop_front() {
             let (orientation, old_power) = evaluation.entry(pos);
             let blocks = |pos: Pos| self.block(pos);
             let block_power = self.wire_block_signal(&blocks, pos);
-            let new_power = block_power.max(self.incoming_wire_signal(&blocks, pos, |wire, state| evaluation.wire_power(wire, state)));
+            let new_power =
+                block_power.max(self.incoming_wire_signal(&blocks, pos, |wire, state| {
+                    evaluation.wire_power(wire, state)
+                }));
             if new_power > old_power {
                 evaluation.set_power(pos, new_power, orientation);
             } else if new_power < old_power {
@@ -146,10 +187,23 @@ impl Level {
         }
     }
 
-    fn propagate_wire_change(&self, evaluation: &mut Evaluation, pos: Pos, new_power: i32, orientation: Orientation, allow_turning_off: bool) {
+    fn propagate_wire_change(
+        &self,
+        evaluation: &mut Evaluation,
+        pos: Pos,
+        new_power: i32,
+        orientation: Orientation,
+        allow_turning_off: bool,
+    ) {
         for horizontal in orientation.horizontal_directions() {
             let wire = horizontal.relative(pos);
-            self.enqueue_neighbor_wire(evaluation, wire, new_power, orientation.with_front(horizontal), allow_turning_off);
+            self.enqueue_neighbor_wire(
+                evaluation,
+                wire,
+                new_power,
+                orientation.with_front(horizontal),
+                allow_turning_off,
+            );
         }
         for vertical in orientation.vertical_directions() {
             let offset = vertical.relative(pos);
@@ -165,13 +219,26 @@ impl Level {
                 };
                 if reaches {
                     let wire = horizontal.relative(offset);
-                    self.enqueue_neighbor_wire(evaluation, wire, new_power, orientation.with_front(horizontal), allow_turning_off);
+                    self.enqueue_neighbor_wire(
+                        evaluation,
+                        wire,
+                        new_power,
+                        orientation.with_front(horizontal),
+                        allow_turning_off,
+                    );
                 }
             }
         }
     }
 
-    fn enqueue_neighbor_wire(&self, evaluation: &mut Evaluation, pos: Pos, from_power: i32, orientation: Orientation, allow_turning_off: bool) {
+    fn enqueue_neighbor_wire(
+        &self,
+        evaluation: &mut Evaluation,
+        pos: Pos,
+        from_power: i32,
+        orientation: Orientation,
+        allow_turning_off: bool,
+    ) {
         let state = self.block(pos);
         if !is_wire(state) {
             return;

@@ -7,7 +7,11 @@ use super::players::OPERATOR;
 use super::scenario::compare_scattered_scenarios;
 
 const SETTLE: Duration = Duration::from_millis(1500);
-const SETUP: &[&str] = &["gamerule mob_drops false", "give @s minecraft:dandelion", "tick freeze"];
+const SETUP: &[&str] = &[
+    "gamerule mob_drops false",
+    "give @s minecraft:dandelion",
+    "tick freeze",
+];
 const OPEN_AIR: &str = "summon bee ~6 ~2 ~1 {Silent:1b,Rotation:[0f,0f]}";
 const WALL: &str = "fill ~-4 ~-1 ~-3 ~-4 ~4 ~3 minecraft:stone";
 const WALLED: &str = "summon bee ~-8 ~1 ~ {Silent:1b,Rotation:[90f,0f]}";

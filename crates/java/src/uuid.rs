@@ -34,7 +34,11 @@ pub struct UuidKey {
 impl UuidKey {
     pub fn of(uuid: u128) -> UuidKey {
         let text = uuid_text(uuid);
-        UuidKey { uuid, hash: crate::string_hash(text.as_str()), text }
+        UuidKey {
+            uuid,
+            hash: crate::string_hash(text.as_str()),
+            text,
+        }
     }
 
     pub fn uuid(&self) -> u128 {
@@ -106,7 +110,9 @@ pub fn parse_uuid(text: &str) -> Result<u128, String> {
 pub fn checked_uuid(text: &str) -> Result<u128, UuidError> {
     let units: Vec<u16> = text.encode_utf16().collect();
     if units.len() == UUID_LENGTH
-        && DASH_POSITIONS.iter().all(|&position| units[position] == DASH)
+        && DASH_POSITIONS
+            .iter()
+            .all(|&position| units[position] == DASH)
         && let Some(uuid) = parse_canonical(&units)
     {
         return Ok(uuid);
@@ -119,7 +125,9 @@ fn parse_canonical(units: &[u16]) -> Option<u128> {
         .iter()
         .enumerate()
         .filter(|(index, _)| !DASH_POSITIONS.contains(index))
-        .try_fold(0_u128, |uuid, (_, &unit)| Some(uuid << 4 | u128::from(ascii_hex(unit)?)))
+        .try_fold(0_u128, |uuid, (_, &unit)| {
+            Some(uuid << 4 | u128::from(ascii_hex(unit)?))
+        })
 }
 
 fn ascii_hex(unit: u16) -> Option<u32> {
@@ -149,15 +157,25 @@ fn parse_loose(text: &str, units: &[u16]) -> Result<u128, UuidError> {
 
 fn parse_long(units: &[u16], begin: usize, end: usize) -> Result<i64, UuidError> {
     if begin == end {
-        return Err(UuidError::Number("For input string: \"\" under radix 16".to_owned()));
+        return Err(UuidError::Number(
+            "For input string: \"\" under radix 16".to_owned(),
+        ));
     }
     let digit_of = |unit: u16| crate::character::hex_digit(unit).map_or(-1, |digit| digit as i32);
     let mut index = begin;
     let first = units[index];
     index += 1;
-    let mut digit = if first != DASH && first != PLUS { digit_of(first) } else { SIGN };
+    let mut digit = if first != DASH && first != PLUS {
+        digit_of(first)
+    } else {
+        SIGN
+    };
     if digit >= 0 || digit == SIGN && end - begin > 1 {
-        let limit = if first != DASH { i64::MIN + 1 } else { i64::MIN };
+        let limit = if first != DASH {
+            i64::MIN + 1
+        } else {
+            i64::MIN
+        };
         let multiple_limit = limit / RADIX;
         let mut result = -i64::from(digit & 0xFF);
         let mut in_range = true;

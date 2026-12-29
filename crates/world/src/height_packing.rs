@@ -26,7 +26,11 @@ static PACKINGS: [HeightPacking; WIDTHS] = {
 impl HeightPacking {
     const fn of_width(bits: u32) -> HeightPacking {
         let per_long = u64::BITS / bits;
-        HeightPacking { bits, per_long, reciprocal: (1 << RECIPROCAL_BITS) / per_long + 1 }
+        HeightPacking {
+            bits,
+            per_long,
+            reciprocal: (1 << RECIPROCAL_BITS) / per_long + 1,
+        }
     }
 
     #[inline]
@@ -48,7 +52,9 @@ impl HeightPacking {
     #[inline]
     pub fn get(self, longs: &[u64], column: usize) -> u64 {
         let (long, shift) = self.place(column);
-        longs.get(long).map_or(0, |long| long >> shift & self.mask())
+        longs
+            .get(long)
+            .map_or(0, |long| long >> shift & self.mask())
     }
 
     pub fn set(self, longs: &mut [u64], column: usize, value: u64) {
@@ -63,10 +69,17 @@ impl HeightPacking {
             return false;
         }
         let value = self.get(longs, 0);
-        let filled = |entries: usize| (0..entries).fold(0, |word, entry| word | value << (entry * self.bits as usize));
+        let filled = |entries: usize| {
+            (0..entries).fold(0, |word, entry| {
+                word | value << (entry * self.bits as usize)
+            })
+        };
         let per_long = self.per_long as usize;
         let (whole, rest) = (filled(per_long), COLUMNS % per_long);
-        longs[..COLUMNS / per_long].iter().all(|&long| long == whole) && (rest == 0 || longs[COLUMNS / per_long] == filled(rest))
+        longs[..COLUMNS / per_long]
+            .iter()
+            .all(|&long| long == whole)
+            && (rest == 0 || longs[COLUMNS / per_long] == filled(rest))
     }
 
     fn mask(self) -> u64 {
@@ -83,7 +96,10 @@ mod tests {
         for packing in &PACKINGS[1..] {
             for column in 0..COLUMNS {
                 let per_long = 64 / packing.bits as usize;
-                assert_eq!(packing.place(column), (column / per_long, (column % per_long) as u32 * packing.bits));
+                assert_eq!(
+                    packing.place(column),
+                    (column / per_long, (column % per_long) as u32 * packing.bits)
+                );
             }
         }
     }

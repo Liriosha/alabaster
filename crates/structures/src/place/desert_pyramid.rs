@@ -12,9 +12,9 @@ use crate::place::Placing;
 use crate::place::builder::{Builder, UPDATE_CLIENTS};
 use crate::place::frame::Frame;
 use crate::place::scattered::{data, update_height_position_to_lowest_ground_height};
-use calcite_worldgen::template::states::rotate;
 use crate::place::tuning::placement;
 use calcite_worldgen::state;
+use calcite_worldgen::template::states::rotate;
 
 const CELLAR: [i32; 3] = [16, -4, 13];
 const ROOF_SANDSTONE_CHANCE: f32 = 0.33;
@@ -46,7 +46,12 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
     }
     let frame = Frame::new(piece.bb, piece.orientation);
     let (_, scattered) = data(piece);
-    let mut b = Builder::new(&mut *placing.level, &mut *placing.random, placing.chunk_bb, frame);
+    let mut b = Builder::new(
+        &mut *placing.level,
+        &mut *placing.random,
+        placing.chunk_bb,
+        frame,
+    );
     build_body(&mut b, scattered.width, scattered.depth);
     for direction in HORIZONTAL {
         let index = data_2d(direction) as usize;
@@ -62,12 +67,31 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
 
 fn build_body<L: TemplateLevel>(b: &mut Builder<L>, width: i32, depth: i32) {
     let p = palette();
-    let stairs = |facing: &str| calcite_worldgen::template::states::with(state!("minecraft:sandstone_stairs"), "facing", facing);
-    let [north, south, east, west] = [stairs("north"), stairs("south"), stairs("east"), stairs("west")];
+    let stairs = |facing: &str| {
+        calcite_worldgen::template::states::with(
+            state!("minecraft:sandstone_stairs"),
+            "facing",
+            facing,
+        )
+    };
+    let [north, south, east, west] = [
+        stairs("north"),
+        stairs("south"),
+        stairs("east"),
+        stairs("west"),
+    ];
     b.fill_with([0, -4, 0], [width - 1, 0, depth - 1], p.sandstone);
     for pos in 1..=9 {
-        b.fill_with([pos, pos, pos], [width - 1 - pos, pos, depth - 1 - pos], p.sandstone);
-        b.fill_with([pos + 1, pos, pos + 1], [width - 2 - pos, pos, depth - 2 - pos], p.air);
+        b.fill_with(
+            [pos, pos, pos],
+            [width - 1 - pos, pos, depth - 1 - pos],
+            p.sandstone,
+        );
+        b.fill_with(
+            [pos + 1, pos, pos + 1],
+            [width - 2 - pos, pos, depth - 2 - pos],
+            p.air,
+        );
     }
     for x in 0..width {
         for z in 0..depth {
@@ -80,7 +104,13 @@ fn build_body<L: TemplateLevel>(b: &mut Builder<L>, width: i32, depth: i32) {
     b.place(south, 2, 10, 4);
     b.place(east, 0, 10, 2);
     b.place(west, 4, 10, 2);
-    b.fill([width - 5, 0, 0], [width - 1, 9, 4], p.sandstone, p.air, false);
+    b.fill(
+        [width - 5, 0, 0],
+        [width - 1, 9, 4],
+        p.sandstone,
+        p.air,
+        false,
+    );
     b.fill_with([width - 4, 10, 1], [width - 2, 10, 3], p.sandstone);
     b.place(north, width - 3, 10, 0);
     b.place(south, width - 3, 10, 4);
@@ -136,7 +166,20 @@ fn build_body<L: TemplateLevel>(b: &mut Builder<L>, width: i32, depth: i32) {
         b.place(p.cut, width - 5, 1, z);
         b.place(p.chiseled, width - 5, 2, z);
     }
-    for [x, z] in [[10, 7], [10, 8], [9, 9], [11, 9], [8, 10], [12, 10], [7, 10], [13, 10], [9, 11], [11, 11], [10, 12], [10, 13]] {
+    for [x, z] in [
+        [10, 7],
+        [10, 8],
+        [9, 9],
+        [11, 9],
+        [8, 10],
+        [12, 10],
+        [7, 10],
+        [13, 10],
+        [9, 11],
+        [11, 11],
+        [10, 12],
+        [10, 13],
+    ] {
         b.place(p.orange, x, 0, z);
     }
     b.place(state!("minecraft:blue_terracotta"), 10, 0, 10);
@@ -187,8 +230,19 @@ fn build_entrance_and_trap<L: TemplateLevel>(b: &mut Builder<L>, p: &Palette) {
     b.fill_with([8, -8, 8], [12, -1, 12], p.sandstone);
     b.fill_with([9, -11, 9], [11, -1, 11], p.air);
     b.place(state!("minecraft:stone_pressure_plate"), 10, -11, 10);
-    b.fill([9, -13, 9], [11, -13, 11], state!("minecraft:tnt"), p.air, false);
-    for [x, z, outer_x, outer_z] in [[8, 10, 7, 10], [12, 10, 13, 10], [10, 8, 10, 7], [10, 12, 10, 13]] {
+    b.fill(
+        [9, -13, 9],
+        [11, -13, 11],
+        state!("minecraft:tnt"),
+        p.air,
+        false,
+    );
+    for [x, z, outer_x, outer_z] in [
+        [8, 10, 7, 10],
+        [12, 10, 13, 10],
+        [10, 8, 10, 7],
+        [10, 12, 10, 13],
+    ] {
         b.place(p.air, x, -11, z);
         b.place(p.air, x, -10, z);
         b.place(p.chiseled, outer_x, -10, outer_z);
@@ -198,7 +252,10 @@ fn build_entrance_and_trap<L: TemplateLevel>(b: &mut Builder<L>, p: &Palette) {
 
 fn add_cellar_stairs<L: TemplateLevel>(b: &mut Builder<L>) {
     let [x, y, z] = CELLAR;
-    let stairs = rotate(state!("minecraft:sandstone_stairs"), Rotation::CounterClockwise90);
+    let stairs = rotate(
+        state!("minecraft:sandstone_stairs"),
+        Rotation::CounterClockwise90,
+    );
     b.place(stairs, 13, -1, 17);
     b.place(stairs, 14, -2, 17);
     b.place(stairs, 15, -3, 17);
@@ -220,10 +277,34 @@ fn add_cellar_room<L: TemplateLevel>(b: &mut Builder<L>, seed: i64, scattered: &
     let p = palette();
     let [x, y, z] = CELLAR;
     for (layer, state) in [(y + 1, p.cut), (y + 2, p.chiseled), (-1, p.cut)] {
-        b.fill([x - 3, layer, z - 3], [x - 3, layer, z + 2], state, state, true);
-        b.fill([x + 3, layer, z - 3], [x + 3, layer, z + 2], state, state, true);
-        b.fill([x - 3, layer, z - 3], [x + 3, layer, z - 2], state, state, true);
-        b.fill([x - 3, layer, z + 3], [x + 3, layer, z + 3], state, state, true);
+        b.fill(
+            [x - 3, layer, z - 3],
+            [x - 3, layer, z + 2],
+            state,
+            state,
+            true,
+        );
+        b.fill(
+            [x + 3, layer, z - 3],
+            [x + 3, layer, z + 2],
+            state,
+            state,
+            true,
+        );
+        b.fill(
+            [x - 3, layer, z - 3],
+            [x + 3, layer, z - 2],
+            state,
+            state,
+            true,
+        );
+        b.fill(
+            [x - 3, layer, z + 3],
+            [x + 3, layer, z + 3],
+            state,
+            state,
+            true,
+        );
     }
     for sy in y + 1..=y + 3 {
         for sx in x - 2..=x + 2 {
@@ -234,10 +315,20 @@ fn add_cellar_room<L: TemplateLevel>(b: &mut Builder<L>, seed: i64, scattered: &
     }
     place_collapsed_roof(b, seed, scattered, [x - 2, y + 4, z - 2], [x + 2, z + 2]);
     b.place(state!("minecraft:blue_terracotta"), x, y, z);
-    for [dx, dz] in [[1, -1], [1, 1], [-1, -1], [-1, 1], [2, 0], [-2, 0], [0, 2], [0, -2]] {
+    for [dx, dz] in [
+        [1, -1],
+        [1, 1],
+        [-1, -1],
+        [-1, 1],
+        [2, 0],
+        [-2, 0],
+        [0, 2],
+        [0, -2],
+    ] {
         b.place(p.orange, x + dx, y, z + dz);
     }
-    let mut sand = |b: &Builder<L>, sx: i32, sy: i32, sz: i32| scattered.sand.push(b.pos(sx, sy, sz));
+    let mut sand =
+        |b: &Builder<L>, sx: i32, sy: i32, sz: i32| scattered.sand.push(b.pos(sx, sy, sz));
     b.place(p.orange, x + 3, y, z);
     sand(b, x + 3, y + 1, z);
     sand(b, x + 3, y + 2, z);
@@ -283,7 +374,9 @@ fn place_collapsed_roof<L: TemplateLevel>(
 }
 
 fn block_pos_key([x, y, z]: [i32; 3]) -> i64 {
-    ((i64::from(x) & 0x3FF_FFFF) << 38) | (i64::from(y) & 0xFFF) | ((i64::from(z) & 0x3FF_FFFF) << 12)
+    ((i64::from(x) & 0x3FF_FFFF) << 38)
+        | (i64::from(y) & 0xFFF)
+        | ((i64::from(z) & 0x3FF_FFFF) << 12)
 }
 
 fn place_suspicious_sand<L: TemplateLevel>(placing: &mut Placing<L>, pos: [i32; 3]) {
@@ -292,7 +385,9 @@ fn place_suspicious_sand<L: TemplateLevel>(placing: &mut Placing<L>, pos: [i32; 
     }
     placing.set_block(pos, state!("minecraft:suspicious_sand"), UPDATE_CLIENTS);
     let table = placement().loot.desert_pyramid_archaeology.as_str();
-    placing.level.set_loot_table(pos, table, &mut || block_pos_key(pos));
+    placing
+        .level
+        .set_loot_table(pos, table, &mut || block_pos_key(pos));
 }
 
 pub fn after_place<L: TemplateLevel>(pieces: &[Piece], placing: &mut Placing<L>) {
@@ -311,9 +406,12 @@ pub fn after_place<L: TemplateLevel>(pieces: &[Piece], placing: &mut Placing<L>)
     }
     let mut shuffled: Vec<[i32; 3]> = unique.iter().map(|&(y, z, x)| [x, y, z]).collect();
     let [cx, cy, cz] = bounding_box(pieces).center();
-    let mut random = LegacyRandom::new(placing.seed).fork_positional().at(cx, cy, cz);
+    let mut random = LegacyRandom::new(placing.seed)
+        .fork_positional()
+        .at(cx, cy, cz);
     shuffle(&mut shuffled, &mut random);
-    let mut remaining = (unique.len() as i32).min(MIN_SUSPICIOUS_SAND + random.next_int_bounded(SUSPICIOUS_SAND_RANGE));
+    let mut remaining = (unique.len() as i32)
+        .min(MIN_SUSPICIOUS_SAND + random.next_int_bounded(SUSPICIOUS_SAND_RANGE));
     for pos in shuffled {
         if remaining > 0 {
             remaining -= 1;

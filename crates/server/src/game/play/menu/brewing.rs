@@ -31,7 +31,11 @@ fn inventory_target(index: usize, clicked: &ItemStack) -> (usize, usize) {
 }
 
 impl PlayListener {
-    pub(super) fn quick_move_brewing(&mut self, index: usize, acting: &mut Acting) -> Option<ItemStack> {
+    pub(super) fn quick_move_brewing(
+        &mut self,
+        index: usize,
+        acting: &mut Acting,
+    ) -> Option<ItemStack> {
         let clicked = self.menu_item(acting, index)?.clone();
         let mut stack = clicked.clone();
         if index < INVENTORY_START {
@@ -43,7 +47,15 @@ impl PlayListener {
                 self.shrink_in_place(index, &stack, acting);
                 return None;
             }
-            if is_reagent(&stack) && !self.move_item_stack_to(&mut stack, INGREDIENT_SLOT, INGREDIENT_SLOT + 1, false, acting) {
+            if is_reagent(&stack)
+                && !self.move_item_stack_to(
+                    &mut stack,
+                    INGREDIENT_SLOT,
+                    INGREDIENT_SLOT + 1,
+                    false,
+                    acting,
+                )
+            {
                 return None;
             }
         } else {
@@ -79,7 +91,8 @@ impl PlayListener {
         }
         let board = &*acting.scores.board;
         let mut announcements = Vec::new();
-        let (advancements, mut rewards) = self.rewards(acting.commands, acting.shared, board, &mut announcements);
+        let (advancements, mut rewards) =
+            self.rewards(acting.commands, acting.shared, board, &mut announcements);
         advancements.brewed_potion(taken, &mut rewards);
         acting.others.extend(announcements);
     }

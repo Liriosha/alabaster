@@ -17,12 +17,18 @@ impl Packed {
             Some(heights) => Some(<[f32; CELL_COLUMN_COUNT]>::try_from(heights).ok()?),
             None => None,
         };
-        Some(Packed { min_section, max_section, heights })
+        Some(Packed {
+            min_section,
+            max_section,
+            heights,
+        })
     }
 
     pub fn resaved(tag: &Tag) -> Option<Tag> {
         let packed = Packed::from_tag(tag)?;
-        let heights = packed.heights.filter(|heights| heights.iter().any(|&height| height != NO_VALUE));
+        let heights = packed
+            .heights
+            .filter(|heights| heights.iter().any(|&height| height != NO_VALUE));
         Some(Packed { heights, ..packed }.to_tag())
     }
 
@@ -31,7 +37,10 @@ impl Packed {
         saved.insert(MIN_SECTION.to_owned(), Tag::Int(self.min_section));
         saved.insert(MAX_SECTION.to_owned(), Tag::Int(self.max_section));
         if let Some(heights) = &self.heights {
-            saved.insert(HEIGHTS.to_owned(), Tag::List(heights.iter().map(|&height| Tag::Float(height)).collect()));
+            saved.insert(
+                HEIGHTS.to_owned(),
+                Tag::List(heights.iter().map(|&height| Tag::Float(height)).collect()),
+            );
         }
         Tag::Compound(saved)
     }

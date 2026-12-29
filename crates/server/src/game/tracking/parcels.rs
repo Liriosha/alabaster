@@ -25,7 +25,9 @@ impl Parcels {
         for (&address, commands) in self.addresses.iter().zip(&mut self.commands) {
             while to.next_if(|&id| id < address).is_some() {}
             match to.peek() {
-                Some(&id) if id == address => commands.push(Command::SendShared(Arc::clone(packet))),
+                Some(&id) if id == address => {
+                    commands.push(Command::SendShared(Arc::clone(packet)))
+                }
                 Some(_) => {}
                 None => return,
             }
@@ -33,7 +35,12 @@ impl Parcels {
     }
 
     pub(in crate::game) fn deliver(&mut self, peers: &PosMap<ConnectionId, Peer>) {
-        for (id, commands) in self.addresses.iter().zip(&mut self.commands).filter(|(_, commands)| !commands.is_empty()) {
+        for (id, commands) in self
+            .addresses
+            .iter()
+            .zip(&mut self.commands)
+            .filter(|(_, commands)| !commands.is_empty())
+        {
             match peers.get(id) {
                 Some(peer) => peer.commands.send_all(commands),
                 None => commands.clear(),

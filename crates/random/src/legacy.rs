@@ -29,13 +29,21 @@ pub struct Leap<const N: usize>([Step; N]);
 
 impl<const N: usize> Leap<N> {
     pub const fn over(bounds: [i32; N]) -> Leap<N> {
-        let mut steps = [Step { multiplier: 1, increment: 0, refused: 0 }; N];
+        let mut steps = [Step {
+            multiplier: 1,
+            increment: 0,
+            refused: 0,
+        }; N];
         let (mut multiplier, mut increment) = (1i64, 0i64);
         let mut at = 0;
         while at < N {
             multiplier = multiplier.wrapping_mul(MULTIPLIER) & MODULUS_MASK;
             increment = increment.wrapping_mul(MULTIPLIER).wrapping_add(INCREMENT) & MODULUS_MASK;
-            steps[at] = Step { multiplier, increment, refused: first_refused(bounds[at]) };
+            steps[at] = Step {
+                multiplier,
+                increment,
+                refused: first_refused(bounds[at]),
+            };
             at += 1;
         }
         Leap(steps)
@@ -64,7 +72,11 @@ impl LegacyRandom {
         let mut landed = self.seed;
         let mut refused = false;
         for step in &leap.0 {
-            landed = self.seed.wrapping_mul(step.multiplier).wrapping_add(step.increment) & MODULUS_MASK;
+            landed = self
+                .seed
+                .wrapping_mul(step.multiplier)
+                .wrapping_add(step.increment)
+                & MODULUS_MASK;
             refused |= landed >> SAMPLE_SHIFT >= step.refused;
         }
         if !refused {
@@ -76,13 +88,19 @@ impl LegacyRandom {
     #[inline(always)]
     #[must_use]
     pub fn misses<const BOUND: i32>(&mut self, draws: i32) -> bool {
-        const { assert!(BOUND > 0 && BOUND & (BOUND - 1) != 0, "a power of two draws from the high bits") };
+        const {
+            assert!(
+                BOUND > 0 && BOUND & (BOUND - 1) != 0,
+                "a power of two draws from the high bits"
+            )
+        };
         let mut seed = self.seed;
         let mut stopped = false;
         for _ in 0..draws {
             seed = seed.wrapping_mul(MULTIPLIER).wrapping_add(INCREMENT) & MODULUS_MASK;
             let sample = (seed >> SAMPLE_SHIFT) as u32;
-            stopped |= (sample % BOUND as u32 == 0) | (i64::from(sample) >= const { first_refused(BOUND) });
+            stopped |= (sample % BOUND as u32 == 0)
+                | (i64::from(sample) >= const { first_refused(BOUND) });
         }
         if !stopped {
             self.seed = seed;
@@ -203,7 +221,7 @@ impl PositionalRandomFactory for LegacyPositionalRandomFactory {
 
 #[cfg(test)]
 mod tests {
-    use super::{LegacyRandom, Leap, MODULUS_MASK, MULTIPLIER, SAMPLE_SHIFT};
+    use super::{Leap, LegacyRandom, MODULUS_MASK, MULTIPLIER, SAMPLE_SHIFT};
     use crate::RandomSource;
 
     const BOUNDS: [i32; 5] = [3, 5, 16, 48, 7];
@@ -218,7 +236,10 @@ mod tests {
         for _ in 0..draw {
             seed = seed.wrapping_sub(11).wrapping_mul(inverse) & MODULUS_MASK;
         }
-        LegacyRandom { seed, next_next_gaussian: None }
+        LegacyRandom {
+            seed,
+            next_next_gaussian: None,
+        }
     }
 
     fn check(random: LegacyRandom) -> (bool, bool) {
@@ -227,12 +248,26 @@ mod tests {
             stepped.next_int_bounded(bound);
         });
         let landed = leapt.leap(&LEAP);
-        assert_eq!(leapt.state(), if landed { stepped.state() } else { random.state() });
+        assert_eq!(
+            leapt.state(),
+            if landed {
+                stepped.state()
+            } else {
+                random.state()
+            }
+        );
         let mut walked = random.clone();
         let all_miss = (0..3).fold(true, |all, _| all & (walked.next_int_bounded(48) != 0));
         let misses = missed.misses::<48>(3);
         assert!(all_miss || !misses);
-        assert_eq!(missed.state(), if misses { walked.state() } else { random.state() });
+        assert_eq!(
+            missed.state(),
+            if misses {
+                walked.state()
+            } else {
+                random.state()
+            }
+        );
         (landed, misses)
     }
 

@@ -36,9 +36,18 @@ pub enum DataValue {
     OptionalUnsignedInt(Option<i32>),
 }
 
-pub fn player_look_at(from_eyes: bool, [x, y, z]: [f64; 3], entity: Option<(i32, bool)>) -> Vec<u8> {
+pub fn player_look_at(
+    from_eyes: bool,
+    [x, y, z]: [f64; 3],
+    entity: Option<(i32, bool)>,
+) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::PLAYER_LOOK_AT);
-    packet.varint(i32::from(from_eyes)).f64(x).f64(y).f64(z).bool(entity.is_some());
+    packet
+        .varint(i32::from(from_eyes))
+        .f64(x)
+        .f64(y)
+        .f64(z)
+        .bool(entity.is_some());
     if let Some((id, to_eyes)) = entity {
         packet.varint(id).varint(i32::from(to_eyes));
     }
@@ -46,11 +55,16 @@ pub fn player_look_at(from_eyes: bool, [x, y, z]: [f64; 3], entity: Option<(i32,
 }
 
 pub fn show_dialog(dialog: i32) -> Vec<u8> {
-    PacketWriter::new(clientbound::SHOW_DIALOG).varint(dialog + 1).finish()
+    PacketWriter::new(clientbound::SHOW_DIALOG)
+        .varint(dialog + 1)
+        .finish()
 }
 
 pub fn show_inline_dialog(dialog: &calcite_nbt::Tag) -> Vec<u8> {
-    PacketWriter::new(clientbound::SHOW_DIALOG).varint(0).nbt(dialog).finish()
+    PacketWriter::new(clientbound::SHOW_DIALOG)
+        .varint(0)
+        .nbt(dialog)
+        .finish()
 }
 
 pub fn clear_dialog() -> Vec<u8> {
@@ -58,18 +72,28 @@ pub fn clear_dialog() -> Vec<u8> {
 }
 
 pub fn set_camera(entity_id: i32) -> Vec<u8> {
-    PacketWriter::new(clientbound::SET_CAMERA).varint(entity_id).finish()
+    PacketWriter::new(clientbound::SET_CAMERA)
+        .varint(entity_id)
+        .finish()
 }
 
 pub fn player_rotation(y_rot: f32, relative_y: bool, x_rot: f32, relative_x: bool) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::PLAYER_ROTATION);
-    packet.f32(y_rot).bool(relative_y).f32(x_rot).bool(relative_x);
+    packet
+        .f32(y_rot)
+        .bool(relative_y)
+        .f32(x_rot)
+        .bool(relative_x);
     packet.finish()
 }
 
 pub fn swing_animation(entity_id: i32, hand: i32, animation: i32, duration: i32) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::SWING_ANIMATION);
-    packet.varint(entity_id).varint(hand).varint(animation).varint(duration);
+    packet
+        .varint(entity_id)
+        .varint(hand)
+        .varint(animation)
+        .varint(duration);
     packet.finish()
 }
 
@@ -86,11 +110,23 @@ pub fn set_entity_data(entity_id: i32, values: &[(u8, DataValue)]) -> Vec<u8> {
             DataValue::Particles(particles) => write_particles(&mut packet, particles),
             DataValue::Pose(value) => packet.varint(POSE_SERIALIZER).varint(*value),
             DataValue::Arm(value) => packet.varint(ARM_SERIALIZER).varint(*value),
-            DataValue::OptionalBlockPos(None) => packet.varint(OPTIONAL_BLOCK_POS_SERIALIZER).bool(false),
-            DataValue::OptionalBlockPos(Some(value)) => packet.varint(OPTIONAL_BLOCK_POS_SERIALIZER).bool(true).i64(*value),
-            DataValue::OptionalComponent(None) => packet.varint(OPTIONAL_COMPONENT_SERIALIZER).bool(false),
-            DataValue::OptionalComponent(Some(name)) => packet.varint(OPTIONAL_COMPONENT_SERIALIZER).bool(true).nbt(name),
-            DataValue::OptionalUnsignedInt(value) => packet.varint(OPTIONAL_UNSIGNED_INT_SERIALIZER).varint(value.map_or(0, |value| value + 1)),
+            DataValue::OptionalBlockPos(None) => {
+                packet.varint(OPTIONAL_BLOCK_POS_SERIALIZER).bool(false)
+            }
+            DataValue::OptionalBlockPos(Some(value)) => packet
+                .varint(OPTIONAL_BLOCK_POS_SERIALIZER)
+                .bool(true)
+                .i64(*value),
+            DataValue::OptionalComponent(None) => {
+                packet.varint(OPTIONAL_COMPONENT_SERIALIZER).bool(false)
+            }
+            DataValue::OptionalComponent(Some(name)) => packet
+                .varint(OPTIONAL_COMPONENT_SERIALIZER)
+                .bool(true)
+                .nbt(name),
+            DataValue::OptionalUnsignedInt(value) => packet
+                .varint(OPTIONAL_UNSIGNED_INT_SERIALIZER)
+                .varint(value.map_or(0, |value| value + 1)),
         };
     }
     packet.u8(ENTITY_DATA_END).finish()
@@ -104,12 +140,20 @@ fn write_options<'a>(packet: &'a mut PacketWriter, particle: &Particle) -> &'a m
     packet
 }
 
-pub(super) fn write_particle<'a>(packet: &'a mut PacketWriter, particle: &Particle) -> &'a mut PacketWriter {
+pub(super) fn write_particle<'a>(
+    packet: &'a mut PacketWriter,
+    particle: &Particle,
+) -> &'a mut PacketWriter {
     write_options(packet.varint(PARTICLE_SERIALIZER), particle)
 }
 
-pub(super) fn write_particles<'a>(packet: &'a mut PacketWriter, particles: &[Particle]) -> &'a mut PacketWriter {
-    packet.varint(PARTICLES_SERIALIZER).varint(particles.len() as i32);
+pub(super) fn write_particles<'a>(
+    packet: &'a mut PacketWriter,
+    particles: &[Particle],
+) -> &'a mut PacketWriter {
+    packet
+        .varint(PARTICLES_SERIALIZER)
+        .varint(particles.len() as i32);
     for particle in particles {
         write_options(packet, particle);
     }

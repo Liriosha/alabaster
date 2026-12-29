@@ -25,7 +25,10 @@ pub struct OldArea {
 impl OldArea {
     pub fn of(packed: &Packed) -> OldArea {
         let min_y = packed.min_section << 4;
-        OldArea { min_y, height: (packed.max_section << 4) - min_y }
+        OldArea {
+            min_y,
+            height: (packed.max_section << 4) - min_y,
+        }
     }
 
     pub fn max_y(self) -> i32 {
@@ -129,7 +132,11 @@ impl BlendingData {
         }
     }
 
-    pub fn each_biome(&self, [min_cell_x, quart_y, min_cell_z]: [i32; 3], visit: &mut dyn FnMut(i32, i32, Biome)) {
+    pub fn each_biome(
+        &self,
+        [min_cell_x, quart_y, min_cell_z]: [i32; 3],
+        visit: &mut dyn FnMut(i32, i32, Biome),
+    ) {
         let min_quart = self.area.min_y >> 2;
         if quart_y < min_quart || quart_y > self.area.max_y() >> 2 {
             return;
@@ -137,20 +144,37 @@ impl BlendingData {
         let quart_index = (quart_y - min_quart) as usize;
         for (index, column) in self.biomes.iter().enumerate() {
             if let Some(&biome) = column.as_ref().and_then(|column| column.get(quart_index)) {
-                visit(min_cell_x + cell_x(index), min_cell_z + cell_z(index), biome);
+                visit(
+                    min_cell_x + cell_x(index),
+                    min_cell_z + cell_z(index),
+                    biome,
+                );
             }
         }
     }
 
-    pub fn each_height(&self, [min_cell_x, min_cell_z]: [i32; 2], visit: &mut dyn FnMut(i32, i32, f32)) {
+    pub fn each_height(
+        &self,
+        [min_cell_x, min_cell_z]: [i32; 2],
+        visit: &mut dyn FnMut(i32, i32, f32),
+    ) {
         for (index, &height) in self.heights.iter().enumerate() {
             if height != NO_VALUE {
-                visit(min_cell_x + cell_x(index), min_cell_z + cell_z(index), height);
+                visit(
+                    min_cell_x + cell_x(index),
+                    min_cell_z + cell_z(index),
+                    height,
+                );
             }
         }
     }
 
-    pub fn each_density(&self, [min_cell_x, min_cell_z]: [i32; 2], [from_y, to_y]: [i32; 2], visit: &mut dyn FnMut([i32; 3], f32)) {
+    pub fn each_density(
+        &self,
+        [min_cell_x, min_cell_z]: [i32; 2],
+        [from_y, to_y]: [i32; 2],
+        visit: &mut dyn FnMut([i32; 3], f32),
+    ) {
         let min_cell_y = self.column_min_y();
         let min_index = (from_y - min_cell_y).max(0);
         let max_index = self.cell_count_per_column().min(to_y - min_cell_y);
@@ -160,7 +184,10 @@ impl BlendingData {
             };
             let (x, z) = (min_cell_x + cell_x(index), min_cell_z + cell_z(index));
             for y_index in min_index..max_index {
-                visit([x, y_index + min_cell_y, z], column[y_index as usize] * DENSITY_FACTOR);
+                visit(
+                    [x, y_index + min_cell_y, z],
+                    column[y_index as usize] * DENSITY_FACTOR,
+                );
             }
         }
     }

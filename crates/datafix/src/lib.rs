@@ -19,8 +19,9 @@ pub mod schema {
 }
 
 pub use entry::{
-    data_version, upgrade_chunk, upgrade_chunk_to, upgrade_entity_chunk, upgrade_level, upgrade_level_to, upgrade_player, upgrade_player_to, upgrade_poi_chunk,
-    upgrade_saved_data, upgrade_typed, upgrade_world_gen_settings,
+    data_version, upgrade_chunk, upgrade_chunk_to, upgrade_entity_chunk, upgrade_level,
+    upgrade_level_to, upgrade_player, upgrade_player_to, upgrade_poi_chunk, upgrade_saved_data,
+    upgrade_typed, upgrade_world_gen_settings,
 };
 pub use json_file::{upgrade_advancements_text, upgrade_stats_text};
 

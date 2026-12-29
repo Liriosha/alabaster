@@ -18,9 +18,18 @@ pub fn java_shuffle<T>(list: &mut [T], random: &mut LegacyRandom) {
     }
 }
 
-pub fn jump_vector_for_angle<C: JumperView>(mob: &C, target: [f64; 3], max_velocity: f32, angle: i32, check_collision: bool) -> Option<[f64; 3]> {
+pub fn jump_vector_for_angle<C: JumperView>(
+    mob: &C,
+    target: [f64; 3],
+    max_velocity: f32,
+    angle: i32,
+    check_collision: bool,
+) -> Option<[f64; 3]> {
     let origin = mob.body().position();
-    let plane = scale(normalize([target[0] - origin[0], 0.0, target[2] - origin[2]]), HALF);
+    let plane = scale(
+        normalize([target[0] - origin[0], 0.0, target[2] - origin[2]]),
+        HALF,
+    );
     let direction = subtract(subtract(target, plane), origin);
     let angrad = mth::deg_to_rad_float_pi(angle as f32);
     let xz_angle = calcite_math::atan2(direction[2], direction[0]);
@@ -50,8 +59,14 @@ pub fn jump_vector_for_angle<C: JumperView>(mob: &C, target: [f64; 3], max_veloc
         let mut previous: Option<[f64; 3]> = None;
         for _ in 0..samples - 1 {
             ri += r / f64::from(samples);
-            let yi = sinangrad / cosangrad * ri - calcite_math::pow(ri, 2.0) * gravity / (2.0 * v0sqr * calcite_math::pow(cosangrad, 2.0));
-            let sample = [origin[0] + ri * cosxz, origin[1] + yi, origin[2] + ri * sinxz];
+            let yi = sinangrad / cosangrad * ri
+                - calcite_math::pow(ri, 2.0) * gravity
+                    / (2.0 * v0sqr * calcite_math::pow(cosangrad, 2.0));
+            let sample = [
+                origin[0] + ri * cosxz,
+                origin[1] + yi,
+                origin[2] + ri * sinxz,
+            ];
             if let Some(previous) = previous
                 && !clear_transition(mob, previous, sample)
             {
@@ -71,7 +86,11 @@ fn clear_transition<C: JumperView>(mob: &C, from: [f64; 3], to: [f64; 3]) -> boo
     let normalized = normalize(direction);
     let mut next = from;
     for index in 0..checks {
-        next = if index == checks - 1 { to } else { add(next, scale(normalized, min_dimension * CHECK_STEP)) };
+        next = if index == checks - 1 {
+            to
+        } else {
+            add(next, scale(normalized, min_dimension * CHECK_STEP))
+        };
         if !mob.no_collision(jumping_box(next, width, height)) {
             return false;
         }

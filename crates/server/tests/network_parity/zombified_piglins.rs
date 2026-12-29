@@ -18,8 +18,10 @@ const VOICES: &[&str] = &[
     "tp @s 0.5 -60 0.5 -90 0",
     "tick freeze",
 ];
-const VOICED: &str = r#"summon zombified_piglin 3.5 -60 0.5 {NoAI:1b,Rotation:[90f,0f],Tags:["voiced"]}"#;
-const BABY: &str = r#"summon zombified_piglin 3.5 -60 3.5 {NoAI:1b,IsBaby:1b,Rotation:[90f,0f],Tags:["baby"]}"#;
+const VOICED: &str =
+    r#"summon zombified_piglin 3.5 -60 0.5 {NoAI:1b,Rotation:[90f,0f],Tags:["voiced"]}"#;
+const BABY: &str =
+    r#"summon zombified_piglin 3.5 -60 3.5 {NoAI:1b,IsBaby:1b,Rotation:[90f,0f],Tags:["baby"]}"#;
 const HURTS: &[&str] = &[
     "damage @e[tag=voiced,limit=1] 1 minecraft:generic",
     "damage @e[tag=baby,limit=1] 1 minecraft:generic",
@@ -43,13 +45,15 @@ const CELL: &[&str] = &[
     "fill 5 -60 -2 11 -56 6 minecraft:glass hollow",
     "fill 5 -60 46 11 -56 50 minecraft:glass hollow",
 ];
-const STRUCK: &str =
-    r#"summon zombified_piglin 8.5 -59 0.5 {UUID:[I;7,7,5,1],Silent:1b,PersistenceRequired:1b,Tags:["struck"],attributes:[{id:"minecraft:movement_speed",base:0.0d}]}"#;
+const STRUCK: &str = r#"summon zombified_piglin 8.5 -59 0.5 {UUID:[I;7,7,5,1],Silent:1b,PersistenceRequired:1b,Tags:["struck"],attributes:[{id:"minecraft:movement_speed",base:0.0d}]}"#;
 const KIN: &[&str] = &[
     r#"summon zombified_piglin 8.5 -59 4.5 {UUID:[I;7,7,5,2],Silent:1b,PersistenceRequired:1b,Tags:["kin"],attributes:[{id:"minecraft:movement_speed",base:0.0d}]}"#,
     r#"summon zombified_piglin 8.5 -59 48.5 {UUID:[I;7,7,5,3],Silent:1b,PersistenceRequired:1b,Tags:["far"],attributes:[{id:"minecraft:movement_speed",base:0.0d}]}"#,
 ];
-const PROVOKE: &[&str] = &["gamemode survival", "damage @e[tag=struck,limit=1] 1 minecraft:player_attack by @s"];
+const PROVOKE: &[&str] = &[
+    "gamemode survival",
+    "damage @e[tag=struck,limit=1] 1 minecraft:player_attack by @s",
+];
 const ANGER_TICKS: u64 = 6;
 const ANGERED: &[&str] = &[
     "data get entity @e[tag=struck,limit=1] angry_at",
@@ -62,7 +66,10 @@ const CALMED: &[&str] = &[
     "execute if entity @e[tag=struck,nbt={anger_end_time:-1L}]",
     "execute if entity @e[tag=kin,nbt={anger_end_time:-1L}]",
 ];
-const CLEAR: &[&str] = &["execute as @e[type=zombified_piglin] run data merge entity @s {Silent:1b}", "kill @e[type=zombified_piglin]"];
+const CLEAR: &[&str] = &[
+    "execute as @e[type=zombified_piglin] run data merge entity @s {Silent:1b}",
+    "kill @e[type=zombified_piglin]",
+];
 
 const FAR_PEN: &[&str] = &[
     "gamerule random_tick_speed 0",
@@ -132,7 +139,13 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
         (vanilla, None),
         (ours, None),
         "zombified-piglins",
-        &[(OPERATOR, voices), (OPERATOR, rest), (OPERATOR, anger), (OPERATOR, lightning), (OPERATOR, ridden)],
+        &[
+            (OPERATOR, voices),
+            (OPERATOR, rest),
+            (OPERATOR, anger),
+            (OPERATOR, lightning),
+            (OPERATOR, ridden),
+        ],
     )
 }
 
@@ -182,7 +195,11 @@ fn ridden(session: &mut Session) {
     session.listen("the struck piglin's body fades", SETTLE);
     commands::run(session, FAR_PEN);
     commands::run(session, &RIDDEN[..1]);
-    session.until_chunks_settle(&format!("/{}", RIDDEN[1]), &[play::chat_command(RIDDEN[1])], SETTLE);
+    session.until_chunks_settle(
+        &format!("/{}", RIDDEN[1]),
+        &[play::chat_command(RIDDEN[1])],
+        SETTLE,
+    );
     commands::run(session, &RIDDEN[2..]);
     commands::run(session, &[RIDDEN_BOLT]);
     step_ticks_at_once(session, STRIKE_TICKS);
@@ -190,15 +207,27 @@ fn ridden(session: &mut Session) {
     session.transcript.hide_system_chat = true;
     commands::run(session, &RIDING[1..3]);
     session.defer_teleports();
-    session.step(&format!("/{}", RIDING[3]), &[play::chat_command(RIDING[3])], SETTLE);
+    session.step(
+        &format!("/{}", RIDING[3]),
+        &[play::chat_command(RIDING[3])],
+        SETTLE,
+    );
     session.confirm_teleport();
     session.transcript.confirm_teleports = true;
     commands::run(session, &RIDING[4..]);
 }
 
 fn use_bed(session: &mut Session, hand: &Sequence, label: &str) {
-    session.step(label, &[hand.click(MAIN_HAND, BED_FOOT, Direction::Up, TOP)], SETTLE);
-    session.step("leaves the bed", &[play::player_command(ANY_ENTITY, PlayerAction::StopSleeping)], SETTLE);
+    session.step(
+        label,
+        &[hand.click(MAIN_HAND, BED_FOOT, Direction::Up, TOP)],
+        SETTLE,
+    );
+    session.step(
+        "leaves the bed",
+        &[play::player_command(ANY_ENTITY, PlayerAction::StopSleeping)],
+        SETTLE,
+    );
 }
 
 fn rest(session: &mut Session) {
@@ -213,6 +242,13 @@ fn rest(session: &mut Session) {
     use_bed(session, &hand, "lies down by a universally angry piglin");
     commands::run(session, &[CALM]);
     use_bed(session, &hand, "lies down by a calm piglin");
-    commands::run(session, &["gamerule universal_anger false", "gamemode creative", "kill @e[type=zombified_piglin]"]);
+    commands::run(
+        session,
+        &[
+            "gamerule universal_anger false",
+            "gamemode creative",
+            "kill @e[type=zombified_piglin]",
+        ],
+    );
     step_ticks_at_once(session, DYING_TICKS);
 }

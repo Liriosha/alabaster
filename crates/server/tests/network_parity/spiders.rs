@@ -6,7 +6,12 @@ use super::party::{Party, compare_parties};
 
 const SETTLE: Duration = Duration::from_millis(1500);
 const DYING: Duration = Duration::from_millis(3500);
-const SETUP: &[&str] = &["difficulty normal", "gamerule advance_time false", "time set midnight", "gamerule mob_drops false"];
+const SETUP: &[&str] = &[
+    "difficulty normal",
+    "gamerule advance_time false",
+    "time set midnight",
+    "gamerule mob_drops false",
+];
 const SAVED: &[&str] = &[
     "summon spider ~3 ~ ~ {NoAI:1b,Silent:1b,Rotation:[90f,0f]}",
     r#"summon cave_spider ~3 ~ ~3 {NoAI:1b,Silent:1b,CustomName:"Webby",Rotation:[45f,0f]}"#,

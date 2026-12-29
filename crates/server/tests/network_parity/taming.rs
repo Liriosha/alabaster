@@ -47,10 +47,14 @@ const LOOKS: &[&str] = &[
     "clear @s minecraft:wheat_seeds 0",
     "clear @s minecraft:cod 0",
 ];
-const SHY_CAT: &[&str] = &["summon ocelot ~ ~ ~6 {UUID:[I;9,9,71,7],PersistenceRequired:1b,Tags:[\"ocelot\"]}"];
+const SHY_CAT: &[&str] =
+    &["summon ocelot ~ ~ ~6 {UUID:[I;9,9,71,7],PersistenceRequired:1b,Tags:[\"ocelot\"]}"];
 const LURE: &[&str] = &["tick step 60"];
 const OWN_PHASE: &str = "tick step 3";
-const TRUST_LOOKS: &[&str] = &["data get entity @e[tag=ocelot,limit=1] Trusting", "data get entity @e[tag=ocelot,limit=1] Pos"];
+const TRUST_LOOKS: &[&str] = &[
+    "data get entity @e[tag=ocelot,limit=1] Trusting",
+    "data get entity @e[tag=ocelot,limit=1] Pos",
+];
 const DONE: &[&str] = &["kill @e[type=!player]", "clear @s"];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
@@ -61,12 +65,32 @@ fn tame(party: &mut Party<'_>) {
     alone(party);
     commands(party, SETUP, SETTLE);
     freeze(party);
-    let strays: Vec<i32> = STRAYS.iter().flat_map(|stray| commands(party, &[stray, OWN_PHASE], SETTLE)).collect();
-    let feedings = [(BONE, strays[0], "a wolf"), (SEEDS, strays[1], "a parrot"), (COD, strays[2], "a cat"), (BONE, strays[3], "a wolf pup"), (PUFFERFISH, strays[4], "a nautilus"), (PUFFERFISH, strays[5], "a zombie nautilus")];
+    let strays: Vec<i32> = STRAYS
+        .iter()
+        .flat_map(|stray| commands(party, &[stray, OWN_PHASE], SETTLE))
+        .collect();
+    let feedings = [
+        (BONE, strays[0], "a wolf"),
+        (SEEDS, strays[1], "a parrot"),
+        (COD, strays[2], "a cat"),
+        (BONE, strays[3], "a wolf pup"),
+        (PUFFERFISH, strays[4], "a nautilus"),
+        (PUFFERFISH, strays[5], "a zombie nautilus"),
+    ];
     for (food, stray, label) in feedings {
-        party.step_for(OPERATOR, &format!("picks the food for {label}"), &[select(food)], SETTLE);
+        party.step_for(
+            OPERATOR,
+            &format!("picks the food for {label}"),
+            &[select(food)],
+            SETTLE,
+        );
         for _ in 0..TRIES {
-            party.step_for(OPERATOR, &format!("feeds {label}"), &[use_on(stray)], SETTLE);
+            party.step_for(
+                OPERATOR,
+                &format!("feeds {label}"),
+                &[use_on(stray)],
+                SETTLE,
+            );
         }
     }
     commands(party, LOOKS, SETTLE);
@@ -74,7 +98,12 @@ fn tame(party: &mut Party<'_>) {
     party.step_for(OPERATOR, "holds cod for an ocelot", &[select(COD)], SETTLE);
     commands(party, LURE, SETTLE);
     for _ in 0..TRIES {
-        party.step_for(OPERATOR, "feeds a tempted ocelot", &[use_on(ocelot[0])], SETTLE);
+        party.step_for(
+            OPERATOR,
+            "feeds a tempted ocelot",
+            &[use_on(ocelot[0])],
+            SETTLE,
+        );
     }
     commands(party, TRUST_LOOKS, SETTLE);
     commands(party, DONE, SETTLE);

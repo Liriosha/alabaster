@@ -15,7 +15,13 @@ pub struct DrownedSteering {
 }
 
 impl MoveControl {
-    pub(super) fn tick_drowned(&mut self, mob: &mut (impl Controlled + ?Sized), jump: &mut JumpControl, steering: DrownedSteering, navigating: bool) {
+    pub(super) fn tick_drowned(
+        &mut self,
+        mob: &mut (impl Controlled + ?Sized),
+        jump: &mut JumpControl,
+        steering: DrownedSteering,
+        navigating: bool,
+    ) {
         if !steering.swimming {
             if !mob.on_ground() {
                 mob.push(SINK);
@@ -41,6 +47,10 @@ impl MoveControl {
         let speed = current + ACCELERATION * (target_speed - current);
         mob.set_speed(speed);
         let speed = f64::from(speed);
-        mob.push([speed * xd * HORIZONTAL_PUSH, speed * yd * VERTICAL_PUSH, speed * zd * HORIZONTAL_PUSH]);
+        mob.push([
+            speed * xd * HORIZONTAL_PUSH,
+            speed * yd * VERTICAL_PUSH,
+            speed * zd * HORIZONTAL_PUSH,
+        ]);
     }
 }

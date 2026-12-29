@@ -57,7 +57,10 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn place(session: &mut Session) {
     run(session, PLACES);
     session.transcript.attributes_last = true;
-    session.transcript.hidden_mover_kinds.extend([type_id(WITCH), type_id(CAT)]);
+    session
+        .transcript
+        .hidden_mover_kinds
+        .extend([type_id(WITCH), type_id(CAT)]);
     session.transcript.dropped_data = vec![CAT_DATA_VARIANT_ID, CAT_DATA_SOUND_VARIANT_ID];
     run(session, HUT);
     run(session, HUT_MOBS);

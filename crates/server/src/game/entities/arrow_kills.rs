@@ -6,14 +6,25 @@ use crate::game::Game;
 use crate::game::commands::{Target, View};
 
 impl Game {
-    pub(super) fn award_arrow_kills(&mut self, level: usize, id: i32, target: Member, (owner, weapon): (Option<u128>, Option<&ItemStack>)) {
+    pub(super) fn award_arrow_kills(
+        &mut self,
+        level: usize,
+        id: i32,
+        target: Member,
+        (owner, weapon): (Option<u128>, Option<&ItemStack>),
+    ) {
         let dead = match target {
             Member::Player(connection) => match self.player(connection) {
                 Some(player) => !player.is_alive(),
                 None => return,
             },
-            Member::Entity(victim) => match self.entities[level].get(victim).or_else(|| self.entities[level].last_forgotten(victim)) {
-                Some(entity) if matches!(entity.behavior, Behavior::Mob(_)) => entity.removed || mob::health(&entity.data) <= 0.0,
+            Member::Entity(victim) => match self.entities[level]
+                .get(victim)
+                .or_else(|| self.entities[level].last_forgotten(victim))
+            {
+                Some(entity) if matches!(entity.behavior, Behavior::Mob(_)) => {
+                    entity.removed || mob::health(&entity.data) <= 0.0
+                }
                 _ => return,
             },
         };
@@ -21,7 +32,11 @@ impl Game {
             return;
         };
         let piercing = arrow::pierce_level(&entity.data) > 0;
-        let mut victims = if piercing { arrow::state_of(entity).pierced_and_killed.clone() } else { Vec::new() };
+        let mut victims = if piercing {
+            arrow::state_of(entity).pierced_and_killed.clone()
+        } else {
+            Vec::new()
+        };
         if dead {
             victims.push((target, None));
         } else if !piercing {
@@ -38,8 +53,11 @@ impl Game {
         let Some(shooter) = owner.and_then(|owner| self.player_by_profile(owner)) else {
             return;
         };
-        let victims: Vec<EntityFacts> = victims.into_iter().filter_map(|(_, facts)| facts).collect();
-        self.player_suffers(shooter, |player, arena| player.trigger_killed_by_arrow(&victims, weapon, arena));
+        let victims: Vec<EntityFacts> =
+            victims.into_iter().filter_map(|(_, facts)| facts).collect();
+        self.player_suffers(shooter, |player, arena| {
+            player.trigger_killed_by_arrow(&victims, weapon, arena)
+        });
     }
 
     fn victim_facts(&self, level: usize, victim: Member) -> Option<EntityFacts> {

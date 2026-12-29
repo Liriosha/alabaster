@@ -62,13 +62,28 @@ pub enum Opening {
     Ask,
     When(Fact),
     Chance(f32),
-    Roll { adult: u16, baby: u16 },
+    Roll {
+        adult: u16,
+        baby: u16,
+    },
     ShadedRoll(u16),
-    Stroll { bound: u16, tires: bool },
-    Shun { threats: Threats, reach: [f32; 2] },
-    Tempted { calm_down: i32 },
-    Strike { last: i64 },
-    Dig { wait: i32 },
+    Stroll {
+        bound: u16,
+        tires: bool,
+    },
+    Shun {
+        threats: Threats,
+        reach: [f32; 2],
+    },
+    Tempted {
+        calm_down: i32,
+    },
+    Strike {
+        last: i64,
+    },
+    Dig {
+        wait: i32,
+    },
     Look,
 }
 
@@ -81,13 +96,20 @@ pub(crate) enum Answer {
 }
 
 fn rolls(random: &mut LegacyRandom, bound: u16) -> Answer {
-    if bound > 0 && random.next_int_bounded(i32::from(bound)) != 0 { Answer::Declined } else { Answer::Consult }
+    if bound > 0 && random.next_int_bounded(i32::from(bound)) != 0 {
+        Answer::Declined
+    } else {
+        Answer::Consult
+    }
 }
 
 impl Opening {
     pub fn roll(bound: i32) -> Opening {
         match u16::try_from(bound.max(0)) {
-            Ok(bound) => Opening::Roll { adult: bound, baby: bound },
+            Ok(bound) => Opening::Roll {
+                adult: bound,
+                baby: bound,
+            },
             Err(_) => Opening::Ask,
         }
     }
@@ -98,22 +120,45 @@ impl Opening {
             Opening::Ask => Answer::Opened,
             Opening::When(fact) => when(around.holds(fact), Answer::Opened),
             Opening::Chance(chance) => when(random.next_float() < chance, Answer::Consult),
-            Opening::Roll { adult, baby } => rolls(random, if around.holds(Fact::Young) { baby } else { adult }),
+            Opening::Roll { adult, baby } => rolls(
+                random,
+                if around.holds(Fact::Young) {
+                    baby
+                } else {
+                    adult
+                },
+            ),
             Opening::ShadedRoll(bound) if around.shaded() => rolls(random, bound),
             Opening::ShadedRoll(_) => Answer::Declined,
-            Opening::Stroll { tires: true, .. } if around.idle_ticks() >= IDLE_LIMIT => Answer::Declined,
+            Opening::Stroll { tires: true, .. } if around.idle_ticks() >= IDLE_LIMIT => {
+                Answer::Declined
+            }
             Opening::Stroll { bound, .. } => rolls(random, bound),
-            Opening::Shun { threats, reach: [across, up] } => {
+            Opening::Shun {
+                threats,
+                reach: [across, up],
+            } => {
                 let (across, up) = (f64::from(across), f64::from(up));
-                when(around.threat_within(threats, [across, up, across]), Answer::Opened)
+                when(
+                    around.threat_within(threats, [across, up, across]),
+                    Answer::Opened,
+                )
             }
             Opening::Tempted { calm_down } if calm_down > 0 => Answer::Worn,
-            Opening::Tempted { .. } => when(around.player_within(around.tempt_range()), Answer::Consult),
-            Opening::Strike { last } if around.game_time() - last < STRIKE_COOLDOWN => Answer::Declined,
+            Opening::Tempted { .. } => {
+                when(around.player_within(around.tempt_range()), Answer::Consult)
+            }
+            Opening::Strike { last } if around.game_time() - last < STRIKE_COOLDOWN => {
+                Answer::Declined
+            }
             Opening::Strike { .. } if around.holds(Fact::Target) => Answer::Opened,
             Opening::Strike { .. } => Answer::Worn,
             Opening::Dig { wait } if around.mob_griefing() => {
-                if wait > 0 { Answer::Worn } else { Answer::Opened }
+                if wait > 0 {
+                    Answer::Worn
+                } else {
+                    Answer::Opened
+                }
             }
             Opening::Dig { .. } => Answer::Declined,
             Opening::Look => Answer::Consult,
@@ -122,7 +167,9 @@ impl Opening {
 
     pub(crate) fn worn(self, game_time: i64) -> Opening {
         match self {
-            Opening::Tempted { calm_down } => Opening::Tempted { calm_down: calm_down - 1 },
+            Opening::Tempted { calm_down } => Opening::Tempted {
+                calm_down: calm_down - 1,
+            },
             Opening::Dig { wait } => Opening::Dig { wait: wait - 1 },
             Opening::Strike { .. } => Opening::Strike { last: game_time },
             other => other,

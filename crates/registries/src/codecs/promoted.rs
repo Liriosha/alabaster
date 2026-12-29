@@ -19,7 +19,10 @@ impl Custom for Promoted {
             DataResult::Success(value) => DataResult::Success(value),
             DataResult::Error(message, partial) => {
                 let text = message.render();
-                decoding.logged.borrow_mut().push(format!("{}{text}", self.prefix));
+                decoding
+                    .logged
+                    .borrow_mut()
+                    .push(format!("{}{text}", self.prefix));
                 match partial {
                     Some(value) => DataResult::Success(value),
                     None => DataResult::error(move || text),

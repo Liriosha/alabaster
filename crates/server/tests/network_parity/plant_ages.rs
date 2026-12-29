@@ -15,7 +15,9 @@ fn unaged(state: i64) -> i64 {
     if !is_plant_head(placed.block()) {
         return state;
     }
-    placed.with_named(AGE, UNAGED).map_or(state, |young| i64::from(young.id()))
+    placed
+        .with_named(AGE, UNAGED)
+        .map_or(state, |young| i64::from(young.id()))
 }
 
 fn varlong(reader: &mut Reader) -> Option<i64> {
@@ -50,7 +52,10 @@ pub fn masked(packet: &[u8]) -> Option<Vec<u8>> {
     for _ in 0..count {
         let change = varlong(&mut reader)?;
         let state = unaged(change >> SECTION_POSITION_BITS);
-        write_varlong(&mut out, state << SECTION_POSITION_BITS | change & SECTION_POSITION_MASK);
+        write_varlong(
+            &mut out,
+            state << SECTION_POSITION_BITS | change & SECTION_POSITION_MASK,
+        );
     }
     Some(out)
 }

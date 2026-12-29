@@ -1,7 +1,10 @@
 use std::cell::RefCell;
 
 use calcite_data::{Block, BlockState};
-use calcite_physics::{Aabb, BlockCollisions, BlockGetter, CollisionContext, CollisionGetter, SectionShapes, visit_block_collisions};
+use calcite_physics::{
+    Aabb, BlockCollisions, BlockGetter, CollisionContext, CollisionGetter, SectionShapes,
+    visit_block_collisions,
+};
 
 const REMEMBERED: usize = 4;
 const AREAS: u64 = 60_000;
@@ -24,7 +27,9 @@ fn mix(seed: u64, parts: [i32; 3]) -> u64 {
 }
 
 fn state(name: &str) -> BlockState {
-    Block::from_name(name).unwrap_or_else(|| panic!("unknown block {name}")).default_state()
+    Block::from_name(name)
+        .unwrap_or_else(|| panic!("unknown block {name}"))
+        .default_state()
 }
 
 impl Terrain {
@@ -33,7 +38,14 @@ impl Terrain {
             seed: 1,
             fence: state("minecraft:oak_fence"),
             water: state("minecraft:water"),
-            plain: ["minecraft:air", "minecraft:stone", "minecraft:oak_slab", "minecraft:short_grass", "minecraft:snow"].map(state),
+            plain: [
+                "minecraft:air",
+                "minecraft:stone",
+                "minecraft:oak_slab",
+                "minecraft:short_grass",
+                "minecraft:snow",
+            ]
+            .map(state),
             peeks: RefCell::default(),
         }
     }
@@ -108,7 +120,11 @@ impl<'a> CollisionGetter for View<'a> {
     }
 
     fn unnoted_chunk(&self, x: i32, z: i32) -> Option<Option<Column<'a>>> {
-        Some(self.0.loaded(x, z).then_some(Column { terrain: self.0, x, z }))
+        Some(self.0.loaded(x, z).then_some(Column {
+            terrain: self.0,
+            x,
+            z,
+        }))
     }
 
     fn note_chunk(&self, x: i32, z: i32, present: bool) {
@@ -135,14 +151,22 @@ fn a_plain_region_finds_and_reads_what_the_cursor_does() {
     for round in 0..AREAS {
         terrain.seed = round / 50;
         let draw = |salt: i32, bound: u64| (mix(round, [salt, 0, 0]) >> 11) % bound;
-        let min = [draw(0, 512), draw(1, 1024), draw(2, 512)].map(|value| value as f64 / 16.0 - 16.0);
+        let min =
+            [draw(0, 512), draw(1, 1024), draw(2, 512)].map(|value| value as f64 / 16.0 - 16.0);
         let size = [draw(3, 48), draw(4, 48), draw(5, 48)].map(|value| value as f64 / 16.0);
-        let area = Aabb { min, max: std::array::from_fn(|axis| min[axis] + size[axis]) };
+        let area = Aabb {
+            min,
+            max: std::array::from_fn(|axis| min[axis] + size[axis]),
+        };
 
-        let slow: Vec<_> = BlockCollisions::new(View(&terrain), &context, area).map(|(pos, shape)| (pos, shape.boxes().collect::<Vec<Aabb>>())).collect();
+        let slow: Vec<_> = BlockCollisions::new(View(&terrain), &context, area)
+            .map(|(pos, shape)| (pos, shape.boxes().collect::<Vec<Aabb>>()))
+            .collect();
         let slow_peeks = terrain.peeks.take();
         let mut fast = Vec::new();
-        visit_block_collisions(View(&terrain), &context, area, |pos, shape| fast.push((pos, shape.boxes().collect::<Vec<Aabb>>())));
+        visit_block_collisions(View(&terrain), &context, area, |pos, shape| {
+            fast.push((pos, shape.boxes().collect::<Vec<Aabb>>()))
+        });
         let fast_peeks = terrain.peeks.take();
 
         assert_eq!(slow, fast, "{area:?}");
@@ -151,7 +175,11 @@ fn a_plain_region_finds_and_reads_what_the_cursor_does() {
         let known: Vec<Peek> = (0..draw(6, 1 + REMEMBERED as u64) as i32)
             .map(|index| ((nearby.0 + index % 2, nearby.1 + index / 2 - 1), true))
             .collect();
-        assert_eq!(remembered(&known, &slow_peeks), remembered(&known, &fast_peeks), "{area:?}");
+        assert_eq!(
+            remembered(&known, &slow_peeks),
+            remembered(&known, &fast_peeks),
+            "{area:?}"
+        );
     }
     assert!(found > 100_000, "{found}");
 }

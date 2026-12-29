@@ -14,7 +14,8 @@ const FOLDER: &str = "logs";
 const LATEST: &str = "latest.log";
 const ROLLED_SUFFIX: &str = ".log";
 const COMPRESSED_SUFFIX: &str = ".gz";
-const COMPRESSION_SUFFIXES: [&str; 7] = [".gz", ".zip", ".bz2", ".deflate", ".pack200", ".xz", ".zst"];
+const COMPRESSION_SUFFIXES: [&str; 7] =
+    [".gz", ".zip", ".bz2", ".deflate", ".pack200", ".xz", ".zst"];
 const MAX_INDEX: i32 = 7;
 
 struct LogFile {
@@ -39,7 +40,11 @@ pub fn open(started: SystemTime) {
     {
         roll(period);
     }
-    let log = LogFile { file: open_latest(), period, next_rollover: next_day_start(period) };
+    let log = LogFile {
+        file: open_latest(),
+        period,
+        next_rollover: next_day_start(period),
+    };
     if let Ok(mut slot) = LOG_FILE.lock() {
         *slot = Some(log);
     }
@@ -73,13 +78,25 @@ fn latest_path() -> PathBuf {
 }
 
 fn open_latest() -> Option<File> {
-    let opened = fs::create_dir_all(FOLDER).and_then(|()| OpenOptions::new().create(true).append(true).open(latest_path()));
-    opened.map_err(|error| eprintln!("Unable to open {}: {error}", latest_path().display())).ok()
+    let opened = fs::create_dir_all(FOLDER).and_then(|()| {
+        OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(latest_path())
+    });
+    opened
+        .map_err(|error| eprintln!("Unable to open {}: {error}", latest_path().display()))
+        .ok()
 }
 
 fn file_time(metadata: &fs::Metadata) -> Timestamp {
-    let modified = metadata.modified().ok().and_then(|time| Timestamp::try_from(time).ok());
-    modified.and_then(|time| Timestamp::from_millisecond(time.as_millisecond()).ok()).unwrap_or(Timestamp::UNIX_EPOCH)
+    let modified = metadata
+        .modified()
+        .ok()
+        .and_then(|time| Timestamp::try_from(time).ok());
+    modified
+        .and_then(|time| Timestamp::from_millisecond(time.as_millisecond()).ok())
+        .unwrap_or(Timestamp::UNIX_EPOCH)
 }
 
 fn next_day_start(day: Date) -> Timestamp {
@@ -97,7 +114,11 @@ fn roll(date: Date) {
     }
     let renamed = rolled_path(date, index, false);
     if let Err(error) = fs::rename(&latest, &renamed) {
-        eprintln!("Unable to move {} to {}: {error}", latest.display(), renamed.display());
+        eprintln!(
+            "Unable to move {} to {}: {error}",
+            latest.display(),
+            renamed.display()
+        );
         return;
     }
     if let Err(error) = compress(&renamed, &rolled_path(date, index, true)) {
@@ -120,7 +141,9 @@ fn compress(source: &Path, destination: &Path) -> io::Result<()> {
 
 fn purge(date: Date) -> i32 {
     let mut eligible = eligible_files(date);
-    let mut rename = eligible.last_key_value().is_some_and(|(index, _)| *index >= MAX_INDEX);
+    let mut rename = eligible
+        .last_key_value()
+        .is_some_and(|(index, _)| *index >= MAX_INDEX);
     while eligible.len() >= MAX_INDEX as usize {
         let Some((_, oldest)) = eligible.pop_first() else {
             break;
@@ -133,7 +156,14 @@ fn purge(date: Date) -> i32 {
     }
     if rename {
         for (index, path) in &eligible {
-            let compressed = path.file_name().and_then(|name| name.to_str()).is_some_and(|name| COMPRESSION_SUFFIXES.iter().any(|suffix| name.ends_with(suffix)));
+            let compressed = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| {
+                    COMPRESSION_SUFFIXES
+                        .iter()
+                        .any(|suffix| name.ends_with(suffix))
+                });
             if fs::rename(path, rolled_path(date, index - 1, compressed)).is_err() {
                 return 1;
             }
@@ -154,7 +184,9 @@ fn eligible_files(date: Date) -> BTreeMap<i32, PathBuf> {
         let Some(rest) = name.strip_prefix(&prefix) else {
             continue;
         };
-        let digits = rest.find(|character: char| !character.is_ascii_digit()).unwrap_or(rest.len());
+        let digits = rest
+            .find(|character: char| !character.is_ascii_digit())
+            .unwrap_or(rest.len());
         if digits == 0 || !rest[digits..].starts_with(ROLLED_SUFFIX) {
             continue;
         }

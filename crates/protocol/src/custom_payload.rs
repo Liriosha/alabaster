@@ -25,9 +25,19 @@ pub enum Payload {
 pub(crate) fn read(reader: &mut Reader) -> Result<Payload, DecodeError> {
     match reader.identifier()?.as_str() {
         BRAND_CHANNEL => Ok(Payload::Brand(reader.utf(MAX_STRING)?)),
-        MOD_LIST_CHANNEL => Ok(Payload::ModList(read_map(reader, MAX_MOD_ENTRIES, MAX_MOD_ID_LENGTH, |reader| {
-            read_map(reader, MAX_MOD_PROPERTIES, MAX_PROPERTY_ID_LENGTH, |reader| reader.utf(MAX_PROPERTY_LENGTH))
-        })?)),
+        MOD_LIST_CHANNEL => Ok(Payload::ModList(read_map(
+            reader,
+            MAX_MOD_ENTRIES,
+            MAX_MOD_ID_LENGTH,
+            |reader| {
+                read_map(
+                    reader,
+                    MAX_MOD_PROPERTIES,
+                    MAX_PROPERTY_ID_LENGTH,
+                    |reader| reader.utf(MAX_PROPERTY_LENGTH),
+                )
+            },
+        )?)),
         _ if reader.rest().len() > MAX_DISCARDED_PAYLOAD => Err(DecodeError::TooLarge),
         _ => Ok(Payload::Discarded),
     }
@@ -53,8 +63,17 @@ fn read_map<T>(
             }
         }
     }
-    let hashes: Vec<i32> = entries.iter().map(|(key, _)| identifier_hash(key)).collect();
-    let order = hash_map_order_in(&hashes, grown_capacity(count.max(1).next_power_of_two(), entries.len()));
+    let hashes: Vec<i32> = entries
+        .iter()
+        .map(|(key, _)| identifier_hash(key))
+        .collect();
+    let order = hash_map_order_in(
+        &hashes,
+        grown_capacity(count.max(1).next_power_of_two(), entries.len()),
+    );
     let mut taken: Vec<Option<(String, T)>> = entries.into_iter().map(Some).collect();
-    Ok(order.into_iter().filter_map(|index| taken[index].take()).collect())
+    Ok(order
+        .into_iter()
+        .filter_map(|index| taken[index].take())
+        .collect())
 }

@@ -1,6 +1,8 @@
 use std::sync::OnceLock;
 
-use calcite_java::{JavaHash, JavaHashSet, OpenHashMap, copied_capacity, hash_map_order, hash_map_order_in};
+use calcite_java::{
+    JavaHash, JavaHashSet, OpenHashMap, copied_capacity, hash_map_order, hash_map_order_in,
+};
 use calcite_protocol::play::StatValue;
 use calcite_world::{StatKey, stat_types, stat_values};
 
@@ -17,25 +19,49 @@ struct StatId {
 
 impl StatId {
     fn new(key: StatKey) -> StatId {
-        StatId { key, hash: stat_hash(key) }
+        StatId {
+            key,
+            hash: stat_hash(key),
+        }
     }
 }
 
 fn stat_hash(key: StatKey) -> i32 {
     static KINDS: OnceLock<Vec<OnceLock<Vec<i32>>>> = OnceLock::new();
-    let kinds = KINDS.get_or_init(|| (0..stat_types().entries.len()).map(|_| OnceLock::new()).collect());
-    let values = || (0..stat_values(key.kind).entries.len()).map(|value| name_hash(StatKey { value, ..key })).collect();
-    kinds.get(key.kind).and_then(|kind| kind.get_or_init(values).get(key.value).copied()).unwrap_or_else(|| name_hash(key))
+    let kinds = KINDS.get_or_init(|| {
+        (0..stat_types().entries.len())
+            .map(|_| OnceLock::new())
+            .collect()
+    });
+    let values = || {
+        (0..stat_values(key.kind).entries.len())
+            .map(|value| name_hash(StatKey { value, ..key }))
+            .collect()
+    };
+    kinds
+        .get(key.kind)
+        .and_then(|kind| kind.get_or_init(values).get(key.value).copied())
+        .unwrap_or_else(|| name_hash(key))
 }
 
 fn name_hash(key: StatKey) -> i32 {
     let kind = stat_types().name_of(key.kind).unwrap_or_default();
     let value = stat_values(key.kind).name_of(key.value).unwrap_or_default();
-    let dotted = |name: &'static str| name.encode_utf16().map(|unit| if unit == u16::from(b':') { u16::from(b'.') } else { unit });
+    let dotted = |name: &'static str| {
+        name.encode_utf16().map(|unit| {
+            if unit == u16::from(b':') {
+                u16::from(b'.')
+            } else {
+                unit
+            }
+        })
+    };
     dotted(kind)
         .chain([u16::from(b':')])
         .chain(dotted(value))
-        .fold(0i32, |hash, unit| hash.wrapping_mul(31).wrapping_add(i32::from(unit)))
+        .fold(0i32, |hash, unit| {
+            hash.wrapping_mul(31).wrapping_add(i32::from(unit))
+        })
 }
 
 impl JavaHash for StatId {
@@ -57,7 +83,10 @@ pub struct StatCounter {
 
 impl StatCounter {
     pub fn load(&mut self, stats: &[(StatKey, i32)]) {
-        let ids: Vec<(StatId, i32)> = stats.iter().map(|&(key, count)| (StatId::new(key), count)).collect();
+        let ids: Vec<(StatId, i32)> = stats
+            .iter()
+            .map(|&(key, count)| (StatId::new(key), count))
+            .collect();
         let hashes: Vec<i32> = ids.iter().map(|(id, _)| id.hash).collect();
         let table = grouped_map_table(&group_sizes(stats));
         self.values.try_capacity(self.values.len() + ids.len());
@@ -90,14 +119,24 @@ impl StatCounter {
                 }
             }
             None => {
-                self.values.insert(id, Counted { count: change(0), dirty: true });
+                self.values.insert(
+                    id,
+                    Counted {
+                        count: change(0),
+                        dirty: true,
+                    },
+                );
             }
         }
         self.dirty.insert(id);
     }
 
     pub fn entries(&self) -> Vec<(StatKey, i32)> {
-        let all: Vec<(StatId, i32)> = self.values.iter().map(|(id, counted)| (*id, counted.count)).collect();
+        let all: Vec<(StatId, i32)> = self
+            .values
+            .iter()
+            .map(|(id, counted)| (*id, counted.count))
+            .collect();
         let mut kinds: Vec<usize> = Vec::new();
         for (id, _) in &all {
             if !kinds.contains(&id.key.kind) {
@@ -106,9 +145,17 @@ impl StatCounter {
         }
         let mut entries = Vec::with_capacity(all.len());
         for kind in kinds {
-            let group: Vec<(StatId, i32)> = all.iter().filter(|(id, _)| id.key.kind == kind).copied().collect();
+            let group: Vec<(StatId, i32)> = all
+                .iter()
+                .filter(|(id, _)| id.key.kind == kind)
+                .copied()
+                .collect();
             let hashes: Vec<i32> = group.iter().map(|(id, _)| id.hash).collect();
-            entries.extend(hash_map_order(&hashes).into_iter().map(|index| (group[index].0.key, group[index].1)));
+            entries.extend(
+                hash_map_order(&hashes)
+                    .into_iter()
+                    .map(|index| (group[index].0.key, group[index].1)),
+            );
         }
         entries
     }
@@ -124,7 +171,8 @@ impl StatCounter {
     }
 
     pub fn take_dirty(&mut self) -> Vec<StatValue> {
-        let mut copy = JavaHashSet::with_table(copied_capacity(self.dirty.len().max(COPY_MIN_SIZE)));
+        let mut copy =
+            JavaHashSet::with_table(copied_capacity(self.dirty.len().max(COPY_MIN_SIZE)));
         for id in self.dirty.iter() {
             copy.insert(*id);
         }
@@ -139,7 +187,11 @@ impl StatCounter {
             sent.insert(*id, self.count(id));
         }
         sent.iter()
-            .map(|(id, count)| StatValue { kind: id.key.kind as i32, value: id.key.value as i32, count: *count })
+            .map(|(id, count)| StatValue {
+                kind: id.key.kind as i32,
+                value: id.key.value as i32,
+                count: *count,
+            })
             .collect()
     }
 }
@@ -184,7 +236,11 @@ fn grouped_map_table(groups: &[usize]) -> usize {
 fn resized(table: usize, threshold: usize) -> (usize, usize) {
     if table > 0 {
         let grown = table * 2;
-        let limit = if table >= SMALL_TABLE { threshold * 2 } else { (grown as f32 * LOAD_FACTOR) as usize };
+        let limit = if table >= SMALL_TABLE {
+            threshold * 2
+        } else {
+            (grown as f32 * LOAD_FACTOR) as usize
+        };
         return (grown, limit);
     }
     if threshold > 0 {

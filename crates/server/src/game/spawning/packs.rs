@@ -3,12 +3,16 @@ use calcite_random::{LegacyRandom, RandomSource};
 use calcite_world::HeightmapKind;
 
 use super::mobs::{Picked, can_spawn_at, random_spawn_at};
-use super::natural::{Budget, Spawning, despawn_distance_sqr, max_cluster_size, max_group_size_reached};
+use super::natural::{
+    Budget, Spawning, despawn_distance_sqr, max_cluster_size, max_group_size_reached,
+};
 use super::rules::{RuleContext, check_spawn_rules, keeps_under_surface, sample};
 use super::seen::Seen;
 use super::state::{ChunkPos, SpawnState};
 use super::tuning::tuning;
-use crate::game::entities::mob::{SpawnGroup, SpawnReason, add_follower, finalize_spawn_in, fish_of};
+use crate::game::entities::mob::{
+    SpawnGroup, SpawnReason, add_follower, finalize_spawn_in, fish_of,
+};
 use crate::game::entities::{Behavior, StoreHost, create_entity};
 use crate::game::shared::next_id;
 use crate::world::Ground;
@@ -30,7 +34,11 @@ impl Pack {
     fn new(picked: Picked, picked_at: [i32; 3]) -> Pack {
         let kind = usize::from(picked.spawner.entity_type);
         let definition = &entity_types()[kind];
-        let reach_sqr = if spawn_type(kind).far_from_player { None } else { despawn_distance_sqr(kind) };
+        let reach_sqr = if spawn_type(kind).far_from_player {
+            None
+        } else {
+            despawn_distance_sqr(kind)
+        };
         Pack {
             picked,
             picked_at,
@@ -47,7 +55,12 @@ impl Pack {
 }
 
 impl Spawning<'_> {
-    pub fn spawn_for_chunk(&mut self, state: &mut SpawnState, ground: &Ground, categories: &[usize]) {
+    pub fn spawn_for_chunk(
+        &mut self,
+        state: &mut SpawnState,
+        ground: &Ground,
+        categories: &[usize],
+    ) {
         for &category in categories {
             if state.can_spawn_local(self.players, category, ground.pos) {
                 self.spawn_category_on(state, category, ground);
@@ -63,13 +76,24 @@ impl Spawning<'_> {
     }
 
     #[cfg(test)]
-    pub fn spawn_category_for_chunk(&mut self, budget: &mut dyn Budget, category: usize, chunk: ChunkPos) {
+    pub fn spawn_category_for_chunk(
+        &mut self,
+        budget: &mut dyn Budget,
+        category: usize,
+        chunk: ChunkPos,
+    ) {
         let ground = self.level.fresh_ground(chunk);
         self.spawn_category_on(budget, category, &ground);
     }
 
     #[cfg(test)]
-    pub fn spawn_category_for_position(&mut self, budget: &mut dyn Budget, category: usize, chunk: ChunkPos, start: [i32; 3]) {
+    pub fn spawn_category_for_position(
+        &mut self,
+        budget: &mut dyn Budget,
+        category: usize,
+        chunk: ChunkPos,
+        start: [i32; 3],
+    ) {
         let ground = self.level.fresh_ground(chunk);
         self.spawn_packs(budget, category, &ground, start);
     }
@@ -79,33 +103,60 @@ impl Spawning<'_> {
         let random: &mut LegacyRandom = &mut level.random;
         let x = (ground.pos.0 << 4) + random.next_int_bounded(16);
         let z = (ground.pos.1 << 4) + random.next_int_bounded(16);
-        let top = ground.surface().unwrap_or_else(|| level.height(HeightmapKind::WorldSurface, x, z));
+        let top = ground
+            .surface()
+            .unwrap_or_else(|| level.height(HeightmapKind::WorldSurface, x, z));
         let min_y = level.min_y();
         let y = level.random.next_int_between_inclusive(min_y, top);
         [x, y, z]
     }
 
-    fn right_distance(&self, home: &Ground, near: &Ground, [x, y, z]: [i32; 3], player_distance_sqr: f64) -> bool {
+    fn right_distance(
+        &self,
+        home: &Ground,
+        near: &Ground,
+        [x, y, z]: [i32; 3],
+        player_distance_sqr: f64,
+    ) -> bool {
         let natural = &tuning().natural;
         if player_distance_sqr <= natural.min_player_distance_sqr {
             return false;
         }
         if let Some([spawn_x, spawn_y, spawn_z]) = self.respawn {
-            let center = [f64::from(spawn_x) + 0.5, f64::from(spawn_y) + 0.5, f64::from(spawn_z) + 0.5];
-            let [dx, dy, dz] = [center[0] - (f64::from(x) + 0.5), center[1] - f64::from(y), center[2] - (f64::from(z) + 0.5)];
-            if dx * dx + dy * dy + dz * dz < natural.min_spawn_point_distance * natural.min_spawn_point_distance {
+            let center = [
+                f64::from(spawn_x) + 0.5,
+                f64::from(spawn_y) + 0.5,
+                f64::from(spawn_z) + 0.5,
+            ];
+            let [dx, dy, dz] = [
+                center[0] - (f64::from(x) + 0.5),
+                center[1] - f64::from(y),
+                center[2] - (f64::from(z) + 0.5),
+            ];
+            if dx * dx + dy * dy + dz * dz
+                < natural.min_spawn_point_distance * natural.min_spawn_point_distance
+            {
                 return false;
             }
         }
         near.pos == home.pos || near.can_spawn_entities()
     }
 
-    fn valid_for_type(&mut self, category: usize, pack: &mut Pack, near: &Ground, pos: [i32; 3]) -> bool {
+    fn valid_for_type(
+        &mut self,
+        category: usize,
+        pack: &mut Pack,
+        near: &Ground,
+        pos: [i32; 3],
+    ) -> bool {
         let kind = pack.kind;
         if !pack.summons {
             return false;
         }
-        let mut seen = Seen { level: &mut *self.level, ground: near };
+        let mut seen = Seen {
+            level: &mut *self.level,
+            ground: near,
+        };
         let even = seen.is_even(pos[1]);
         if pack.picked_at != pos && !can_spawn_at(&seen, category, &pack.picked, pos) {
             return false;
@@ -114,13 +165,27 @@ impl Spawning<'_> {
             pack.hopeless = even.then_some(near.pos);
             return false;
         }
-        let mut context = RuleContext { level: &mut seen, players: self.players.all(), peaceful: self.difficulty == PEACEFUL, reason: SpawnReason::Natural };
+        let mut context = RuleContext {
+            level: &mut seen,
+            players: self.players.all(),
+            peaceful: self.difficulty == PEACEFUL,
+            reason: SpawnReason::Natural,
+        };
         check_spawn_rules(&mut context, kind, pos) == Some(true) && self.room_for(kind, pos)
     }
 
-    fn spawn_packs(&mut self, budget: &mut dyn Budget, category: usize, home: &Ground, start: [i32; 3]) {
+    fn spawn_packs(
+        &mut self,
+        budget: &mut dyn Budget,
+        category: usize,
+        home: &Ground,
+        start: [i32; 3],
+    ) {
         let y = start[1];
-        if home.conducts(y).unwrap_or_else(|| self.level.conducts_redstone(start)) {
+        if home
+            .conducts(y)
+            .unwrap_or_else(|| self.level.conducts_redstone(start))
+        {
             return;
         }
         let mut cluster_size = 0;
@@ -140,9 +205,17 @@ impl Spawning<'_> {
                 x += spread.draw(random) - spread.draw(random);
                 z += spread.draw(random) - spread.draw(random);
                 if !near.holds(x, z) {
-                    near = if home.holds(x, z) { *home } else { self.level.ground_at((x >> 4, z >> 4)) };
+                    near = if home.holds(x, z) {
+                        *home
+                    } else {
+                        self.level.ground_at((x >> 4, z >> 4))
+                    };
                 }
-                if pack.as_ref().is_some_and(|pack| pack.hopeless == Some(near.pos)) && self.level.chunk_reads.latest_is(near.pos) {
+                if pack
+                    .as_ref()
+                    .is_some_and(|pack| pack.hopeless == Some(near.pos))
+                    && self.level.chunk_reads.latest_is(near.pos)
+                {
                     continue;
                 }
                 let pos = [x, y, z];
@@ -156,7 +229,14 @@ impl Spawning<'_> {
                 let pack = match &mut pack {
                     Some(pack) => pack,
                     None => {
-                        let Some(picked) = random_spawn_at(&mut Seen { level: &mut *self.level, ground: &near }, category, pos) else {
+                        let Some(picked) = random_spawn_at(
+                            &mut Seen {
+                                level: &mut *self.level,
+                                ground: &near,
+                            },
+                            category,
+                            pos,
+                        ) else {
                             break;
                         };
                         let pack = pack.insert(Pack::new(picked, pos));
@@ -165,10 +245,15 @@ impl Spawning<'_> {
                     }
                 };
                 let kind = pack.kind;
-                if distance > pack.reach_sqr || !self.valid_for_type(category, pack, &near, pos) || !budget.can_spawn(self.level, kind, pos) {
+                if distance > pack.reach_sqr
+                    || !self.valid_for_type(category, pack, &near, pos)
+                    || !budget.can_spawn(self.level, kind, pos)
+                {
                     continue;
                 }
-                let Some(mut entity) = create_entity(kind, next_id(self.ids)).filter(|entity| matches!(entity.behavior, Behavior::Mob(_))) else {
+                let Some(mut entity) = create_entity(kind, next_id(self.ids))
+                    .filter(|entity| matches!(entity.behavior, Behavior::Mob(_)))
+                else {
                     return;
                 };
                 let yaw = self.level.random.next_float() * FULL_TURN;
@@ -179,10 +264,17 @@ impl Spawning<'_> {
                 }
                 let ids = self.ids;
                 let (spawn, random, store) = self.circumstances(&entity);
-                let mut host = StoreHost { store, ids, jockey: None };
+                let mut host = StoreHost {
+                    store,
+                    ids,
+                    jockey: None,
+                };
                 finalize_spawn_in(&mut entity, &spawn, random, &mut group, &mut host);
                 let jockey = host.jockey;
-                if let Some(leader) = fish_of(&entity).and_then(|fish| fish.leader).and_then(|leader| self.entities.get_mut(leader)) {
+                if let Some(leader) = fish_of(&entity)
+                    .and_then(|fish| fish.leader)
+                    .and_then(|leader| self.entities.get_mut(leader))
+                {
                     add_follower(leader);
                 }
                 cluster_size += 1;
@@ -190,10 +282,16 @@ impl Spawning<'_> {
                 let Behavior::Mob(mob) = &entity.behavior else {
                     unreachable!("natural spawns are mobs");
                 };
-                let (cluster_limit, group_full) = (max_cluster_size(&mob.kind), max_group_size_reached(&mob.kind, group_size));
+                let (cluster_limit, group_full) = (
+                    max_cluster_size(&mob.kind),
+                    max_group_size_reached(&mob.kind, group_size),
+                );
                 let id = entity.id;
                 self.add_seated(entity, jockey);
-                let block = self.entities.get(id).map_or(pos, |entity| entity.body.block_position());
+                let block = self
+                    .entities
+                    .get(id)
+                    .map_or(pos, |entity| entity.body.block_position());
                 budget.after_spawn(self.level, self.players, kind, block);
                 if cluster_size >= cluster_limit {
                     return;

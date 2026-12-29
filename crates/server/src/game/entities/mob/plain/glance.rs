@@ -1,7 +1,9 @@
 use calcite_ai::{LookStyle, MoveStyle, Operation, gaze_at, hold_cube};
 
 use super::super::controlled::MobBody;
-use super::super::navigation::{IDLE_FALL_DISTANCE, LevelView, Navigation, Soaking, Walker, water_hooks};
+use super::super::navigation::{
+    IDLE_FALL_DISTANCE, LevelView, Navigation, Soaking, Walker, water_hooks,
+};
 use super::super::view::MobCtx;
 use super::super::{MobState, mob_mut};
 use crate::game::entities::entity::Entity;
@@ -14,29 +16,52 @@ pub(super) fn is_idle(mob: &MobState) -> bool {
 
 fn walks_simply(mob: &MobState) -> bool {
     let movement = &mob.controls.movement;
-    mob.target.is_none() && movement.style == MoveStyle::Walking && movement.operation() != Operation::Strafe
+    mob.target.is_none()
+        && movement.style == MoveStyle::Walking
+        && movement.operation() != Operation::Strafe
 }
 
 pub(super) fn may_glance(mob: &MobState) -> bool {
     let controls = &mob.controls;
-    !controls.frozen && controls.look.style == LookStyle::Default && (is_idle(mob) || walks_simply(mob))
+    !controls.frozen
+        && controls.look.style == LookStyle::Default
+        && (is_idle(mob) || walks_simply(mob))
 }
 
 pub(super) fn glance(entity: &mut Entity, (world, level): (&World, usize), size: Dimensions) {
     let walks_on_powder_snow = entity.walks_on_powder_snow();
     let on_fire = entity.on_fire();
-    let Entity { body, behavior, wetness, random, .. } = entity;
+    let Entity {
+        body,
+        behavior,
+        wetness,
+        random,
+        ..
+    } = entity;
     let mob = mob_mut(behavior);
     let turning = (mob.max_head_y_rot(), mob.head_rot_speed());
     let gaze = mob.selectors.goals.gaze::<MobCtx>();
-    let MobState { living, controls, sensing, navigation, kind: mob_kind, .. } = mob;
+    let MobState {
+        living,
+        controls,
+        sensing,
+        navigation,
+        kind: mob_kind,
+        ..
+    } = mob;
     living.no_action_time = living.no_action_time.wrapping_add(1);
     sensing.tick();
     if navigation.path.is_idle() {
         navigation.path.tick_idle();
     } else {
         let soaking = Soaking::of(wetness);
-        let Navigation { path, malus, stands_on_lava, restored_water_malus, .. } = navigation;
+        let Navigation {
+            path,
+            malus,
+            stands_on_lava,
+            restored_water_malus,
+            ..
+        } = navigation;
         let mut walker = Walker {
             body: &*body,
             living: &*living,
@@ -59,7 +84,13 @@ pub(super) fn glance(entity: &mut Entity, (world, level): (&World, usize), size:
     if let Some(animal) = mob_kind.animal_mut() {
         animal.custom_server_ai_step();
     }
-    let mut me = MobBody::unridden((body, living), (world, level), (size, wetness), walks_on_powder_snow, turning);
+    let mut me = MobBody::unridden(
+        (body, living),
+        (world, level),
+        (size, wetness),
+        walks_on_powder_snow,
+        turning,
+    );
     if let Some(relative) = gaze {
         gaze_at(&me, controls, relative);
     }
@@ -69,13 +100,26 @@ pub(super) fn glance(entity: &mut Entity, (world, level): (&World, usize), size:
 
 pub(super) fn turn(entity: &mut Entity, (world, level): (&World, usize), size: Dimensions) {
     let walks_on_powder_snow = entity.walks_on_powder_snow();
-    let Entity { body, behavior, wetness, .. } = entity;
+    let Entity {
+        body,
+        behavior,
+        wetness,
+        ..
+    } = entity;
     let mob = mob_mut(behavior);
     if mob.controls.frozen {
         return;
     }
     let turning = (mob.max_head_y_rot(), mob.head_rot_speed());
-    let MobState { living, controls, .. } = mob;
-    let mut me = MobBody::unridden((body, living), (world, level), (size, wetness), walks_on_powder_snow, turning);
+    let MobState {
+        living, controls, ..
+    } = mob;
+    let mut me = MobBody::unridden(
+        (body, living),
+        (world, level),
+        (size, wetness),
+        walks_on_powder_snow,
+        turning,
+    );
     controls.body.tick(&mut me);
 }

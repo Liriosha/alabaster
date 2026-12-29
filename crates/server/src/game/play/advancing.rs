@@ -1,10 +1,8 @@
-
-
-use crate::outbox::Outbox;
 use super::PlayListener;
 use super::advancements::{Broadcast, PendingReward, PlayerAdvancements, Rewards};
 use crate::game::scoreboard::Scoreboard;
 use crate::game::{Shared, send};
+use crate::outbox::Outbox;
 
 pub struct Granting<'a> {
     advancements: &'a mut PlayerAdvancements,
@@ -21,7 +19,8 @@ impl Granting<'_> {
     }
 
     pub fn grant_criterion(&mut self, advancement: u16, criterion: usize) -> bool {
-        self.advancements.grant_criterion(advancement, criterion, &mut self.rewards)
+        self.advancements
+            .grant_criterion(advancement, criterion, &mut self.rewards)
     }
 
     pub fn revoke_criterion(&mut self, advancement: u16, criterion: usize) -> bool {
@@ -45,7 +44,10 @@ impl PlayListener {
         change: impl FnOnce(&mut Granting) -> T,
     ) -> T {
         let (advancements, rewards) = self.rewards(commands, shared, board, announcements);
-        let mut granting = Granting { advancements, rewards };
+        let mut granting = Granting {
+            advancements,
+            rewards,
+        };
         let result = change(&mut granting);
         granting.advancements.refresh_listeners();
         result
@@ -55,12 +57,26 @@ impl PlayListener {
         self.advancements.take_pending_rewards()
     }
 
-    pub fn reward_experience(&mut self, commands: &Outbox, shared: &Shared, board: &Scoreboard, reward: &PendingReward, announcements: &mut Vec<Broadcast>) {
+    pub fn reward_experience(
+        &mut self,
+        commands: &Outbox,
+        shared: &Shared,
+        board: &Scoreboard,
+        reward: &PendingReward,
+        announcements: &mut Vec<Broadcast>,
+    ) {
         let (_, mut rewards) = self.rewards(commands, shared, board, announcements);
         rewards.give_experience(reward.definition().rewards.experience);
     }
 
-    pub fn announce_reward(&mut self, commands: &Outbox, shared: &Shared, board: &Scoreboard, reward: &PendingReward, announcements: &mut Vec<Broadcast>) {
+    pub fn announce_reward(
+        &mut self,
+        commands: &Outbox,
+        shared: &Shared,
+        board: &Scoreboard,
+        reward: &PendingReward,
+        announcements: &mut Vec<Broadcast>,
+    ) {
         let (_, mut rewards) = self.rewards(commands, shared, board, announcements);
         rewards.announce(reward.definition());
     }

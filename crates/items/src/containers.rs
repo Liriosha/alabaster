@@ -23,12 +23,27 @@ fn empty_slot() -> ItemStack {
 impl ItemStack {
     pub fn container_items(&self, kind: ContainerKind) -> Option<Vec<ItemStack>> {
         match self.component(component_name(kind))? {
-            Value::List(items) => Some(items.iter().map(|item| if item.is_absent() { empty_slot() } else { ItemStack::from_template(item) }).collect()),
+            Value::List(items) => Some(
+                items
+                    .iter()
+                    .map(|item| {
+                        if item.is_absent() {
+                            empty_slot()
+                        } else {
+                            ItemStack::from_template(item)
+                        }
+                    })
+                    .collect(),
+            ),
             _ => unreachable!("container contents are a list"),
         }
     }
 
-    pub fn set_container_items(&mut self, kind: ContainerKind, items: Vec<ItemStack>) -> Result<(), &'static str> {
+    pub fn set_container_items(
+        &mut self,
+        kind: ContainerKind,
+        items: Vec<ItemStack>,
+    ) -> Result<(), &'static str> {
         match kind {
             ContainerKind::Container => self.set_container_slots(&items),
             ContainerKind::BundleContents => {
@@ -44,8 +59,20 @@ impl ItemStack {
     }
 
     pub(crate) fn set_container_slots(&mut self, items: &[ItemStack]) {
-        let last = items.iter().rposition(|stack| !stack.is_empty()).map_or(0, |last| last + 1);
-        let slots = items[..last].iter().map(|stack| if stack.is_empty() { Value::Absent } else { stack.to_value() }).collect();
+        let last = items
+            .iter()
+            .rposition(|stack| !stack.is_empty())
+            .map_or(0, |last| last + 1);
+        let slots = items[..last]
+            .iter()
+            .map(|stack| {
+                if stack.is_empty() {
+                    Value::Absent
+                } else {
+                    stack.to_value()
+                }
+            })
+            .collect();
         self.set_component(CONTAINER, Value::List(slots));
     }
 }

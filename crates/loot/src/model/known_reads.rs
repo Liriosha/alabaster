@@ -17,9 +17,39 @@ pub(super) fn learn(reads: LootReads) {
 }
 
 fn packed(reads: LootReads) -> u32 {
-    let LootReads { entity_data, block_entity_data, passengers, targets, slots, player, lightning, looking_at, components, score_name, vehicle, tags, relation_depth } = reads;
-    let flags = [entity_data, block_entity_data, passengers, targets, slots, player, lightning, looking_at, components, score_name, vehicle, tags];
-    flags.into_iter().enumerate().fold(u32::from(relation_depth) << DEPTH_SHIFT, |packed, (at, flag)| packed | u32::from(flag) << at)
+    let LootReads {
+        entity_data,
+        block_entity_data,
+        passengers,
+        targets,
+        slots,
+        player,
+        lightning,
+        looking_at,
+        components,
+        score_name,
+        vehicle,
+        tags,
+        relation_depth,
+    } = reads;
+    let flags = [
+        entity_data,
+        block_entity_data,
+        passengers,
+        targets,
+        slots,
+        player,
+        lightning,
+        looking_at,
+        components,
+        score_name,
+        vehicle,
+        tags,
+    ];
+    flags.into_iter().enumerate().fold(
+        u32::from(relation_depth) << DEPTH_SHIFT,
+        |packed, (at, flag)| packed | u32::from(flag) << at,
+    )
 }
 
 fn unpacked(packed: u32) -> LootReads {
@@ -47,9 +77,25 @@ mod tests {
 
     #[test]
     fn every_flag_survives_packing() {
-        let depths = [LootReads::NONE, LootReads::ALL, LootReads { relation_depth: 255, looking_at: true, ..LootReads::NONE }, LootReads { relation_depth: 3, tags: false, ..LootReads::ALL }];
+        let depths = [
+            LootReads::NONE,
+            LootReads::ALL,
+            LootReads {
+                relation_depth: 255,
+                looking_at: true,
+                ..LootReads::NONE
+            },
+            LootReads {
+                relation_depth: 3,
+                tags: false,
+                ..LootReads::ALL
+            },
+        ];
         for reads in depths {
-            assert_eq!(format!("{:?}", unpacked(packed(reads))), format!("{reads:?}"));
+            assert_eq!(
+                format!("{:?}", unpacked(packed(reads))),
+                format!("{reads:?}")
+            );
         }
         for at in 0..12 {
             assert_eq!(packed(unpacked(1 << at)), 1 << at);

@@ -11,9 +11,18 @@ pub const GROUP: &str = "tick-kick";
 pub const PROPERTIES: &str = "function-permission-level=3\n";
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, kicked_by_function)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, kicked_by_function)],
+    )
 }
 
 fn kicked_by_function(session: &mut Session) {
-    session.step("schedules a function that kicks everyone", &[play::chat_command("schedule function test:kick 1t")], KICK);
+    session.step(
+        "schedules a function that kicks everyone",
+        &[play::chat_command("schedule function test:kick 1t")],
+        KICK,
+    );
 }

@@ -7,13 +7,19 @@ use crate::world::containers::{ContainerSound, ContainerUser};
 use crate::world::interaction::SOUND_SOURCE_BLOCKS;
 
 fn distance_squared(from: [f64; 3], to: [f64; 3]) -> f64 {
-    from.iter().zip(to).map(|(from, to)| (from - to) * (from - to)).sum()
+    from.iter()
+        .zip(to)
+        .map(|(from, to)| (from - to) * (from - to))
+        .sum()
 }
 
 impl Game {
     pub(super) fn prepare_container_users(&mut self, level: usize) {
         let world_level = &self.shared.world.levels[level];
-        let golems = self.entities[level].of_kinds(|kind| calcite_data::entity_types()[kind].name == COPPER_GOLEM).filter(|entity| !entity.removed).filter_map(|entity| copper_container_user(entity, world_level));
+        let golems = self.entities[level]
+            .of_kinds(|kind| calcite_data::entity_types()[kind].name == COPPER_GOLEM)
+            .filter(|entity| !entity.removed)
+            .filter_map(|entity| copper_container_user(entity, world_level));
         let users: Vec<ContainerUser> = self
             .in_game()
             .filter(|(_, player)| player.level_index() == level)
@@ -41,7 +47,9 @@ impl Game {
         let packet = play::sound(sound.event as i32, &placed);
         let reach = f64::from(range(sound.volume));
         for (id, player) in self.in_game() {
-            if player.level_index() == level && distance_squared(sound.position, player.position()) < reach * reach {
+            if player.level_index() == level
+                && distance_squared(sound.position, player.position()) < reach * reach
+            {
                 send(&self.peers[&id].commands, packet.clone());
             }
         }

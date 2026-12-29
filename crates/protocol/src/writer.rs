@@ -107,7 +107,12 @@ impl PacketWriter {
     pub fn longs(&mut self, values: &[u64]) -> &mut PacketWriter {
         let start = self.0.len();
         self.0.resize(start + values.len() * size_of::<u64>(), 0);
-        for (out, value) in self.0[start..].as_chunks_mut::<8>().0.iter_mut().zip(values) {
+        for (out, value) in self.0[start..]
+            .as_chunks_mut::<8>()
+            .0
+            .iter_mut()
+            .zip(values)
+        {
             *out = value.to_be_bytes();
         }
         self
@@ -122,7 +127,10 @@ impl PacketWriter {
         self
     }
 
-    pub fn checked_nbt(&mut self, tag: &calcite_nbt::Tag) -> Result<&mut PacketWriter, EncodeError> {
+    pub fn checked_nbt(
+        &mut self,
+        tag: &calcite_nbt::Tag,
+    ) -> Result<&mut PacketWriter, EncodeError> {
         if !calcite_nbt::write_any_reporting(Some(tag), &mut self.0).is_empty() {
             return Err(EncodeError::StringTooLong);
         }

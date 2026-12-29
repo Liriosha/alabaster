@@ -13,13 +13,24 @@ const PER_BLOCK_UP: f32 = 1.0 / CELL[1] as f32;
 
 type Cell<S> = [f32x8<S>; COLUMNS_IN_CELL];
 
-pub(super) fn fill(plan: &CellPlan, band: &Band, choices: &[Choices; CELL_COLUMNS], output: &mut Output) {
+pub(super) fn fill(
+    plan: &CellPlan,
+    band: &Band,
+    choices: &[Choices; CELL_COLUMNS],
+    output: &mut Output,
+) {
     let level = Level::new();
     dispatch!(level, simd => fill_all(simd, plan, band, choices, output));
 }
 
 #[inline(always)]
-fn fill_all<S: Simd>(simd: S, plan: &CellPlan, band: &Band, choices: &[Choices; CELL_COLUMNS], output: &mut Output) {
+fn fill_all<S: Simd>(
+    simd: S,
+    plan: &CellPlan,
+    band: &Band,
+    choices: &[Choices; CELL_COLUMNS],
+    output: &mut Output,
+) {
     let mut values = [[f32x8::splat(simd, 0.0); COLUMNS_IN_CELL]; MAX_STEPS];
     for (column, choices) in choices.iter().enumerate() {
         for layer in 0..band.layers {
@@ -67,17 +78,36 @@ fn evaluate<'v, S: Simd>(
         }
         sources[at] = at as u8;
         let (known, rest) = values.split_at_mut(at);
-        run(simd, step, band, (column, layer), |register| &known[usize::from(sources[usize::from(register)])], &mut rest[0]);
+        run(
+            simd,
+            step,
+            band,
+            (column, layer),
+            |register| &known[usize::from(sources[usize::from(register)])],
+            &mut rest[0],
+        );
     }
     &values[usize::from(sources[plan.result()])]
 }
 
 #[inline(always)]
-fn run<'k, S: Simd>(simd: S, step: &Step, band: &Band, (column, layer): (usize, usize), of: impl Fn(u8) -> &'k Cell<S>, out: &mut Cell<S>) {
+fn run<'k, S: Simd>(
+    simd: S,
+    step: &Step,
+    band: &Band,
+    (column, layer): (usize, usize),
+    of: impl Fn(u8) -> &'k Cell<S>,
+    out: &mut Cell<S>,
+) {
     let splat = |value: f32| f32x8::splat(simd, value);
     match *step {
-        Step::Corners(leaf) => interpolate(simd, &band.corners[usize::from(leaf)], (column, layer), out),
-        Step::Rows(leaf) => *out = [f32x8::from_slice(simd, &band.rows[usize::from(leaf)].values[layer]); COLUMNS_IN_CELL],
+        Step::Corners(leaf) => {
+            interpolate(simd, &band.corners[usize::from(leaf)], (column, layer), out)
+        }
+        Step::Rows(leaf) => {
+            *out = [f32x8::from_slice(simd, &band.rows[usize::from(leaf)].values[layer]);
+                COLUMNS_IN_CELL]
+        }
         Step::Constant(value) => *out = [splat(value); COLUMNS_IN_CELL],
         Step::Abs(input) => map(of(input), out, |value| value.abs()),
         Step::Squeeze(input) => map(of(input), out, |value| {
@@ -87,11 +117,23 @@ fn run<'k, S: Simd>(simd: S, step: &Step, band: &Band, (column, layer): (usize, 
         Step::ConstAdd(input, constant) => map(of(input), out, |value| value + splat(constant)),
         Step::ConstSub(constant, input) => map(of(input), out, |value| splat(constant) - value),
         Step::ConstMul(input, constant) => map(of(input), out, |value| value * splat(constant)),
-        Step::Clamp(input, low, high) => map(of(input), out, |value| clamp(value, splat(low), splat(high))),
+        Step::Clamp(input, low, high) => map(of(input), out, |value| {
+            clamp(value, splat(low), splat(high))
+        }),
         Step::Add(left, right) => zip(of(left), of(right), out, |left, right| left + right),
-        Step::Min(left, right) => zip(of(left), of(right), out, |left, right| right.simd_lt(left).select(right, left)),
-        Step::Max(left, right) => zip(of(left), of(right), out, |left, right| right.simd_gt(left).select(right, left)),
-        Step::Range { input, min, max, inside, outside } => {
+        Step::Min(left, right) => zip(of(left), of(right), out, |left, right| {
+            right.simd_lt(left).select(right, left)
+        }),
+        Step::Max(left, right) => zip(of(left), of(right), out, |left, right| {
+            right.simd_gt(left).select(right, left)
+        }),
+        Step::Range {
+            input,
+            min,
+            max,
+            inside,
+            outside,
+        } => {
             let (input, inside, outside) = (of(input), of(inside), of(outside));
             for (at, out) in out.iter_mut().enumerate() {
                 let is_inside = input[at].simd_ge(splat(min)) & input[at].simd_lt(splat(max));
@@ -103,7 +145,9 @@ fn run<'k, S: Simd>(simd: S, step: &Step, band: &Band, (column, layer): (usize, 
 
 #[inline(always)]
 fn clamp<S: Simd>(value: f32x8<S>, low: f32x8<S>, high: f32x8<S>) -> f32x8<S> {
-    value.simd_lt(low).select(low, value.simd_gt(high).select(high, value))
+    value
+        .simd_lt(low)
+        .select(low, value.simd_gt(high).select(high, value))
 }
 
 #[inline(always)]
@@ -114,14 +158,24 @@ fn map<S: Simd>(input: &Cell<S>, out: &mut Cell<S>, op: impl Fn(f32x8<S>) -> f32
 }
 
 #[inline(always)]
-fn zip<S: Simd>(left: &Cell<S>, right: &Cell<S>, out: &mut Cell<S>, op: impl Fn(f32x8<S>, f32x8<S>) -> f32x8<S>) {
+fn zip<S: Simd>(
+    left: &Cell<S>,
+    right: &Cell<S>,
+    out: &mut Cell<S>,
+    op: impl Fn(f32x8<S>, f32x8<S>) -> f32x8<S>,
+) {
     for ((out, &left), &right) in out.iter_mut().zip(left).zip(right) {
         *out = op(left, right);
     }
 }
 
 #[inline(always)]
-fn interpolate<S: Simd>(simd: S, corners: &Corners, (column, layer): (usize, usize), out: &mut Cell<S>) {
+fn interpolate<S: Simd>(
+    simd: S,
+    corners: &Corners,
+    (column, layer): (usize, usize),
+    out: &mut Cell<S>,
+) {
     let near = column / CELL_SIDE * CORNER_SIDE + column % CELL_SIDE;
     let ends = |corner: usize| [corners.below[corner][layer], corners.above[corner][layer]];
     let (west_north, west_south) = (ends(near), ends(near + 1));
@@ -129,9 +183,12 @@ fn interpolate<S: Simd>(simd: S, corners: &Corners, (column, layer): (usize, usi
     let up = f32x8::from_slice(simd, &UP);
     let mut rows = out.iter_mut();
     for [west, east] in ACROSS {
-        let north: [f32; 2] = std::array::from_fn(|end| west * west_north[end] + east * east_north[end]);
-        let south: [f32; 2] = std::array::from_fn(|end| west * west_south[end] + east * east_south[end]);
-        for ([from_north, from_south], row) in ACROSS.into_iter().zip(rows.by_ref().take(CELL_SIDE)) {
+        let north: [f32; 2] =
+            std::array::from_fn(|end| west * west_north[end] + east * east_north[end]);
+        let south: [f32; 2] =
+            std::array::from_fn(|end| west * west_south[end] + east * east_south[end]);
+        for ([from_north, from_south], row) in ACROSS.into_iter().zip(rows.by_ref().take(CELL_SIDE))
+        {
             let below = from_north * north[0] + from_south * south[0];
             let above = from_north * north[1] + from_south * south[1];
             let step = (above - below) * PER_BLOCK_UP;

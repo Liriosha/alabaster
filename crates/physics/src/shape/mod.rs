@@ -12,8 +12,8 @@ use std::sync::Arc;
 
 use crate::aabb::Aabb;
 use crate::java::floor;
-use calcite_math::java_clamp;
 use crate::tables::SHAPES;
+use calcite_math::java_clamp;
 
 pub use collide::collide_all;
 pub use create::{box_shape, create};
@@ -64,11 +64,19 @@ impl VoxelShape {
     }
 
     pub(crate) fn of_static(data: &'static ShapeData) -> VoxelShape {
-        VoxelShape { data: Data::Static(data), offset: [0.0; 3], moved: false }
+        VoxelShape {
+            data: Data::Static(data),
+            offset: [0.0; 3],
+            moved: false,
+        }
     }
 
     pub(crate) fn of_data(data: ShapeData) -> VoxelShape {
-        VoxelShape { data: Data::Shared(Arc::new(data)), offset: [0.0; 3], moved: false }
+        VoxelShape {
+            data: Data::Shared(Arc::new(data)),
+            offset: [0.0; 3],
+            moved: false,
+        }
     }
 
     pub(crate) fn data(&self) -> &ShapeData {
@@ -107,7 +115,11 @@ impl VoxelShape {
 
     pub fn coord(&self, axis: usize, index: usize) -> f64 {
         let value = self.data().coords[axis][index];
-        if self.moved { value + self.offset[axis] } else { value }
+        if self.moved {
+            value + self.offset[axis]
+        } else {
+            value
+        }
     }
 
     pub fn coords(&self, axis: usize) -> impl ExactSizeIterator<Item = f64> + '_ {
@@ -158,16 +170,27 @@ impl VoxelShape {
 
     pub fn min(&self, axis: usize) -> f64 {
         let index = self.data().first[axis];
-        if index >= self.size(axis) { f64::INFINITY } else { self.coord(axis, index as usize) }
+        if index >= self.size(axis) {
+            f64::INFINITY
+        } else {
+            self.coord(axis, index as usize)
+        }
     }
 
     pub fn max(&self, axis: usize) -> f64 {
         let index = self.data().last[axis];
-        if index <= 0 { f64::NEG_INFINITY } else { self.coord(axis, index as usize) }
+        if index <= 0 {
+            f64::NEG_INFINITY
+        } else {
+            self.coord(axis, index as usize)
+        }
     }
 
     pub fn bounds(&self) -> Aabb {
-        Aabb::new([0, 1, 2].map(|axis| self.min(axis)), [0, 1, 2].map(|axis| self.max(axis)))
+        Aabb::new(
+            [0, 1, 2].map(|axis| self.min(axis)),
+            [0, 1, 2].map(|axis| self.max(axis)),
+        )
     }
 
     pub fn boxes(&self) -> impl Iterator<Item = Aabb> + '_ {
@@ -187,8 +210,16 @@ impl VoxelShape {
         if self.is_empty() {
             return VoxelShape::empty();
         }
-        let data = if self.moved { Data::Shared(Arc::new(self.materialized())) } else { self.data.clone() };
-        VoxelShape { data, offset: delta, moved: true }
+        let data = if self.moved {
+            Data::Shared(Arc::new(self.materialized()))
+        } else {
+            self.data.clone()
+        };
+        VoxelShape {
+            data,
+            offset: delta,
+            moved: true,
+        }
     }
 
     pub fn moved_to_block(&self, [x, y, z]: [i32; 3]) -> VoxelShape {
@@ -211,15 +242,20 @@ impl VoxelShape {
     }
 
     pub fn optimize(&self) -> VoxelShape {
-        self.boxes()
-            .fold(VoxelShape::empty(), |result, part| join_unoptimized(&result, &box_shape(part.min, part.max), BooleanOp::OR))
+        self.boxes().fold(VoxelShape::empty(), |result, part| {
+            join_unoptimized(&result, &box_shape(part.min, part.max), BooleanOp::OR)
+        })
     }
 
     pub fn closest_point_to(&self, point: [f64; 3]) -> Option<[f64; 3]> {
         let mut closest: Option<[f64; 3]> = None;
         for part in self.boxes() {
-            let candidate = [0, 1, 2].map(|axis| java_clamp(point[axis], part.min[axis], part.max[axis]));
-            if closest.is_none_or(|best| crate::vec::distance_squared(point, candidate) < crate::vec::distance_squared(point, best)) {
+            let candidate =
+                [0, 1, 2].map(|axis| java_clamp(point[axis], part.min[axis], part.max[axis]));
+            if closest.is_none_or(|best| {
+                crate::vec::distance_squared(point, candidate)
+                    < crate::vec::distance_squared(point, best)
+            }) {
                 closest = Some(candidate);
             }
         }

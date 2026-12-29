@@ -51,7 +51,13 @@ pub(crate) struct NearStarts {
 }
 
 impl CarverStart {
-    pub fn carve(&self, generation: &Generation, chunk: [i32; 2], offset: [i32; 2], mask: &mut CarvingMask) {
+    pub fn carve(
+        &self,
+        generation: &Generation,
+        chunk: [i32; 2],
+        offset: [i32; 2],
+        mask: &mut CarvingMask,
+    ) {
         match self {
             CarverStart::Room(room) => room.carve(chunk, offset, mask),
             CarverStart::Tunnel(tunnel) => tunnel.carve(chunk, offset, mask),
@@ -63,7 +69,10 @@ impl CarverStart {
 impl NearStarts {
     pub(crate) fn iter(&self) -> impl Iterator<Item = ([i32; 2], &[CarverStart])> {
         let min = self.min;
-        self.starts.iter().enumerate().filter_map(move |(index, starts)| Some((chunk_at(min, index), &**starts.as_ref()?)))
+        self.starts
+            .iter()
+            .enumerate()
+            .filter_map(move |(index, starts)| Some((chunk_at(min, index), &**starts.as_ref()?)))
     }
 }
 
@@ -93,15 +102,28 @@ impl Source {
     fn new(state: &RandomState, biome: Biome, at: [i32; 2]) -> Source {
         let mut random = LegacyRandom::with_pending_gaussian(UNTOUCHED);
         let starts = starts_in(state, biome, at, &mut random);
-        if random.pending_gaussian() == Some(UNTOUCHED) { Source::Settled(starts) } else { Source::DrawsGaussians(biome) }
+        if random.pending_gaussian() == Some(UNTOUCHED) {
+            Source::Settled(starts)
+        } else {
+            Source::DrawsGaussians(biome)
+        }
     }
 }
 
 impl CarverBiomes {
-    pub(crate) fn around(&self, state: &RandomState, source: &BiomeSource, last: &mut LastResult, [x, z]: [i32; 2]) -> NearStarts {
+    pub(crate) fn around(
+        &self,
+        state: &RandomState,
+        source: &BiomeSource,
+        last: &mut LastResult,
+        [x, z]: [i32; 2],
+    ) -> NearStarts {
         let min = [x - RANGE, z - RANGE];
         let known: [Option<Source>; SOURCES] = {
-            let mut kept = self.0.lock().expect("no thread panics holding the carver starts");
+            let mut kept = self
+                .0
+                .lock()
+                .expect("no thread panics holding the carver starts");
             kept.forget_old_tags();
             std::array::from_fn(|index| {
                 let [x, z] = chunk_at(min, index);
@@ -128,7 +150,10 @@ impl CarverBiomes {
         });
         state.release_context(ctx);
         if !found.is_empty() {
-            let mut kept = self.0.lock().expect("no thread panics holding the carver starts");
+            let mut kept = self
+                .0
+                .lock()
+                .expect("no thread panics holding the carver starts");
             for (key, source) in found {
                 kept.keep(key, source);
             }
@@ -141,10 +166,17 @@ fn chunk_at(min: [i32; 2], index: usize) -> [i32; 2] {
     [min[0] + index as i32 / SIDE, min[1] + index as i32 % SIDE]
 }
 
-fn starts_in(state: &RandomState, biome: Biome, source: [i32; 2], random: &mut LegacyRandom) -> Starts {
+fn starts_in(
+    state: &RandomState,
+    biome: Biome,
+    source: [i32; 2],
+    random: &mut LegacyRandom,
+) -> Starts {
     let generation = state.anchors();
     let mut starts = Vec::new();
-    for (index, carver) in biome_carvers(&biome_def(biome).carvers, &calcite_data::tags()).enumerate() {
+    for (index, carver) in
+        biome_carvers(&biome_def(biome).carvers, &calcite_data::tags()).enumerate()
+    {
         set_large_feature_seed(random, state.seed().wrapping_add(index as i64), source);
         match &carvers()[usize::from(carver)] {
             CarverDef::Cave(def) => {
@@ -154,7 +186,12 @@ fn starts_in(state: &RandomState, biome: Biome, source: [i32; 2], random: &mut L
             }
             CarverDef::Canyon(def) => {
                 if random.next_float() <= def.probability {
-                    starts.push(CarverStart::Canyon(Box::new(Canyon::new(def, &generation, random, source))));
+                    starts.push(CarverStart::Canyon(Box::new(Canyon::new(
+                        def,
+                        &generation,
+                        random,
+                        source,
+                    ))));
                 }
             }
         }
@@ -167,12 +204,17 @@ fn biome_carvers<'t>(carvers: &BiomeCarvers, tags: &'t TagSet) -> impl Iterator<
         BiomeCarvers::Listed(ids) => (ids, &[]),
         BiomeCarvers::Tagged(tag) => (&[], tags.get(CARVER_REGISTRY, tag).unwrap_or(&[])),
     };
-    listed.iter().copied().chain(tagged.iter().map(|&id| id as u16))
+    listed
+        .iter()
+        .copied()
+        .chain(tagged.iter().map(|&id| id as u16))
 }
 
 fn set_large_feature_seed(random: &mut LegacyRandom, seed: i64, [x, z]: [i32; 2]) {
     random.set_wrapped_seed(seed);
     let x_scale = random.next_long();
     let z_scale = random.next_long();
-    random.set_wrapped_seed(i64::from(x).wrapping_mul(x_scale) ^ i64::from(z).wrapping_mul(z_scale) ^ seed);
+    random.set_wrapped_seed(
+        i64::from(x).wrapping_mul(x_scale) ^ i64::from(z).wrapping_mul(z_scale) ^ seed,
+    );
 }

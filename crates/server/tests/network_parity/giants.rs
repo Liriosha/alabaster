@@ -8,7 +8,11 @@ pub const GROUP: &str = "giants";
 
 const SETTLE: Duration = Duration::from_millis(1000);
 const DYING: Duration = Duration::from_millis(3000);
-const NIGHT: &[&str] = &["difficulty normal", "gamerule advance_time false", "time set midnight"];
+const NIGHT: &[&str] = &[
+    "difficulty normal",
+    "gamerule advance_time false",
+    "time set midnight",
+];
 const SAVED: &[&str] = &[
     "summon giant ~8 ~ ~ {NoAI:1b,UUID:[I;7,13,1,1],Tags:[\"still\"]}",
     "summon giant ~8 ~ ~8 {NoAI:1b,Silent:1b,UUID:[I;7,13,1,2],Rotation:[45f,0f],Tags:[\"quiet\"]}",

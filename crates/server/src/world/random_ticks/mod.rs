@@ -12,7 +12,9 @@ mod surface;
 
 use std::sync::LazyLock;
 
-use calcite_data::game_rule_ids::{MAX_SNOW_ACCUMULATION_HEIGHT, RANDOM_TICK_SPEED, SPAWN_MOBS, SPAWN_MONSTERS, SPREAD_VINES};
+use calcite_data::game_rule_ids::{
+    MAX_SNOW_ACCUMULATION_HEIGHT, RANDOM_TICK_SPEED, SPAWN_MOBS, SPAWN_MONSTERS, SPREAD_VINES,
+};
 use calcite_data::{Block, BlockState, RandomTickRule};
 use calcite_random::RandomSource;
 use calcite_world::GameRules;
@@ -20,11 +22,11 @@ use calcite_world::GameRules;
 use super::blocks::Pos;
 use super::chunk_map::ChunkPos;
 
+use super::{Level, Slot};
 pub use climate::Precipitation;
 pub use plans::TickPlans;
 use plans::{Glance, Plan, Stop, index_of};
 use surface::Verdict;
-use super::{Level, Slot};
 
 const POSITION_MULTIPLIER: i32 = 3;
 const POSITION_INCREMENT: i32 = 1_013_904_223;
@@ -41,7 +43,11 @@ struct Known {
 
 fn known() -> &'static Known {
     static KNOWN: LazyLock<Known> = LazyLock::new(|| {
-        let state = |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a vanilla block")).default_state();
+        let state = |name: &str| {
+            Block::from_name(name)
+                .unwrap_or_else(|| panic!("{name} is a vanilla block"))
+                .default_state()
+        };
         Known {
             ice: state("minecraft:ice"),
             snow: state("minecraft:snow"),
@@ -59,9 +65,15 @@ fn within_world((x, z): ChunkPos) -> bool {
 
 #[inline(always)]
 fn advance(rand_value: &mut i32) -> [i32; 3] {
-    *rand_value = rand_value.wrapping_mul(POSITION_MULTIPLIER).wrapping_add(POSITION_INCREMENT);
+    *rand_value = rand_value
+        .wrapping_mul(POSITION_MULTIPLIER)
+        .wrapping_add(POSITION_INCREMENT);
     let value = *rand_value >> 2;
-    [value & SECTION_MASK, value >> 16 & SECTION_MASK, value >> 8 & SECTION_MASK]
+    [
+        value & SECTION_MASK,
+        value >> 16 & SECTION_MASK,
+        value >> 8 & SECTION_MASK,
+    ]
 }
 
 struct SectionWalk {
@@ -74,7 +86,12 @@ struct SectionWalk {
 }
 
 impl SectionWalk {
-    fn next_ticking(&mut self, chunk: &calcite_world::Chunk, rand_value: &mut i32, speed: i32) -> Option<(BlockState, Pos)> {
+    fn next_ticking(
+        &mut self,
+        chunk: &calcite_world::Chunk,
+        rand_value: &mut i32,
+        speed: i32,
+    ) -> Option<(BlockState, Pos)> {
         while self.index < self.sections {
             let Some(section) = chunk.sections.get(self.index) else {
                 self.index += 1;
@@ -131,7 +148,13 @@ impl Level {
         self.tick_planned_chunks(&mut plans, rules);
     }
 
-    fn tick_planned_chunk(&mut self, (plan, glance): (&mut Plan, &mut Glance), seen: u64, stop: Option<Stop>, rules: &ChunkTickRules) {
+    fn tick_planned_chunk(
+        &mut self,
+        (plan, glance): (&mut Plan, &mut Glance),
+        seen: u64,
+        stop: Option<Stop>,
+        rules: &ChunkTickRules,
+    ) {
         let (chunk_x, chunk_z) = plan.pos;
         let (min_x, min_z) = (chunk_x << 4, chunk_z << 4);
         if !self.plan_holds(plan, seen) {
@@ -149,28 +172,43 @@ impl Level {
         if rules.speed <= 0 {
             return;
         }
-        let mut walk = SectionWalk { index: 0, remaining: None, sections: self.dimension_type.section_count(), min_section: self.min_y() >> 4, min_x, min_z };
+        let mut walk = SectionWalk {
+            index: 0,
+            remaining: None,
+            sections: self.dimension_type.section_count(),
+            min_section: self.min_y() >> 4,
+            min_x,
+            min_z,
+        };
         let mut since = seen;
         if !self.plan_holds(plan, seen) {
             since = self.chunks.writes();
             self.read_plan(plan, glance);
         }
         if plan.is_read() {
-            let Some((index, remaining)) = self.follow_plan((plan, glance), since, stop, rules) else {
+            let Some((index, remaining)) = self.follow_plan((plan, glance), since, stop, rules)
+            else {
                 return;
             };
             walk.index = index;
             walk.remaining = Some(remaining);
         }
         while let Some(Slot { chunk, .. }) = self.chunks.get(&(chunk_x, chunk_z)) {
-            let Some((state, pos)) = walk.next_ticking(chunk, &mut self.rand_value, rules.speed) else {
+            let Some((state, pos)) = walk.next_ticking(chunk, &mut self.rand_value, rules.speed)
+            else {
                 return;
             };
             self.random_tick(state, pos, rules);
         }
     }
 
-    fn follow_plan(&mut self, (plan, glance): (&mut Plan, &Glance), since: u64, stop: Option<Stop>, rules: &ChunkTickRules) -> Option<(usize, i32)> {
+    fn follow_plan(
+        &mut self,
+        (plan, glance): (&mut Plan, &Glance),
+        since: u64,
+        stop: Option<Stop>,
+        rules: &ChunkTickRules,
+    ) -> Option<(usize, i32)> {
         let first = stop.map_or(0, |stop| stop.section);
         let mut remaining = stop.map_or(rules.speed, |stop| stop.remaining);
         let mut stopped = stop.map(|stop| stop.within);
@@ -201,10 +239,20 @@ impl Level {
         None
     }
 
-    fn tick_planned_spot(&mut self, plan: &mut Plan, at: usize, within: [i32; 3], rules: &ChunkTickRules) -> Option<()> {
+    fn tick_planned_spot(
+        &mut self,
+        plan: &mut Plan,
+        at: usize,
+        within: [i32; 3],
+        rules: &ChunkTickRules,
+    ) -> Option<()> {
         let [x, y, z] = within;
         let index = plan.section(at);
-        let pos = [(plan.pos.0 << 4) + x, self.section_floor(index) + y, (plan.pos.1 << 4) + z];
+        let pos = [
+            (plan.pos.0 << 4) + x,
+            self.section_floor(index) + y,
+            (plan.pos.1 << 4) + z,
+        ];
         match plan.surface.verdict(pos) {
             Verdict::Nothing => return Some(()),
             Verdict::Quiet { open } => {
@@ -219,7 +267,11 @@ impl Level {
         }
         plan.note_look();
         let Slot { chunk, .. } = self.chunks.get(&plan.pos)?;
-        if let Some(state) = chunk.sections.get(index).and_then(|section| section.randomly_ticking_block(index_of(within))) {
+        if let Some(state) = chunk
+            .sections
+            .get(index)
+            .and_then(|section| section.randomly_ticking_block(index_of(within)))
+        {
             self.random_tick(state, pos, rules);
         }
         Some(())
@@ -270,7 +322,9 @@ impl Level {
             RandomTickRule::FlowerPot => self.potted_eyeblossom_random_tick(state, pos),
             RandomTickRule::TurtleEgg => self.turtle_egg_random_tick(state, pos),
             RandomTickRule::DriedGhast => self.dried_ghast_random_tick(state, pos),
-            RandomTickRule::NetherPortal => self.nether_portal_random_tick(pos, rules.spawning_monsters),
+            RandomTickRule::NetherPortal => {
+                self.nether_portal_random_tick(pos, rules.spawning_monsters)
+            }
             RandomTickRule::None => {}
         }
     }

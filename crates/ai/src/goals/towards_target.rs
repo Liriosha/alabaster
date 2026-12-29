@@ -53,7 +53,11 @@ impl<C: CombatView> Goal<C> for MoveTowardsTargetGoal {
         if mob.navigation_done() {
             return false;
         }
-        let Some(target) = self.target.and_then(|id| mob.glimpse(id)).filter(|target| target.alive) else {
+        let Some(target) = self
+            .target
+            .and_then(|id| mob.glimpse(id))
+            .filter(|target| target.alive)
+        else {
             return false;
         };
         mob.distance_to_sqr(target.position) < self.range()

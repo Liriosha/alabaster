@@ -16,16 +16,31 @@ pub struct Providers<'r> {
 
 impl<'r> Providers<'r> {
     pub fn new(registry: &'r calcite_registries::LoadedRegistry) -> Providers<'r> {
-        Providers { named: registry.entries.iter().map(|entry| (entry.id.as_str(), &entry.value)).collect() }
+        Providers {
+            named: registry
+                .entries
+                .iter()
+                .map(|entry| (entry.id.as_str(), &entry.value))
+                .collect(),
+        }
     }
 
     pub fn installed() -> Providers<'static> {
-        Providers { named: calcite_registries::elements(PROVIDERS).iter().map(|(id, value)| (id.as_str(), value)).collect() }
+        Providers {
+            named: calcite_registries::elements(PROVIDERS)
+                .iter()
+                .map(|(id, value)| (id.as_str(), value))
+                .collect(),
+        }
     }
 
     pub fn provider(&self, value: &Value) -> ProviderDef {
         match value {
-            Value::Reference(id) => self.direct(self.named.get(id.as_str()).unwrap_or_else(|| panic!("the block state provider {id} is bound"))),
+            Value::Reference(id) => self.direct(
+                self.named
+                    .get(id.as_str())
+                    .unwrap_or_else(|| panic!("the block state provider {id} is bound")),
+            ),
             Value::Inline(direct) => self.direct(direct),
             other => panic!("a block state provider is a reference or inline, not {other:?}"),
         }
@@ -55,7 +70,11 @@ impl<'r> Providers<'r> {
                     slow_scale: body.at(2).float(),
                 }
             }
-            2 => ProviderDef::Noise { noise: noise(body.at(0), body.at(1)), scale: body.at(2).float(), states: states(body.at(3)) },
+            2 => ProviderDef::Noise {
+                noise: noise(body.at(0), body.at(1)),
+                scale: body.at(2).float(),
+                states: states(body.at(3)),
+            },
             3 => ProviderDef::NoiseThreshold {
                 noise: noise(body.at(0), body.at(1)),
                 scale: body.at(2).float(),
@@ -66,11 +85,24 @@ impl<'r> Providers<'r> {
                 high: states(body.at(7)),
             },
             4 => ProviderDef::RandomBlock(blocks_in_order(body.at(0))),
-            5 => ProviderDef::RandomizedInt { source: nested(body.at(0)), property: leak::text(body.at(1).text()), values: int_def(body.at(2)) },
-            6 => ProviderDef::Rotated { state: nested(body.at(0)), direction: body.field(1).map(direction) },
+            5 => ProviderDef::RandomizedInt {
+                source: nested(body.at(0)),
+                property: leak::text(body.at(1).text()),
+                values: int_def(body.at(2)),
+            },
+            6 => ProviderDef::Rotated {
+                state: nested(body.at(0)),
+                direction: body.field(1).map(direction),
+            },
             7 => ProviderDef::RuleBased {
                 fallback: body.field(0).map(nested),
-                rules: leak::slice(body.at(1).items().iter().map(|rule| (predicate(rule.at(0)), self.provider(rule.at(1)))).collect()),
+                rules: leak::slice(
+                    body.at(1)
+                        .items()
+                        .iter()
+                        .map(|rule| (predicate(rule.at(0)), self.provider(rule.at(1))))
+                        .collect(),
+                ),
             },
             8 => ProviderDef::Simple(state_id(body.at(0))),
             _ => ProviderDef::Weighted(weighted::<StateId>(body.at(0), state_id)),

@@ -2,11 +2,11 @@ use std::fs;
 use std::io::{Read, Write};
 use std::path::Path;
 
+use calcite_nbt::{Accounter, Compound, Tag, read_named, write_named};
+use calcite_world::ChunkStorage;
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
-use calcite_nbt::{Accounter, Compound, Tag, read_named, write_named};
-use calcite_world::ChunkStorage;
 
 use super::forced::Area;
 use super::launch::STDOUT_LOG;
@@ -36,7 +36,9 @@ pub fn drop_throttled_progress(dir: &Path) {
 }
 
 fn game_time(dir: &Path) -> i64 {
-    read(&dir.join(LEVEL_DAT)).and_then(|level| level.compound("Data").and_then(|data| data.long("Time"))).unwrap_or(0)
+    read(&dir.join(LEVEL_DAT))
+        .and_then(|level| level.compound("Data").and_then(|data| data.long("Time")))
+        .unwrap_or(0)
 }
 
 pub fn keep_full_chunks(dir: &Path, areas: &[Area]) {
@@ -46,7 +48,9 @@ pub fn keep_full_chunks(dir: &Path, areas: &[Area]) {
     for (region_x, region_z) in regions(&folder) {
         for local in 0..1024 {
             let (x, z) = (region_x * 32 + local % 32, region_z * 32 + local / 32);
-            let Ok(Some(mut chunk)) = storage.read(x, z) else { continue };
+            let Ok(Some(mut chunk)) = storage.read(x, z) else {
+                continue;
+            };
             if !areas.iter().any(|area| area.is_full(x, z)) {
                 storage.clear(x, z).expect("the chunk can be cleared");
                 continue;
@@ -65,7 +69,9 @@ pub fn keep_full_chunks(dir: &Path, areas: &[Area]) {
                     }
                 }
             }
-            storage.write(x, z, &chunk).expect("the chunk can be written");
+            storage
+                .write(x, z, &chunk)
+                .expect("the chunk can be written");
         }
     }
     storage.close().expect("the regions close");
@@ -78,7 +84,10 @@ pub fn regions(folder: &Path) -> Vec<(i32, i32)> {
         .flatten()
         .filter_map(|entry| {
             let name = entry.file_name().to_string_lossy().into_owned();
-            let (x, z) = name.strip_prefix("r.")?.strip_suffix(".mca")?.split_once('.')?;
+            let (x, z) = name
+                .strip_prefix("r.")?
+                .strip_suffix(".mca")?
+                .split_once('.')?;
             Some((x.parse().ok()?, z.parse().ok()?))
         })
         .collect()
@@ -107,6 +116,8 @@ pub fn settle_clocks(dir: &Path) {
 fn read(path: &Path) -> Option<Compound> {
     let bytes = fs::read(path).ok()?;
     let mut raw = Vec::new();
-    GzDecoder::new(bytes.as_slice()).read_to_end(&mut raw).ok()?;
+    GzDecoder::new(bytes.as_slice())
+        .read_to_end(&mut raw)
+        .ok()?;
     read_named(&raw, &mut Accounter::unlimited()).ok()
 }

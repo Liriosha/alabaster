@@ -10,7 +10,10 @@ pub fn record_probes(dir: &Path, accepted: u64) {
 }
 
 pub fn probes(dir: &Path) -> u64 {
-    fs::read_to_string(dir.join(PROBES)).ok().and_then(|text| text.trim().parse().ok()).unwrap_or(0)
+    fs::read_to_string(dir.join(PROBES))
+        .ok()
+        .and_then(|text| text.trim().parse().ok())
+        .unwrap_or(0)
 }
 
 fn event_loops() -> u64 {
@@ -19,7 +22,11 @@ fn event_loops() -> u64 {
 }
 
 pub fn without_probes(record: &str, probes: u64) -> String {
-    let Some(thread) = NETWORK_THREADS.iter().find(|thread| record.strip_prefix('[').is_some_and(|rest| rest.starts_with(*thread))) else {
+    let Some(thread) = NETWORK_THREADS.iter().find(|thread| {
+        record
+            .strip_prefix('[')
+            .is_some_and(|rest| rest.starts_with(*thread))
+    }) else {
         return record.to_owned();
     };
     let digits_start = 1 + thread.len();
@@ -31,5 +38,9 @@ pub fn without_probes(record: &str, probes: u64) -> String {
     };
     let loops = event_loops();
     let renumbered = (number + loops - probes % loops) % loops;
-    format!("{}{renumbered}{}", &record[..digits_start], &record[digits_end..])
+    format!(
+        "{}{renumbered}{}",
+        &record[..digits_start],
+        &record[digits_end..]
+    )
 }

@@ -1,7 +1,11 @@
-use calcite_data::{ConditionalHit, EntityEffect, HitRequirement, HitSubject, HitTarget, TargetedHit};
+use calcite_data::{
+    ConditionalHit, EntityEffect, HitRequirement, HitSubject, HitTarget, TargetedHit,
+};
 
 use super::effects::{entity_effects, values};
-use super::json::{Json, boolean, get, id, kind, leak, list, loot_requirement, members, name, number, text};
+use super::json::{
+    Json, boolean, get, id, kind, leak, list, loot_requirement, members, name, number, text,
+};
 
 pub fn target(value: Option<&Json>) -> HitTarget {
     match value.and_then(text) {
@@ -23,9 +27,18 @@ fn subject(value: Option<&Json>) -> Option<HitSubject> {
 fn flag(subject: HitSubject, flag: &str, value: &Json) -> Option<HitRequirement> {
     let value = boolean(value)?;
     match flag {
-        "is_flying" => Some(HitRequirement::Flying { subject, flying: value }),
-        "is_fall_flying" => Some(HitRequirement::FallFlying { subject, flying: value }),
-        "is_in_water" => Some(HitRequirement::InWater { subject, in_water: value }),
+        "is_flying" => Some(HitRequirement::Flying {
+            subject,
+            flying: value,
+        }),
+        "is_fall_flying" => Some(HitRequirement::FallFlying {
+            subject,
+            flying: value,
+        }),
+        "is_in_water" => Some(HitRequirement::InWater {
+            subject,
+            in_water: value,
+        }),
         _ => None,
     }
 }
@@ -33,7 +46,10 @@ fn flag(subject: HitSubject, flag: &str, value: &Json) -> Option<HitRequirement>
 fn player(subject: HitSubject, player: &Json) -> Option<HitRequirement> {
     match members(player) {
         [] => Some(HitRequirement::IsPlayer { subject }),
-        [(key, modes)] if key == "gamemode" => Some(HitRequirement::GameModeIn { subject, modes: leak(list(modes).iter().filter_map(text).map(name).collect()) }),
+        [(key, modes)] if key == "gamemode" => Some(HitRequirement::GameModeIn {
+            subject,
+            modes: leak(list(modes).iter().filter_map(text).map(name).collect()),
+        }),
         [(key, food)] if key == "food" && members(food).len() == 1 => {
             let level = get(food, "level")?;
             let bound = |key: &str| get(level, key).and_then(number).map(|bound| bound as i32);
@@ -49,14 +65,25 @@ fn player(subject: HitSubject, player: &Json) -> Option<HitRequirement> {
 
 fn entity_part(subject: HitSubject, key: &str, value: &Json) -> Option<HitRequirement> {
     match key {
-        "minecraft:vehicle" if members(value).is_empty() => Some(HitRequirement::Riding { subject }),
+        "minecraft:vehicle" if members(value).is_empty() => {
+            Some(HitRequirement::Riding { subject })
+        }
         "minecraft:type_specific/player" => player(subject, value),
-        "minecraft:entity_type" => text(value).and_then(|entity| id("minecraft:entity_type", entity)).map(|entity_type| HitRequirement::EntityIs { subject, entity_type }),
+        "minecraft:entity_type" => text(value)
+            .and_then(|entity| id("minecraft:entity_type", entity))
+            .map(|entity_type| HitRequirement::EntityIs {
+                subject,
+                entity_type,
+            }),
         "minecraft:movement" if members(value).len() == 1 => {
             let bounds = get(value, "fall_distance").filter(|bounds| members(bounds).len() == 1)?;
-            get(bounds, "min").and_then(number).map(|min| HitRequirement::FallDistanceAtLeast { subject, min })
+            get(bounds, "min")
+                .and_then(number)
+                .map(|min| HitRequirement::FallDistanceAtLeast { subject, min })
         }
-        "minecraft:location" if members(value).len() == 1 => get(value, "can_see_sky").and_then(boolean).map(|sees| HitRequirement::SeesSky { subject, sees }),
+        "minecraft:location" if members(value).len() == 1 => get(value, "can_see_sky")
+            .and_then(boolean)
+            .map(|sees| HitRequirement::SeesSky { subject, sees }),
         _ => None,
     }
 }
@@ -77,16 +104,29 @@ fn entity(subject: HitSubject, predicate: &Json, out: &mut Vec<HitRequirement>) 
 fn location(requirement: &Json) -> Option<HitRequirement> {
     let predicate = get(requirement, "predicate")?;
     let block = get(predicate, "block");
-    let known = members(predicate).iter().all(|(key, _)| key == "block" || key == "can_see_sky") && block.is_some_and(|block| members(block).len() == 1);
-    let tag = block.and_then(|block| get(block, "blocks")).and_then(text).and_then(|blocks| blocks.strip_prefix('#'));
-    let offset = ["offsetX", "offsetY", "offsetZ"].iter().any(|key| get(requirement, key).is_some());
+    let known = members(predicate)
+        .iter()
+        .all(|(key, _)| key == "block" || key == "can_see_sky")
+        && block.is_some_and(|block| members(block).len() == 1);
+    let tag = block
+        .and_then(|block| get(block, "blocks"))
+        .and_then(text)
+        .and_then(|blocks| blocks.strip_prefix('#'));
+    let offset = ["offsetX", "offsetY", "offsetZ"]
+        .iter()
+        .any(|key| get(requirement, key).is_some());
     let tag = tag.filter(|_| known && !offset)?;
-    Some(HitRequirement::BlockIn { tag: name(tag), sees_sky: get(predicate, "can_see_sky").and_then(boolean) })
+    Some(HitRequirement::BlockIn {
+        tag: name(tag),
+        sees_sky: get(predicate, "can_see_sky").and_then(boolean),
+    })
 }
 
 fn damage_source(requirement: &Json) -> Option<HitRequirement> {
     let predicate = get(requirement, "predicate")?;
-    let direct = get(predicate, "is_direct").and_then(boolean).filter(|_| members(predicate).len() == 1)?;
+    let direct = get(predicate, "is_direct")
+        .and_then(boolean)
+        .filter(|_| members(predicate).len() == 1)?;
     Some(HitRequirement::Direct(direct))
 }
 
@@ -97,25 +137,35 @@ fn fast(requirement: &Json, out: &mut Vec<HitRequirement>) -> Option<()> {
                 requirements(term, out);
             }
         }
-        "minecraft:weather_check" if get(requirement, "raining").is_none() => out.push(HitRequirement::Thundering(get(requirement, "thundering").and_then(boolean)?)),
-        "minecraft:entity_properties" => entity(subject(get(requirement, "entity"))?, get(requirement, "predicate")?, out)?,
+        "minecraft:weather_check" if get(requirement, "raining").is_none() => out.push(
+            HitRequirement::Thundering(get(requirement, "thundering").and_then(boolean)?),
+        ),
+        "minecraft:entity_properties" => entity(
+            subject(get(requirement, "entity"))?,
+            get(requirement, "predicate")?,
+            out,
+        )?,
         "minecraft:inverted" => {
             let mut inner = Vec::new();
             requirements(get(requirement, "term")?, &mut inner);
             out.push(HitRequirement::Not(leak(inner)));
         }
         "minecraft:any_of" => {
-            let terms = get(requirement, "terms").map_or(&[][..], list).iter().map(|term| {
-                let mut inner = Vec::new();
-                requirements(term, &mut inner);
-                leak(inner)
-            });
+            let terms = get(requirement, "terms")
+                .map_or(&[][..], list)
+                .iter()
+                .map(|term| {
+                    let mut inner = Vec::new();
+                    requirements(term, &mut inner);
+                    leak(inner)
+                });
             out.push(HitRequirement::AnyOf(leak(terms.collect())));
         }
         "minecraft:location_check" => out.push(location(requirement)?),
         "minecraft:damage_source_properties" => out.push(damage_source(requirement)?),
         "minecraft:random_chance" => {
-            let chance = get(requirement, "chance").filter(|chance| kind(chance) == Some("minecraft:enchantment_level"))?;
+            let chance = get(requirement, "chance")
+                .filter(|chance| kind(chance) == Some("minecraft:enchantment_level"))?;
             out.push(HitRequirement::Chance(values(chance, "amount")));
         }
         _ => return None,
@@ -138,9 +188,16 @@ pub fn conditional(entry: &Json) -> ConditionalHit {
     if let Some(requirement) = get(entry, "requirements") {
         requirements(requirement, &mut rules);
     }
-    ConditionalHit { requirements: leak(rules), effects: leak(effects) }
+    ConditionalHit {
+        requirements: leak(rules),
+        effects: leak(effects),
+    }
 }
 
 pub fn targeted(entry: &Json) -> TargetedHit {
-    TargetedHit { enchanted: target(get(entry, "enchanted")), affected: target(get(entry, "affected")), hit: conditional(entry) }
+    TargetedHit {
+        enchanted: target(get(entry, "enchanted")),
+        affected: target(get(entry, "affected")),
+        hit: conditional(entry),
+    }
 }

@@ -13,8 +13,17 @@ const SETUP: &[&str] = &[
     r#"setblock 4 -60 0 furnace{Items:[{Slot:0b,id:"minecraft:beef",count:1}],cooking_time_spent:40,cooking_total_time:-5}"#,
     r#"setblock 6 -60 0 smoker{Items:[{Slot:0b,id:"minecraft:beef",count:1}],cooking_time_spent:1,cooking_total_time:100}"#,
 ];
-const LOOKS: &[&str] = &["data get block 2 -60 0", "data get block 4 -60 0", "data get block 6 -60 0"];
-const CLEANUP: &[&str] = &["setblock 2 -60 0 air", "setblock 4 -60 0 air", "setblock 6 -60 0 air", "kill @e[type=item]"];
+const LOOKS: &[&str] = &[
+    "data get block 2 -60 0",
+    "data get block 4 -60 0",
+    "data get block 6 -60 0",
+];
+const CLEANUP: &[&str] = &[
+    "setblock 2 -60 0 air",
+    "setblock 4 -60 0 air",
+    "setblock 6 -60 0 air",
+    "kill @e[type=item]",
+];
 
 fn cooling(session: &mut Session) {
     run(session, SETUP);

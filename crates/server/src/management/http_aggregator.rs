@@ -1,5 +1,5 @@
-use super::http_decoder::{Decoder, Part};
 use super::http::{Request, response};
+use super::http_decoder::{Decoder, Part};
 
 const MAX_CONTENT: usize = 65536;
 const TOO_LARGE: &str = "413 Request Entity Too Large";
@@ -85,7 +85,12 @@ fn continue_response(request: &Request, decoder: &mut Decoder) -> Option<(Vec<u8
 fn content_length_invalid(request: &Request) -> bool {
     let length = match request.header("content-length") {
         Some(value) => value.parse::<i64>().unwrap_or(-1),
-        None if request.method == "GET" && request.has("sec-websocket-key1") && request.has("sec-websocket-key2") => 8,
+        None if request.method == "GET"
+            && request.has("sec-websocket-key1")
+            && request.has("sec-websocket-key2") =>
+        {
+            8
+        }
         None => -1,
     };
     length > MAX_CONTENT as i64
@@ -108,15 +113,26 @@ fn empty_response(status: &str, closing: bool) -> Vec<u8> {
 }
 
 fn finished(mut request: Request, size: usize) -> Request {
-    let codings: Vec<String> = request.values("transfer-encoding").into_iter().map(str::to_owned).collect();
+    let codings: Vec<String> = request
+        .values("transfer-encoding")
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
     if !codings.is_empty() {
         request.remove("transfer-encoding");
-        for coding in codings.into_iter().filter(|coding| !coding.eq_ignore_ascii_case("chunked")) {
-            request.headers.push(("transfer-encoding".to_owned(), coding));
+        for coding in codings
+            .into_iter()
+            .filter(|coding| !coding.eq_ignore_ascii_case("chunked"))
+        {
+            request
+                .headers
+                .push(("transfer-encoding".to_owned(), coding));
         }
     }
     if !request.has("content-length") {
-        request.headers.push(("content-length".to_owned(), size.to_string()));
+        request
+            .headers
+            .push(("content-length".to_owned(), size.to_string()));
     }
     request
 }

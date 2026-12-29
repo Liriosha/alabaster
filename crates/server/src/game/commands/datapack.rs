@@ -25,9 +25,36 @@ const JSON_STYLE: Style = Style {
     html_safe: false,
 };
 const COMPONENT_FIELDS: [&str; 30] = [
-    "text", "translate", "fallback", "with", "keybind", "score", "name", "objective", "selector", "nbt", "interpret",
-    "plain", "separator", "entity", "storage", "atlas", "sprite", "extra", "color", "shadow_color", "bold", "italic",
-    "underlined", "strikethrough", "obfuscated", "click_event", "hover_event", "insertion", "font", "action",
+    "text",
+    "translate",
+    "fallback",
+    "with",
+    "keybind",
+    "score",
+    "name",
+    "objective",
+    "selector",
+    "nbt",
+    "interpret",
+    "plain",
+    "separator",
+    "entity",
+    "storage",
+    "atlas",
+    "sprite",
+    "extra",
+    "color",
+    "shadow_color",
+    "bold",
+    "italic",
+    "underlined",
+    "strikethrough",
+    "obfuscated",
+    "click_event",
+    "hover_event",
+    "insertion",
+    "font",
+    "action",
 ];
 
 pub const EXECUTORS: &[(&str, Executor)] = &[
@@ -51,7 +78,13 @@ pub const SUGGESTERS: &[(&str, Suggester)] = &[
 ];
 
 fn suggest_selected(game: &Game, _: &Ctx, mut builder: Builder) -> Suggestions<Message> {
-    let ids: Vec<String> = game.packs.repository.selected_ids().iter().map(|id| escape_if_required(id)).collect();
+    let ids: Vec<String> = game
+        .packs
+        .repository
+        .selected_ids()
+        .iter()
+        .map(|id| escape_if_required(id))
+        .collect();
     suggest_matching(ids.iter().map(String::as_str), &mut builder);
     builder.build()
 }
@@ -60,7 +93,9 @@ fn suggest_unselected(game: &Game, _: &Ctx, mut builder: Builder) -> Suggestions
     let repository = &game.packs.repository;
     let ids: Vec<String> = repository
         .available()
-        .filter(|pack| pack.features.is_subset_of(game.packs.features) && !repository.is_selected(&pack.id))
+        .filter(|pack| {
+            pack.features.is_subset_of(game.packs.features) && !repository.is_selected(&pack.id)
+        })
         .map(|pack| escape_if_required(&pack.id))
         .collect();
     suggest_matching(ids.iter().map(String::as_str), &mut builder);
@@ -71,18 +106,30 @@ fn pack(game: &Game, context: &Ctx, name: &str, enabling: bool) -> Result<Pack, 
     let id = string(context, name);
     let repository = &game.packs.repository;
     let Some(pack) = repository.pack(id) else {
-        return Err(failure("commands.datapack.unknown", vec![Tag::String(id.to_owned())]));
+        return Err(failure(
+            "commands.datapack.unknown",
+            vec![Tag::String(id.to_owned())],
+        ));
     };
     let enabled = repository.is_selected(id);
     if enabling && enabled {
-        return Err(failure("commands.datapack.enable.failed", vec![Tag::String(id.to_owned())]));
+        return Err(failure(
+            "commands.datapack.enable.failed",
+            vec![Tag::String(id.to_owned())],
+        ));
     }
     if !enabling && !enabled {
-        return Err(failure("commands.datapack.disable.failed", vec![Tag::String(id.to_owned())]));
+        return Err(failure(
+            "commands.datapack.disable.failed",
+            vec![Tag::String(id.to_owned())],
+        ));
     }
     let available = game.packs.features;
     if !enabling && !pack.features.is_empty() && pack.source == PackSource::Feature {
-        return Err(failure("commands.datapack.disable.failed.feature", vec![Tag::String(id.to_owned())]));
+        return Err(failure(
+            "commands.datapack.disable.failed.feature",
+            vec![Tag::String(id.to_owned())],
+        ));
     }
     if !pack.features.is_subset_of(available) {
         let missing = Features::missing(available, pack.features);
@@ -104,12 +151,21 @@ fn enable(
     insert(game, &mut selected, pack.id.clone())?;
     game.send_success(
         &context.source,
-        || Text::translatable("commands.datapack.modify.enable", vec![pack.chat_link(true)]).into_tag(),
+        || {
+            Text::translatable(
+                "commands.datapack.modify.enable",
+                vec![pack.chat_link(true)],
+            )
+            .into_tag()
+        },
         true,
     );
     let count = selected.len() as i32;
     if !game.reload_resources(selected) {
-        game.send_failure(&context.source, Text::translatable(super::reload::RELOAD_FAILURE, Vec::new()).into_tag());
+        game.send_failure(
+            &context.source,
+            Text::translatable(super::reload::RELOAD_FAILURE, Vec::new()).into_tag(),
+        );
     }
     Ok(count)
 }
@@ -125,7 +181,10 @@ fn enable_default(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 fn enable_after(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     enable(game, context, |game, selected, id| {
         let existing = pack(game, context, EXISTING, false)?;
-        let index = selected.iter().position(|known| *known == existing.id).map_or(0, |index| index + 1);
+        let index = selected
+            .iter()
+            .position(|known| *known == existing.id)
+            .map_or(0, |index| index + 1);
         selected.insert(index, id);
         Ok(())
     })
@@ -134,7 +193,10 @@ fn enable_after(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 fn enable_before(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     enable(game, context, |game, selected, id| {
         let existing = pack(game, context, EXISTING, false)?;
-        let index = selected.iter().position(|known| *known == existing.id).unwrap_or(0);
+        let index = selected
+            .iter()
+            .position(|known| *known == existing.id)
+            .unwrap_or(0);
         selected.insert(index, id);
         Ok(())
     })
@@ -160,12 +222,21 @@ fn disable(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     selected.retain(|id| *id != pack.id);
     game.send_success(
         &context.source,
-        || Text::translatable("commands.datapack.modify.disable", vec![pack.chat_link(true)]).into_tag(),
+        || {
+            Text::translatable(
+                "commands.datapack.modify.disable",
+                vec![pack.chat_link(true)],
+            )
+            .into_tag()
+        },
         true,
     );
     let count = selected.len() as i32;
     if !game.reload_resources(selected) {
-        game.send_failure(&context.source, Text::translatable(super::reload::RELOAD_FAILURE, Vec::new()).into_tag());
+        game.send_failure(
+            &context.source,
+            Text::translatable(super::reload::RELOAD_FAILURE, Vec::new()).into_tag(),
+        );
     }
     Ok(count)
 }
@@ -198,7 +269,13 @@ fn list_available(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 
 fn list_enabled(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     game.packs.repository.reload();
-    let links: Vec<Tag> = game.packs.repository.selected().iter().map(|pack| pack.chat_link(true)).collect();
+    let links: Vec<Tag> = game
+        .packs
+        .repository
+        .selected()
+        .iter()
+        .map(|pack| pack.chat_link(true))
+        .collect();
     let count = links.len() as i32;
     let message = || {
         if links.is_empty() {
@@ -216,21 +293,38 @@ fn create(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let id = string(context, ID).to_owned();
     let description = game.resolve_component(&context.source, component(context, DESCRIPTION))?;
     let id_tag = || vec![Tag::String(id.clone())];
-    if id == "." || id == ".." || !id.chars().all(|c| matches!(c, '-' | '.' | '_' | 'a'..='z' | '0'..='9')) || id.is_empty() {
+    if id == "."
+        || id == ".."
+        || !id
+            .chars()
+            .all(|c| matches!(c, '-' | '.' | '_' | 'a'..='z' | '0'..='9'))
+        || id.is_empty()
+    {
         return Err(failure("commands.datapack.create.invalid_name", id_tag()));
     }
     if !portable(&id) {
-        return Err(failure("commands.datapack.create.invalid_full_name", id_tag()));
+        return Err(failure(
+            "commands.datapack.create.invalid_full_name",
+            id_tag(),
+        ));
     }
     let folder = game.packs.repository.folder().to_path_buf();
     let dir = folder.join(&id);
     if dir.exists() {
         return Err(failure("commands.datapack.create.already_exists", id_tag()));
     }
-    let metadata = Json::Object(vec![("pack".to_owned(), pack_section(&encode(&description)))]);
+    let metadata = Json::Object(vec![(
+        "pack".to_owned(),
+        pack_section(&encode(&description)),
+    )]);
     let written = fs::create_dir(&dir)
         .and_then(|()| fs::create_dir(dir.join(&PACKS.data_folder)))
-        .and_then(|()| fs::write(dir.join(&PACKS.metadata_file), gson::to_string(&metadata, JSON_STYLE)));
+        .and_then(|()| {
+            fs::write(
+                dir.join(&PACKS.metadata_file),
+                gson::to_string(&metadata, JSON_STYLE),
+            )
+        });
     if let Err(error) = written {
         log_io_failure(&folder, &error);
         return Err(failure("commands.datapack.create.io_failure", id_tag()));
@@ -245,7 +339,10 @@ fn create(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 
 fn log_io_failure(folder: &std::path::Path, error: &io::Error) {
     let shown = std::path::absolute(folder).unwrap_or_else(|_| folder.to_path_buf());
-    log::warn(&format!("Failed to create pack at {}\n{error}", shown.display()));
+    log::warn(&format!(
+        "Failed to create pack at {}\n{error}",
+        shown.display()
+    ));
 }
 
 fn portable(name: &str) -> bool {
@@ -268,7 +365,10 @@ fn pack_section(description: &Tag) -> Json {
     let min = if minor == 0 {
         Json::Int(i64::from(major))
     } else {
-        Json::Array(vec![Json::Int(i64::from(major)), Json::Int(i64::from(minor))])
+        Json::Array(vec![
+            Json::Int(i64::from(major)),
+            Json::Int(i64::from(minor)),
+        ])
     };
     Json::Object(vec![
         (DESCRIPTION.to_owned(), component_json(description)),
@@ -286,8 +386,16 @@ fn component_json(tag: &Tag) -> Json {
         Tag::String(text) => Json::Text(text.clone()),
         Tag::List(items) => Json::Array(items.iter().map(component_json).collect()),
         Tag::Compound(compound) => {
-            let mut fields: Vec<(String, Json)> = compound.iter().map(|(key, value)| (key.to_owned(), component_json(value))).collect();
-            fields.sort_by_key(|(key, _)| COMPONENT_FIELDS.iter().position(|known| known == key).unwrap_or(COMPONENT_FIELDS.len()));
+            let mut fields: Vec<(String, Json)> = compound
+                .iter()
+                .map(|(key, value)| (key.to_owned(), component_json(value)))
+                .collect();
+            fields.sort_by_key(|(key, _)| {
+                COMPONENT_FIELDS
+                    .iter()
+                    .position(|known| known == key)
+                    .unwrap_or(COMPONENT_FIELDS.len())
+            });
             Json::Object(fields)
         }
         other => Json::Text(other.to_string()),

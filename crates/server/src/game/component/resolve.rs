@@ -5,11 +5,14 @@ use calcite_nbt::Tag;
 use super::super::Game;
 use super::super::commands::nbt_path::NbtPath;
 use super::super::commands::{CommandError, CommandSource, exception_text, failure};
-use super::super::pretty_nbt::{Styling, pretty};
-use super::{Argument, Component, Contents, DataSource, Decoding, HoverEvent, ScoreName, Style, decode, default_separator};
-use super::super::scoreboard::NumberFormat;
-use crate::log;
 use super::super::commands::{Target, View};
+use super::super::pretty_nbt::{Styling, pretty};
+use super::super::scoreboard::NumberFormat;
+use super::{
+    Argument, Component, Contents, DataSource, Decoding, HoverEvent, ScoreName, Style, decode,
+    default_separator,
+};
+use crate::log;
 
 const DEPTH_LIMIT: usize = 100;
 const RESOLVED_LIMIT: i32 = 65536;
@@ -94,14 +97,18 @@ impl Game {
     ) -> Result<Component, CommandError> {
         Ok(match contents {
             Contents::Text(_) | Contents::Keybind(_) => Component::from(contents.clone()),
-            Contents::Translatable { key, fallback, args } => {
+            Contents::Translatable {
+                key,
+                fallback,
+                args,
+            } => {
                 let mut resolved = Vec::with_capacity(args.len());
                 for argument in args {
                     resolved.push(match argument {
                         Argument::Value(value) => Argument::Value(value.clone()),
-                        Argument::Component(component) => {
-                            Argument::Component(Box::new(self.resolve(resolution, component, depth)?))
-                        }
+                        Argument::Component(component) => Argument::Component(Box::new(
+                            self.resolve(resolution, component, depth)?,
+                        )),
                     });
                 }
                 Component::from(Contents::Translatable {
@@ -116,7 +123,9 @@ impl Game {
                         let found = self.find_entities(&pattern.selector, resolution.source)?;
                         match found.as_slice() {
                             [] => pattern.source.clone(),
-                            [target] => self.view(*target).map_or_else(String::new, View::scoreboard_name),
+                            [target] => self
+                                .view(*target)
+                                .map_or_else(String::new, View::scoreboard_name),
                             _ => return Err(failure(NOT_SINGLE_ENTITY, Vec::new())),
                         }
                     }
@@ -127,10 +136,14 @@ impl Game {
                     ScoreName::Name(name) => name.clone(),
                 };
                 let objective = self.scoreboard.objective(objective);
-                let score = objective.and_then(|objective| self.scoreboard.score(&owner, &objective.name));
+                let score =
+                    objective.and_then(|objective| self.scoreboard.score(&owner, &objective.name));
                 match (objective, score) {
                     (Some(objective), Some(score)) => {
-                        let format = score.number_format.as_deref().or(objective.number_format.as_ref());
+                        let format = score
+                            .number_format
+                            .as_deref()
+                            .or(objective.number_format.as_ref());
                         NumberFormat::format(format, score.value)
                     }
                     _ => Component::empty(),
@@ -164,17 +177,30 @@ impl Game {
             } => Component::from(Contents::Object {
                 atlas: atlas.clone(),
                 sprite: sprite.clone(),
-                fallback: self.resolve_optional(resolution, fallback.as_deref(), depth)?.map(Box::new),
+                fallback: self
+                    .resolve_optional(resolution, fallback.as_deref(), depth)?
+                    .map(Box::new),
             }),
-            Contents::PlayerHead { profile, hat, fallback } => Component::from(Contents::PlayerHead {
+            Contents::PlayerHead {
+                profile,
+                hat,
+                fallback,
+            } => Component::from(Contents::PlayerHead {
                 profile: profile.clone(),
                 hat: *hat,
-                fallback: self.resolve_optional(resolution, fallback.as_deref(), depth)?.map(Box::new),
+                fallback: self
+                    .resolve_optional(resolution, fallback.as_deref(), depth)?
+                    .map(Box::new),
             }),
         })
     }
 
-    fn resolve_nbt(&self, resolution: &mut Resolution, nbt: &Nbt, depth: usize) -> Result<Component, CommandError> {
+    fn resolve_nbt(
+        &self,
+        resolution: &mut Resolution,
+        nbt: &Nbt,
+        depth: usize,
+    ) -> Result<Component, CommandError> {
         if resolution.resolved > RESOLVED_LIMIT {
             return Ok(Component::empty());
         }
@@ -186,7 +212,14 @@ impl Game {
         let mut parts = Vec::new();
         for tag in &found {
             if !nbt.interpret {
-                parts.push(pretty(tag, if nbt.plain { Styling::Plain } else { Styling::Rich }));
+                parts.push(pretty(
+                    tag,
+                    if nbt.plain {
+                        Styling::Plain
+                    } else {
+                        Styling::Rich
+                    },
+                ));
                 continue;
             }
             if let Some(part) = self.interpret(resolution, tag, depth)? {
@@ -217,7 +250,9 @@ impl Game {
                 let pos = coordinates.block_pos(resolution.source);
                 let world = &self.shared.world.levels[level];
                 match world.block_entity(pos).filter(|_| world.has_chunk_at(pos)) {
-                    Some(entity) => vec![Cow::Owned(Tag::Compound(entity.save_with_full_metadata()))],
+                    Some(entity) => {
+                        vec![Cow::Owned(Tag::Compound(entity.save_with_full_metadata()))]
+                    }
                     None => Vec::new(),
                 }
             }
@@ -234,7 +269,12 @@ impl Game {
             .collect())
     }
 
-    fn interpret(&self, resolution: &mut Resolution, tag: &Tag, depth: usize) -> Result<Option<Component>, CommandError> {
+    fn interpret(
+        &self,
+        resolution: &mut Resolution,
+        tag: &Tag,
+        depth: usize,
+    ) -> Result<Option<Component>, CommandError> {
         let decoding = Decoding::new();
         let decoded = decode(&decoding, tag).into_result();
         if let Some(message) = decoding.thrown() {
@@ -275,7 +315,12 @@ impl Game {
         result
     }
 
-    fn resolve_style(&self, resolution: &mut Resolution, style: &Style, depth: usize) -> Result<Style, CommandError> {
+    fn resolve_style(
+        &self,
+        resolution: &mut Resolution,
+        style: &Style,
+        depth: usize,
+    ) -> Result<Style, CommandError> {
         let mut style = style.clone();
         if let Some(event) = &style.hover_event
             && let HoverEvent::Text(text) = event.as_ref()
@@ -288,6 +333,8 @@ impl Game {
 }
 
 fn parse_failed(tag: &Tag, exception: &str, message: &str) {
-    log::warn(&format!("Failed to parse component: {tag}
-{exception}: {message}"));
+    log::warn(&format!(
+        "Failed to parse component: {tag}
+{exception}: {message}"
+    ));
 }

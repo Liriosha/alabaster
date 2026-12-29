@@ -24,7 +24,10 @@ pub enum RenderType {
     Hearts,
 }
 
-pub const RENDER_TYPES: [(&str, RenderType); 2] = [("integer", RenderType::Integer), ("hearts", RenderType::Hearts)];
+pub const RENDER_TYPES: [(&str, RenderType); 2] = [
+    ("integer", RenderType::Integer),
+    ("hearts", RenderType::Hearts),
+];
 
 impl RenderType {
     pub fn id(self) -> &'static str {
@@ -75,7 +78,11 @@ impl Criteria {
     }
 
     pub fn default_render_type(&self) -> RenderType {
-        if self.0 == HEALTH { RenderType::Hearts } else { RenderType::Integer }
+        if self.0 == HEALTH {
+            RenderType::Hearts
+        } else {
+            RenderType::Integer
+        }
     }
 
     pub fn suggestions() -> Vec<String> {
@@ -96,12 +103,18 @@ fn custom_names() -> impl Iterator<Item = String> {
         .chain(COUNTED)
         .chain(READ_ONLY)
         .map(str::to_owned)
-        .chain(TEAM_CRITERIA.into_iter().flat_map(|prefix| NAMED_COLORS.map(|color| format!("{prefix}{color}"))))
+        .chain(
+            TEAM_CRITERIA
+                .into_iter()
+                .flat_map(|prefix| NAMED_COLORS.map(|color| format!("{prefix}{color}"))),
+        )
 }
 
 fn by_separator(text: &str) -> Result<String, String> {
     match text.split_once(KEY_SEPARATOR) {
-        Some(("", path)) => identifier::from_namespace_and_path(identifier::DEFAULT_NAMESPACE, path),
+        Some(("", path)) => {
+            identifier::from_namespace_and_path(identifier::DEFAULT_NAMESPACE, path)
+        }
         Some((namespace, path)) => identifier::from_namespace_and_path(namespace, path),
         None => identifier::from_namespace_and_path(identifier::DEFAULT_NAMESPACE, text),
     }

@@ -26,7 +26,10 @@ const SETUP: &[&str] = &[
     "clear",
     "item replace entity @s weapon.mainhand with stick",
 ];
-const LOOKS: &[&str] = &["data get block 2 -60 0", "data get block 1 -60 0 OutputSignal"];
+const LOOKS: &[&str] = &[
+    "data get block 2 -60 0",
+    "data get block 1 -60 0 OutputSignal",
+];
 
 fn press(session: &mut Session, label: &str, id: i32) {
     let container = session.transcript.container;
@@ -39,9 +42,21 @@ fn turning(session: &mut Session) {
     run(session, SETUP);
     run(session, LOOKS);
     let hand = Sequence::default();
-    session.step("opens a lectern holding an empty book", &[hand.click(MAIN_HAND, LECTERN, Direction::Up, TOP)], STEP);
-    press(session, "turns to the next page of an empty book", NEXT_PAGE);
-    press(session, "jumps to the third page of an empty book", THIRD_PAGE_JUMP);
+    session.step(
+        "opens a lectern holding an empty book",
+        &[hand.click(MAIN_HAND, LECTERN, Direction::Up, TOP)],
+        STEP,
+    );
+    press(
+        session,
+        "turns to the next page of an empty book",
+        NEXT_PAGE,
+    );
+    press(
+        session,
+        "jumps to the third page of an empty book",
+        THIRD_PAGE_JUMP,
+    );
     run(session, LOOKS);
     run(session, &["setblock 2 -60 0 air", "setblock 1 -60 0 air"]);
 }

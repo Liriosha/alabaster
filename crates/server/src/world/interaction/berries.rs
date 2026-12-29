@@ -20,12 +20,16 @@ const LOW_PITCH: f32 = 0.8;
 const PITCH_SPREAD: f32 = 0.4;
 const NO_ITEM: u32 = 0;
 
-static CAVE_VINES_PICK: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.cave_vines.pick_berries"));
-static BUSH_PICK: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.sweet_berry_bush.pick_berries"));
+static CAVE_VINES_PICK: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.cave_vines.pick_berries"));
+static BUSH_PICK: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.sweet_berry_bush.pick_berries"));
 static BONE_MEAL: LazyLock<u32> = LazyLock::new(|| item_named("minecraft:bone_meal"));
 
 fn age(state: BlockState) -> i32 {
-    value(state, AGE).and_then(|age| age.parse().ok()).unwrap_or(0)
+    value(state, AGE)
+        .and_then(|age| age.parse().ok())
+        .unwrap_or(0)
 }
 
 fn harvest(level: &mut Level, table: &str, state: BlockState, pos: Pos) {
@@ -44,7 +48,13 @@ pub fn use_cave_vines(level: &mut Level, state: BlockState, pos: Pos, source: Op
     level.block_game_event(BLOCK_CHANGE, pos, Context::of(source, Some(picked)));
 }
 
-pub fn pick_glow_berries(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
+pub fn pick_glow_berries(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
     if !is_true(state, BERRIES) {
         return BlockUse::Pass;
     }
@@ -57,7 +67,13 @@ pub fn bush_refuses_bone_meal(state: BlockState, hand: &Hand) -> bool {
     age(state) != MAX_AGE && hand.held.is_some_and(|stack| stack.item == *BONE_MEAL)
 }
 
-pub fn pick_sweet_berries(level: &mut Level, state: BlockState, pos: Pos, hand: &Hand, effects: &mut Vec<Effect>) -> BlockUse {
+pub fn pick_sweet_berries(
+    level: &mut Level,
+    state: BlockState,
+    pos: Pos,
+    hand: &Hand,
+    effects: &mut Vec<Effect>,
+) -> BlockUse {
     if age(state) <= 1 {
         return BlockUse::Pass;
     }

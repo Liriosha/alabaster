@@ -35,8 +35,14 @@ fn firework(color: i32, flight_duration: i32) -> Option<ItemStack> {
     explosion.insert("shape".to_owned(), Tag::String(BURST.to_owned()));
     explosion.insert("colors".to_owned(), Tag::IntArray(vec![color]));
     let mut fireworks = Compound::new();
-    fireworks.insert("flight_duration".to_owned(), Tag::Byte(flight_duration as i8));
-    fireworks.insert("explosions".to_owned(), Tag::List(vec![Tag::Compound(explosion)]));
+    fireworks.insert(
+        "flight_duration".to_owned(),
+        Tag::Byte(flight_duration as i8),
+    );
+    fireworks.insert(
+        "explosions".to_owned(),
+        Tag::List(vec![Tag::Compound(explosion)]),
+    );
     let mut components = Compound::new();
     components.insert(FIREWORKS.to_owned(), Tag::Compound(fireworks));
     let mut stack = Compound::new();
@@ -54,7 +60,10 @@ impl RaidView for MobCtx<'_> {
     }
 
     fn raid_by_id(&self, id: i32) -> Option<RaidGlance> {
-        self.me.world.levels[self.me.level].raids.get(id).map(|raid| glance(id, raid))
+        self.me.world.levels[self.me.level]
+            .raids
+            .get(id)
+            .map(|raid| glance(id, raid))
     }
 
     fn can_see_sky(&self, block: [i32; 3]) -> bool {
@@ -70,13 +79,31 @@ impl RaidView for MobCtx<'_> {
     }
 
     fn play_celebrate_sound(&mut self) {
-        let voicing = Voicing { volume: VOLUME, baby: self.baby, pitch: base_pitch(self.baby), source: NEUTRAL, pitch_scale: 1.0 };
-        self.effects.extend(sound_effect(self.data, self.random, self.me.body.position, sound_id(CELEBRATE), &voicing));
+        let voicing = Voicing {
+            volume: VOLUME,
+            baby: self.baby,
+            pitch: base_pitch(self.baby),
+            source: NEUTRAL,
+            pitch_scale: 1.0,
+        };
+        self.effects.extend(sound_effect(
+            self.data,
+            self.random,
+            self.me.body.position,
+            sound_id(CELEBRATE),
+            &voicing,
+        ));
     }
 
     fn launch_firework(&mut self, color: i32, flight_duration: i32) {
-        if let Some(stack) = firework(calcite_data::firework_color(color as usize), flight_duration) {
-            self.effects.push(Effect::LaunchFirework(Box::new(stack), self.me.body.position));
+        if let Some(stack) = firework(
+            calcite_data::firework_color(color as usize),
+            flight_duration,
+        ) {
+            self.effects.push(Effect::LaunchFirework(
+                Box::new(stack),
+                self.me.body.position,
+            ));
         }
     }
 }
@@ -87,7 +114,14 @@ pub fn raid_check(ctx: &mut MobCtx<'_>) {
     }
     let raids = &ctx.me.world.levels[ctx.me.level].raids;
     let block = ctx.me.body.block_position();
-    if raids.raid_at(block).and_then(|id| raids.get(id)).is_some_and(|raid| raid.active && !raid.is_over()) {
-        ctx.effects.push(Effect::ToTrackers(calcite_protocol::play::entity_event(ctx.id, RAID_EVENT)));
+    if raids
+        .raid_at(block)
+        .and_then(|id| raids.get(id))
+        .is_some_and(|raid| raid.active && !raid.is_over())
+    {
+        ctx.effects
+            .push(Effect::ToTrackers(calcite_protocol::play::entity_event(
+                ctx.id, RAID_EVENT,
+            )));
     }
 }

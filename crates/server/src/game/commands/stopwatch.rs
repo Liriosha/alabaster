@@ -43,18 +43,34 @@ fn create(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let id = identifier(context, ID);
     let now = now(game);
     if !game.shared.world.stopwatches.add(id, now) {
-        return Err(failure("commands.stopwatch.already_exists", vec![literal(id)]));
+        return Err(failure(
+            "commands.stopwatch.already_exists",
+            vec![literal(id)],
+        ));
     }
-    Ok(success(game, context, "commands.stopwatch.create.success", id))
+    Ok(success(
+        game,
+        context,
+        "commands.stopwatch.create.success",
+        id,
+    ))
 }
 
 fn query(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let id = identifier(context, ID);
-    let scale = context.argument(SCALE).map_or(DEFAULT_SCALE, |_| double(context, SCALE));
+    let scale = context
+        .argument(SCALE)
+        .map_or(DEFAULT_SCALE, |_| double(context, SCALE));
     let elapsed = elapsed_seconds(game, id)?;
     game.send_success(
         &context.source,
-        || Text::translatable("commands.stopwatch.query", vec![literal(id), Tag::Double(elapsed)]).into_tag(),
+        || {
+            Text::translatable(
+                "commands.stopwatch.query",
+                vec![literal(id), Tag::Double(elapsed)],
+            )
+            .into_tag()
+        },
         true,
     );
     Ok((elapsed * scale) as i32)
@@ -72,21 +88,41 @@ fn restart(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let id = identifier(context, ID);
     let now = now(game);
     if !game.shared.world.stopwatches.restart(id, now) {
-        return Err(failure("commands.stopwatch.does_not_exist", vec![literal(id)]));
+        return Err(failure(
+            "commands.stopwatch.does_not_exist",
+            vec![literal(id)],
+        ));
     }
-    Ok(success(game, context, "commands.stopwatch.restart.success", id))
+    Ok(success(
+        game,
+        context,
+        "commands.stopwatch.restart.success",
+        id,
+    ))
 }
 
 fn remove(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let id = identifier(context, ID);
     if !game.shared.world.stopwatches.remove(id) {
-        return Err(failure("commands.stopwatch.does_not_exist", vec![literal(id)]));
+        return Err(failure(
+            "commands.stopwatch.does_not_exist",
+            vec![literal(id)],
+        ));
     }
-    Ok(success(game, context, "commands.stopwatch.remove.success", id))
+    Ok(success(
+        game,
+        context,
+        "commands.stopwatch.remove.success",
+        id,
+    ))
 }
 
 fn success(game: &Game, context: &Ctx, key: &str, id: &str) -> i32 {
-    game.send_success(&context.source, || Text::translatable(key, vec![literal(id)]).into_tag(), true);
+    game.send_success(
+        &context.source,
+        || Text::translatable(key, vec![literal(id)]).into_tag(),
+        true,
+    );
     1
 }
 

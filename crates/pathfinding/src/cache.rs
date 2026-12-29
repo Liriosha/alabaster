@@ -21,7 +21,13 @@ impl Default for PathTypeCache {
 }
 
 impl PathTypeCache {
-    pub fn get_or_compute(&mut self, x: i32, y: i32, z: i32, compute: impl FnOnce() -> PathType) -> PathType {
+    pub fn get_or_compute(
+        &mut self,
+        x: i32,
+        y: i32,
+        z: i32,
+        compute: impl FnOnce() -> PathType,
+    ) -> PathType {
         let mixed = mix(as_long(x, y, z)) as u64;
         let index = (mixed & self.mask) as usize;
         let slot = self.slots[index];

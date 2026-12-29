@@ -33,7 +33,10 @@ struct Random(u64);
 
 impl Random {
     fn below(&mut self, bound: i32) -> i32 {
-        self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        self.0 = self
+            .0
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         ((self.0 >> 33) % bound as u64) as i32
     }
 
@@ -48,14 +51,19 @@ fn states() -> &'static [Vec<BlockState>] {
     STATES.get_or_init(|| {
         let of = |kind: &str| {
             let block = Block::from_name(kind).expect("the block exists");
-            (0..BlockState::count() as u16).filter_map(BlockState::from_id).filter(|state| state.block() == block).collect()
+            (0..BlockState::count() as u16)
+                .filter_map(BlockState::from_id)
+                .filter(|state| state.block() == block)
+                .collect()
         };
         KINDS.into_iter().map(of).collect()
     })
 }
 
 fn stone() -> BlockState {
-    Block::from_name("minecraft:stone").expect("stone is a block").default_state()
+    Block::from_name("minecraft:stone")
+        .expect("stone is a block")
+        .default_state()
 }
 
 fn random_chunk(random: &mut Random, islands: bool) -> TestChunk {
@@ -64,12 +72,18 @@ fn random_chunk(random: &mut Random, islands: bool) -> TestChunk {
     let base = random.below(40) + 20;
     let height = |x: i32, z: i32| (base + slope[0] * x + slope[1] * z).clamp(17, HEIGHT - 20);
     for section in 0..HEIGHT >> 4 {
-        let scattered: Vec<(i32, BlockState)> = (0..random.below(160)).map(|_| (random.below(4096), random.state())).collect();
+        let scattered: Vec<(i32, BlockState)> = (0..random.below(160))
+            .map(|_| (random.below(4096), random.state()))
+            .collect();
         let tunnel = [random.below(16), random.below(16), random.below(5) + 1];
         let floating = islands && section == 6 && random.below(2) == 0;
         chunk.copy_section(section as usize, |x, y, z| {
             let above_bottom = section * 16 + y;
-            let solid = if islands { floating && y > 4 } else { above_bottom < height(x, z) };
+            let solid = if islands {
+                floating && y > 4
+            } else {
+                above_bottom < height(x, z)
+            };
             if !solid {
                 return BlockState::AIR;
             }
@@ -77,7 +91,11 @@ fn random_chunk(random: &mut Random, islands: bool) -> TestChunk {
                 return state;
             }
             let hollow = (x - tunnel[0]).abs() < tunnel[2] || (y - tunnel[1]).abs() < tunnel[2] / 2;
-            if hollow && above_bottom > 0 { BlockState::AIR } else { stone() }
+            if hollow && above_bottom > 0 {
+                BlockState::AIR
+            } else {
+                stone()
+            }
         });
     }
     chunk.initialize_light_sources();
@@ -90,7 +108,12 @@ fn layers(world: &World) -> Vec<Option<[u8; 2048]>> {
         for x in -RADIUS - 1..=RADIUS + 1 {
             for z in -RADIUS - 1..=RADIUS + 1 {
                 for y in world.engine.min_light_section()..=world.engine.max_light_section() {
-                    found.push(world.engine.data_layer(layer, x, y, z).map(DataLayer::to_bytes));
+                    found.push(
+                        world
+                            .engine
+                            .data_layer(layer, x, y, z)
+                            .map(DataLayer::to_bytes),
+                    );
                 }
             }
         }
@@ -102,15 +125,26 @@ fn update(ordered: &mut World, flooded: &mut World) {
     ordered.engine.run_light_updates(&ordered.chunks);
     flooded.engine.settle_light(&flooded.chunks);
     for layer in [LightLayer::Block, LightLayer::Sky] {
-        assert_eq!(ordered.engine.take_light_updates(layer), flooded.engine.take_light_updates(layer));
+        assert_eq!(
+            ordered.engine.take_light_updates(layer),
+            flooded.engine.take_light_updates(layer)
+        );
     }
-    assert!(layers(ordered) == layers(flooded), "the flooded light differs from the ordered light");
+    assert!(
+        layers(ordered) == layers(flooded),
+        "the flooded light differs from the ordered light"
+    );
 }
 
 fn compare(seed: u64, islands: bool, sky: bool) {
-    let mut worlds = [World::new(MIN_Y, HEIGHT, sky), World::new(MIN_Y, HEIGHT, sky)];
+    let mut worlds = [
+        World::new(MIN_Y, HEIGHT, sky),
+        World::new(MIN_Y, HEIGHT, sky),
+    ];
     let mut random = Random(seed);
-    let mut positions: Vec<(i32, i32)> = (-RADIUS..=RADIUS).flat_map(|x| (-RADIUS..=RADIUS).map(move |z| (x, z))).collect();
+    let mut positions: Vec<(i32, i32)> = (-RADIUS..=RADIUS)
+        .flat_map(|x| (-RADIUS..=RADIUS).map(move |z| (x, z)))
+        .collect();
     for index in (1..positions.len()).rev() {
         positions.swap(index, random.below(index as i32 + 1) as usize);
     }
@@ -119,8 +153,12 @@ fn compare(seed: u64, islands: bool, sky: bool) {
         for world in &mut worlds {
             random.0 = before;
             world.put(x, z, random_chunk(&mut random, islands));
-            world.engine.initialize_light_sections(x, z, &&world.chunks.loaded[&(x, z)].blocks);
-            world.engine.finish_initialize_light(&world.chunks, x, z, false);
+            world
+                .engine
+                .initialize_light_sections(x, z, &&world.chunks.loaded[&(x, z)].blocks);
+            world
+                .engine
+                .finish_initialize_light(&world.chunks, x, z, false);
         }
         let [ordered, flooded] = &mut worlds;
         update(ordered, flooded);
@@ -136,8 +174,16 @@ fn compare(seed: u64, islands: bool, sky: bool) {
     for round in 0..ROUNDS {
         for _ in 0..EDITS {
             let side = (RADIUS * 2 + 1) * 16;
-            let (x, y, z) = (random.below(side) - RADIUS * 16, random.below(HEIGHT) + MIN_Y, random.below(side) - RADIUS * 16);
-            let state = if random.below(2) == 0 { BlockState::AIR } else { random.state() };
+            let (x, y, z) = (
+                random.below(side) - RADIUS * 16,
+                random.below(HEIGHT) + MIN_Y,
+                random.below(side) - RADIUS * 16,
+            );
+            let state = if random.below(2) == 0 {
+                BlockState::AIR
+            } else {
+                random.state()
+            };
             for world in &mut worlds {
                 world.set(x, y, z, state);
             }
@@ -153,8 +199,12 @@ fn compare(seed: u64, islands: bool, sky: bool) {
             update(ordered, flooded);
             for world in &mut worlds {
                 world.load(x, z);
-                world.engine.initialize_light_sections(x, z, &&world.chunks.loaded[&(x, z)].blocks);
-                world.engine.finish_initialize_light(&world.chunks, x, z, true);
+                world
+                    .engine
+                    .initialize_light_sections(x, z, &&world.chunks.loaded[&(x, z)].blocks);
+                world
+                    .engine
+                    .finish_initialize_light(&world.chunks, x, z, true);
             }
             let [ordered, flooded] = &mut worlds;
             update(ordered, flooded);

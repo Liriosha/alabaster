@@ -8,8 +8,8 @@ use super::Fauna;
 use super::wolf::SOUND_VOLUME;
 use crate::game::entities::data::SILENT;
 use crate::game::entities::entity::{Behavior, Entity};
-use crate::game::entities::tick::Effect;
 use crate::game::entities::game_event;
+use crate::game::entities::tick::Effect;
 use crate::game::play::body::Footstep;
 use crate::game::sounds::{NEUTRAL, sound_id};
 
@@ -56,7 +56,7 @@ fn shake_of(entity: &mut Entity) -> Option<&mut Shake> {
     };
     match &mut mob.kind {
         MobKind::Fauna(Fauna::Wolf(wolf)) => Some(&mut wolf.shake),
-    _ => None,
+        _ => None,
     }
 }
 
@@ -85,7 +85,10 @@ pub fn tick(entity: &mut Entity, wet_now: bool, effects: &mut Vec<Effect>) {
         shake.wet = true;
         if shake.shaking {
             shake.cancel();
-            effects.push(Effect::ToTrackers(play::entity_event(id, STOP_SHAKING_EVENT)));
+            effects.push(Effect::ToTrackers(play::entity_event(
+                id,
+                STOP_SHAKING_EVENT,
+            )));
         }
         return;
     }
@@ -106,7 +109,9 @@ pub fn tick(entity: &mut Entity, wet_now: bool, effects: &mut Vec<Effect>) {
         shake.dry();
     }
     if shake.anim > SPLASH_START {
-        let splashes = (mth::sin(f64::from((shake.anim - SPLASH_START) * std::f32::consts::PI)) * SPLASH_PEAK) as i32;
+        let splashes = (mth::sin(f64::from(
+            (shake.anim - SPLASH_START) * std::f32::consts::PI,
+        )) * SPLASH_PEAK) as i32;
         for _ in 0..splashes {
             entity.random.next_float();
             entity.random.next_float();
@@ -119,6 +124,11 @@ fn shake_sound(entity: &mut Entity, effects: &mut Vec<Effect>) {
     if entity.data.boolean(SILENT) {
         return;
     }
-    let sound = Footstep { sound: sound_id(SHAKE_SOUND).into(), volume: SOUND_VOLUME, pitch, position: entity.body.position };
+    let sound = Footstep {
+        sound: sound_id(SHAKE_SOUND).into(),
+        volume: SOUND_VOLUME,
+        pitch,
+        position: entity.body.position,
+    };
     effects.push(Effect::Sound(sound, NEUTRAL));
 }

@@ -31,8 +31,17 @@ pub struct Passages {
 
 impl Passages {
     pub fn all(passage: Passage) -> Passages {
-        let filled = |wanted| if passage == wanted { [u64::MAX; CELL_WORDS] } else { [0; CELL_WORDS] };
-        Passages { open: filled(Passage::Open), partial: filled(Passage::Partial) }
+        let filled = |wanted| {
+            if passage == wanted {
+                [u64::MAX; CELL_WORDS]
+            } else {
+                [0; CELL_WORDS]
+            }
+        };
+        Passages {
+            open: filled(Passage::Open),
+            partial: filled(Passage::Partial),
+        }
     }
 
     pub fn set(&mut self, index: usize, passage: Passage) {
@@ -70,7 +79,11 @@ impl KnownPassages {
             return known.passages.clone();
         }
         let passages = blocks.passages(section);
-        self.0[place] = Some(Box::new(Known { section: node, revision, passages: passages.clone() }));
+        self.0[place] = Some(Box::new(Known {
+            section: node,
+            revision,
+            passages: passages.clone(),
+        }));
         passages
     }
 }

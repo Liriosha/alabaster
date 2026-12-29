@@ -21,14 +21,20 @@ impl Holder {
         if let Some(player) = players.iter().find(|player| player.glimpse.id == id) {
             return Some(Holder::of_player(player));
         }
-        store.get(id).map(|entity| Holder::of_entity(entity, players))
+        store
+            .get(id)
+            .map(|entity| Holder::of_entity(entity, players))
     }
 
     fn of_player(player: &PlayerGlimpse) -> Holder {
         let [width, height] = player.glimpse.size;
         Holder {
             position: player.glimpse.position,
-            size: Dimensions { width, height, eye_height: 0.0 },
+            size: Dimensions {
+                width,
+                height,
+                eye_height: 0.0,
+            },
             y_rot: player.glimpse.rotation[0],
             movement: player.known_movement,
             present: player.glimpse.alive && !player.spectator,
@@ -37,7 +43,11 @@ impl Holder {
     }
 
     fn of_entity(entity: &Entity, players: &[PlayerGlimpse]) -> Holder {
-        let movement = if mob::state(entity).is_some_and(|_| mob::no_ai(&entity.data)) { [0.0; 3] } else { known_movement(entity, players) };
+        let movement = if mob::state(entity).is_some_and(|_| mob::no_ai(&entity.data)) {
+            [0.0; 3]
+        } else {
+            known_movement(entity, players)
+        };
         Holder {
             position: entity.body.position,
             size: entity.size(),
@@ -54,11 +64,17 @@ impl Holder {
 }
 
 pub fn alive(entity: &Entity) -> bool {
-    !entity.removed && (!matches!(entity.behavior, Behavior::Mob(_)) || mob::health(&entity.data) > 0.0)
+    !entity.removed
+        && (!matches!(entity.behavior, Behavior::Mob(_)) || mob::health(&entity.data) > 0.0)
 }
 
 pub fn known_movement(entity: &Entity, players: &[PlayerGlimpse]) -> [f64; 3] {
-    let controller = controlling_player(entity, |id| players.iter().find(|player| player.glimpse.id == id).map(|player| player.hands));
+    let controller = controlling_player(entity, |id| {
+        players
+            .iter()
+            .find(|player| player.glimpse.id == id)
+            .map(|player| player.hands)
+    });
     match controller.and_then(|id| players.iter().find(|player| player.glimpse.id == id)) {
         Some(player) if alive(entity) => player.known_movement,
         _ => entity.body.delta,

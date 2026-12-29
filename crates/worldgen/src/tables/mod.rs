@@ -14,12 +14,15 @@ use std::sync::OnceLock;
 use calcite_nbt::Compound;
 use calcite_registries::{LoadedRegistry, level_stems, registry, vanilla_registries};
 
-use crate::definition::{BiomeDef, CarverDef, ConditionDef, Def, DensityFunctionDef, NoiseDef, OreVeinDef, RuleDef, SettingsDef};
+use crate::definition::{
+    BiomeDef, CarverDef, ConditionDef, Def, DensityFunctionDef, NoiseDef, OreVeinDef, RuleDef,
+    SettingsDef,
+};
+use crate::template::processor::Processor;
 use density::Density;
 use features::{FeatureTables, Sources};
 use materials::Materials;
 use processors::Processors;
-use crate::template::processor::Processor;
 use structures::{StructureSources, StructureTables, structure_tables};
 
 pub use materials::anchor;
@@ -44,7 +47,9 @@ static TABLES: OnceLock<Tables> = OnceLock::new();
 
 pub fn install(registries: &[LoadedRegistry]) {
     if TABLES.set(build(registries)).is_err() {
-        panic!("the worldgen registries are installed once per process, before any chunk generates");
+        panic!(
+            "the worldgen registries are installed once per process, before any chunk generates"
+        );
     }
 }
 
@@ -76,10 +81,18 @@ fn build(registries: &[LoadedRegistry]) -> Tables {
         pools: registry(registries, "minecraft:worldgen/template_pool"),
         biomes: registry(registries, "minecraft:worldgen/biome"),
     };
-    let (features, structures) = features::feature_tables(sources, &mut processors, |builder| structure_tables(structure_sources, builder, &mut density));
-    let mut settings = settings::noise_settings(registry(registries, "minecraft:worldgen/noise_settings"), &mut density, &mut materials);
+    let (features, structures) = features::feature_tables(sources, &mut processors, |builder| {
+        structure_tables(structure_sources, builder, &mut density)
+    });
+    let mut settings = settings::noise_settings(
+        registry(registries, "minecraft:worldgen/noise_settings"),
+        &mut density,
+        &mut materials,
+    );
     let mut inline_settings = Vec::new();
-    for (compound, def) in settings::inline_noise_settings(level_stems(registries), &mut density, &mut materials) {
+    for (compound, def) in
+        settings::inline_noise_settings(level_stems(registries), &mut density, &mut materials)
+    {
         inline_settings.push((compound, settings.len()));
         settings.push(def);
     }
@@ -89,8 +102,16 @@ fn build(registries: &[LoadedRegistry]) -> Tables {
         functions: function_defs,
         settings,
         inline_settings,
-        rules: materials.rules.into_iter().map(|rule| rule.expect("every material rule is converted")).collect(),
-        conditions: materials.conditions.into_iter().map(|condition| condition.expect("every material condition is converted")).collect(),
+        rules: materials
+            .rules
+            .into_iter()
+            .map(|rule| rule.expect("every material rule is converted"))
+            .collect(),
+        conditions: materials
+            .conditions
+            .into_iter()
+            .map(|condition| condition.expect("every material condition is converted"))
+            .collect(),
         ore_veins: materials.ore_veins,
         carvers: carvers.defs,
         biomes,

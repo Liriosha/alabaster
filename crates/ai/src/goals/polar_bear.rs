@@ -52,7 +52,8 @@ pub struct PolarBearAttackPlayersGoal {
 
 impl Default for PolarBearAttackPlayersGoal {
     fn default() -> PolarBearAttackPlayersGoal {
-        let nearest = NearestAttackableTargetGoal::with(Prey::Players, PLAYER_INTERVAL, true, None).follow_scaled(FOLLOW_SCALE);
+        let nearest = NearestAttackableTargetGoal::with(Prey::Players, PLAYER_INTERVAL, true, None)
+            .follow_scaled(FOLLOW_SCALE);
         PolarBearAttackPlayersGoal { nearest }
     }
 }
@@ -66,7 +67,9 @@ impl<C: CombatView + AnimalView> Goal<C> for PolarBearAttackPlayersGoal {
         if baby(mob) || !Goal::<C>::can_use(&mut self.nearest, mob) {
             return false;
         }
-        mob.same_kind_nearby(CUB_SCAN).into_iter().any(|id| mob.animal(id).is_some_and(|bear| bear.age < 0))
+        mob.same_kind_nearby(CUB_SCAN)
+            .into_iter()
+            .any(|id| mob.animal(id).is_some_and(|bear| bear.age < 0))
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
@@ -88,7 +91,14 @@ pub struct PolarBearFoxTargetGoal {
 
 impl Default for PolarBearFoxTargetGoal {
     fn default() -> PolarBearFoxTargetGoal {
-        PolarBearFoxTargetGoal { nearest: NearestAttackableTargetGoal::with(Prey::Class(FOXES), FOX_INTERVAL, true, None) }
+        PolarBearFoxTargetGoal {
+            nearest: NearestAttackableTargetGoal::with(
+                Prey::Class(FOXES),
+                FOX_INTERVAL,
+                true,
+                None,
+            ),
+        }
     }
 }
 

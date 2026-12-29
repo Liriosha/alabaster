@@ -73,11 +73,16 @@ impl Dolphin {
     }
 
     pub fn probe_needed(&self, data: &SynchedData, block: [i32; 3]) -> bool {
-        got_fish(data) && self.treasure_probe.is_none_or(|(origin, _)| origin != block)
+        got_fish(data)
+            && self
+                .treasure_probe
+                .is_none_or(|(origin, _)| origin != block)
     }
 
     pub fn probed(&self, block: [i32; 3]) -> Option<[i32; 3]> {
-        self.treasure_probe.filter(|(origin, _)| *origin == block).and_then(|(_, found)| found)
+        self.treasure_probe
+            .filter(|(origin, _)| *origin == block)
+            .and_then(|(_, found)| found)
     }
 }
 
@@ -114,7 +119,11 @@ pub fn dry(data: &mut SynchedData, wet: bool) -> Drying {
 pub fn flop(body: &mut Body, random: &mut impl RandomSource) {
     let dx = (random.next_float() * 2.0 - 1.0) * FLOP_SPREAD;
     let dz = (random.next_float() * 2.0 - 1.0) * FLOP_SPREAD;
-    body.delta = [body.delta[0] + f64::from(dx), body.delta[1] + FLOP_LIFT, body.delta[2] + f64::from(dz)];
+    body.delta = [
+        body.delta[0] + f64::from(dx),
+        body.delta[1] + FLOP_LIFT,
+        body.delta[2] + f64::from(dz),
+    ];
     body.rotation[0] = random.next_float() * FLOP_TURN;
     body.on_ground = false;
     body.needs_sync = true;

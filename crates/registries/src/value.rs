@@ -32,7 +32,8 @@ impl Value {
     }
 
     pub fn at(&self, index: usize) -> &Value {
-        self.field(index).unwrap_or_else(|| panic!("field {index} is missing from {self:?}"))
+        self.field(index)
+            .unwrap_or_else(|| panic!("field {index} is missing from {self:?}"))
     }
 
     pub fn int(&self) -> i32 {

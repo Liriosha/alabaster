@@ -1,4 +1,7 @@
-use calcite_pathfinding::{Aabb, EvaluatorKind, MobBody, NodeEvaluator, PathFinder, PathType, PathfinderMob, PathfindingMalus};
+use calcite_pathfinding::{
+    Aabb, EvaluatorKind, MobBody, NodeEvaluator, PathFinder, PathType, PathfinderMob,
+    PathfindingMalus,
+};
 use calcite_random::{LegacyRandom, RandomSource};
 
 pub struct TestMob {
@@ -59,11 +62,19 @@ pub struct Profile {
 fn evaluator(kind: &str) -> EvaluatorKind {
     match kind {
         "walk" => EvaluatorKind::Walk,
-        "swim" => EvaluatorKind::Swim { allow_breaching: false },
-        "swim_breach" => EvaluatorKind::Swim { allow_breaching: true },
+        "swim" => EvaluatorKind::Swim {
+            allow_breaching: false,
+        },
+        "swim_breach" => EvaluatorKind::Swim {
+            allow_breaching: true,
+        },
         "fly" => EvaluatorKind::Fly,
-        "amphibious" => EvaluatorKind::Amphibious { prefers_shallow_swimming: false },
-        "amphibious_shallow" => EvaluatorKind::Amphibious { prefers_shallow_swimming: true },
+        "amphibious" => EvaluatorKind::Amphibious {
+            prefers_shallow_swimming: false,
+        },
+        "amphibious_shallow" => EvaluatorKind::Amphibious {
+            prefers_shallow_swimming: true,
+        },
         "frog" => EvaluatorKind::Frog,
         "creaking" => EvaluatorKind::CreakingHome,
         "warden" => EvaluatorKind::Walk,
@@ -100,10 +111,14 @@ pub fn profile(words: &[&str]) -> Profile {
             mob.fall = value.parse().expect("a fall distance is a number");
         } else if let Some(value) = word.strip_prefix("malus.") {
             let (name, malus) = value.split_once('=').expect("a malus is type=value");
-            let path_type = PathType::from_name(name).unwrap_or_else(|| panic!("unknown path type {name}"));
-            mob.malus.set(path_type, malus.parse().expect("a malus is a number"));
+            let path_type =
+                PathType::from_name(name).unwrap_or_else(|| panic!("unknown path type {name}"));
+            mob.malus
+                .set(path_type, malus.parse().expect("a malus is a number"));
         } else if let Some(value) = word.strip_prefix("home=") {
-            let mut parts = value.split(',').map(|part| part.parse().expect("a home is x,y,z"));
+            let mut parts = value
+                .split(',')
+                .map(|part| part.parse().expect("a home is x,y,z"));
             mob.home = Some([0; 3].map(|_| parts.next().expect("a home has three coordinates")));
         } else if word.starts_with("seed=") {
             continue;

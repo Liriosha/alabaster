@@ -22,9 +22,20 @@ impl ColumnLevels {
 
     pub(crate) fn keep(&mut self, node: NodeId, column: i64, level: i32) {
         if self.0.is_empty() {
-            self.0 = vec![Held { column: 0, node: NO_NODE, level: 0 }; PLACES];
+            self.0 = vec![
+                Held {
+                    column: 0,
+                    node: NO_NODE,
+                    level: 0
+                };
+                PLACES
+            ];
         }
-        self.0[place(node, column)] = Held { column, node, level };
+        self.0[place(node, column)] = Held {
+            column,
+            node,
+            level,
+        };
     }
 }
 

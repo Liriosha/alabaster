@@ -64,7 +64,11 @@ impl Beardifier {
                         continue;
                     }
                     let PieceData::Jigsaw(jigsaw) = &piece.data else {
-                        beardifier.rigids.push(Rigid { bb: piece.bb, adjustment, ground_level_delta: 0 });
+                        beardifier.rigids.push(Rigid {
+                            bb: piece.bb,
+                            adjustment,
+                            ground_level_delta: 0,
+                        });
                         include(&piece.bb);
                         continue;
                     };
@@ -115,7 +119,9 @@ impl Beardifier {
             value += match rigid.adjustment {
                 TerrainAdjustment::None => 0.0,
                 TerrainAdjustment::Bury => bury(dx as f32, dy_to_ground as f32 / 2.0, dz as f32),
-                TerrainAdjustment::BeardThin => beard(kernel, dx, dy_to_ground, dz, dy_to_ground) * RIGID_BEARD_WEIGHT,
+                TerrainAdjustment::BeardThin => {
+                    beard(kernel, dx, dy_to_ground, dz, dy_to_ground) * RIGID_BEARD_WEIGHT
+                }
                 TerrainAdjustment::BeardBox => {
                     let dy = 0.max(ground_y.wrapping_sub(y).max(y.wrapping_sub(bb.max_y)));
                     beard(kernel, dx, dy, dz, dy_to_ground) * RIGID_BEARD_WEIGHT
@@ -145,7 +151,9 @@ impl ContextSampler for Beardifier {
     }
 
     fn is_zero_in(&self, volume: &Volume) -> bool {
-        self.affected.as_ref().is_none_or(|affected| !affected.intersects(&covered_by(volume)))
+        self.affected
+            .as_ref()
+            .is_none_or(|affected| !affected.intersects(&covered_by(volume)))
     }
 
     fn sample_volume(&self, out: &mut [f32], volume: &Volume) {
@@ -158,7 +166,11 @@ impl ContextSampler for Beardifier {
         }
         let kernel = kernel();
         let first_in = |min: i32, start: i32, step: i32| {
-            if min <= start { 0 } else { (min - start + step - 1).div_euclid(step) }
+            if min <= start {
+                0
+            } else {
+                (min - start + step - 1).div_euclid(step)
+            }
         };
         let last_in = |max: i32, start: i32, step: i32, size: i32| {
             (size - 1).min(max.wrapping_sub(start).div_euclid(step))
@@ -173,18 +185,41 @@ impl ContextSampler for Beardifier {
                 TerrainAdjustment::BeardBox => (11, ground_y - 11, bb.max_y + 11),
                 TerrainAdjustment::Encapsulate => (11, bb.min_y - 11, bb.max_y + 11),
             };
-            let min_x = first_in((bb.min_x - xz_margin).max(affected.min_x), volume.min_x, volume.step_x);
-            let max_x = last_in((bb.max_x + xz_margin).min(affected.max_x), volume.min_x, volume.step_x, volume.size_x);
+            let min_x = first_in(
+                (bb.min_x - xz_margin).max(affected.min_x),
+                volume.min_x,
+                volume.step_x,
+            );
+            let max_x = last_in(
+                (bb.max_x + xz_margin).min(affected.max_x),
+                volume.min_x,
+                volume.step_x,
+                volume.size_x,
+            );
             if min_x > max_x {
                 continue;
             }
-            let min_z = first_in((bb.min_z - xz_margin).max(affected.min_z), volume.min_z, volume.step_z);
-            let max_z = last_in((bb.max_z + xz_margin).min(affected.max_z), volume.min_z, volume.step_z, volume.size_z);
+            let min_z = first_in(
+                (bb.min_z - xz_margin).max(affected.min_z),
+                volume.min_z,
+                volume.step_z,
+            );
+            let max_z = last_in(
+                (bb.max_z + xz_margin).min(affected.max_z),
+                volume.min_z,
+                volume.step_z,
+                volume.size_z,
+            );
             if min_z > max_z {
                 continue;
             }
             let min_y = first_in(min_block_y.max(affected.min_y), volume.min_y, volume.step_y);
-            let max_y = last_in(max_block_y.min(affected.max_y), volume.min_y, volume.step_y, volume.size_y);
+            let max_y = last_in(
+                max_block_y.min(affected.max_y),
+                volume.min_y,
+                volume.step_y,
+                volume.size_y,
+            );
             if min_y > max_y {
                 continue;
             }
@@ -193,11 +228,19 @@ impl ContextSampler for Beardifier {
                 TerrainAdjustment::Bury => {
                     for x in min_x..=max_x {
                         let block_x = volume.block_x(x);
-                        let dx = 0.max(bb.min_x.wrapping_sub(block_x).max(block_x.wrapping_sub(bb.max_x)));
+                        let dx = 0.max(
+                            bb.min_x
+                                .wrapping_sub(block_x)
+                                .max(block_x.wrapping_sub(bb.max_x)),
+                        );
                         let dx_sq = dx as f32 * dx as f32;
                         for z in min_z..=max_z {
                             let block_z = volume.block_z(z);
-                            let dz = 0.max(bb.min_z.wrapping_sub(block_z).max(block_z.wrapping_sub(bb.max_z)));
+                            let dz = 0.max(
+                                bb.min_z
+                                    .wrapping_sub(block_z)
+                                    .max(block_z.wrapping_sub(bb.max_z)),
+                            );
                             let dz_sq = dz as f32 * dz as f32;
                             if dx_sq + dz_sq >= MAX_BURY_DISTANCE_SQUARED {
                                 continue;
@@ -206,7 +249,8 @@ impl ContextSampler for Beardifier {
                                 let dy = volume.block_y(y).wrapping_sub(ground_y) as f32 / 2.0;
                                 let distance_squared = dx_sq + dy * dy + dz_sq;
                                 if distance_squared < MAX_BURY_DISTANCE_SQUARED {
-                                    out[volume.index(x, y, z)] += 1.0 - distance_squared.sqrt() / MAX_BURY_DISTANCE;
+                                    out[volume.index(x, y, z)] +=
+                                        1.0 - distance_squared.sqrt() / MAX_BURY_DISTANCE;
                                 }
                             }
                         }
@@ -215,7 +259,11 @@ impl ContextSampler for Beardifier {
                 TerrainAdjustment::BeardThin => {
                     for x in min_x..=max_x {
                         let block_x = volume.block_x(x);
-                        let dx = 0.max(bb.min_x.wrapping_sub(block_x).max(block_x.wrapping_sub(bb.max_x)));
+                        let dx = 0.max(
+                            bb.min_x
+                                .wrapping_sub(block_x)
+                                .max(block_x.wrapping_sub(bb.max_x)),
+                        );
                         let xi = dx.wrapping_add(KERNEL_RADIUS);
                         if !in_kernel(xi) {
                             continue;
@@ -223,21 +271,30 @@ impl ContextSampler for Beardifier {
                         let dx_sq = dx as f32 * dx as f32;
                         for z in min_z..=max_z {
                             let block_z = volume.block_z(z);
-                            let dz = 0.max(bb.min_z.wrapping_sub(block_z).max(block_z.wrapping_sub(bb.max_z)));
+                            let dz = 0.max(
+                                bb.min_z
+                                    .wrapping_sub(block_z)
+                                    .max(block_z.wrapping_sub(bb.max_z)),
+                            );
                             let zi = dz.wrapping_add(KERNEL_RADIUS);
                             if !in_kernel(zi) {
                                 continue;
                             }
                             let dz_sq = dz as f32 * dz as f32;
-                            let kernel_col = &kernel[((zi * KERNEL_SIZE + xi) * KERNEL_SIZE) as usize..];
+                            let kernel_col =
+                                &kernel[((zi * KERNEL_SIZE + xi) * KERNEL_SIZE) as usize..];
                             for y in min_y..=max_y {
                                 let dy_to_ground = volume.block_y(y).wrapping_sub(ground_y);
                                 let yi = dy_to_ground.wrapping_add(KERNEL_RADIUS);
                                 if in_kernel(yi) {
                                     let dy_with_offset = dy_to_ground as f32 + 0.5;
-                                    let distance_squared = dx_sq + dy_with_offset * dy_with_offset + dz_sq;
-                                    let value = -dy_with_offset * fast_inv_sqrt(f64::from(distance_squared / 2.0)) as f32 / 2.0;
-                                    out[volume.index(x, y, z)] += (value * kernel_col[yi as usize]) * RIGID_BEARD_WEIGHT;
+                                    let distance_squared =
+                                        dx_sq + dy_with_offset * dy_with_offset + dz_sq;
+                                    let value = -dy_with_offset
+                                        * fast_inv_sqrt(f64::from(distance_squared / 2.0)) as f32
+                                        / 2.0;
+                                    out[volume.index(x, y, z)] +=
+                                        (value * kernel_col[yi as usize]) * RIGID_BEARD_WEIGHT;
                                 }
                             }
                         }
@@ -246,7 +303,11 @@ impl ContextSampler for Beardifier {
                 TerrainAdjustment::BeardBox => {
                     for x in min_x..=max_x {
                         let block_x = volume.block_x(x);
-                        let dx = 0.max(bb.min_x.wrapping_sub(block_x).max(block_x.wrapping_sub(bb.max_x)));
+                        let dx = 0.max(
+                            bb.min_x
+                                .wrapping_sub(block_x)
+                                .max(block_x.wrapping_sub(bb.max_x)),
+                        );
                         let xi = dx.wrapping_add(KERNEL_RADIUS);
                         if !in_kernel(xi) {
                             continue;
@@ -254,23 +315,36 @@ impl ContextSampler for Beardifier {
                         let dx_sq = dx as f32 * dx as f32;
                         for z in min_z..=max_z {
                             let block_z = volume.block_z(z);
-                            let dz = 0.max(bb.min_z.wrapping_sub(block_z).max(block_z.wrapping_sub(bb.max_z)));
+                            let dz = 0.max(
+                                bb.min_z
+                                    .wrapping_sub(block_z)
+                                    .max(block_z.wrapping_sub(bb.max_z)),
+                            );
                             let zi = dz.wrapping_add(KERNEL_RADIUS);
                             if !in_kernel(zi) {
                                 continue;
                             }
                             let dz_sq = dz as f32 * dz as f32;
-                            let kernel_col = &kernel[((zi * KERNEL_SIZE + xi) * KERNEL_SIZE) as usize..];
+                            let kernel_col =
+                                &kernel[((zi * KERNEL_SIZE + xi) * KERNEL_SIZE) as usize..];
                             for y in min_y..=max_y {
                                 let block_y = volume.block_y(y);
-                                let dy = 0.max(ground_y.wrapping_sub(block_y).max(block_y.wrapping_sub(bb.max_y)));
+                                let dy = 0.max(
+                                    ground_y
+                                        .wrapping_sub(block_y)
+                                        .max(block_y.wrapping_sub(bb.max_y)),
+                                );
                                 let yi = dy.wrapping_add(KERNEL_RADIUS);
                                 if in_kernel(yi) {
                                     let dy_to_ground = block_y.wrapping_sub(ground_y);
                                     let dy_with_offset = dy_to_ground as f32 + 0.5;
-                                    let distance_squared = dx_sq + dy_with_offset * dy_with_offset + dz_sq;
-                                    let value = -dy_with_offset * fast_inv_sqrt(f64::from(distance_squared / 2.0)) as f32 / 2.0;
-                                    out[volume.index(x, y, z)] += (value * kernel_col[yi as usize]) * RIGID_BEARD_WEIGHT;
+                                    let distance_squared =
+                                        dx_sq + dy_with_offset * dy_with_offset + dz_sq;
+                                    let value = -dy_with_offset
+                                        * fast_inv_sqrt(f64::from(distance_squared / 2.0)) as f32
+                                        / 2.0;
+                                    out[volume.index(x, y, z)] +=
+                                        (value * kernel_col[yi as usize]) * RIGID_BEARD_WEIGHT;
                                 }
                             }
                         }
@@ -279,21 +353,38 @@ impl ContextSampler for Beardifier {
                 TerrainAdjustment::Encapsulate => {
                     for x in min_x..=max_x {
                         let block_x = volume.block_x(x);
-                        let dx = 0.max(bb.min_x.wrapping_sub(block_x).max(block_x.wrapping_sub(bb.max_x))) as f32 / 2.0;
+                        let dx = 0.max(
+                            bb.min_x
+                                .wrapping_sub(block_x)
+                                .max(block_x.wrapping_sub(bb.max_x)),
+                        ) as f32
+                            / 2.0;
                         let dx_sq = dx * dx;
                         for z in min_z..=max_z {
                             let block_z = volume.block_z(z);
-                            let dz = 0.max(bb.min_z.wrapping_sub(block_z).max(block_z.wrapping_sub(bb.max_z))) as f32 / 2.0;
+                            let dz = 0.max(
+                                bb.min_z
+                                    .wrapping_sub(block_z)
+                                    .max(block_z.wrapping_sub(bb.max_z)),
+                            ) as f32
+                                / 2.0;
                             let dz_sq = dz * dz;
                             if dx_sq + dz_sq >= MAX_BURY_DISTANCE_SQUARED {
                                 continue;
                             }
                             for y in min_y..=max_y {
                                 let block_y = volume.block_y(y);
-                                let dy = 0.max(bb.min_y.wrapping_sub(block_y).max(block_y.wrapping_sub(bb.max_y))) as f32 / 2.0;
+                                let dy = 0.max(
+                                    bb.min_y
+                                        .wrapping_sub(block_y)
+                                        .max(block_y.wrapping_sub(bb.max_y)),
+                                ) as f32
+                                    / 2.0;
                                 let distance_squared = dx_sq + dy * dy + dz_sq;
                                 if distance_squared < MAX_BURY_DISTANCE_SQUARED {
-                                    out[volume.index(x, y, z)] += (1.0 - distance_squared.sqrt() / MAX_BURY_DISTANCE) * RIGID_BEARD_WEIGHT;
+                                    out[volume.index(x, y, z)] += (1.0
+                                        - distance_squared.sqrt() / MAX_BURY_DISTANCE)
+                                        * RIGID_BEARD_WEIGHT;
                                 }
                             }
                         }
@@ -302,18 +393,45 @@ impl ContextSampler for Beardifier {
             }
         }
         for &[junction_x, ground_y, junction_z] in &self.junctions {
-            let min_x = first_in((junction_x - KERNEL_RADIUS).max(affected.min_x), volume.min_x, volume.step_x);
-            let max_x = last_in((junction_x + KERNEL_RADIUS - 1).min(affected.max_x), volume.min_x, volume.step_x, volume.size_x);
+            let min_x = first_in(
+                (junction_x - KERNEL_RADIUS).max(affected.min_x),
+                volume.min_x,
+                volume.step_x,
+            );
+            let max_x = last_in(
+                (junction_x + KERNEL_RADIUS - 1).min(affected.max_x),
+                volume.min_x,
+                volume.step_x,
+                volume.size_x,
+            );
             if min_x > max_x {
                 continue;
             }
-            let min_z = first_in((junction_z - KERNEL_RADIUS).max(affected.min_z), volume.min_z, volume.step_z);
-            let max_z = last_in((junction_z + KERNEL_RADIUS - 1).min(affected.max_z), volume.min_z, volume.step_z, volume.size_z);
+            let min_z = first_in(
+                (junction_z - KERNEL_RADIUS).max(affected.min_z),
+                volume.min_z,
+                volume.step_z,
+            );
+            let max_z = last_in(
+                (junction_z + KERNEL_RADIUS - 1).min(affected.max_z),
+                volume.min_z,
+                volume.step_z,
+                volume.size_z,
+            );
             if min_z > max_z {
                 continue;
             }
-            let min_y = first_in((ground_y - KERNEL_RADIUS).max(affected.min_y), volume.min_y, volume.step_y);
-            let max_y = last_in((ground_y + KERNEL_RADIUS - 1).min(affected.max_y), volume.min_y, volume.step_y, volume.size_y);
+            let min_y = first_in(
+                (ground_y - KERNEL_RADIUS).max(affected.min_y),
+                volume.min_y,
+                volume.step_y,
+            );
+            let max_y = last_in(
+                (ground_y + KERNEL_RADIUS - 1).min(affected.max_y),
+                volume.min_y,
+                volume.step_y,
+                volume.size_y,
+            );
             if min_y > max_y {
                 continue;
             }
@@ -338,8 +456,11 @@ impl ContextSampler for Beardifier {
                         if in_kernel(yi) {
                             let dy_with_offset = dy as f32 + 0.5;
                             let distance_squared = dx_sq + dy_with_offset * dy_with_offset + dz_sq;
-                            let value = -dy_with_offset * fast_inv_sqrt(f64::from(distance_squared / 2.0)) as f32 / 2.0;
-                            out[volume.index(x, y, z)] += (value * kernel_col[yi as usize]) * JUNCTION_BEARD_WEIGHT;
+                            let value = -dy_with_offset
+                                * fast_inv_sqrt(f64::from(distance_squared / 2.0)) as f32
+                                / 2.0;
+                            out[volume.index(x, y, z)] +=
+                                (value * kernel_col[yi as usize]) * JUNCTION_BEARD_WEIGHT;
                         }
                     }
                 }
@@ -349,7 +470,14 @@ impl ContextSampler for Beardifier {
 }
 
 fn covered_by(volume: &Volume) -> BoundingBox {
-    BoundingBox::new(volume.min_x, volume.min_y, volume.min_z, volume.max_x(), volume.max_y(), volume.max_z())
+    BoundingBox::new(
+        volume.min_x,
+        volume.min_y,
+        volume.min_z,
+        volume.max_x(),
+        volume.max_y(),
+        volume.max_z(),
+    )
 }
 
 fn bury(dx: f32, dy: f32, dz: f32) -> f32 {
@@ -367,7 +495,8 @@ fn beard(kernel: &[f32; KERNEL_LEN], dx: i32, dy: i32, dz: i32, y_to_ground: i32
         return 0.0;
     }
     let dy_with_offset = y_to_ground as f32 + 0.5;
-    let distance_squared = dx as f32 * dx as f32 + dy_with_offset * dy_with_offset + dz as f32 * dz as f32;
+    let distance_squared =
+        dx as f32 * dx as f32 + dy_with_offset * dy_with_offset + dz as f32 * dz as f32;
     let value = -dy_with_offset * fast_inv_sqrt(f64::from(distance_squared / 2.0)) as f32 / 2.0;
     value * kernel[kernel_index(xi, yi, zi)]
 }
@@ -382,7 +511,8 @@ fn kernel_index(xi: i32, yi: i32, zi: i32) -> usize {
 
 fn fast_inv_sqrt(x: f64) -> f64 {
     let half = 0.5 * x;
-    let estimate = f64::from_bits(INVERSE_SQRT_MAGIC.wrapping_sub((x.to_bits() as i64) >> 1) as u64);
+    let estimate =
+        f64::from_bits(INVERSE_SQRT_MAGIC.wrapping_sub((x.to_bits() as i64) >> 1) as u64);
     estimate * (1.5 - half * estimate * estimate)
 }
 
@@ -393,9 +523,14 @@ pub fn kernel() -> &'static [f32; KERNEL_LEN] {
         for zi in 0..KERNEL_SIZE {
             for xi in 0..KERNEL_SIZE {
                 for yi in 0..KERNEL_SIZE {
-                    let [dx, dy, dz] = [f64::from(xi - KERNEL_RADIUS), f64::from(yi - KERNEL_RADIUS) + 0.5, f64::from(zi - KERNEL_RADIUS)];
+                    let [dx, dy, dz] = [
+                        f64::from(xi - KERNEL_RADIUS),
+                        f64::from(yi - KERNEL_RADIUS) + 0.5,
+                        f64::from(zi - KERNEL_RADIUS),
+                    ];
                     let distance_squared = dx * dx + dy * dy + dz * dz;
-                    kernel[kernel_index(xi, yi, zi)] = calcite_math::pow(std::f64::consts::E, -distance_squared / 16.0) as f32;
+                    kernel[kernel_index(xi, yi, zi)] =
+                        calcite_math::pow(std::f64::consts::E, -distance_squared / 16.0) as f32;
                 }
             }
         }

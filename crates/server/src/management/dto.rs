@@ -11,7 +11,10 @@ pub struct Ban<'a> {
 }
 
 pub fn player(id: u128, name: &str) -> JsonElement {
-    object(vec![("id", text(&uuid_to_string(id))), ("name", text(name))])
+    object(vec![
+        ("id", text(&uuid_to_string(id))),
+        ("name", text(name)),
+    ])
 }
 
 pub fn players(list: &[(u128, &str)]) -> JsonElement {
@@ -27,7 +30,13 @@ pub fn server_state(started: bool, online: &[(u128, &str)]) -> JsonElement {
     if !online.is_empty() {
         members.push(("players", players(online)));
     }
-    members.push(("version", object(vec![("name", text(VERSION_NAME)), ("protocol", integer(PROTOCOL_VERSION))])));
+    members.push((
+        "version",
+        object(vec![
+            ("name", text(VERSION_NAME)),
+            ("protocol", integer(PROTOCOL_VERSION)),
+        ]),
+    ));
     object(members)
 }
 
@@ -68,5 +77,9 @@ pub fn game_rule(key: &str, value: calcite_world::RuleValue) -> JsonElement {
         calcite_world::RuleValue::Bool(flag) => ("boolean", JsonElement::Bool(flag)),
         calcite_world::RuleValue::Int(number) => ("integer", integer(number)),
     };
-    object(vec![("type", text(kind)), ("value", value), ("key", text(key))])
+    object(vec![
+        ("type", text(kind)),
+        ("value", value),
+        ("key", text(key)),
+    ])
 }

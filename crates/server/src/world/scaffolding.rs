@@ -1,5 +1,7 @@
 use calcite_data::{BlockState, Direction};
-use calcite_worldgen::feature::survive::{is_scaffolding, scaffolding_distance, scaffolding_stability};
+use calcite_worldgen::feature::survive::{
+    is_scaffolding, scaffolding_distance, scaffolding_stability,
+};
 
 use super::Level;
 use super::blocks::{Pos, UPDATE_ALL, UPDATE_LIMIT};

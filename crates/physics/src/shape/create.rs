@@ -9,7 +9,10 @@ const MAX_BITS: i32 = 3;
 const UPPER_LIMIT: f64 = 1.0000001;
 
 pub fn box_shape(min: [f64; 3], max: [f64; 3]) -> VoxelShape {
-    assert!((0..3).all(|axis| min[axis].partial_cmp(&max[axis]) != Some(std::cmp::Ordering::Greater)), "The min values need to be smaller or equals to the max values");
+    assert!(
+        (0..3).all(|axis| min[axis].partial_cmp(&max[axis]) != Some(std::cmp::Ordering::Greater)),
+        "The min values need to be smaller or equals to the max values"
+    );
     create(min, max)
 }
 
@@ -47,7 +50,11 @@ pub fn create(min: [f64; 3], max: [f64; 3]) -> VoxelShape {
             }
         }
     }
-    let coords = sizes.map(|size| (0..=size).map(|index| f64::from(index) / f64::from(size)).collect());
+    let coords = sizes.map(|size| {
+        (0..=size)
+            .map(|index| f64::from(index) / f64::from(size))
+            .collect()
+    });
     VoxelShape::of_data(grid.into_shape(coords, [true; 3], true))
 }
 

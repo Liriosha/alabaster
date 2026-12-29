@@ -15,7 +15,12 @@ pub struct SuggestionEntry<'a> {
     pub tooltip: Option<&'a Tag>,
 }
 
-pub fn command_suggestions(id: i32, start: i32, length: i32, entries: &[SuggestionEntry]) -> Vec<u8> {
+pub fn command_suggestions(
+    id: i32,
+    start: i32,
+    length: i32,
+    entries: &[SuggestionEntry],
+) -> Vec<u8> {
     let mut packet = PacketWriter::new(clientbound::COMMAND_SUGGESTIONS);
     packet
         .varint(id)
@@ -23,7 +28,9 @@ pub fn command_suggestions(id: i32, start: i32, length: i32, entries: &[Suggesti
         .varint(length)
         .varint(i32::try_from(entries.len()).unwrap_or(i32::MAX));
     for entry in entries {
-        packet.utf(entry.text, MAX_STRING).expect("suggestions are shorter than commands");
+        packet
+            .utf(entry.text, MAX_STRING)
+            .expect("suggestions are shorter than commands");
         match entry.tooltip {
             Some(tooltip) => packet.bool(true).nbt(tooltip),
             None => packet.bool(false),
@@ -35,7 +42,9 @@ pub fn command_suggestions(id: i32, start: i32, length: i32, entries: &[Suggesti
 pub fn command_suggestion(id: i32, command: &str) -> Vec<u8> {
     let mut packet = PacketWriter::new(serverbound::COMMAND_SUGGESTION);
     packet.varint(id);
-    packet.utf(command, MAX_SUGGESTION_COMMAND).expect("test commands fit");
+    packet
+        .utf(command, MAX_SUGGESTION_COMMAND)
+        .expect("test commands fit");
     packet.finish()
 }
 
@@ -54,5 +63,9 @@ pub(super) fn read_command_suggestion(reader: &mut Reader) -> Result<Serverbound
 }
 
 pub fn unread_suggestion_failure() -> String {
-    PacketError::Malformed { name: SUGGESTION_PACKET, cause: DecodeError::StringTooLong }.java_message()
+    PacketError::Malformed {
+        name: SUGGESTION_PACKET,
+        cause: DecodeError::StringTooLong,
+    }
+    .java_message()
 }

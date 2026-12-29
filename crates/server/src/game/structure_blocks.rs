@@ -17,18 +17,34 @@ const LOAD: &str = "LOAD";
 
 impl Game {
     pub(super) fn edit_structure_block(&mut self, origin: ConnectionId, edit: &StructureBlockEdit) {
-        let Some((allowed, level)) = self.with_player(origin, |player, _, shared| (player.can_use_game_master_blocks(shared), player.level_index())) else {
+        let Some((allowed, level)) = self.with_player(origin, |player, _, shared| {
+            (
+                player.can_use_game_master_blocks(shared),
+                player.level_index(),
+            )
+        }) else {
             return;
         };
         let pos = edit.pos;
-        if !allowed || self.shared.world.levels[level].structure_block(pos).is_none() {
+        if !allowed
+            || self.shared.world.levels[level]
+                .structure_block(pos)
+                .is_none()
+        {
             return;
         }
         self.apply_structure_edit(level, edit);
-        let named = self.shared.world.levels[level].structure_block(pos).and_then(|structure| structure.name.clone());
+        let named = self.shared.world.levels[level]
+            .structure_block(pos)
+            .and_then(|structure| structure.name.clone());
         let message = match named {
-            Some(name) => self.run_structure_update(level, pos, edit.update).map(|key| structure_message(key, &name)),
-            None => Some(Text::translatable("structure_block.invalid_structure_name", vec![Tag::String(edit.name.clone())])),
+            Some(name) => self
+                .run_structure_update(level, pos, edit.update)
+                .map(|key| structure_message(key, &name)),
+            None => Some(Text::translatable(
+                "structure_block.invalid_structure_name",
+                vec![Tag::String(edit.name.clone())],
+            )),
         };
         if let Some(message) = message {
             self.with_player(origin, |player, commands, _| player.tell(commands, message));
@@ -45,7 +61,11 @@ impl Game {
         let Some(structure) = lev.structure_block_mut(edit.pos) else {
             return;
         };
-        structure.name = if edit.name.is_empty() { None } else { identifier::parse(&edit.name) };
+        structure.name = if edit.name.is_empty() {
+            None
+        } else {
+            identifier::parse(&edit.name)
+        };
         structure.offset = edit.offset;
         structure.size = edit.size;
         structure.mirror = MIRRORS[edit.mirror as usize];
@@ -59,35 +79,67 @@ impl Game {
         structure.seed = edit.seed;
     }
 
-    fn run_structure_update(&mut self, level: usize, pos: Pos, update: i32) -> Option<&'static str> {
+    fn run_structure_update(
+        &mut self,
+        level: usize,
+        pos: Pos,
+        update: i32,
+    ) -> Option<&'static str> {
         match update {
-            SAVE_AREA => Some(if self.save_structure_block(level, pos) { "structure_block.save_success" } else { "structure_block.save_failure" }),
-            LOAD_AREA if !self.structure_loadable(level, pos) => Some("structure_block.load_not_found"),
-            LOAD_AREA if self.place_structure_if_same_size(level, pos) => Some("structure_block.load_success"),
+            SAVE_AREA => Some(if self.save_structure_block(level, pos) {
+                "structure_block.save_success"
+            } else {
+                "structure_block.save_failure"
+            }),
+            LOAD_AREA if !self.structure_loadable(level, pos) => {
+                Some("structure_block.load_not_found")
+            }
+            LOAD_AREA if self.place_structure_if_same_size(level, pos) => {
+                Some("structure_block.load_success")
+            }
             LOAD_AREA => Some("structure_block.load_prepare"),
-            SCAN_AREA if self.shared.world.levels[level].detect_structure_size(pos) => Some("structure_block.size_success"),
+            SCAN_AREA if self.shared.world.levels[level].detect_structure_size(pos) => {
+                Some("structure_block.size_success")
+            }
             SCAN_AREA => Some("structure_block.size_failure"),
             _ => None,
         }
     }
 
     fn save_structure_block(&mut self, level: usize, pos: Pos) -> bool {
-        let Some(structure) = self.shared.world.levels[level].structure_block(pos).filter(|structure| structure.mode == SAVE) else {
+        let Some(structure) = self.shared.world.levels[level]
+            .structure_block(pos)
+            .filter(|structure| structure.mode == SAVE)
+        else {
             return false;
         };
         let Some(id) = structure.name.clone() else {
             return false;
         };
         let position = [0, 1, 2].map(|axis| pos[axis] + structure.offset[axis]);
-        let (size, include_entities, author) = (structure.size, !structure.ignore_entities, structure.author.clone());
+        let (size, include_entities, author) = (
+            structure.size,
+            !structure.ignore_entities,
+            structure.author.clone(),
+        );
         let ignored = [crate::world::structure_block::structure_void()];
-        let capture = TemplateCapture { id: &id, position, size, author: &author, ignored: &ignored };
+        let capture = TemplateCapture {
+            id: &id,
+            position,
+            size,
+            author: &author,
+            ignored: &ignored,
+        };
         self.fill_template(level, &capture, include_entities);
         self.shared.world.templates.lock().save(&id)
     }
 
     fn structure_loadable(&mut self, level: usize, pos: Pos) -> bool {
-        let Some(id) = self.shared.world.levels[level].structure_block(pos).filter(|structure| structure.mode == LOAD).and_then(|structure| structure.name.clone()) else {
+        let Some(id) = self.shared.world.levels[level]
+            .structure_block(pos)
+            .filter(|structure| structure.mode == LOAD)
+            .and_then(|structure| structure.name.clone())
+        else {
             return false;
         };
         self.shared.world.templates.lock().get(&id).is_some()
@@ -95,7 +147,10 @@ impl Game {
 
     fn place_structure_if_same_size(&mut self, level: usize, pos: Pos) -> bool {
         let lev = &mut self.shared.world.levels[level];
-        let Some((id, size)) = lev.structure_block(pos).and_then(|structure| Some((structure.name.clone()?, structure.size))) else {
+        let Some((id, size)) = lev
+            .structure_block(pos)
+            .and_then(|structure| Some((structure.name.clone()?, structure.size)))
+        else {
             return false;
         };
         let template_size = lev.templates.lock().get(&id).map(|template| template.size);
@@ -112,6 +167,10 @@ impl Game {
 }
 
 fn structure_message(key: &'static str, name: &str) -> Text {
-    let args = if key == "structure_block.size_failure" { Vec::new() } else { vec![Tag::String(name.to_owned())] };
+    let args = if key == "structure_block.size_failure" {
+        Vec::new()
+    } else {
+        vec![Tag::String(name.to_owned())]
+    };
     Text::translatable(key, args)
 }

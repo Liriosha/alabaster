@@ -47,10 +47,19 @@ fn returned(draft: Draft, rests: bool) -> Returned {
     Returned::Settled(Box::new(proto), changed)
 }
 
-pub(super) fn kept_chunks(meta: Vec<(ChunkPos, Proto, bool)>, raws: Vec<ProtoChunk>, resting: &[ChunkPos]) -> Vec<(ChunkPos, Returned)> {
+pub(super) fn kept_chunks(
+    meta: Vec<(ChunkPos, Proto, bool)>,
+    raws: Vec<ProtoChunk>,
+    resting: &[ChunkPos],
+) -> Vec<(ChunkPos, Returned)> {
     meta.into_iter()
         .zip(raws)
         .filter(|((_, _, kept), _)| *kept)
-        .map(|((other, proto, _), raw)| (other, returned(Draft { proto, raw }, resting.contains(&other))))
+        .map(|((other, proto, _), raw)| {
+            (
+                other,
+                returned(Draft { proto, raw }, resting.contains(&other)),
+            )
+        })
         .collect()
 }

@@ -11,7 +11,12 @@ const COMPASS: &str = "minecraft:compass";
 const LODESTONE_TRACKER: &str = "minecraft:lodestone_tracker";
 const LODESTONE: &str = "minecraft:lodestone";
 
-static LODESTONE_POI: LazyLock<Option<u16>> = LazyLock::new(|| poi_types().iter().position(|kind| kind.name == LODESTONE).map(|index| index as u16));
+static LODESTONE_POI: LazyLock<Option<u16>> = LazyLock::new(|| {
+    poi_types()
+        .iter()
+        .position(|kind| kind.name == LODESTONE)
+        .map(|index| index as u16)
+});
 
 fn tracked_lodestone(tracker: &Value) -> Option<(&str, [i32; 3])> {
     let Value::Record(fields) = tracker else {
@@ -34,17 +39,29 @@ pub fn lodestone_tick(stack: &ItemStack, level: &Level) -> Option<ItemStack> {
     if dimension != level.name {
         return None;
     }
-    if level.is_in_world_bounds(pos) && LODESTONE_POI.is_some() && level.poi.borrow_mut().type_at(pos) == *LODESTONE_POI {
+    if level.is_in_world_bounds(pos)
+        && LODESTONE_POI.is_some()
+        && level.poi.borrow_mut().type_at(pos) == *LODESTONE_POI
+    {
         return None;
     }
     let mut lost = stack.clone();
-    lost.set_component(LODESTONE_TRACKER, Value::Record(vec![Value::Absent, Value::Bool(true)]));
+    lost.set_component(
+        LODESTONE_TRACKER,
+        Value::Record(vec![Value::Absent, Value::Bool(true)]),
+    );
     Some(lost)
 }
 
 pub fn lock_onto(stack: &mut ItemStack, dimension: &str, [x, y, z]: [i32; 3]) {
-    let target = Value::Record(vec![Value::String(dimension.to_owned()), Value::List(vec![Value::Int(x), Value::Int(y), Value::Int(z)])]);
-    stack.set_component(LODESTONE_TRACKER, Value::Record(vec![target, Value::Bool(true)]));
+    let target = Value::Record(vec![
+        Value::String(dimension.to_owned()),
+        Value::List(vec![Value::Int(x), Value::Int(y), Value::Int(z)]),
+    ]);
+    stack.set_component(
+        LODESTONE_TRACKER,
+        Value::Record(vec![target, Value::Bool(true)]),
+    );
 }
 
 pub fn is_lodestone(state: BlockState) -> bool {

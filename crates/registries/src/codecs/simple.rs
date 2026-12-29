@@ -1,15 +1,26 @@
 use super::common::{ASSET_ID, SOUND_EVENT};
-use crate::schema::{NON_NEGATIVE_FLOAT, NON_NEGATIVE_INT, POSITIVE_FLOAT, Preset, Schema, always, defaulted, int_range, optional, required};
+use crate::schema::{
+    NON_NEGATIVE_FLOAT, NON_NEGATIVE_INT, POSITIVE_FLOAT, Preset, Schema, always, defaulted,
+    int_range, optional, required,
+};
 
-pub const BANNER_PATTERN: Schema = Schema::Record(&[ASSET_ID, required("translation_key", &Schema::String)]);
+pub const BANNER_PATTERN: Schema =
+    Schema::Record(&[ASSET_ID, required("translation_key", &Schema::String)]);
 
 pub const DECORATED_POT_PATTERN: Schema = Schema::Record(&[ASSET_ID]);
 
 pub const WORLD_CLOCK: Schema = Schema::Unit;
 
-pub const TRIM_PATTERN: Schema = Schema::Record(&[ASSET_ID, required("description", &Schema::Text), always("decal", &Schema::Bool, Preset::Bool(false))]);
+pub const TRIM_PATTERN: Schema = Schema::Record(&[
+    ASSET_ID,
+    required("description", &Schema::Text),
+    always("decal", &Schema::Bool, Preset::Bool(false)),
+]);
 
-pub const TRIM_MATERIAL: Schema = Schema::Record(&[required("palette_id", &Schema::Identifier), required("description", &Schema::Text)]);
+pub const TRIM_MATERIAL: Schema = Schema::Record(&[
+    required("palette_id", &Schema::Identifier),
+    required("description", &Schema::Text),
+]);
 
 const COMPARATOR_OUTPUT: Schema = int_range(0, 15);
 

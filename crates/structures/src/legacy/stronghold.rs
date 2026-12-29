@@ -23,18 +23,38 @@ pub enum SmallDoor {
 }
 
 pub enum Room {
-    Straight { left: bool, right: bool },
+    Straight {
+        left: bool,
+        right: bool,
+    },
     PrisonHall,
     LeftTurn,
     RightTurn,
-    RoomCrossing { room: i32 },
+    RoomCrossing {
+        room: i32,
+    },
     StraightStairsDown,
-    StairsDown { source: bool },
-    FiveCrossing { left_low: bool, left_high: bool, right_low: bool, right_high: bool },
-    ChestCorridor { has_placed_chest: bool },
-    Library { tall: bool },
-    PortalRoom { has_placed_spawner: bool },
-    FillerCorridor { steps: i32 },
+    StairsDown {
+        source: bool,
+    },
+    FiveCrossing {
+        left_low: bool,
+        left_high: bool,
+        right_low: bool,
+        right_high: bool,
+    },
+    ChestCorridor {
+        has_placed_chest: bool,
+    },
+    Library {
+        tall: bool,
+    },
+    PortalRoom {
+        has_placed_spawner: bool,
+    },
+    FillerCorridor {
+        steps: i32,
+    },
 }
 
 pub struct StrongholdData {
@@ -50,7 +70,11 @@ struct Weight {
 impl Weight {
     fn can_place(&self, depth: i32) -> bool {
         let below_max = self.weight.max == 0 || self.placed < self.weight.max;
-        below_max && self.weight.deeper_than.is_none_or(|deeper_than| depth > deeper_than)
+        below_max
+            && self
+                .weight
+                .deeper_than
+                .is_none_or(|deeper_than| depth > deeper_than)
     }
 }
 
@@ -71,11 +95,21 @@ fn shape(piece: StrongholdPiece) -> ([i32; 3], [i32; 3], PieceKind) {
         StrongholdPiece::PrisonHall => ([-1, -1, 0], [9, 5, 11], PieceKind::StrongholdPrisonHall),
         StrongholdPiece::LeftTurn => ([-1, -1, 0], [5, 5, 5], PieceKind::StrongholdLeftTurn),
         StrongholdPiece::RightTurn => ([-1, -1, 0], [5, 5, 5], PieceKind::StrongholdRightTurn),
-        StrongholdPiece::RoomCrossing => ([-4, -1, 0], [11, 7, 11], PieceKind::StrongholdRoomCrossing),
-        StrongholdPiece::StraightStairsDown => ([-1, -7, 0], [5, 11, 8], PieceKind::StrongholdStraightStairsDown),
+        StrongholdPiece::RoomCrossing => {
+            ([-4, -1, 0], [11, 7, 11], PieceKind::StrongholdRoomCrossing)
+        }
+        StrongholdPiece::StraightStairsDown => (
+            [-1, -7, 0],
+            [5, 11, 8],
+            PieceKind::StrongholdStraightStairsDown,
+        ),
         StrongholdPiece::StairsDown => ([-1, -7, 0], [5, 11, 5], PieceKind::StrongholdStairsDown),
-        StrongholdPiece::FiveCrossing => ([-4, -3, 0], [10, 9, 11], PieceKind::StrongholdFiveCrossing),
-        StrongholdPiece::ChestCorridor => ([-1, -1, 0], [5, 5, 7], PieceKind::StrongholdChestCorridor),
+        StrongholdPiece::FiveCrossing => {
+            ([-4, -3, 0], [10, 9, 11], PieceKind::StrongholdFiveCrossing)
+        }
+        StrongholdPiece::ChestCorridor => {
+            ([-1, -1, 0], [5, 5, 7], PieceKind::StrongholdChestCorridor)
+        }
         StrongholdPiece::Library => ([-4, -1, 0], [14, 11, 15], PieceKind::StrongholdLibrary),
         StrongholdPiece::PortalRoom => ([-4, -1, 0], [11, 8, 16], PieceKind::StrongholdPortalRoom),
     }
@@ -107,19 +141,34 @@ impl Builder<'_> {
         bb.min_y > self.tuning.lowest_y && find_collision(&self.pieces, bb).is_none()
     }
 
-    fn create(&mut self, piece: StrongholdPiece, foot: [i32; 3], direction: Direction, depth: i32) -> Option<Piece> {
+    fn create(
+        &mut self,
+        piece: StrongholdPiece,
+        foot: [i32; 3],
+        direction: Direction,
+        depth: i32,
+    ) -> Option<Piece> {
         let (offset, size, kind) = shape(piece);
         let mut bb = BoundingBox::orient_box(foot, offset, size, direction);
         if !self.fits(&bb) {
             if piece != StrongholdPiece::Library {
                 return None;
             }
-            bb = BoundingBox::orient_box(foot, offset, [size[0], LOW_LIBRARY_HEIGHT, size[2]], direction);
+            bb = BoundingBox::orient_box(
+                foot,
+                offset,
+                [size[0], LOW_LIBRARY_HEIGHT, size[2]],
+                direction,
+            );
             if !self.fits(&bb) {
                 return None;
             }
         }
-        let entry_door = if piece == StrongholdPiece::PortalRoom { SmallDoor::Opening } else { random_door(self.random) };
+        let entry_door = if piece == StrongholdPiece::PortalRoom {
+            SmallDoor::Opening
+        } else {
+            random_door(self.random)
+        };
         let room = match piece {
             StrongholdPiece::Straight => {
                 let left = self.random.next_int_bounded(2) == 0;
@@ -129,7 +178,9 @@ impl Builder<'_> {
             StrongholdPiece::PrisonHall => Room::PrisonHall,
             StrongholdPiece::LeftTurn => Room::LeftTurn,
             StrongholdPiece::RightTurn => Room::RightTurn,
-            StrongholdPiece::RoomCrossing => Room::RoomCrossing { room: self.random.next_int_bounded(5) },
+            StrongholdPiece::RoomCrossing => Room::RoomCrossing {
+                room: self.random.next_int_bounded(5),
+            },
             StrongholdPiece::StraightStairsDown => Room::StraightStairsDown,
             StrongholdPiece::StairsDown => Room::StairsDown { source: false },
             StrongholdPiece::FiveCrossing => {
@@ -137,40 +188,89 @@ impl Builder<'_> {
                 let left_high = self.random.next_boolean();
                 let right_low = self.random.next_boolean();
                 let right_high = self.random.next_int_bounded(3) > 0;
-                Room::FiveCrossing { left_low, left_high, right_low, right_high }
+                Room::FiveCrossing {
+                    left_low,
+                    left_high,
+                    right_low,
+                    right_high,
+                }
             }
-            StrongholdPiece::ChestCorridor => Room::ChestCorridor { has_placed_chest: false },
-            StrongholdPiece::Library => Room::Library { tall: bb.y_span() > LOW_LIBRARY_HEIGHT },
-            StrongholdPiece::PortalRoom => Room::PortalRoom { has_placed_spawner: false },
+            StrongholdPiece::ChestCorridor => Room::ChestCorridor {
+                has_placed_chest: false,
+            },
+            StrongholdPiece::Library => Room::Library {
+                tall: bb.y_span() > LOW_LIBRARY_HEIGHT,
+            },
+            StrongholdPiece::PortalRoom => Room::PortalRoom {
+                has_placed_spawner: false,
+            },
         };
         let data = StrongholdData { room, entry_door };
-        Some(Piece::oriented(kind, depth, bb, direction, LegacyData::Stronghold(data)))
+        Some(Piece::oriented(
+            kind,
+            depth,
+            bb,
+            direction,
+            LegacyData::Stronghold(data),
+        ))
     }
 
     fn filler(&self, foot: [i32; 3], direction: Direction, depth: i32) -> Option<Piece> {
         let [width, height] = FILLER_SIZE;
-        let probe = BoundingBox::orient_box(foot, FILLER_OFFSET, [width, height, FILLER_PROBE], direction);
+        let probe = BoundingBox::orient_box(
+            foot,
+            FILLER_OFFSET,
+            [width, height, FILLER_PROBE],
+            direction,
+        );
         let collision = find_collision(&self.pieces, &probe)?.bb;
         if collision.min_y != probe.min_y {
             return None;
         }
         for length in (1..=2).rev() {
-            let shorter = BoundingBox::orient_box(foot, FILLER_OFFSET, [width, height, length], direction);
+            let shorter =
+                BoundingBox::orient_box(foot, FILLER_OFFSET, [width, height, length], direction);
             if !collision.intersects(&shorter) {
-                let bb = BoundingBox::orient_box(foot, FILLER_OFFSET, [width, height, length + 1], direction);
+                let bb = BoundingBox::orient_box(
+                    foot,
+                    FILLER_OFFSET,
+                    [width, height, length + 1],
+                    direction,
+                );
                 if bb.min_y <= LOWEST_FILLER_Y {
                     return None;
                 }
-                let steps = if direction.axis() == 2 { bb.z_span() } else { bb.x_span() };
-                let data = StrongholdData { room: Room::FillerCorridor { steps }, entry_door: SmallDoor::Opening };
-                return Some(Piece::oriented(PieceKind::StrongholdFillerCorridor, depth, bb, direction, LegacyData::Stronghold(data)));
+                let steps = if direction.axis() == 2 {
+                    bb.z_span()
+                } else {
+                    bb.x_span()
+                };
+                let data = StrongholdData {
+                    room: Room::FillerCorridor { steps },
+                    entry_door: SmallDoor::Opening,
+                };
+                return Some(Piece::oriented(
+                    PieceKind::StrongholdFillerCorridor,
+                    depth,
+                    bb,
+                    direction,
+                    LegacyData::Stronghold(data),
+                ));
             }
         }
         None
     }
 
-    fn piece_from_small_door(&mut self, foot: [i32; 3], direction: Direction, depth: i32) -> Option<Piece> {
-        let any = self.weights.iter().any(|weight| weight.weight.max > 0 && weight.placed < weight.weight.max);
+    fn piece_from_small_door(
+        &mut self,
+        foot: [i32; 3],
+        direction: Direction,
+        depth: i32,
+    ) -> Option<Piece> {
+        let any = self
+            .weights
+            .iter()
+            .any(|weight| weight.weight.max > 0 && weight.placed < weight.weight.max);
         if !any {
             return None;
         }
@@ -223,7 +323,10 @@ impl Builder<'_> {
     fn child(&mut self, index: usize, side: Side, a: i32, b: i32) {
         let piece = &self.pieces[index];
         let (bb, depth) = (piece.bb, piece.gen_depth);
-        if let Some((foot, direction)) = piece.orientation.and_then(|orientation| exit(&bb, orientation, side, a, b)) {
+        if let Some((foot, direction)) = piece
+            .orientation
+            .and_then(|orientation| exit(&bb, orientation, side, a, b))
+        {
             self.generate_and_add(foot, direction, depth);
         }
     }
@@ -241,9 +344,29 @@ impl Builder<'_> {
                     self.child(index, Side::Right, 1, 2);
                 }
             }
-            Room::PrisonHall | Room::StraightStairsDown | Room::ChestCorridor { .. } => self.child(index, Side::Forward, 1, 1),
-            Room::LeftTurn => self.child(index, if north_or_east { Side::Left } else { Side::Right }, 1, 1),
-            Room::RightTurn => self.child(index, if north_or_east { Side::Right } else { Side::Left }, 1, 1),
+            Room::PrisonHall | Room::StraightStairsDown | Room::ChestCorridor { .. } => {
+                self.child(index, Side::Forward, 1, 1)
+            }
+            Room::LeftTurn => self.child(
+                index,
+                if north_or_east {
+                    Side::Left
+                } else {
+                    Side::Right
+                },
+                1,
+                1,
+            ),
+            Room::RightTurn => self.child(
+                index,
+                if north_or_east {
+                    Side::Right
+                } else {
+                    Side::Left
+                },
+                1,
+                1,
+            ),
             Room::RoomCrossing { .. } => {
                 self.child(index, Side::Forward, 4, 1);
                 self.child(index, Side::Left, 1, 4);
@@ -255,8 +378,18 @@ impl Builder<'_> {
                 }
                 self.child(index, Side::Forward, 1, 1);
             }
-            Room::FiveCrossing { left_low, left_high, right_low, right_high } => {
-                let (low, high) = if matches!(orientation, Some(Direction::West | Direction::North)) { (5, 3) } else { (3, 5) };
+            Room::FiveCrossing {
+                left_low,
+                left_high,
+                right_low,
+                right_high,
+            } => {
+                let (low, high) = if matches!(orientation, Some(Direction::West | Direction::North))
+                {
+                    (5, 3)
+                } else {
+                    (3, 5)
+                };
                 self.child(index, Side::Forward, 5, 1);
                 if left_low {
                     self.child(index, Side::Left, low, 1);
@@ -279,15 +412,32 @@ impl Builder<'_> {
 
 fn layout(ctx: &mut Context, tuning: &'static Tuning) -> (Vec<Piece>, bool) {
     let direction = random_horizontal(&mut ctx.random);
-    let foot = [ctx.block_x(START_OFFSET), tuning.start_y, ctx.block_z(START_OFFSET)];
+    let foot = [
+        ctx.block_x(START_OFFSET),
+        tuning.start_y,
+        ctx.block_z(START_OFFSET),
+    ];
     let bb = BoundingBox::piece_box(foot, direction, START_SIZE);
-    let data = StrongholdData { room: Room::StairsDown { source: true }, entry_door: SmallDoor::Opening };
-    let start = Piece::oriented(PieceKind::StrongholdStart, 0, bb, direction, LegacyData::Stronghold(data));
+    let data = StrongholdData {
+        room: Room::StairsDown { source: true },
+        entry_door: SmallDoor::Opening,
+    };
+    let start = Piece::oriented(
+        PieceKind::StrongholdStart,
+        0,
+        bb,
+        direction,
+        LegacyData::Stronghold(data),
+    );
     let mut builder = Builder {
         tuning,
         pieces: vec![start],
         pending: Vec::new(),
-        weights: tuning.pieces.iter().map(|&weight| Weight { weight, placed: 0 }).collect(),
+        weights: tuning
+            .pieces
+            .iter()
+            .map(|&weight| Weight { weight, placed: 0 })
+            .collect(),
         imposed: None,
         previous: None,
         portal_room: None,
@@ -295,7 +445,9 @@ fn layout(ctx: &mut Context, tuning: &'static Tuning) -> (Vec<Piece>, bool) {
     };
     builder.add_children(0);
     while !builder.pending.is_empty() {
-        let pick = builder.random.next_int_bounded(builder.pending.len() as i32) as usize;
+        let pick = builder
+            .random
+            .next_int_bounded(builder.pending.len() as i32) as usize;
         let index = builder.pending.remove(pick);
         builder.add_children(index);
     }
@@ -303,7 +455,13 @@ fn layout(ctx: &mut Context, tuning: &'static Tuning) -> (Vec<Piece>, bool) {
     let mut pieces = builder.pieces;
     let sea_level = ctx.dimension.sea_level();
     let min_y = ctx.dimension.generator_min_y();
-    move_below_sea_level(&mut pieces, sea_level, min_y, &mut ctx.random, tuning.below_sea_level);
+    move_below_sea_level(
+        &mut pieces,
+        sea_level,
+        min_y,
+        &mut ctx.random,
+        tuning.below_sea_level,
+    );
     (pieces, found_portal)
 }
 

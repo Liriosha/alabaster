@@ -13,24 +13,48 @@ const NORMAL: &str = "minecraft:normal";
 const FLAT: &str = "minecraft:flat";
 const OVERWORLD: &str = "minecraft:overworld";
 const PACK_DIMENSIONS: &str = "minecraft:dimension";
-const LEGACY_NAMES: [(&str, &str); 2] = [("default", NORMAL), ("largebiomes", "minecraft:large_biomes")];
+const LEGACY_NAMES: [(&str, &str); 2] = [
+    ("default", NORMAL),
+    ("largebiomes", "minecraft:large_biomes"),
+];
 
 fn preset(id: &str) -> Option<&'static (String, Value)> {
     elements(PRESETS).iter().find(|(name, _)| name == id)
 }
 
 fn requested(level_type: &str) -> Option<&'static (String, Value)> {
-    let id = identifier::parse(level_type).or_else(|| LEGACY_NAMES.iter().find(|(legacy, _)| *legacy == level_type).map(|(_, id)| (*id).to_owned()))?;
+    let id = identifier::parse(level_type).or_else(|| {
+        LEGACY_NAMES
+            .iter()
+            .find(|(legacy, _)| *legacy == level_type)
+            .map(|(_, id)| (*id).to_owned())
+    })?;
     preset(&id)
 }
 
-pub fn dimensions(level_type: &str, generator_settings: &str, thread: &str) -> Result<Vec<Dimension>, String> {
-    let default = preset(NORMAL).or_else(|| elements(PRESETS).first()).ok_or("Invalid datapack contents: can't find default preset")?;
+pub fn dimensions(
+    level_type: &str,
+    generator_settings: &str,
+    thread: &str,
+) -> Result<Vec<Dimension>, String> {
+    let default = preset(NORMAL)
+        .or_else(|| elements(PRESETS).first())
+        .ok_or("Invalid datapack contents: can't find default preset")?;
     let (id, preset) = requested(level_type).unwrap_or_else(|| {
-        log::warn_from(thread, &format!("Failed to parse level-type {level_type}, defaulting to {}", default.0));
+        log::warn_from(
+            thread,
+            &format!(
+                "Failed to parse level-type {level_type}, defaulting to {}",
+                default.0
+            ),
+        );
         default
     });
-    let flat = if id == FLAT { flat_settings::parse(generator_settings, thread) } else { None };
+    let flat = if id == FLAT {
+        flat_settings::parse(generator_settings, thread)
+    } else {
+        None
+    };
     let Value::Map(stems) = preset.at(0) else {
         return Err(format!("{id} has no dimensions"));
     };
@@ -41,9 +65,13 @@ pub fn dimensions(level_type: &str, generator_settings: &str, thread: &str) -> R
             if name.text() == OVERWORLD
                 && let Some(settings) = &flat
             {
-                stem.insert("generator".to_owned(), Tag::Compound(flat_generator(settings.clone())));
+                stem.insert(
+                    "generator".to_owned(),
+                    Tag::Compound(flat_generator(settings.clone())),
+                );
             }
-            Dimension::from_stem(name.text(), &stem).ok_or_else(|| format!("{id}'s dimension {} is invalid", name.text()))
+            Dimension::from_stem(name.text(), &stem)
+                .ok_or_else(|| format!("{id}'s dimension {} is invalid", name.text()))
         })
         .collect()
 }
@@ -59,7 +87,10 @@ pub fn pack_dimensions() -> Result<Vec<Dimension>, String> {
     let mut pack = Vec::new();
     for (name, stem) in elements(PACK_DIMENSIONS) {
         let stem = stem_compound(name, stem)?;
-        pack.push(Dimension::from_stem(name, &stem).ok_or_else(|| format!("dimension {name} is invalid"))?);
+        pack.push(
+            Dimension::from_stem(name, &stem)
+                .ok_or_else(|| format!("dimension {name} is invalid"))?,
+        );
     }
     Ok(pack)
 }
@@ -75,7 +106,12 @@ pub fn baked(saved: &[Dimension]) -> Result<Vec<Dimension>, String> {
     names.sort_by_key(|name| *name != OVERWORLD);
     Ok(names
         .iter()
-        .filter_map(|name| pack.iter().chain(saved).find(|dimension| dimension.name == *name).cloned())
+        .filter_map(|name| {
+            pack.iter()
+                .chain(saved)
+                .find(|dimension| dimension.name == *name)
+                .cloned()
+        })
         .collect())
 }
 

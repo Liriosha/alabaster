@@ -37,7 +37,11 @@ pub fn sound_set_keys() -> &'static [&'static str] {
 }
 
 pub fn install_block_sound_sets(sets: Vec<Option<(u32, BlockSoundSet)>>) {
-    assert_eq!(sets.len(), SOUND_SET_KEYS.len(), "one loaded sound set per key a block names");
+    assert_eq!(
+        sets.len(),
+        SOUND_SET_KEYS.len(),
+        "one loaded sound set per key a block names"
+    );
     if SOUND_SETS.set(sets).is_err() {
         panic!("the block sound sets are installed once per process");
     }
@@ -49,7 +53,8 @@ impl BlockState {
     }
 
     pub fn has_wooden_sounds(self) -> bool {
-        self.sound_set().is_some_and(|(id, _)| tagged(REGISTRY, WOODEN, *id))
+        self.sound_set()
+            .is_some_and(|(id, _)| tagged(REGISTRY, WOODEN, *id))
     }
 
     fn sound_set(self) -> Option<&'static (u32, BlockSoundSet)> {
@@ -57,7 +62,11 @@ impl BlockState {
         if set == NO_SET {
             return None;
         }
-        SOUND_SETS.get().expect("the world registries are loaded before block sounds are read")[usize::from(set)].as_ref()
+        SOUND_SETS
+            .get()
+            .expect("the world registries are loaded before block sounds are read")
+            [usize::from(set)]
+        .as_ref()
     }
 
     pub fn is_climbable(self) -> bool {

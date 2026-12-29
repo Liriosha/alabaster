@@ -27,7 +27,11 @@ impl Game {
                     })
                     .collect())
             }
-            Profiles::Name(name) => self.shared.profile_named(name).map(|profile| vec![profile]).ok_or_else(|| failure("argument.player.unknown", Vec::new())),
+            Profiles::Name(name) => self
+                .shared
+                .profile_named(name)
+                .map(|profile| vec![profile])
+                .ok_or_else(|| failure("argument.player.unknown", Vec::new())),
         }
     }
 
@@ -39,7 +43,10 @@ impl Game {
         let (Some(player), Some(peer)) = (self.player(id), self.peers.get(&id)) else {
             return;
         };
-        player.send_permission_level(&peer.commands, self.shared.players.op_level(player.profile.id));
+        player.send_permission_level(
+            &peer.commands,
+            self.shared.players.op_level(player.profile.id),
+        );
     }
 
     pub(in crate::game) fn kick_unlisted_players(&mut self) {
@@ -58,7 +65,11 @@ impl Game {
     }
 }
 
-pub(in crate::game) fn lookup_game_profile(services: &Services, name: &str, resolve_offline: bool) -> Option<Profile> {
+pub(in crate::game) fn lookup_game_profile(
+    services: &Services,
+    name: &str,
+    resolve_offline: bool,
+) -> Option<Profile> {
     let unknown = || resolve_offline.then(|| Profile::offline(name.to_owned()));
     if !valid_player_name(name) {
         return unknown();

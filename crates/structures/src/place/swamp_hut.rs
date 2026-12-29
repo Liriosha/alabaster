@@ -2,15 +2,14 @@ use calcite_worldgen::template::TemplateLevel;
 
 use crate::legacy::{CAT, WITCH};
 use crate::piece::Piece;
+use crate::place::Placing;
 use crate::place::builder::Builder;
 use crate::place::frame::Frame;
-use crate::place::scattered::{data, update_average_ground_height};
-use calcite_worldgen::template::states::with;
-use crate::place::Placing;
 use crate::place::mobs::spawn_mob;
-use calcite_worldgen::template::Spawning;
+use crate::place::scattered::{data, update_average_ground_height};
 use calcite_worldgen::state;
-
+use calcite_worldgen::template::Spawning;
+use calcite_worldgen::template::states::with;
 
 pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L>) {
     if !update_average_ground_height(piece, &*placing.level, &placing.chunk_bb, 0) {
@@ -18,7 +17,12 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
     }
     let frame = Frame::new(piece.bb, piece.orientation);
     let (_, scattered) = data(piece);
-    let mut b = Builder::new(&mut *placing.level, &mut *placing.random, placing.chunk_bb, frame);
+    let mut b = Builder::new(
+        &mut *placing.level,
+        &mut *placing.random,
+        placing.chunk_bb,
+        frame,
+    );
     let planks = state!("minecraft:spruce_planks");
     for (from, to) in [
         ([1, 1, 1], [5, 1, 7]),
@@ -47,7 +51,12 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
     b.place(fence, 1, 2, 1);
     b.place(fence, 5, 2, 1);
     let stairs = |facing: &str| with(state!("minecraft:spruce_stairs"), "facing", facing);
-    let [north, east, west, south] = [stairs("north"), stairs("east"), stairs("west"), stairs("south")];
+    let [north, east, west, south] = [
+        stairs("north"),
+        stairs("east"),
+        stairs("west"),
+        stairs("south"),
+    ];
     b.fill_with([0, 4, 1], [6, 4, 1], north);
     b.fill_with([0, 4, 2], [0, 4, 7], east);
     b.fill_with([6, 4, 2], [6, 4, 7], west);
@@ -68,8 +77,17 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
         let pos = b.pos(2, 2, 5);
         if b.chunk.is_inside(pos) {
             scattered.placed[flag] = true;
-            let mut spawning = Spawning { entities: &mut *placing.entities, finalize: placing.finalize };
-            spawn_mob((&mut *b.level, &mut *b.random), &mut spawning, kind, pos, true);
+            let mut spawning = Spawning {
+                entities: &mut *placing.entities,
+                finalize: placing.finalize,
+            };
+            spawn_mob(
+                (&mut *b.level, &mut *b.random),
+                &mut spawning,
+                kind,
+                pos,
+                true,
+            );
         }
     }
 }

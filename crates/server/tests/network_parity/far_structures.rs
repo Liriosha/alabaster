@@ -35,7 +35,12 @@ pub fn set_up(pair: &mut Pair) {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, corridor)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, corridor)],
+    )
 }
 
 fn corridor(session: &mut Session) {

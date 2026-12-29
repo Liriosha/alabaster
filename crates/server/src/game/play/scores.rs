@@ -2,13 +2,13 @@ use crate::outbox::Outbox;
 use calcite_data::attribute_ids::ARMOR as ARMOR_ATTRIBUTE;
 use calcite_java::mth::{ceil, floor};
 
-
 use super::super::scoreboard::{
-    AIR, ARMOR, CriteriaChange, EXPERIENCE, FOOD, HEALTH, Holder, LEVEL, Packets, Scoreboard, stat_criteria,
+    AIR, ARMOR, CriteriaChange, EXPERIENCE, FOOD, HEALTH, Holder, LEVEL, Packets, Scoreboard,
+    stat_criteria,
 };
+use super::PlayListener;
 use super::sight::Signal;
 use super::stats::{Custom, custom_criteria};
-use super::PlayListener;
 use crate::game::send;
 
 const USED: &str = "minecraft:used";
@@ -75,24 +75,47 @@ impl Recorded {
 
 impl PlayListener {
     pub fn score_holder(&self, board: &Scoreboard) -> Holder {
-        Holder::new(self.profile.name.clone(), Some(self.display_component(board)))
+        Holder::new(
+            self.profile.name.clone(),
+            Some(self.display_component(board)),
+        )
     }
 
-    pub(super) fn award_stat(&mut self, stat: Custom, count: i32, commands: &Outbox, scores: &mut Scores) {
+    pub(super) fn award_stat(
+        &mut self,
+        stat: Custom,
+        count: i32,
+        commands: &Outbox,
+        scores: &mut Scores,
+    ) {
         self.stats.award(stat, count);
-        self.update_criteria(custom_criteria(stat), CriteriaChange::Add(count), commands, scores);
+        self.update_criteria(
+            custom_criteria(stat),
+            CriteriaChange::Add(count),
+            commands,
+            scores,
+        );
     }
 
     pub(super) fn reset_stat(&mut self, stat: Custom, commands: &Outbox, scores: &mut Scores) {
         self.stats.reset(stat);
-        self.update_criteria(custom_criteria(stat), CriteriaChange::Set(0), commands, scores);
+        self.update_criteria(
+            custom_criteria(stat),
+            CriteriaChange::Set(0),
+            commands,
+            scores,
+        );
     }
 
     pub(super) fn award_item_used(&mut self, item: u32, commands: &Outbox, scores: &mut Scores) {
         self.award_named_stat(USED, super::item_name(item), 1, commands, scores);
     }
 
-    pub(in crate::game) fn award_item_used_in(&mut self, item: u32, arena: &mut super::combat::Arena) {
+    pub(in crate::game) fn award_item_used_in(
+        &mut self,
+        item: u32,
+        arena: &mut super::combat::Arena,
+    ) {
         self.award_item_used(item, arena.commands, arena.scores);
     }
 
@@ -105,7 +128,12 @@ impl PlayListener {
         scores: &mut Scores,
     ) {
         self.stats.award_named(kind, value, count);
-        self.update_criteria(&stat_criteria(kind, value), CriteriaChange::Add(count), commands, scores);
+        self.update_criteria(
+            &stat_criteria(kind, value),
+            CriteriaChange::Add(count),
+            commands,
+            scores,
+        );
     }
 
     pub(super) fn record_vitals(&mut self, commands: &Outbox, scores: &mut Scores) {
@@ -130,13 +158,21 @@ impl PlayListener {
         }
     }
 
-    pub(super) fn update_criteria(&self, criteria: &str, change: CriteriaChange, commands: &Outbox, scores: &mut Scores) {
+    pub(super) fn update_criteria(
+        &self,
+        criteria: &str,
+        change: CriteriaChange,
+        commands: &Outbox,
+        scores: &mut Scores,
+    ) {
         if !scores.board.has_criteria(criteria) {
             return;
         }
         let mut packets = Vec::new();
         let holder = self.score_holder(scores.board);
-        scores.board.for_all_objectives(criteria, &holder, change, &mut packets);
+        scores
+            .board
+            .for_all_objectives(criteria, &holder, change, &mut packets);
         for packet in &packets {
             send(commands, packet.clone());
         }

@@ -28,7 +28,10 @@ impl Call<'_> {
         log::info(&format!("RPC Connection #{}: {message}", self.client));
     }
 
-    fn param<'p, T>(&'p self, decode: impl FnOnce(&'p JsonElement) -> DataResult<'p, T>) -> Result<T, Failure> {
+    fn param<'p, T>(
+        &'p self,
+        decode: impl FnOnce(&'p JsonElement) -> DataResult<'p, T>,
+    ) -> Result<T, Failure> {
         let param = self.param.unwrap_or(&JsonElement::Null);
         finish(decode(param)).map_err(Failure::InvalidParams)
     }
@@ -36,7 +39,10 @@ impl Call<'_> {
 
 impl Game {
     pub(super) fn run_management(&mut self, request: ManagementRequest) {
-        let call = Call { client: request.client, param: request.param.as_ref() };
+        let call = Call {
+            client: request.client,
+            param: request.param.as_ref(),
+        };
         let answer = self.answer_management(&request.method.name, &call);
         let _ = request.reply.send(answer);
     }
@@ -48,16 +54,22 @@ impl Game {
         if let Some(answer) = self.answer_setting(method, call) {
             return answer;
         }
-        self.answer_state_method(method, call).unwrap_or(Err(Failure::Internal(None)))
+        self.answer_state_method(method, call)
+            .unwrap_or(Err(Failure::Internal(None)))
     }
 
     fn online_players(&self) -> Vec<(u128, String)> {
-        self.in_game().map(|(_, player)| (player.profile.id, player.profile.name.clone())).collect()
+        self.in_game()
+            .map(|(_, player)| (player.profile.id, player.profile.name.clone()))
+            .collect()
     }
 
     fn players_json(&self) -> JsonElement {
         let online = self.online_players();
-        let list: Vec<(u128, &str)> = online.iter().map(|(id, name)| (*id, name.as_str())).collect();
+        let list: Vec<(u128, &str)> = online
+            .iter()
+            .map(|(id, name)| (*id, name.as_str()))
+            .collect();
         dto::players(&list)
     }
 
@@ -66,16 +78,23 @@ impl Game {
             return;
         };
         let online = self.online_players();
-        let list: Vec<(u128, &str)> = online.iter().map(|(id, name)| (*id, name.as_str())).collect();
+        let list: Vec<(u128, &str)> = online
+            .iter()
+            .map(|(id, name)| (*id, name.as_str()))
+            .collect();
         hub.publish_status(dto::server_state(self.shared.ready, &list));
     }
 
     fn connection_of(&self, id: u128) -> Option<ConnectionId> {
-        self.in_game().find(|(_, player)| player.profile.id == id).map(|(connection, _)| connection)
+        self.in_game()
+            .find(|(_, player)| player.profile.id == id)
+            .map(|(connection, _)| connection)
     }
 
     fn connection_named(&self, name: &str) -> Option<ConnectionId> {
-        self.in_game().find(|(_, player)| player.profile.name.eq_ignore_ascii_case(name)).map(|(connection, _)| connection)
+        self.in_game()
+            .find(|(_, player)| player.profile.name.eq_ignore_ascii_case(name))
+            .map(|(connection, _)| connection)
     }
 
     fn online_player(&self, player: &PlayerRef) -> Option<ConnectionId> {
@@ -93,7 +112,11 @@ impl Game {
     fn fetch_user(&mut self, player: &PlayerRef) -> Option<Profile> {
         if let Some(id) = player.id {
             let services = Arc::clone(&self.shared.services);
-            return services.fetch_profile(id).map(|profile| Profile { id: profile.id, name: profile.name, properties: Vec::new() });
+            return services.fetch_profile(id).map(|profile| Profile {
+                id: profile.id,
+                name: profile.name,
+                properties: Vec::new(),
+            });
         }
         self.lookup_name(player.name.as_ref()?)
     }
@@ -112,7 +135,10 @@ impl Game {
                     (None, None) => return None,
                 };
                 fetches += usize::from(asks_services);
-                crate::services::standing_in_for(format!("{FETCH_THREADS}{}", fetches.max(1)), || self.fetch_user(player))
+                crate::services::standing_in_for(
+                    format!("{FETCH_THREADS}{}", fetches.max(1)),
+                    || self.fetch_user(player),
+                )
             })
             .collect()
     }
@@ -131,5 +157,9 @@ fn text(value: &str) -> Answer {
 }
 
 fn name_and_id(profile: &Profile) -> String {
-    format!("NameAndId[id={}, name={}]", calcite_java::uuid::uuid_to_string(profile.id), profile.name)
+    format!(
+        "NameAndId[id={}, name={}]",
+        calcite_java::uuid::uuid_to_string(profile.id),
+        profile.name
+    )
 }

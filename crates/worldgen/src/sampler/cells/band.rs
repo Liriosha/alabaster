@@ -70,7 +70,11 @@ pub(super) struct Rows {
 
 impl Rows {
     pub(super) fn unknown() -> Rows {
-        Rows { values: [[0.0; LAYERS]; LAYERS], low: [f32::NEG_INFINITY; LAYERS], high: [f32::INFINITY; LAYERS] }
+        Rows {
+            values: [[0.0; LAYERS]; LAYERS],
+            low: [f32::NEG_INFINITY; LAYERS],
+            high: [f32::INFINITY; LAYERS],
+        }
     }
 
     pub(super) fn set(&mut self, values: &[f32]) {

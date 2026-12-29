@@ -23,7 +23,10 @@ impl Outgoing {
         self.bytes.is_empty()
     }
 
-    pub async fn write_to(&mut self, stream: &mut (impl AsyncWrite + Unpin)) -> std::io::Result<()> {
+    pub async fn write_to(
+        &mut self,
+        stream: &mut (impl AsyncWrite + Unpin),
+    ) -> std::io::Result<()> {
         let mut start = 0;
         for followed in self.shared.chunks(MOST_SLICES) {
             let mut slices = Vec::with_capacity(followed.len() * 2);
@@ -42,7 +45,10 @@ impl Outgoing {
     }
 }
 
-async fn write_slices(stream: &mut (impl AsyncWrite + Unpin), mut slices: &mut [IoSlice<'_>]) -> std::io::Result<()> {
+async fn write_slices(
+    stream: &mut (impl AsyncWrite + Unpin),
+    mut slices: &mut [IoSlice<'_>],
+) -> std::io::Result<()> {
     IoSlice::advance_slices(&mut slices, 0);
     while !slices.is_empty() {
         match stream.write_vectored(slices).await? {

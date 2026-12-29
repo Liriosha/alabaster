@@ -11,13 +11,20 @@ use crate::feature::level::{FeatureLevel, LevelReader};
 use crate::temperature::biome_info_noise;
 
 const ILLEGAL_STATE: &str = "java.lang.IllegalStateException";
-const UNREGISTERED_BIOME_CHECK: &str = "Tried to biome check an unregistered feature, or a feature that should not restrict the biome";
+const UNREGISTERED_BIOME_CHECK: &str =
+    "Tried to biome check an unregistered feature, or a feature that should not restrict the biome";
 
 pub type HasFeature<'f> = dyn Fn(Biome, PlacedId) -> bool + Sync + 'f;
 
 type Top<'c> = Option<(PlacedId, &'c HasFeature<'c>)>;
 
-pub fn place<L: FeatureLevel>(level: &mut L, random: &mut L::Random, placed: PlacedId, origin: [i32; 3], biome_check: Option<&HasFeature<'_>>) -> bool {
+pub fn place<L: FeatureLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    placed: PlacedId,
+    origin: [i32; 3],
+    biome_check: Option<&HasFeature<'_>>,
+) -> bool {
     let def = placed_def(placed);
     let top = biome_check.map(|has| (placed, has));
     apply(level, random, def, top, 0, origin)
@@ -32,7 +39,11 @@ enum Origins {
 
 impl Origins {
     fn when(condition: bool, position: [i32; 3]) -> Origins {
-        if condition { Origins::One(position) } else { Origins::None }
+        if condition {
+            Origins::One(position)
+        } else {
+            Origins::None
+        }
     }
 }
 
@@ -49,16 +60,28 @@ fn apply<L: FeatureLevel>(
         match modify(modifier, level, random, top, position) {
             Origins::None => return false,
             Origins::One(moved) => position = moved,
-            Origins::Repeated(count) => return (0..count).fold(false, |placed, _| placed | apply(level, random, def, top, index, position)),
+            Origins::Repeated(count) => {
+                return (0..count).fold(false, |placed, _| {
+                    placed | apply(level, random, def, top, index, position)
+                });
+            }
             Origins::Many(origins) => {
-                return origins.into_iter().fold(false, |placed, origin| placed | apply(level, random, def, top, index, origin));
+                return origins.into_iter().fold(false, |placed, origin| {
+                    placed | apply(level, random, def, top, index, origin)
+                });
             }
         }
     }
     level.place_feature(random, def.feature, position)
 }
 
-fn modify<L: LevelReader + ?Sized>(modifier: &ModifierDef, region: &L, random: &mut impl RandomSource, top: Top, [x, y, z]: [i32; 3]) -> Origins {
+fn modify<L: LevelReader + ?Sized>(
+    modifier: &ModifierDef,
+    region: &L,
+    random: &mut impl RandomSource,
+    top: Top,
+    [x, y, z]: [i32; 3],
+) -> Origins {
     match modifier {
         ModifierDef::Biome => {
             let Some((feature, has)) = top else {
@@ -72,33 +95,67 @@ fn modify<L: LevelReader + ?Sized>(modifier: &ModifierDef, region: &L, random: &
             Origins::One([x, y, z])
         }
         ModifierDef::Count(count) => Origins::Repeated(count.sample(random)),
-        ModifierDef::CountOnEveryLayer(count) => Origins::Many(count_on_every_layer(count, region, random, [x, y, z])),
-        ModifierDef::Rarity(chance) => Origins::when(random.next_float() < 1.0 / *chance as f32, [x, y, z]),
-        ModifierDef::RandomChance(chance) => Origins::when(random.next_float() < *chance, [x, y, z]),
-        ModifierDef::HeightRange(height) => Origins::One([x, height.sample(random, &region.generation()), z]),
+        ModifierDef::CountOnEveryLayer(count) => {
+            Origins::Many(count_on_every_layer(count, region, random, [x, y, z]))
+        }
+        ModifierDef::Rarity(chance) => {
+            Origins::when(random.next_float() < 1.0 / *chance as f32, [x, y, z])
+        }
+        ModifierDef::RandomChance(chance) => {
+            Origins::when(random.next_float() < *chance, [x, y, z])
+        }
+        ModifierDef::HeightRange(height) => {
+            Origins::One([x, height.sample(random, &region.generation()), z])
+        }
         ModifierDef::Heightmap(kind) => {
             let height = region.height(*kind, x, z);
             Origins::when(height > region.min_y(), [x, height, z])
         }
-        ModifierDef::Filter(predicate) => Origins::when(predicate.test(region, [x, y, z]), [x, y, z]),
+        ModifierDef::Filter(predicate) => {
+            Origins::when(predicate.test(region, [x, y, z]), [x, y, z])
+        }
         ModifierDef::SurfaceWaterDepth(max) => {
             let floor = region.height(HeightmapKind::OceanFloor, x, z);
             let surface = region.height(HeightmapKind::WorldSurface, x, z);
             Origins::when(surface - floor <= *max, [x, y, z])
         }
-        ModifierDef::SurfaceRelative { heightmap, min, max } => {
+        ModifierDef::SurfaceRelative {
+            heightmap,
+            min,
+            max,
+        } => {
             let surface = i64::from(region.height(*heightmap, x, z));
-            Origins::when(surface + i64::from(*min) <= i64::from(y) && i64::from(y) <= surface + i64::from(*max), [x, y, z])
+            Origins::when(
+                surface + i64::from(*min) <= i64::from(y)
+                    && i64::from(y) <= surface + i64::from(*max),
+                [x, y, z],
+            )
         }
-        ModifierDef::NoiseBasedCount { ratio, factor, offset } => {
-            let noise = f64::from(biome_info_noise(f64::from(x) / factor, f64::from(z) / factor));
+        ModifierDef::NoiseBasedCount {
+            ratio,
+            factor,
+            offset,
+        } => {
+            let noise = f64::from(biome_info_noise(
+                f64::from(x) / factor,
+                f64::from(z) / factor,
+            ));
             Origins::Repeated(((noise + offset) * f64::from(*ratio)).ceil() as i32)
         }
-        ModifierDef::NoiseThresholdCount { level, below, above } => {
+        ModifierDef::NoiseThresholdCount {
+            level,
+            below,
+            above,
+        } => {
             let noise = f64::from(biome_info_noise(f64::from(x) / 200.0, f64::from(z) / 200.0));
             Origins::Repeated(if noise < *level { *below } else { *above })
         }
-        ModifierDef::Cuboid { xz_size, y_size, edges, interior } => {
+        ModifierDef::Cuboid {
+            xz_size,
+            y_size,
+            edges,
+            interior,
+        } => {
             let height = y_size.sample(random);
             let width = xz_size.sample(random);
             let length = xz_size.sample(random);
@@ -109,7 +166,9 @@ fn modify<L: LevelReader + ?Sized>(modifier: &ModifierDef, region: &L, random: &
                         let x_edge = dx == 0 || dx == width - 1;
                         let y_edge = dy == 0 || dy == height - 1;
                         let z_edge = dz == 0 || dz == length - 1;
-                        if (*edges || !(x_edge && y_edge)) && (*edges || !(z_edge && y_edge)) && (*edges || !(x_edge && z_edge))
+                        if (*edges || !(x_edge && y_edge))
+                            && (*edges || !(z_edge && y_edge))
+                            && (*edges || !(x_edge && z_edge))
                             && (*interior || x_edge || y_edge || z_edge)
                         {
                             out.push([x + dx, y + dy, z + dz]);
@@ -119,7 +178,12 @@ fn modify<L: LevelReader + ?Sized>(modifier: &ModifierDef, region: &L, random: &
             }
             Origins::Many(out)
         }
-        ModifierDef::EnvironmentScan { up, target, allowed, max_steps } => {
+        ModifierDef::EnvironmentScan {
+            up,
+            target,
+            allowed,
+            max_steps,
+        } => {
             let step = if *up { 1 } else { -1 };
             let mut position = [x, y, z];
             if !allowed.test(region, position) {
@@ -149,9 +213,13 @@ fn modify<L: LevelReader + ?Sized>(modifier: &ModifierDef, region: &L, random: &
             let chosen = &list[random.next_int_bounded(list.len() as i32) as usize];
             modify(chosen, region, random, top, [x, y, z])
         }
-        ModifierDef::Fixed(positions) => {
-            Origins::Many(positions.iter().copied().filter(|position| position[0] >> 4 == x >> 4 && position[2] >> 4 == z >> 4).collect())
-        }
+        ModifierDef::Fixed(positions) => Origins::Many(
+            positions
+                .iter()
+                .copied()
+                .filter(|position| position[0] >> 4 == x >> 4 && position[2] >> 4 == z >> 4)
+                .collect(),
+        ),
     }
 }
 
@@ -183,7 +251,13 @@ fn count_on_every_layer<L: LevelReader + ?Sized>(
     }
 }
 
-fn on_ground<L: LevelReader + ?Sized>(region: &L, x: i32, start: i32, z: i32, wanted: i32) -> Option<i32> {
+fn on_ground<L: LevelReader + ?Sized>(
+    region: &L,
+    x: i32,
+    start: i32,
+    z: i32,
+    wanted: i32,
+) -> Option<i32> {
     let bedrock = bedrock();
     let mut layer = 0;
     let mut current = region.block([x, start, z]);
@@ -210,7 +284,8 @@ fn bedrock() -> Block {
 fn is_empty(state: BlockState) -> bool {
     static FLUIDS: OnceLock<[Block; 2]> = OnceLock::new();
     let [water, lava] = FLUIDS.get_or_init(|| {
-        let block = |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a block"));
+        let block =
+            |name: &str| Block::from_name(name).unwrap_or_else(|| panic!("{name} is a block"));
         [block("minecraft:water"), block("minecraft:lava")]
     });
     state.is_air() || state.block() == *water || state.block() == *lava

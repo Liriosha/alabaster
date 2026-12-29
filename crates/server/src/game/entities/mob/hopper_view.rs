@@ -2,12 +2,12 @@ use calcite_ai::{AvoiderView, Combatant, HopperView, Hops, Threats};
 use calcite_data::entity_is;
 use calcite_data::game_rule_ids::MOB_GRIEFING;
 
-use super::rabbit::{JUMP_SOUND, jump_pitch};
 use super::hostility::mob_combatant;
+use super::rabbit::{JUMP_SOUND, jump_pitch};
 use super::view::MobCtx;
+use crate::game::entities::data::SILENT;
 use crate::game::entities::kind_set::KindSet;
 use crate::game::entities::player_kind;
-use crate::game::entities::data::SILENT;
 use crate::game::entities::tick::Effect;
 use crate::game::play::body::Footstep;
 use crate::game::sounds::sound_id;
@@ -55,27 +55,42 @@ impl AvoiderView for MobCtx<'_> {
     fn avoidable(&self, threats: Threats, inflate: [f64; 3]) -> Vec<Combatant> {
         let area = self.nearby_box(inflate);
         let class = threat_class(threats);
-        let wanted = class.map_or_else(|| KindSet::one(player_kind()), |class| KindSet::of_class(class).without(player_kind()));
+        let wanted = class.map_or_else(
+            || KindSet::one(player_kind()),
+            |class| KindSet::of_class(class).without(player_kind()),
+        );
         self.store
             .search_kinds(&area, wanted)
             .into_iter()
-            .filter_map(|id| match self.players.iter().find(|player| player.glimpse.id == id) {
-                Some(player) => {
-                    let body = Aabb::of_body(player.glimpse.position, player.glimpse.size[0], player.glimpse.size[1]);
-                    (threats == Threats::Players && body.intersects(&area)).then(|| Combatant::of_player(player))
-                }
-                None => {
-                    let entity = self.store.get(id)?;
-                    let class = class?;
-                    let feared = threats != Threats::UnscaredArmadillos || !super::armadillo::scared_in(&entity.data);
-                    (feared && entity_is(entity.kind, class)).then(|| mob_combatant(entity, Some(self.kind))).flatten()
-                }
-            })
+            .filter_map(
+                |id| match self.players.iter().find(|player| player.glimpse.id == id) {
+                    Some(player) => {
+                        let body = Aabb::of_body(
+                            player.glimpse.position,
+                            player.glimpse.size[0],
+                            player.glimpse.size[1],
+                        );
+                        (threats == Threats::Players && body.intersects(&area))
+                            .then(|| Combatant::of_player(player))
+                    }
+                    None => {
+                        let entity = self.store.get(id)?;
+                        let class = class?;
+                        let feared = threats != Threats::UnscaredArmadillos
+                            || !super::armadillo::scared_in(&entity.data);
+                        (feared && entity_is(entity.kind, class))
+                            .then(|| mob_combatant(entity, Some(self.kind)))
+                            .flatten()
+                    }
+                },
+            )
             .collect()
     }
 
     fn create_path_to_point(&mut self, target: [f64; 3], accuracy: i32) -> bool {
-        let created = self.navigate(|path, view, cache, walker| path.create_path_to_point(view, Some(cache), walker, target, accuracy));
+        let created = self.navigate(|path, view, cache, walker| {
+            path.create_path_to_point(view, Some(cache), walker, target, accuracy)
+        });
         let found = created.is_some();
         self.navigation.created = created;
         found
@@ -88,7 +103,9 @@ impl AvoiderView for MobCtx<'_> {
 
 impl HopperView for MobCtx<'_> {
     fn hops(&mut self) -> &mut Hops {
-        self.hops.as_deref_mut().expect("only hoppers ask as hoppers")
+        self.hops
+            .as_deref_mut()
+            .expect("only hoppers ask as hoppers")
     }
 
     fn hops_ref(&self) -> &Hops {
@@ -109,8 +126,17 @@ impl HopperView for MobCtx<'_> {
         if self.data.boolean(SILENT) {
             return;
         }
-        let sound = Footstep { sound: sound_id(JUMP_SOUND).into(), volume: JUMP_VOLUME, pitch, position: self.me.body.position };
-        let source = if self.hopper().evil { super::monster::HOSTILE } else { crate::game::sounds::NEUTRAL };
+        let sound = Footstep {
+            sound: sound_id(JUMP_SOUND).into(),
+            volume: JUMP_VOLUME,
+            pitch,
+            position: self.me.body.position,
+        };
+        let source = if self.hopper().evil {
+            super::monster::HOSTILE
+        } else {
+            crate::game::sounds::NEUTRAL
+        };
         self.effects.push(Effect::Sound(sound, source));
     }
 

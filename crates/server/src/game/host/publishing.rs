@@ -31,10 +31,17 @@ impl Game {
         if !host.published {
             return false;
         }
-        log::info(&format!("Unpublishing integrated server (was on port {})", host.published_port));
+        log::info(&format!(
+            "Unpublishing integrated server (was on port {})",
+            host.published_port
+        ));
         host.lan.close_listener();
         let owner = host.owner.id;
-        let guests: Vec<ConnectionId> = self.in_game().filter(|(_, player)| player.profile.id != owner).map(|(id, _)| id).collect();
+        let guests: Vec<ConnectionId> = self
+            .in_game()
+            .filter(|(_, player)| player.profile.id != owner)
+            .map(|(id, _)| id)
+            .collect();
         for id in guests {
             self.disconnect(id, translatable("multiplayer.disconnect.server_shutdown"));
         }
@@ -51,11 +58,17 @@ impl Game {
     }
 
     pub(in crate::game) fn published_port(&self) -> i32 {
-        self.shared.host.as_ref().map_or(-1, |host| host.published_port)
+        self.shared
+            .host
+            .as_ref()
+            .map_or(-1, |host| host.published_port)
     }
 
     pub(in crate::game) fn available_port(&self) -> i32 {
-        self.shared.host.as_ref().map_or(-1, |host| host.lan.available_port())
+        self.shared
+            .host
+            .as_ref()
+            .map_or(-1, |host| host.lan.available_port())
     }
 
     pub(super) fn publish_from_client(&mut self, port: i32) {

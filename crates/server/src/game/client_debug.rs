@@ -13,22 +13,32 @@ pub struct ClientDebugInfo {
 
 impl Default for ClientDebugInfo {
     fn default() -> ClientDebugInfo {
-        ClientDebugInfo { brand: None, mod_properties: None, quota: PROPERTY_QUOTA }
+        ClientDebugInfo {
+            brand: None,
+            mod_properties: None,
+            quota: PROPERTY_QUOTA,
+        }
     }
 }
 
 impl ClientDebugInfo {
     pub fn receive(&mut self, payload: &Payload) -> Result<(), PayloadFailure> {
         match payload {
-            Payload::Brand(brand) => self.set_brand(brand).map_err(|exception| PayloadFailure::new(&format!("BrandPayload[brand={brand}]"), exception)),
-            Payload::ModList(entries) => self.append_mod_info(entries).map_err(|exception| PayloadFailure::new(&describe_mod_list(entries), exception)),
+            Payload::Brand(brand) => self.set_brand(brand).map_err(|exception| {
+                PayloadFailure::new(&format!("BrandPayload[brand={brand}]"), exception)
+            }),
+            Payload::ModList(entries) => self
+                .append_mod_info(entries)
+                .map_err(|exception| PayloadFailure::new(&describe_mod_list(entries), exception)),
             Payload::Discarded => Ok(()),
         }
     }
 
     fn set_brand(&mut self, brand: &str) -> Result<(), String> {
         if let Some(previous) = &self.brand {
-            return Err(format!("java.lang.IllegalStateException: Brand already set to {previous}"));
+            return Err(format!(
+                "java.lang.IllegalStateException: Brand already set to {previous}"
+            ));
         }
         self.brand = Some(brand.to_owned());
         Ok(())
@@ -42,14 +52,20 @@ impl ClientDebugInfo {
         for (module, map) in entries {
             for (property, value) in map {
                 if properties.len() >= MAX_MOD_PROPERTIES {
-                    return Err("java.lang.IllegalStateException: Max number of mod properties reached".to_owned());
+                    return Err(
+                        "java.lang.IllegalStateException: Max number of mod properties reached"
+                            .to_owned(),
+                    );
                 }
-                let cost = identifier_cost(module) + identifier_cost(property) + value.encode_utf16().count();
-                self.quota = self
-                    .quota
-                    .checked_sub(cost)
-                    .ok_or_else(|| "java.lang.IllegalStateException: Max property storage quota reached".to_owned())?;
-                if let Some(previous) = properties.insert((module.clone(), property.clone()), value.clone()) {
+                let cost = identifier_cost(module)
+                    + identifier_cost(property)
+                    + value.encode_utf16().count();
+                self.quota = self.quota.checked_sub(cost).ok_or_else(|| {
+                    "java.lang.IllegalStateException: Max property storage quota reached".to_owned()
+                })?;
+                if let Some(previous) =
+                    properties.insert((module.clone(), property.clone()), value.clone())
+                {
                     return Err(format!(
                         "java.lang.IllegalStateException: Duplicate mod property: {module}/{property}, old: {previous}, new: {value}"
                     ));
@@ -64,7 +80,13 @@ impl ClientDebugInfo {
             return "none".to_owned();
         }
         let brand = self.brand.as_deref().unwrap_or("<unknown>");
-        let mods = self.mod_properties.as_ref().map_or(0, |properties| properties.keys().map(|(module, _)| module).collect::<HashSet<_>>().len());
+        let mods = self.mod_properties.as_ref().map_or(0, |properties| {
+            properties
+                .keys()
+                .map(|(module, _)| module)
+                .collect::<HashSet<_>>()
+                .len()
+        });
         format!("{brand}({mods} mods)")
     }
 }
@@ -80,7 +102,10 @@ pub struct PayloadFailure {
 
 impl PayloadFailure {
     fn new(payload: &str, exception: String) -> PayloadFailure {
-        PayloadFailure { packet: format!("ServerboundCustomPayloadPacket[payload={payload}]"), exception }
+        PayloadFailure {
+            packet: format!("ServerboundCustomPayloadPacket[payload={payload}]"),
+            exception,
+        }
     }
 }
 
@@ -88,8 +113,14 @@ fn describe_mod_list(entries: &[(String, ModProperties)]) -> String {
     let entries: Vec<String> = entries
         .iter()
         .map(|(module, properties)| {
-            let properties: Vec<String> = properties.iter().map(|(property, value)| format!("{property}={value}")).collect();
-            format!("{module}=PropertyMap[properties={{{}}}]", properties.join(", "))
+            let properties: Vec<String> = properties
+                .iter()
+                .map(|(property, value)| format!("{property}={value}"))
+                .collect();
+            format!(
+                "{module}=PropertyMap[properties={{{}}}]",
+                properties.join(", ")
+            )
         })
         .collect();
     format!("ModListPayload[entries={{{}}}]", entries.join(", "))

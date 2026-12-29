@@ -30,7 +30,14 @@ impl SculkSpreader {
         }
     }
 
-    pub fn update_cursors<L: SculkLevel>(&mut self, level: &mut L, random: &mut L::Random, origin: [i32; 3], spread_veins: bool, config: &SculkConfig) {
+    pub fn update_cursors<L: SculkLevel>(
+        &mut self,
+        level: &mut L,
+        random: &mut L::Random,
+        origin: [i32; 3],
+        spread_veins: bool,
+        config: &SculkConfig,
+    ) {
         if self.cursors.is_empty() {
             return;
         }
@@ -53,7 +60,10 @@ impl SculkSpreader {
             }
             if shows_events || !config.world_generation {
                 match mergeable.find(cursor.position) {
-                    Some(existing) if !config.world_generation && cursor.charge + self.cursors[existing].charge <= MAX_CHARGE => {
+                    Some(existing)
+                        if !config.world_generation
+                            && cursor.charge + self.cursors[existing].charge <= MAX_CHARGE =>
+                    {
                         self.cursors[existing].merge_with(&mut cursor);
                         continue;
                     }
@@ -66,12 +76,20 @@ impl SculkSpreader {
         }
         self.cursors.truncate(kept);
         for (&BlockPosKey(position), &charge) in charges.iter() {
-            let faces = mergeable.find(position).and_then(|index| self.cursors[index].facings);
+            let faces = mergeable
+                .find(position)
+                .and_then(|index| self.cursors[index].facings);
             if let Some(faces) = faces
                 && charge > 0
             {
-                let particles = (calcite_math::log1p(f64::from(charge)) / f64::from(PARTICLE_DIVISOR)) as i32 + 1;
-                level.level_event(CHARGE_EVENT, position, (particles << PARTICLE_SHIFT) + i32::from(faces));
+                let particles = (calcite_math::log1p(f64::from(charge))
+                    / f64::from(PARTICLE_DIVISOR)) as i32
+                    + 1;
+                level.level_event(
+                    CHARGE_EVENT,
+                    position,
+                    (particles << PARTICLE_SHIFT) + i32::from(faces),
+                );
             }
         }
     }
@@ -82,7 +100,10 @@ struct Mergeable(Vec<([i32; 3], usize)>);
 
 impl Mergeable {
     fn find(&self, position: [i32; 3]) -> Option<usize> {
-        self.0.iter().find(|(known, _)| *known == position).map(|&(_, index)| index)
+        self.0
+            .iter()
+            .find(|(known, _)| *known == position)
+            .map(|&(_, index)| index)
     }
 
     fn set(&mut self, position: [i32; 3], index: usize) {

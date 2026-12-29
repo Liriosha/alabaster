@@ -3,9 +3,11 @@ use crate::support;
 use std::collections::HashSet;
 
 use calcite_ai::{
-    BodyRotationControl, ClimbOnTopOfPowderSnowGoal, CombatView, Controlled, Controls, Flag, FloatGoal, Goal, HurtByTargetGoal, InertGoal,
-    LeapAtTargetGoal, LookAtPlayerGoal, MeleeAttackGoal, NearestAttackableTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal, Selectors,
-    Sensing, SilverfishMergeWithStoneGoal, SilverfishWakeUpFriendsGoal, SpiderAttackGoal, SpiderTargetGoal, notify_hurt, server_ai_step,
+    BodyRotationControl, ClimbOnTopOfPowderSnowGoal, CombatView, Controlled, Controls, Flag,
+    FloatGoal, Goal, HurtByTargetGoal, InertGoal, LeapAtTargetGoal, LookAtPlayerGoal,
+    MeleeAttackGoal, NearestAttackableTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal,
+    Selectors, Sensing, SilverfishMergeWithStoneGoal, SilverfishWakeUpFriendsGoal,
+    SpiderAttackGoal, SpiderTargetGoal, notify_hurt, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -16,7 +18,15 @@ const SEEDS: [i64; 4] = [5, 61, 2025, -414];
 const TICKS: i32 = 2500;
 const SILVERFISH_GOALS: [&str; 5] = ["float", "powderSnow", "wakeFriends", "attack", "merge"];
 const SILVERFISH_TARGETS: [&str; 2] = ["hurtBy", "player"];
-const SPIDER_GOALS: [&str; 7] = ["float", "avoid", "leap", "attack", "stroll", "lookAtPlayer", "lookAround"];
+const SPIDER_GOALS: [&str; 7] = [
+    "float",
+    "avoid",
+    "leap",
+    "attack",
+    "stroll",
+    "lookAtPlayer",
+    "lookAround",
+];
 const SPIDER_TARGETS: [&str; 3] = ["hurtBy", "player", "golem"];
 const NO_KINDS: &[&str] = &[];
 
@@ -187,7 +197,10 @@ fn selectors(kind: Kind) -> Selectors<dyn Goal<World>> {
             goals.add_goal(4, Box::new(MeleeAttackGoal::new(1.0, false)));
             goals.add_goal(5, Box::new(SilverfishMergeWithStoneGoal::default()));
             targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(NO_KINDS)));
-            targets.add_goal(2, Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)));
+            targets.add_goal(
+                2,
+                Box::new(NearestAttackableTargetGoal::new(Prey::Players, true)),
+            );
         }
         Kind::Spider => {
             goals.add_goal(1, Box::new(FloatGoal::new()));
@@ -198,8 +211,20 @@ fn selectors(kind: Kind) -> Selectors<dyn Goal<World>> {
             goals.add_goal(6, Box::new(LookAtPlayerGoal::new(8.0)));
             goals.add_goal(6, Box::new(RandomLookAroundGoal::default()));
             targets.add_goal(1, Box::new(HurtByTargetGoal::new()));
-            targets.add_goal(2, Box::new(SpiderTargetGoal::new(NearestAttackableTargetGoal::new(Prey::Players, true))));
-            targets.add_goal(3, Box::new(SpiderTargetGoal::new(NearestAttackableTargetGoal::new(Prey::Kinds(NO_KINDS), true))));
+            targets.add_goal(
+                2,
+                Box::new(SpiderTargetGoal::new(NearestAttackableTargetGoal::new(
+                    Prey::Players,
+                    true,
+                ))),
+            );
+            targets.add_goal(
+                3,
+                Box::new(SpiderTargetGoal::new(NearestAttackableTargetGoal::new(
+                    Prey::Kinds(NO_KINDS),
+                    true,
+                ))),
+            );
         }
     }
     selectors
@@ -210,8 +235,12 @@ fn running(selectors: &Selectors<dyn Goal<World>>, kind: Kind) -> Vec<&'static s
         Kind::Silverfish => (&SILVERFISH_GOALS, &SILVERFISH_TARGETS),
         Kind::Spider => (&SPIDER_GOALS, &SPIDER_TARGETS),
     };
-    let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| goal_labels[index]);
-    let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| target_labels[index]);
+    let goals = (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| goal_labels[index]);
+    let targets = (0..selectors.targets.len())
+        .filter(|&index| selectors.targets.is_running(index))
+        .map(|index| target_labels[index]);
     goals.chain(targets).collect()
 }
 
@@ -268,7 +297,12 @@ fn arthropod_goals_match_vanilla() {
         args.extend(SEEDS.iter().map(|seed| format!("{kind}:{seed}")));
     }
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/ArthropodGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/ArthropodGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = [Kind::Silverfish, Kind::Spider]
         .into_iter()
         .flat_map(|kind| SEEDS.iter().flat_map(move |&seed| ours(seed, kind)))

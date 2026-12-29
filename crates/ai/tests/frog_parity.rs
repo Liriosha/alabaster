@@ -1,22 +1,33 @@
 use crate::support;
 
 use calcite_ai::brain::behaviors::{
-    AnimalMakeLove, AnimalPanic, CountDownCooldownTicks, FollowTemptation, LongJumpMidJump, LongJumpToRandomPos, LookAtTargetSink, Lookable, MID_JUMP_TIME_OUT,
-    MoveToTargetSink, RANDOM_JUMP_TIME_OUT, RandomStroll, SetEntityLookTargetSometimes, SetWalkTargetFromLookTarget, StartAttacking, StopAttackingIfTargetInvalid,
-    SwimStroll, TriggerIf, TryFindLand, TryFindLandNearLiquid, TryLaySpawnOnFluidNearLand,
+    AnimalMakeLove, AnimalPanic, CountDownCooldownTicks, FollowTemptation, LongJumpMidJump,
+    LongJumpToRandomPos, LookAtTargetSink, Lookable, MID_JUMP_TIME_OUT, MoveToTargetSink,
+    RANDOM_JUMP_TIME_OUT, RandomStroll, SetEntityLookTargetSometimes, SetWalkTargetFromLookTarget,
+    StartAttacking, StopAttackingIfTargetInvalid, SwimStroll, TriggerIf, TryFindLand,
+    TryFindLandNearLiquid, TryLaySpawnOnFluidNearLand,
 };
-use calcite_ai::brain::keys::{IS_PANICKING, IS_PREGNANT, LONG_JUMP_COOLDOWN_TICKS, LONG_JUMP_MID_JUMP, NEAREST_ATTACKABLE, TEMPTATION_COOLDOWN_TICKS, UNREACHABLE_TONGUE_TARGETS};
+use calcite_ai::brain::keys::{
+    IS_PANICKING, IS_PREGNANT, LONG_JUMP_COOLDOWN_TICKS, LONG_JUMP_MID_JUMP, NEAREST_ATTACKABLE,
+    TEMPTATION_COOLDOWN_TICKS, UNREACHABLE_TONGUE_TARGETS,
+};
 use calcite_ai::brain::mobs::frog::{
-    CROAK_TIME_OUT, Croak, FROG_TRIES_TO_FIND_LAND_NEAR, FrogAttackablesSensor, FrogLanding, IDLE_REQUIREMENTS, LAY_SPAWN_REQUIREMENTS, LONG_JUMP_REQUIREMENTS,
-    MAX_JUMP_VELOCITY_MULTIPLIER, MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH, PREFERRED_BLOCKS_CHANCE, SWIM_REQUIREMENTS, ShootTongue, TIME_BETWEEN_LONG_JUMPS,
-    TONGUE_ERASED, TONGUE_REQUIREMENTS, TONGUE_TIME_OUT, can_attack, nearest_attackable, update_activity,
+    CROAK_TIME_OUT, Croak, FROG_TRIES_TO_FIND_LAND_NEAR, FrogAttackablesSensor, FrogLanding,
+    IDLE_REQUIREMENTS, LAY_SPAWN_REQUIREMENTS, LONG_JUMP_REQUIREMENTS,
+    MAX_JUMP_VELOCITY_MULTIPLIER, MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH,
+    PREFERRED_BLOCKS_CHANCE, SWIM_REQUIREMENTS, ShootTongue, TIME_BETWEEN_LONG_JUMPS,
+    TONGUE_ERASED, TONGUE_REQUIREMENTS, TONGUE_TIME_OUT, can_attack, nearest_attackable,
+    update_activity,
 };
 use calcite_ai::brain::sensors::{HurtBySensor, NearestLivingEntitySensor, TemptingSensor};
 use calcite_ai::brain::village_sensors::IsInWaterSensor;
 use calcite_ai::brain::{
-    Activity, ActivityData, Brain, BrainView, Fixed, GateBehavior, MemoryKind, MemoryStatus, OrderPolicy, RunningPolicy, Sensor, Timed,
+    Activity, ActivityData, Brain, BrainView, Fixed, GateBehavior, MemoryKind, MemoryStatus,
+    OrderPolicy, RunningPolicy, Sensor, Timed,
 };
-use calcite_ai::{BodyRotationControl, Controlled, Goal, MoveStyle, Selectors, SmoothSwimming, server_ai_step};
+use calcite_ai::{
+    BodyRotationControl, Controlled, Goal, MoveStyle, Selectors, SmoothSwimming, server_ai_step,
+};
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
 use support::brain::PLAYER_KIND;
@@ -27,7 +38,8 @@ use support::{bits, offset};
 
 const SEEDS: [i64; 6] = [3, 77, 2024, -9, 31_337, 500];
 const TICKS: i32 = 1500;
-const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] = [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
+const WALK_ABSENT: [(MemoryKind, MemoryStatus); 1] =
+    [(MemoryKind::WalkTarget, MemoryStatus::ValueAbsent)];
 const FROG_HEAD_SPEED: i32 = 35;
 const FROG_MAX_HEAD_Y_ROT: i32 = 5;
 
@@ -40,11 +52,18 @@ fn in_water(world: &World) -> bool {
 }
 
 fn look_at_players() -> Boxed {
-    one_shot(SetEntityLookTargetSometimes::new(Lookable::Kind(PLAYER_KIND), 6.0, (30, 60)))
+    one_shot(SetEntityLookTargetSometimes::new(
+        Lookable::Kind(PLAYER_KIND),
+        6.0,
+        (30, 60),
+    ))
 }
 
 fn start_attacking() -> Boxed {
-    one_shot(StartAttacking::when(can_attack::<World>, nearest_attackable::<World>))
+    one_shot(StartAttacking::when(
+        can_attack::<World>,
+        nearest_attackable::<World>,
+    ))
 }
 
 fn core() -> ActivityData<dyn calcite_ai::brain::Behavior<World>> {
@@ -52,8 +71,12 @@ fn core() -> ActivityData<dyn calcite_ai::brain::Behavior<World>> {
         Box::new(Timed::lasting(AnimalPanic::new(2.0), 100, 120)),
         Box::new(Timed::lasting(LookAtTargetSink, 45, 90)),
         Box::new(Timed::lasting(MoveToTargetSink::default(), 150, 250)),
-        Box::new(Timed::new(CountDownCooldownTicks::new(TEMPTATION_COOLDOWN_TICKS))),
-        Box::new(Timed::new(CountDownCooldownTicks::new(LONG_JUMP_COOLDOWN_TICKS))),
+        Box::new(Timed::new(CountDownCooldownTicks::new(
+            TEMPTATION_COOLDOWN_TICKS,
+        ))),
+        Box::new(Timed::new(CountDownCooldownTicks::new(
+            LONG_JUMP_COOLDOWN_TICKS,
+        ))),
     ];
     ActivityData::ranked(Activity::Core, 0, behaviors)
 }
@@ -62,14 +85,24 @@ fn idle(seed: i64) -> ActivityData<dyn calcite_ai::brain::Behavior<World>> {
     let choices: Vec<(Boxed, i32)> = vec![
         (one_shot(RandomStroll::stroll(1.0)), 1),
         (one_shot(SetWalkTargetFromLookTarget::new(Fixed(1.0), 3)), 1),
-        (Box::new(Timed::lasting(Croak::default(), CROAK_TIME_OUT, CROAK_TIME_OUT)), 3),
+        (
+            Box::new(Timed::lasting(
+                Croak::default(),
+                CROAK_TIME_OUT,
+                CROAK_TIME_OUT,
+            )),
+            3,
+        ),
         (one_shot(TriggerIf::new(on_ground)), 2),
     ];
     let mut choose = GateBehavior::run_one(&WALK_ABSENT, choices);
     choose.reseed(seed);
     let behaviors: Vec<(i32, Boxed)> = vec![
         (0, look_at_players()),
-        (0, Box::new(Timed::lasting(AnimalMakeLove::new(FROG_KIND), 110, 110))),
+        (
+            0,
+            Box::new(Timed::lasting(AnimalMakeLove::new(FROG_KIND), 110, 110)),
+        ),
         (1, Box::new(Timed::new(FollowTemptation::new(Fixed(1.25))))),
         (2, start_attacking()),
         (3, one_shot(TryFindLand::new(6, 1.0))),
@@ -85,7 +118,13 @@ fn swim(seed: i64) -> ActivityData<dyn calcite_ai::brain::Behavior<World>> {
         (one_shot(SetWalkTargetFromLookTarget::new(Fixed(1.0), 3)), 1),
         (one_shot(TriggerIf::new(in_water)), 5),
     ];
-    let mut choose = GateBehavior::new(&WALK_ABSENT, &[], OrderPolicy::Ordered, RunningPolicy::TryAll, choices);
+    let mut choose = GateBehavior::new(
+        &WALK_ABSENT,
+        &[],
+        OrderPolicy::Ordered,
+        RunningPolicy::TryAll,
+        choices,
+    );
     choose.reseed(seed);
     let behaviors: Vec<(i32, Boxed)> = vec![
         (0, look_at_players()),
@@ -101,7 +140,14 @@ fn lay_spawn(seed: i64) -> ActivityData<dyn calcite_ai::brain::Behavior<World>> 
     let choices: Vec<(Boxed, i32)> = vec![
         (one_shot(RandomStroll::stroll(1.0)), 2),
         (one_shot(SetWalkTargetFromLookTarget::new(Fixed(1.0), 3)), 1),
-        (Box::new(Timed::lasting(Croak::default(), CROAK_TIME_OUT, CROAK_TIME_OUT)), 2),
+        (
+            Box::new(Timed::lasting(
+                Croak::default(),
+                CROAK_TIME_OUT,
+                CROAK_TIME_OUT,
+            )),
+            2,
+        ),
         (one_shot(TriggerIf::new(on_ground)), 1),
     ];
     let mut choose = GateBehavior::run_one(&[], choices);
@@ -109,7 +155,14 @@ fn lay_spawn(seed: i64) -> ActivityData<dyn calcite_ai::brain::Behavior<World>> 
     let behaviors: Vec<(i32, Boxed)> = vec![
         (0, look_at_players()),
         (1, start_attacking()),
-        (2, one_shot(TryFindLandNearLiquid::new(8, 1.0, FROG_TRIES_TO_FIND_LAND_NEAR))),
+        (
+            2,
+            one_shot(TryFindLandNearLiquid::new(
+                8,
+                1.0,
+                FROG_TRIES_TO_FIND_LAND_NEAR,
+            )),
+        ),
         (3, one_shot(TryLaySpawnOnFluidNearLand)),
         (4, Box::new(choose)),
     ];
@@ -119,17 +172,43 @@ fn lay_spawn(seed: i64) -> ActivityData<dyn calcite_ai::brain::Behavior<World>> 
 fn tongue() -> ActivityData<dyn calcite_ai::brain::Behavior<World>> {
     let behaviors: Vec<Boxed> = vec![
         one_shot(StopAttackingIfTargetInvalid::new()),
-        Box::new(Timed::lasting(ShootTongue::default(), TONGUE_TIME_OUT, TONGUE_TIME_OUT)),
+        Box::new(Timed::lasting(
+            ShootTongue::default(),
+            TONGUE_TIME_OUT,
+            TONGUE_TIME_OUT,
+        )),
     ];
-    ActivityData::ranked(Activity::Tongue, 0, behaviors).requiring(&TONGUE_REQUIREMENTS).erasing(&TONGUE_ERASED)
+    ActivityData::ranked(Activity::Tongue, 0, behaviors)
+        .requiring(&TONGUE_REQUIREMENTS)
+        .erasing(&TONGUE_ERASED)
 }
 
 fn long_jump() -> ActivityData<dyn calcite_ai::brain::Behavior<World>> {
-    let jump = LongJumpToRandomPos::landing_on(TIME_BETWEEN_LONG_JUMPS, MAX_LONG_JUMP_HEIGHT, MAX_LONG_JUMP_WIDTH, MAX_JUMP_VELOCITY_MULTIPLIER, FrogLanding)
-        .preferring(PREFERRED_BLOCKS_CHANCE);
+    let jump = LongJumpToRandomPos::landing_on(
+        TIME_BETWEEN_LONG_JUMPS,
+        MAX_LONG_JUMP_HEIGHT,
+        MAX_LONG_JUMP_WIDTH,
+        MAX_JUMP_VELOCITY_MULTIPLIER,
+        FrogLanding,
+    )
+    .preferring(PREFERRED_BLOCKS_CHANCE);
     let behaviors: Vec<(i32, Boxed)> = vec![
-        (0, Box::new(Timed::lasting(LongJumpMidJump::new(TIME_BETWEEN_LONG_JUMPS), MID_JUMP_TIME_OUT, MID_JUMP_TIME_OUT))),
-        (1, Box::new(Timed::lasting(jump, RANDOM_JUMP_TIME_OUT, RANDOM_JUMP_TIME_OUT))),
+        (
+            0,
+            Box::new(Timed::lasting(
+                LongJumpMidJump::new(TIME_BETWEEN_LONG_JUMPS),
+                MID_JUMP_TIME_OUT,
+                MID_JUMP_TIME_OUT,
+            )),
+        ),
+        (
+            1,
+            Box::new(Timed::lasting(
+                jump,
+                RANDOM_JUMP_TIME_OUT,
+                RANDOM_JUMP_TIME_OUT,
+            )),
+        ),
     ];
     ActivityData::prioritized(Activity::LongJump, behaviors).requiring(&LONG_JUMP_REQUIREMENTS)
 }
@@ -138,9 +217,21 @@ fn install(world: &mut World) {
     let idle_seed = world.script.next_long();
     let swim_seed = world.script.next_long();
     let lay_seed = world.script.next_long();
-    let activities = vec![core(), idle(idle_seed), swim(swim_seed), lay_spawn(lay_seed), tongue(), long_jump()];
-    let sensors: Vec<Box<dyn Sensor<World>>> =
-        vec![Box::new(NearestLivingEntitySensor), Box::new(HurtBySensor), Box::new(FrogAttackablesSensor), Box::new(TemptingSensor), Box::new(IsInWaterSensor)];
+    let activities = vec![
+        core(),
+        idle(idle_seed),
+        swim(swim_seed),
+        lay_spawn(lay_seed),
+        tongue(),
+        long_jump(),
+    ];
+    let sensors: Vec<Box<dyn Sensor<World>>> = vec![
+        Box::new(NearestLivingEntitySensor),
+        Box::new(HurtBySensor),
+        Box::new(FrogAttackablesSensor),
+        Box::new(TemptingSensor),
+        Box::new(IsInWaterSensor),
+    ];
     let (brain, mind) = Brain::build::<World>(sensors, activities, Vec::new(), &mut world.random);
     world.thinking.brain = Some(brain);
     world.thinking.mind = mind;
@@ -197,7 +288,11 @@ fn change(world: &mut World) {
         8 => world.in_love = script.next_int_bounded(5) == 0,
         9 => {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
-            player.hands[0] = if script.next_int_bounded(4) == 0 { SLIME_BALL } else { 0 };
+            player.hands[0] = if script.next_int_bounded(4) == 0 {
+                SLIME_BALL
+            } else {
+                0
+            };
         }
         10 => {
             let player = &mut world.players[script.next_int_bounded(2) as usize];
@@ -211,7 +306,13 @@ fn change(world: &mut World) {
             }
         }
         12 => world.memories_mut().erase(MemoryKind::WalkTarget),
-        13 => world.thinking.jump_boost = if script.next_int_bounded(3) == 0 { 0.2 } else { 0.0 },
+        13 => {
+            world.thinking.jump_boost = if script.next_int_bounded(3) == 0 {
+                0.2
+            } else {
+                0.0
+            }
+        }
         14 => {
             if script.next_int_bounded(3) == 0 {
                 world.memories_mut().erase(MemoryKind::AttackTarget);
@@ -244,16 +345,39 @@ fn pose_name(pose: i32) -> &'static str {
 fn frogged(world: &World) -> String {
     let memories = world.memories();
     let numbered = |value: Option<i32>| value.map_or("-".to_owned(), |value| value.to_string());
-    let unreachable = memories.get(UNREACHABLE_TONGUE_TARGETS).map_or(String::new(), |uuids| uuids.0.iter().map(u128::to_string).collect::<Vec<_>>().join(","));
+    let unreachable = memories
+        .get(UNREACHABLE_TONGUE_TARGETS)
+        .map_or(String::new(), |uuids| {
+            uuids
+                .0
+                .iter()
+                .map(u128::to_string)
+                .collect::<Vec<_>>()
+                .join(",")
+        });
     let pond = &world.thinking.pond;
-    let pigs: String = world.pigs.iter().map(|pig| format!(" pig={}", vector(pond.pulls.get(&pig.id).copied().unwrap_or([0.0; 3])))).collect();
+    let pigs: String = world
+        .pigs
+        .iter()
+        .map(|pig| {
+            format!(
+                " pig={}",
+                vector(pond.pulls.get(&pig.id).copied().unwrap_or([0.0; 3]))
+            )
+        })
+        .collect();
     format!(
         " jumpcool={} mid={} pregnant={} attackable={} unreachable={unreachable} active={} pose={} tongue={} delta={}{pigs}",
         numbered(memories.get_copy(LONG_JUMP_COOLDOWN_TICKS)),
-        memories.get_copy(LONG_JUMP_MID_JUMP).map_or("-".to_owned(), |mid| mid.to_string()),
+        memories
+            .get_copy(LONG_JUMP_MID_JUMP)
+            .map_or("-".to_owned(), |mid| mid.to_string()),
         memories.has(IS_PREGNANT.kind),
         support::brain_script::single(memories.get_copy(NEAREST_ATTACKABLE)),
-        world.mind().active_non_core_activity().map_or("-", |activity| activity.name()),
+        world
+            .mind()
+            .active_non_core_activity()
+            .map_or("-", |activity| activity.name()),
         pose_name(pond.pose),
         pond.tongue.unwrap_or(-1),
         vector(world.body.delta_movement()),
@@ -306,7 +430,12 @@ fn frog_brain_matches_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/FrogParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/FrogParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
     let features = [
@@ -321,6 +450,9 @@ fn frog_brain_matches_vanilla() {
         " active=lay_spawn",
         " active=tongue",
     ];
-    let missing: Vec<&str> = features.into_iter().filter(|feature| !ours.iter().any(|line| line.contains(feature))).collect();
+    let missing: Vec<&str> = features
+        .into_iter()
+        .filter(|feature| !ours.iter().any(|line| line.contains(feature)))
+        .collect();
     assert!(missing.is_empty(), "no line shows {missing:?}");
 }

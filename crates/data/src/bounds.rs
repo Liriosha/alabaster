@@ -30,6 +30,7 @@ impl DoubleBounds {
     }
 
     pub fn matches_sqr(&self, value_sqr: f64) -> bool {
-        self.min.is_none_or(|min| min * min <= value_sqr) && self.max.is_none_or(|max| max * max >= value_sqr)
+        self.min.is_none_or(|min| min * min <= value_sqr)
+            && self.max.is_none_or(|max| max * max >= value_sqr)
     }
 }

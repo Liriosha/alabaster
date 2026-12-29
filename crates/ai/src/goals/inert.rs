@@ -8,7 +8,10 @@ pub struct InertGoal {
 
 impl InertGoal {
     pub fn new(name: &'static str, flags: &[Flag]) -> InertGoal {
-        InertGoal { flags: Flags::of(flags), name }
+        InertGoal {
+            flags: Flags::of(flags),
+            name,
+        }
     }
 }
 

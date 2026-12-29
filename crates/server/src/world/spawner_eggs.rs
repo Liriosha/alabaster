@@ -30,7 +30,10 @@ fn drawn_spawn_data(spawner: &Spawner, random: &mut impl RandomSource) -> Compou
         selection -= weight(entry);
         if selection < 0 {
             return match entry {
-                Tag::Compound(entry) => entry.compound(DATA).and_then(spawn_data).unwrap_or_else(new_spawn_data),
+                Tag::Compound(entry) => entry
+                    .compound(DATA)
+                    .and_then(spawn_data)
+                    .unwrap_or_else(new_spawn_data),
                 _ => new_spawn_data(),
             };
         }
@@ -55,11 +58,22 @@ impl Level {
         set
     }
 
-    pub fn set_spawner_entity_drawing(&mut self, pos: Pos, kind: &str, data: Option<&Compound>, random: &mut impl RandomSource) -> bool {
-        let Some(Data::Spawner(spawner)) = self.block_entity_mut(pos).map(|entity| &mut entity.data) else {
+    pub fn set_spawner_entity_drawing(
+        &mut self,
+        pos: Pos,
+        kind: &str,
+        data: Option<&Compound>,
+        random: &mut impl RandomSource,
+    ) -> bool {
+        let Some(Data::Spawner(spawner)) =
+            self.block_entity_mut(pos).map(|entity| &mut entity.data)
+        else {
             return false;
         };
-        let mut next = spawner.next_spawn_data.take().unwrap_or_else(|| drawn_spawn_data(spawner, random));
+        let mut next = spawner
+            .next_spawn_data
+            .take()
+            .unwrap_or_else(|| drawn_spawn_data(spawner, random));
         if let Some(Tag::Compound(entity)) = next.get_mut(ENTITY) {
             entity.insert(ID.to_owned(), Tag::String(kind.to_owned()));
             if let Some(data) = data {

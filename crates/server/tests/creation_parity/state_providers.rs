@@ -22,14 +22,38 @@ const THREADS: [&[&str]; 1] = [&["[Server thread/"]];
 #[test]
 fn randomized_int_reports_unsupported_ranges() {
     let _slot = Slot::take();
-    let dirs = [scratch_dir("creation-state-providers-vanilla"), scratch_dir("creation-state-providers-ours")];
+    let dirs = [
+        scratch_dir("creation-state-providers-vanilla"),
+        scratch_dir("creation-state-providers-ours"),
+    ];
     for dir in &dirs {
         launch::prepare(dir, &format!("{BASE_PROPERTIES}{PROPERTIES}"));
     }
     thread::scope(|scope| {
-        scope.spawn(|| launch::start_and_type(launch::vanilla(&dirs[0], &["nogui"]), &dirs[0], "vanilla", true, SCENE));
-        scope.spawn(|| launch::start_and_type(launch::ours(&dirs[1], &["nogui"]), &dirs[1], "our server", true, SCENE));
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::vanilla(&dirs[0], &["nogui"]),
+                &dirs[0],
+                "vanilla",
+                true,
+                SCENE,
+            )
+        });
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::ours(&dirs[1], &["nogui"]),
+                &dirs[1],
+                "our server",
+                true,
+                SCENE,
+            )
+        });
     });
     let failures = startup::compare_after_ready(&dirs[0], &dirs[1], &THREADS);
-    assert!(failures.is_empty(), "randomized int providers: {} differences\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "randomized int providers: {} differences\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }

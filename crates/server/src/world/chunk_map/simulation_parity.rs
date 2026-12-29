@@ -14,13 +14,22 @@ struct Draws(u64);
 
 impl Draws {
     fn next(&mut self, bound: u32) -> u32 {
-        self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        self.0 = self
+            .0
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         ((self.0 >> 33) as u32) % bound
     }
 }
 
 fn kinds() -> [TicketKind; 3] {
-    [KINDS.player_simulation, KINDS.forced, RULES.ticket_named("minecraft:portal").expect("vanilla has portal tickets")]
+    [
+        KINDS.player_simulation,
+        KINDS.forced,
+        RULES
+            .ticket_named("minecraft:portal")
+            .expect("vanilla has portal tickets"),
+    ]
 }
 
 fn dump(map: &ChunkMap) -> String {
@@ -44,13 +53,26 @@ fn simulation_chunk_order_matches_vanilla() {
         let removes = !held.is_empty() && draws.next(10) < if shrinking { 8 } else { 3 };
         if removes {
             let (kind, level, pos) = held.swap_remove(draws.next(held.len() as u32) as usize);
-            script.push_str(&format!("remove {} {level} {} {}\n", KIND_NAMES[kind], pos.0, pos.1));
+            script.push_str(&format!(
+                "remove {} {level} {} {}\n",
+                KIND_NAMES[kind], pos.0, pos.1
+            ));
             map.remove_now(pos, Ticket::new(kinds[kind], level));
         } else {
             let kind = draws.next(3) as usize;
             let level = KIND_LEVELS[kind][draws.next(2) as usize];
-            let pos = if draws.next(8) == 0 { (0, 0) } else { (draws.next(SPREAD as u32) as i32 - SPREAD / 2, draws.next(SPREAD as u32) as i32 - SPREAD / 2) };
-            script.push_str(&format!("add {} {level} {} {}\n", KIND_NAMES[kind], pos.0, pos.1));
+            let pos = if draws.next(8) == 0 {
+                (0, 0)
+            } else {
+                (
+                    draws.next(SPREAD as u32) as i32 - SPREAD / 2,
+                    draws.next(SPREAD as u32) as i32 - SPREAD / 2,
+                )
+            };
+            script.push_str(&format!(
+                "add {} {level} {} {}\n",
+                KIND_NAMES[kind], pos.0, pos.1
+            ));
             if map.add_now(pos, Ticket::new(kinds[kind], level)) {
                 held.push((kind, level, pos));
             }
@@ -66,12 +88,20 @@ fn simulation_chunk_order_matches_vanilla() {
         }
     }
     for (kind, level, pos) in held {
-        script.push_str(&format!("remove {} {level} {} {}\n", KIND_NAMES[kind], pos.0, pos.1));
+        script.push_str(&format!(
+            "remove {} {level} {} {}\n",
+            KIND_NAMES[kind], pos.0, pos.1
+        ));
         map.remove_now(pos, Ticket::new(kinds[kind], level));
     }
     script.push_str("run\ndump\n");
     map.run_simulation();
     ours.push(dump(&map));
-    let vanilla = run_java(MANIFEST_DIR, "tests/SimulationOrderParity.java", &[], script.as_bytes());
+    let vanilla = run_java(
+        MANIFEST_DIR,
+        "tests/SimulationOrderParity.java",
+        &[],
+        script.as_bytes(),
+    );
     compare_lines(&vanilla, &ours);
 }

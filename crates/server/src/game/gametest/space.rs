@@ -26,18 +26,34 @@ pub fn test_box_at(level: &Level, pos: Pos) -> Option<TestBox> {
 }
 
 pub fn find_test_blocks(level: &Level, center: Pos, radius: i32) -> Vec<Pos> {
-    let Some(kind) = poi_types().iter().position(|poi| poi.name == TEST_INSTANCE_POI) else {
+    let Some(kind) = poi_types()
+        .iter()
+        .position(|poi| poi.name == TEST_INSTANCE_POI)
+    else {
         return Vec::new();
     };
     let is_test = |found: u16| usize::from(found) == kind;
-    level.poi.borrow_mut().in_range(&is_test, center, radius, Occupancy::Any).into_iter().map(|record| record.pos).collect()
+    level
+        .poi
+        .borrow_mut()
+        .in_range(&is_test, center, radius, Occupancy::Any)
+        .into_iter()
+        .map(|record| record.pos)
+        .collect()
 }
 
 pub fn find_nearest_test(level: &Level, center: Pos, radius: i32) -> Option<Pos> {
-    let distance = |pos: &Pos| (0..3).map(|axis| (pos[axis] - center[axis]).abs()).sum::<i32>();
+    let distance = |pos: &Pos| {
+        (0..3)
+            .map(|axis| (pos[axis] - center[axis]).abs())
+            .sum::<i32>()
+    };
     let mut nearest: Option<Pos> = None;
     for pos in find_test_blocks(level, center, radius) {
-        if nearest.as_ref().is_none_or(|best| distance(&pos) < distance(best)) {
+        if nearest
+            .as_ref()
+            .is_none_or(|best| distance(&pos) < distance(best))
+        {
             nearest = Some(pos);
         }
     }
@@ -45,22 +61,34 @@ pub fn find_nearest_test(level: &Level, center: Pos, radius: i32) -> Option<Pos>
 }
 
 pub fn find_test_containing(level: &mut Level, pos: Pos, radius: i32) -> Option<Pos> {
-    find_test_blocks(level, pos, radius).into_iter().find(|&found| {
-        level.load_chunk_at(found);
-        test_box_at(level, found).is_some_and(|test| test.structure_box().contains(pos))
-    })
+    find_test_blocks(level, pos, radius)
+        .into_iter()
+        .find(|&found| {
+            level.load_chunk_at(found);
+            test_box_at(level, found).is_some_and(|test| test.structure_box().contains(pos))
+        })
 }
 
-pub fn looked_at_test(level: &mut Level, center: Pos, eye: [f64; 3], look: [f64; 3]) -> Option<Pos> {
+pub fn looked_at_test(
+    level: &mut Level,
+    center: Pos,
+    eye: [f64; 3],
+    look: [f64; 3],
+) -> Option<Pos> {
     let end = std::array::from_fn(|axis| eye[axis] + look[axis] * 250.0);
     let mut hits: Vec<Pos> = find_test_blocks(level, center, 250)
         .into_iter()
         .filter(|&found| {
             level.load_chunk_at(found);
-            test_box_at(level, found).is_some_and(|test| test.structure_box().aabb().clip(eye, end).is_some())
+            test_box_at(level, found)
+                .is_some_and(|test| test.structure_box().aabb().clip(eye, end).is_some())
         })
         .collect();
-    let dist_sqr = |pos: &Pos| (0..3).map(|axis| f64::from(pos[axis] - center[axis]).powi(2)).sum::<f64>();
+    let dist_sqr = |pos: &Pos| {
+        (0..3)
+            .map(|axis| f64::from(pos[axis] - center[axis]).powi(2))
+            .sum::<f64>()
+    };
     hits.sort_by(|left, right| dist_sqr(left).total_cmp(&dist_sqr(right)));
     hits.into_iter().next()
 }

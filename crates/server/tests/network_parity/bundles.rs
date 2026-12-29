@@ -2,7 +2,9 @@ use std::net::SocketAddr;
 use std::time::Duration;
 
 use calcite_data::Direction;
-use calcite_protocol::play::{self, ActionRequest, ClickInput, ItemAction, MovePlayer, UseItemRequest};
+use calcite_protocol::play::{
+    self, ActionRequest, ClickInput, ItemAction, MovePlayer, UseItemRequest,
+};
 
 use super::clicks::{Click, click, clicks, container_clicks};
 use super::commands::run;
@@ -45,8 +47,22 @@ const INVENTORY_CLICKS: &[Click] = &[
     click("pick up the bundle", 36, PRIMARY, Pickup, &[], ""),
     click("bundle takes the stone", 20, PRIMARY, Pickup, &[], ""),
     click("bundle takes some pearls", 9, PRIMARY, Pickup, &[], ""),
-    click("bundle drops pearls in a slot", 21, SECONDARY, Pickup, &[], ""),
-    click("bundle refuses the shulker box", 10, PRIMARY, Pickup, &[], ""),
+    click(
+        "bundle drops pearls in a slot",
+        21,
+        SECONDARY,
+        Pickup,
+        &[],
+        "",
+    ),
+    click(
+        "bundle refuses the shulker box",
+        10,
+        PRIMARY,
+        Pickup,
+        &[],
+        "",
+    ),
     click("bundle into a bundle", 11, PRIMARY, Pickup, &[], ""),
     click("bundle onto an empty slot", 22, PRIMARY, Pickup, &[], ""),
     click("pick up logs", 12, PRIMARY, Pickup, &[], ""),
@@ -84,13 +100,31 @@ fn look_down(session: &mut Session) {
         on_ground: true,
         horizontal_collision: false,
     };
-    session.step("look down", &[play::move_player(&movement), play::client_tick_end()], STEP);
+    session.step(
+        "look down",
+        &[play::move_player(&movement), play::client_tick_end()],
+        STEP,
+    );
 }
 
 fn empty_held_bundle(session: &mut Session, hand: &Sequence) {
-    let use_item = play::use_item(&UseItemRequest { hand: 0, sequence: hand.next(), yaw: LOOKING_DOWN[0], pitch: LOOKING_DOWN[1] });
-    session.step("empty the held bundle", &[play::set_carried_item(2), use_item], EMPTYING);
-    let release = ActionRequest { action: ItemAction::ReleaseUseItem, position: 0, direction: 0, sequence: 0 };
+    let use_item = play::use_item(&UseItemRequest {
+        hand: 0,
+        sequence: hand.next(),
+        yaw: LOOKING_DOWN[0],
+        pitch: LOOKING_DOWN[1],
+    });
+    session.step(
+        "empty the held bundle",
+        &[play::set_carried_item(2), use_item],
+        EMPTYING,
+    );
+    let release = ActionRequest {
+        action: ItemAction::ReleaseUseItem,
+        position: 0,
+        direction: 0,
+        sequence: 0,
+    };
     session.step("stop emptying", &[play::player_action(&release)], STEP);
     run(session, &["kill @e[type=item]"]);
 }
@@ -100,21 +134,52 @@ fn bundling(session: &mut Session) {
     session.transcript.confirm_teleports = true;
     run(session, SETUP);
     clicks(session, INVENTORY_CLICKS);
-    session.step("select the sword", &[play::bundle_item_selected(38, 1)], STEP);
+    session.step(
+        "select the sword",
+        &[play::bundle_item_selected(38, 1)],
+        STEP,
+    );
     clicks(session, SELECTED_CLICKS);
-    session.step("select past the end", &[play::bundle_item_selected(38, 7)], STEP);
-    session.step("select an empty slot", &[play::bundle_item_selected(30, 0)], STEP);
+    session.step(
+        "select past the end",
+        &[play::bundle_item_selected(38, 7)],
+        STEP,
+    );
+    session.step(
+        "select an empty slot",
+        &[play::bundle_item_selected(30, 0)],
+        STEP,
+    );
     session.step("close inventory", &[play::container_close(0)], STEP);
     look_down(session);
     empty_held_bundle(session, &hand);
-    run(session, &["setblock 2 -60 0 chest[facing=west]", "data get entity @s Inventory"]);
-    session.step("open the chest", &[hand.click(MAIN_HAND, CHEST, Direction::Up, TOP)], STEP);
+    run(
+        session,
+        &[
+            "setblock 2 -60 0 chest[facing=west]",
+            "data get entity @s Inventory",
+        ],
+    );
+    session.step(
+        "open the chest",
+        &[hand.click(MAIN_HAND, CHEST, Direction::Up, TOP)],
+        STEP,
+    );
     container_clicks(session, CHEST_CLICKS);
-    session.step("close the chest", &[play::container_close(session.transcript.container)], STEP);
+    session.step(
+        "close the chest",
+        &[play::container_close(session.transcript.container)],
+        STEP,
+    );
     run(session, LAVA);
     session.step("contents burn", &[], BURNING);
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, bundling)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, bundling)],
+    )
 }

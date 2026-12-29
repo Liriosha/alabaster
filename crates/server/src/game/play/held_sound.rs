@@ -14,7 +14,10 @@ impl HeldSound {
     pub fn packet(&self, sound: &Sound) -> (Vec<u8>, Option<f32>) {
         match self {
             HeldSound::Registered(id) => (play::sound(*id as i32, sound), None),
-            HeldSound::Direct(name, range) => (play::direct_sound(name, *range, sound).expect("an identifier fits a sound packet"), *range),
+            HeldSound::Direct(name, range) => (
+                play::direct_sound(name, *range, sound).expect("an identifier fits a sound packet"),
+                *range,
+            ),
         }
     }
 }
@@ -34,7 +37,8 @@ pub fn held_equip_sound(sound: EquipSound) -> HeldSound {
 }
 
 pub fn equip_sound_on(slot: EquipmentSlot, sound: EquipSound, saddle: Option<u32>) -> HeldSound {
-    let default_saddle = slot == EquipmentSlot::Saddle && matches!(sound, EquipSound::Registered(id) if id == sound_id(DEFAULT_SADDLE_SOUND));
+    let default_saddle = slot == EquipmentSlot::Saddle
+        && matches!(sound, EquipSound::Registered(id) if id == sound_id(DEFAULT_SADDLE_SOUND));
     match saddle.filter(|_| default_saddle) {
         Some(custom) => HeldSound::Registered(custom),
         None => held_equip_sound(sound),

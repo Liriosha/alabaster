@@ -148,7 +148,10 @@ pub const SCHEDULE_COMMANDS: &[&str] = &[
     "schedule function test:hello -1",
 ];
 
-pub const PENDING_TAG_SCHEDULES: &[&str] = &["schedule function #test:optional 1d", "schedule function #test:group 500000t"];
+pub const PENDING_TAG_SCHEDULES: &[&str] = &[
+    "schedule function #test:optional 1d",
+    "schedule function #test:group 500000t",
+];
 
 pub const PENDING_SUGGESTIONS: &[&str] = &["schedule clear test:"];
 
@@ -179,7 +182,12 @@ pub const CONSOLE: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "functions", &[(OPERATOR, functions)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "functions",
+        &[(OPERATOR, functions)],
+    )
 }
 
 fn functions(session: &mut Session) {
@@ -190,7 +198,13 @@ fn functions(session: &mut Session) {
     suggest(session, FUNCTION_SUGGESTIONS);
     run(session, PENDING_TAG_SCHEDULES);
     suggest(session, PENDING_SUGGESTIONS);
-    suggest(session, &["schedule clear ", "scoreboard objectives add bad custom:Jump "]);
+    suggest(
+        session,
+        &[
+            "schedule clear ",
+            "scoreboard objectives add bad custom:Jump ",
+        ],
+    );
     run(session, &["data modify storage test:big v set value \"a\""]);
     run(session, &[GROW; DOUBLINGS]);
     run(session, OVERFLOW_COMMANDS);
@@ -226,7 +240,9 @@ fn mask(tag: &mut Tag) -> bool {
             }
             masked
         }
-        Tag::List(items) => items.iter_mut().fold(false, |masked, item| mask(item) | masked),
+        Tag::List(items) => items
+            .iter_mut()
+            .fold(false, |masked, item| mask(item) | masked),
         _ => false,
     }
 }

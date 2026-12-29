@@ -55,10 +55,19 @@ const ANVIL_READS: &[&str] = &[
     "kill @e[type=pig]",
 ];
 
-const FROZEN: &[&str] = &["tick freeze", "setblock 72 -55 34 red_sand", "setblock 74 -55 34 dragon_egg"];
+const FROZEN: &[&str] = &[
+    "tick freeze",
+    "setblock 72 -55 34 red_sand",
+    "setblock 74 -55 34 dragon_egg",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "sand", &[(OPERATOR, drop_sand)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "sand",
+        &[(OPERATOR, drop_sand)],
+    )
 }
 
 fn drop_sand(session: &mut Session) {
@@ -67,10 +76,24 @@ fn drop_sand(session: &mut Session) {
     run(session, FALLS);
     run(session, CONCRETE);
     run(session, LANDINGS);
-    session.step("lets the powder land", &[play::client_tick_end()], LANDING_WAIT);
-    run(session, &["execute if block 77 -60 30 minecraft:white_concrete run tellraw @s \"set in the puddle\"", "execute if block 79 -59 30 minecraft:lime_concrete run tellraw @s \"set in the pool\""]);
+    session.step(
+        "lets the powder land",
+        &[play::client_tick_end()],
+        LANDING_WAIT,
+    );
+    run(
+        session,
+        &[
+            "execute if block 77 -60 30 minecraft:white_concrete run tellraw @s \"set in the puddle\"",
+            "execute if block 79 -59 30 minecraft:lime_concrete run tellraw @s \"set in the pool\"",
+        ],
+    );
     run(session, ANVILS);
-    session.step("lets the anvil land", &[play::client_tick_end()], LANDING_WAIT);
+    session.step(
+        "lets the anvil land",
+        &[play::client_tick_end()],
+        LANDING_WAIT,
+    );
     run(session, ANVIL_READS);
     run(session, FROZEN);
 }

@@ -35,7 +35,13 @@ fn crystal_blast(entity: &Entity) -> Explosion {
 }
 
 impl Game {
-    pub(super) fn tick_respawn_stage(&mut self, level: usize, stage: RespawnStage, crystals: &[i32], time: i32) {
+    pub(super) fn tick_respawn_stage(
+        &mut self,
+        level: usize,
+        stage: RespawnStage,
+        crystals: &[i32],
+        time: i32,
+    ) {
         match stage {
             RespawnStage::Start => {
                 self.aim_crystals(level, crystals, Some(BEAM_CENTER));
@@ -91,9 +97,32 @@ impl Game {
             }
         }
         self.send_level_events(level);
-        let center = [f64::from(spike.x as f32 + 0.5), f64::from(spike.height), f64::from(spike.z as f32 + 0.5)];
-        self.explode(level, Explosion { center, radius: PILLAR_BLAST, fire: false, interaction: Interaction::Block, calculator: Calculator::Default, source: None, owner: None, silent: false, damage: None, wind: None, shaped: None });
-        self.shared.world.levels[level].place_respawn_spike(spike, [spike.x, SPIKE_BASE, spike.z], BEAM_CENTER);
+        let center = [
+            f64::from(spike.x as f32 + 0.5),
+            f64::from(spike.height),
+            f64::from(spike.z as f32 + 0.5),
+        ];
+        self.explode(
+            level,
+            Explosion {
+                center,
+                radius: PILLAR_BLAST,
+                fire: false,
+                interaction: Interaction::Block,
+                calculator: Calculator::Default,
+                source: None,
+                owner: None,
+                silent: false,
+                damage: None,
+                wind: None,
+                shaped: None,
+            },
+        );
+        self.shared.world.levels[level].place_respawn_spike(
+            spike,
+            [spike.x, SPIKE_BASE, spike.z],
+            BEAM_CENTER,
+        );
         self.send_level_events(level);
     }
 
@@ -103,7 +132,11 @@ impl Game {
             self.reset_spike_crystals(level);
             let blasts: Vec<(i32, Explosion)> = crystals
                 .iter()
-                .filter_map(|&crystal| self.entities[level].get(crystal).map(|entity| (crystal, crystal_blast(entity))))
+                .filter_map(|&crystal| {
+                    self.entities[level]
+                        .get(crystal)
+                        .map(|entity| (crystal, crystal_blast(entity)))
+                })
                 .collect();
             for (crystal, blast) in blasts {
                 self.aim_crystal(level, crystal, None);

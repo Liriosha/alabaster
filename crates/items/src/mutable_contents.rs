@@ -18,7 +18,9 @@ pub struct MutableContents {
 }
 
 fn stacked_weight(stack: &ItemStack) -> Option<Fraction> {
-    Bundle::weight_of(stack)?.multiply_by(Fraction::new(stack.count, 1)).ok()
+    Bundle::weight_of(stack)?
+        .multiply_by(Fraction::new(stack.count, 1))
+        .ok()
 }
 
 fn weight_with_added(weight: Fraction, added: &ItemStack) -> Option<Fraction> {
@@ -32,10 +34,22 @@ fn weight_with_added(weight: Fraction, added: &ItemStack) -> Option<Fraction> {
 impl MutableContents {
     pub fn of(stack: &ItemStack, kind: ContainerKind) -> MutableContents {
         let (items, weight, selected) = match kind {
-            ContainerKind::BundleContents => stack.bundle().unwrap_or_else(Bundle::empty).into_parts(),
-            _ => (stack.container_items(kind).unwrap_or_default(), Fraction::ZERO, -1),
+            ContainerKind::BundleContents => {
+                stack.bundle().unwrap_or_else(Bundle::empty).into_parts()
+            }
+            _ => (
+                stack.container_items(kind).unwrap_or_default(),
+                Fraction::ZERO,
+                -1,
+            ),
         };
-        MutableContents { kind, items, weight, selected, needs_flattening: false }
+        MutableContents {
+            kind,
+            items,
+            weight,
+            selected,
+            needs_flattening: false,
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -62,7 +76,11 @@ impl MutableContents {
             return true;
         }
         let current = &self.items[index];
-        let adjusted = if current.is_empty() { Some(self.weight) } else { stacked_weight(current).and_then(|current| self.weight.minus(current).ok()) };
+        let adjusted = if current.is_empty() {
+            Some(self.weight)
+        } else {
+            stacked_weight(current).and_then(|current| self.weight.minus(current).ok())
+        };
         let weight = match adjusted {
             Some(adjusted) if stack.is_empty() => Some(adjusted),
             Some(adjusted) => weight_with_added(adjusted, &stack),
@@ -106,7 +124,8 @@ impl MutableContents {
     }
 
     pub fn accepts_added(&self, stack: &ItemStack) -> bool {
-        self.kind != ContainerKind::BundleContents || weight_with_added(self.weight, stack).is_some()
+        self.kind != ContainerKind::BundleContents
+            || weight_with_added(self.weight, stack).is_some()
     }
 
     fn merge_identical_stacks(&mut self) {
@@ -120,7 +139,9 @@ impl MutableContents {
                 self.items.remove(index);
                 continue;
             }
-            let later = (index + 1..self.items.len()).find(|&other| stack.is_stackable() && self.items[other].same_item_same_components(stack));
+            let later = (index + 1..self.items.len()).find(|&other| {
+                stack.is_stackable() && self.items[other].same_item_same_components(stack)
+            });
             match later {
                 Some(other) => {
                     let merged = self.items[index].count + self.items[other].count;
@@ -137,7 +158,11 @@ impl MutableContents {
         match self.kind {
             ContainerKind::BundleContents => {
                 self.merge_identical_stacks();
-                return stack.set_bundle(Bundle::from_parts(self.items, self.weight, self.selected));
+                return stack.set_bundle(Bundle::from_parts(
+                    self.items,
+                    self.weight,
+                    self.selected,
+                ));
             }
             ContainerKind::Container => stack.set_container_slots(&self.items),
             ContainerKind::ChargedProjectiles => stack.set_charged_projectiles(&self.items),

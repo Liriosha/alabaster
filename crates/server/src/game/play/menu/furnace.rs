@@ -2,12 +2,12 @@ use calcite_data::{CookingKind, recipes, registry};
 use calcite_items::ItemStack;
 
 use super::super::PlayListener;
-use crate::world::interaction::Experience;
 use super::layout::Kind;
 use super::{Acting, Holders};
 use crate::world::block_entities::Data;
 use crate::world::blocks::Pos;
 use crate::world::cooking::{cooking_recipe, is_fuel};
+use crate::world::interaction::Experience;
 
 const CRAFTED: &str = "minecraft:crafted";
 const EMPTY_ITEM: &str = "minecraft:air";
@@ -31,16 +31,21 @@ pub(super) fn furnace_data(holders: &Holders, pos: Pos) -> [i32; 4] {
 }
 
 fn accepts_input(cooking: CookingKind, item: u32) -> bool {
-    recipes().property_set(match cooking {
-        CookingKind::Blasting => "minecraft:blast_furnace_input",
-        CookingKind::Smoking => "minecraft:smoker_input",
-        CookingKind::Smelting | CookingKind::Campfire => "minecraft:furnace_input",
-    })
-    .binary_search(&item)
-    .is_ok()
+    recipes()
+        .property_set(match cooking {
+            CookingKind::Blasting => "minecraft:blast_furnace_input",
+            CookingKind::Smoking => "minecraft:smoker_input",
+            CookingKind::Smelting | CookingKind::Campfire => "minecraft:furnace_input",
+        })
+        .binary_search(&item)
+        .is_ok()
 }
 
-pub(super) fn furnace_moves(cooking: CookingKind, index: usize, clicked: &ItemStack) -> (usize, usize, bool) {
+pub(super) fn furnace_moves(
+    cooking: CookingKind,
+    index: usize,
+    clicked: &ItemStack,
+) -> (usize, usize, bool) {
     match index {
         RESULT_SLOT => (INVENTORY_START, SLOTS_END, true),
         INPUT_SLOT | FUEL_SLOT => (INVENTORY_START, SLOTS_END, false),
@@ -52,7 +57,12 @@ pub(super) fn furnace_moves(cooking: CookingKind, index: usize, clicked: &ItemSt
 }
 
 impl PlayListener {
-    pub(super) fn furnace_quick_crafted(&mut self, original: &ItemStack, count: i32, acting: &mut Acting) {
+    pub(super) fn furnace_quick_crafted(
+        &mut self,
+        original: &ItemStack,
+        count: i32,
+        acting: &mut Acting,
+    ) {
         self.menus.active_mut().contents.remove_count += count;
         self.take_furnace_result(original, acting);
     }
@@ -74,7 +84,11 @@ impl PlayListener {
     }
 
     fn award_used_recipes(&mut self, pos: Pos, acting: &mut Acting) {
-        let Some(Data::Furnace(furnace)) = acting.world_level_mut().block_entity_mut(pos).map(|entity| &mut entity.data) else {
+        let Some(Data::Furnace(furnace)) = acting
+            .world_level_mut()
+            .block_entity_mut(pos)
+            .map(|entity| &mut entity.data)
+        else {
             return;
         };
         let ingredients = super::crafting::used_items(&furnace.items);
@@ -94,7 +108,13 @@ impl PlayListener {
         }
         let board = &*acting.scores.board;
         let mut announcements = Vec::new();
-        self.award_recipes(acting.commands, acting.shared, board, &recipes, &mut announcements);
+        self.award_recipes(
+            acting.commands,
+            acting.shared,
+            board,
+            &recipes,
+            &mut announcements,
+        );
         acting.others.extend(announcements);
         for recipe in recipes {
             let name = data.recipe(recipe).name.clone();

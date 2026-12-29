@@ -53,7 +53,9 @@ impl Instance {
     }
 
     pub(super) fn modifiers(&self) -> &[Modifier] {
-        self.modified.as_deref().map_or(&[], |modified| &modified.modifiers)
+        self.modified
+            .as_deref()
+            .map_or(&[], |modified| &modified.modifiers)
     }
 
     pub(super) fn dirty(&mut self) {
@@ -72,10 +74,17 @@ impl Instance {
     pub(super) fn put(&mut self, modifier: Modifier) {
         self.valued.set(None);
         let modified = self.modified.get_or_insert_default();
-        if let Some(operation) = modified.by_operation.get_mut(usize::from(modifier.operation)) {
+        if let Some(operation) = modified
+            .by_operation
+            .get_mut(usize::from(modifier.operation))
+        {
             operation.insert(ModifierKey(modifier.id.clone()), modifier.amount);
         }
-        match modified.modifiers.iter_mut().find(|old| old.id == modifier.id) {
+        match modified
+            .modifiers
+            .iter_mut()
+            .find(|old| old.id == modifier.id)
+        {
             Some(old) => *old = modifier,
             None => modified.modifiers.push(modifier),
         }
@@ -100,12 +109,19 @@ impl Instance {
         let Some(modified) = self.modified.as_deref_mut() else {
             return false;
         };
-        let Some(index) = modified.modifiers.iter().position(|modifier| modifier.id == id) else {
+        let Some(index) = modified
+            .modifiers
+            .iter()
+            .position(|modifier| modifier.id == id)
+        else {
             return false;
         };
         let removed = modified.modifiers.remove(index);
         self.valued.set(None);
-        if let Some(operation) = modified.by_operation.get_mut(usize::from(removed.operation)) {
+        if let Some(operation) = modified
+            .by_operation
+            .get_mut(usize::from(removed.operation))
+        {
             operation.remove(&ModifierKey(removed.id));
         }
         self.dirty();
@@ -128,7 +144,11 @@ impl Instance {
         let Some(modified) = self.modified.as_deref() else {
             return definition.sanitize(self.base);
         };
-        let amounts = |operation: u8| modified.by_operation[usize::from(operation)].values().copied();
+        let amounts = |operation: u8| {
+            modified.by_operation[usize::from(operation)]
+                .values()
+                .copied()
+        };
         let mut base = self.base;
         for amount in amounts(ADD_VALUE) {
             base += amount;
@@ -178,7 +198,11 @@ impl Instances {
         self.list.get_mut(rank)
     }
 
-    pub(super) fn get_or_insert_with(&mut self, id: usize, make: impl FnOnce() -> Instance) -> &mut Instance {
+    pub(super) fn get_or_insert_with(
+        &mut self,
+        id: usize,
+        make: impl FnOnce() -> Instance,
+    ) -> &mut Instance {
         let rank = self.rank(id);
         if !self.holds(id) {
             self.list.insert(rank, make());

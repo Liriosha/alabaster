@@ -50,19 +50,28 @@ impl ColorCount {
 }
 
 fn state_named(name: &str) -> BlockState {
-    Block::from_name(name).expect("vanilla has this block").default_state()
+    Block::from_name(name)
+        .expect("vanilla has this block")
+        .default_state()
 }
 
 fn ceiling_area(min_x: i32, min_z: i32) -> Area {
     let mut noise = min_x.wrapping_add(min_z.wrapping_mul(231871));
-    noise = noise.wrapping_mul(noise).wrapping_mul(31287121).wrapping_add(noise.wrapping_mul(11));
+    noise = noise
+        .wrapping_mul(noise)
+        .wrapping_mul(31287121)
+        .wrapping_add(noise.wrapping_mul(11));
     let mut colors = ColorCount::default();
     if noise >> 20 & 1 == 0 {
         colors.add(state_named("minecraft:dirt").map_color(), DIRT_WEIGHT);
     } else {
         colors.add(state_named("minecraft:stone").map_color(), STONE_WEIGHT);
     }
-    Area { color: colors.most_common(), height: CEILING_HEIGHT, water_depth: 0 }
+    Area {
+        color: colors.most_common(),
+        height: CEILING_HEIGHT,
+        water_depth: 0,
+    }
 }
 
 fn state_for_fluid(state: BlockState) -> BlockState {
@@ -120,8 +129,10 @@ impl MapData {
             return None;
         }
         let scale = 1 << self.scale;
-        let player_x = (scanner.x - f64::from(self.center_x)).floor() as i32 / scale + HALF_MAP_SIZE;
-        let player_y = (scanner.z - f64::from(self.center_z)).floor() as i32 / scale + HALF_MAP_SIZE;
+        let player_x =
+            (scanner.x - f64::from(self.center_x)).floor() as i32 / scale + HALF_MAP_SIZE;
+        let player_y =
+            (scanner.z - f64::from(self.center_z)).floor() as i32 / scale + HALF_MAP_SIZE;
         let mut radius = MAP_SIZE / scale;
         if level.dimension_type.has_ceiling {
             radius /= 2;
@@ -129,7 +140,17 @@ impl MapData {
         let holder = self.holding_player(scanner.key, scanner.name);
         holder.step += 1;
         let img_x = player_x - radius + 1;
-        Some(ScanCursor { player: [player_x, player_y], radius, step: holder.step, img_x, img_y: 0, in_column: false, consecutive: false, previous: 0.0, absent: Vec::new() })
+        Some(ScanCursor {
+            player: [player_x, player_y],
+            radius,
+            step: holder.step,
+            img_x,
+            img_y: 0,
+            in_column: false,
+            consecutive: false,
+            previous: 0.0,
+            absent: Vec::new(),
+        })
     }
 
     pub fn scan(&mut self, level: &Level, cursor: &mut ScanCursor) -> Option<(i32, i32)> {
@@ -188,7 +209,14 @@ impl MapData {
         }
     }
 
-    fn sample_area(&mut self, level: &Level, chunk: &Chunk, min_x: i32, min_z: i32, scale: i32) -> Area {
+    fn sample_area(
+        &mut self,
+        level: &Level,
+        chunk: &Chunk,
+        min_x: i32,
+        min_z: i32,
+        scale: i32,
+    ) -> Area {
         if level.dimension_type.has_ceiling {
             return ceiling_area(min_x, min_z);
         }
@@ -204,11 +232,21 @@ impl MapData {
                 colors.add(state.map_color(), 1);
             }
         }
-        Area { color: colors.most_common(), height, water_depth: water_depth / (scale * scale) }
+        Area {
+            color: colors.most_common(),
+            height,
+            water_depth: water_depth / (scale * scale),
+        }
     }
 }
 
-fn column_top(level: &Level, chunk: &Chunk, x: i32, z: i32, water_depth: &mut i32) -> (BlockState, i32) {
+fn column_top(
+    level: &Level,
+    chunk: &Chunk,
+    x: i32,
+    z: i32,
+    water_depth: &mut i32,
+) -> (BlockState, i32) {
     let (local_x, local_z) = ((x & 15) as usize, (z & 15) as usize);
     let min_y = level.min_y();
     let mut column_y = chunk.height(HeightmapKind::WorldSurface, local_x, local_z) + 1;

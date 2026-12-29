@@ -5,10 +5,10 @@ use calcite_items::ItemStack;
 use calcite_random::RandomSource;
 use calcite_worldgen::feature::shape::holds_jukebox_playlist;
 
-use super::game_events::{BLOCK_CHANGE, Context};
 use super::Level;
 use super::block_entities::{Data, Jukebox, Replaced, has_finished, is_music_disc, song_of};
 use super::blocks::{Pos, UPDATE_CLIENTS, named};
+use super::game_events::{BLOCK_CHANGE, Context};
 use super::hoppers::{Inventory, InventoryKind};
 use super::interaction::{Effect, ParticleEffect, is_true, with_bool};
 
@@ -52,7 +52,14 @@ impl Level {
     }
 
     pub(in crate::world) fn jukebox_signal(&self, pos: Pos) -> i32 {
-        if self.jukebox(pos).is_some_and(|jukebox| jukebox.song.is_some()) { MAX_SIGNAL } else { 0 }
+        if self
+            .jukebox(pos)
+            .is_some_and(|jukebox| jukebox.song.is_some())
+        {
+            MAX_SIGNAL
+        } else {
+            0
+        }
     }
 
     pub fn has_jukebox(&self, pos: Pos) -> bool {
@@ -69,15 +76,28 @@ impl Level {
 
     fn container_above(&self, pos: Pos) -> Option<Inventory> {
         let above = Direction::Up.relative(pos);
-        let inventory = self.inventory_at(above).filter(|inventory| !matches!(inventory.kind, InventoryKind::Composter { .. }))?;
-        Some(Inventory { first: above, second: None, kind: inventory.kind })
+        let inventory = self
+            .inventory_at(above)
+            .filter(|inventory| !matches!(inventory.kind, InventoryKind::Composter { .. }))?;
+        Some(Inventory {
+            first: above,
+            second: None,
+            kind: inventory.kind,
+        })
     }
 
     pub fn jukebox_in_playlist_mode(&self, pos: Pos) -> bool {
-        holds_jukebox_playlist(self.block(Direction::Up.relative(pos)), self.container_above(pos).is_some())
+        holds_jukebox_playlist(
+            self.block(Direction::Up.relative(pos)),
+            self.container_above(pos).is_some(),
+        )
     }
 
-    pub(in crate::world) fn playlist_mode_updated(&self, state: BlockState, pos: Pos) -> BlockState {
+    pub(in crate::world) fn playlist_mode_updated(
+        &self,
+        state: BlockState,
+        pos: Pos,
+    ) -> BlockState {
         with_bool(state, PLAYLIST_MODE, self.jukebox_in_playlist_mode(pos))
     }
 
@@ -97,14 +117,20 @@ impl Level {
         let start = start.clamp(-1, size);
         (1..=size)
             .map(|offset| (start + offset) % size)
-            .find(|&slot| self.inventory_item(container, slot as usize).is_some_and(|item| is_music_disc(&item)))
+            .find(|&slot| {
+                self.inventory_item(container, slot as usize)
+                    .is_some_and(|item| is_music_disc(&item))
+            })
     }
 
     fn try_to_advance_playlist(&mut self, pos: Pos, replay_otherwise: bool) {
         let Some(container) = self.container_above(pos) else {
             return;
         };
-        let start = self.jukebox(pos).and_then(|jukebox| jukebox.playlist_position).unwrap_or(-1);
+        let start = self
+            .jukebox(pos)
+            .and_then(|jukebox| jukebox.playlist_position)
+            .unwrap_or(-1);
         let next = self.next_playlist_position(container, start);
         if let Some(jukebox) = self.jukebox_mut(pos) {
             jukebox.playlist_position = next;
@@ -113,7 +139,10 @@ impl Level {
             Some(slot) => {
                 let slot = slot as usize;
                 let record = self.inventory_item(container, slot);
-                let current = self.jukebox_record(pos).cloned().unwrap_or_else(ItemStack::empty);
+                let current = self
+                    .jukebox_record(pos)
+                    .cloned()
+                    .unwrap_or_else(ItemStack::empty);
                 self.container_set_item(container, slot, current);
                 self.set_record(pos, record.filter(|record| !record.is_empty()));
             }
@@ -140,11 +169,17 @@ impl Level {
     }
 
     pub fn accepts_record(&self, pos: Pos, record: &ItemStack) -> bool {
-        self.jukebox(pos).is_some_and(|jukebox| jukebox.item.as_ref().is_none_or(ItemStack::is_empty)) && is_music_disc(record)
+        self.jukebox(pos)
+            .is_some_and(|jukebox| jukebox.item.as_ref().is_none_or(ItemStack::is_empty))
+            && is_music_disc(record)
     }
 
     pub(in crate::world) fn pop_out_record(&mut self, pos: Pos) {
-        let Some(record) = self.jukebox_mut(pos).and_then(|jukebox| jukebox.item.take()).filter(|item| !item.is_empty()) else {
+        let Some(record) = self
+            .jukebox_mut(pos)
+            .and_then(|jukebox| jukebox.item.take())
+            .filter(|item| !item.is_empty())
+        else {
             return;
         };
         self.notify_record_changed(pos, false);
@@ -161,7 +196,11 @@ impl Level {
         let Some(jukebox) = self.jukebox_mut(pos) else {
             return;
         };
-        let Some(Replaced { item: old, playlist_position: old_position }) = jukebox.replaced.take() else {
+        let Some(Replaced {
+            item: old,
+            playlist_position: old_position,
+        }) = jukebox.replaced.take()
+        else {
             return;
         };
         let item = jukebox.item.replace(old);
@@ -216,7 +255,10 @@ impl Level {
     }
 
     fn stop_song(&mut self, pos: Pos) {
-        let Some(jukebox) = self.jukebox_mut(pos).filter(|jukebox| jukebox.song.is_some()) else {
+        let Some(jukebox) = self
+            .jukebox_mut(pos)
+            .filter(|jukebox| jukebox.song.is_some())
+        else {
             return;
         };
         jukebox.song = None;
@@ -232,7 +274,9 @@ impl Level {
     }
 
     fn song_changed(&mut self, pos: Pos) {
-        let playing = self.jukebox(pos).is_some_and(|jukebox| jukebox.song.is_some());
+        let playing = self
+            .jukebox(pos)
+            .is_some_and(|jukebox| jukebox.song.is_some());
         if !playing && self.should_loop(pos) {
             self.try_to_advance_playlist(pos, true);
         }
@@ -263,8 +307,14 @@ impl Level {
             let state = self.block(pos);
             self.block_game_event(JUKEBOX_PLAY, pos, Context::of(None, Some(state)));
             let [x, y, z] = pos.map(f64::from);
-            let height = NOTE_HEIGHT + if self.should_loop(pos) { PLAYLIST_NOTE_RAISE } else { 0.0 };
-            let color = RandomSource::next_int_bounded(&mut self.random, NOTE_COLORS) as f32 / NOTE_COLOR_STEP;
+            let height = NOTE_HEIGHT
+                + if self.should_loop(pos) {
+                    PLAYLIST_NOTE_RAISE
+                } else {
+                    0.0
+                };
+            let color = RandomSource::next_int_bounded(&mut self.random, NOTE_COLORS) as f32
+                / NOTE_COLOR_STEP;
             self.queue_effect(Effect::Particle(ParticleEffect {
                 kind: *NOTE,
                 position: [x + 0.5, y + f64::from(height), z + 0.5],

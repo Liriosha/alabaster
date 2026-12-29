@@ -63,7 +63,9 @@ impl<'a, G: CollisionGetter> BlockCollisions<'a, G> {
             return;
         }
         let chunk = self.chunk(self.origin[0], self.origin[2]);
-        match chunk.map_or(SectionShapes::Air, |chunk| chunk.section_shapes(self.origin[1])) {
+        match chunk.map_or(SectionShapes::Air, |chunk| {
+            chunk.section_shapes(self.origin[1])
+        }) {
             SectionShapes::Air => self.cursor[2] = self.size[2],
             SectionShapes::Plain => {
                 self.walk = Walk::Inner;
@@ -75,7 +77,8 @@ impl<'a, G: CollisionGetter> BlockCollisions<'a, G> {
     }
 
     fn collide(&self, state: BlockState, pos: [i32; 3]) -> Option<([i32; 3], VoxelShape)> {
-        touched_shape((&self.getter, state), self.context, &self.entity, pos).map(|shape| (pos, shape))
+        touched_shape((&self.getter, state), self.context, &self.entity, pos)
+            .map(|shape| (pos, shape))
     }
 
     fn state(&mut self, chunk: G::Chunk, pos: [i32; 3]) -> BlockState {
@@ -140,7 +143,8 @@ impl<G: CollisionGetter> Iterator for BlockCollisions<'_, G> {
             }
             let chunk = self.chunk(pos[0], pos[2]);
             let shapes = chunk.map_or(SectionShapes::Air, |chunk| chunk.section_shapes(pos[1]));
-            let border_row = (1..3).any(|axis| local[axis] == 0 || local[axis] == self.size[axis] - 1);
+            let border_row =
+                (1..3).any(|axis| local[axis] == 0 || local[axis] == self.size[axis] - 1);
             if shapes == SectionShapes::Air || shapes == SectionShapes::Plain && border_row {
                 self.skip_to_chunk_end(pos[0]);
                 continue;
@@ -153,7 +157,9 @@ impl<G: CollisionGetter> Iterator for BlockCollisions<'_, G> {
             if kind == CORNER || kind != 0 && shapes == SectionShapes::Plain {
                 continue;
             }
-            if kind == FACE && !state.has_large_collision_shape() || kind == EDGE && state.block() != tuning().moving_piston {
+            if kind == FACE && !state.has_large_collision_shape()
+                || kind == EDGE && state.block() != tuning().moving_piston
+            {
                 continue;
             }
             if let Some(found) = self.collide(state, pos) {
@@ -164,14 +170,25 @@ impl<G: CollisionGetter> Iterator for BlockCollisions<'_, G> {
     }
 }
 
-fn touched_shape<G: CollisionGetter>((getter, state): (&G, BlockState), context: &CollisionContext, entity: &BoxShape, pos: [i32; 3]) -> Option<VoxelShape> {
+fn touched_shape<G: CollisionGetter>(
+    (getter, state): (&G, BlockState),
+    context: &CollisionContext,
+    entity: &BoxShape,
+    pos: [i32; 3],
+) -> Option<VoxelShape> {
     if collision_always_empty(state) {
         return None;
     }
     let shape = context.collision_shape(state, getter, pos);
     if shape.is_block() {
         let corner = pos.map(f64::from);
-        return entity.area().intersects(&Aabb { min: corner, max: corner.map(|value| value + 1.0) }).then(|| shape.moved_to_block(pos));
+        return entity
+            .area()
+            .intersects(&Aabb {
+                min: corner,
+                max: corner.map(|value| value + 1.0),
+            })
+            .then(|| shape.moved_to_block(pos));
     }
     let moved = shape.moved_to_block(pos);
     (!moved.is_empty() && entity.overlaps(&moved)).then_some(moved)
@@ -200,7 +217,9 @@ impl<G: CollisionGetter> Region<G> {
                 if let Some(chunk) = chunk {
                     let sections = (low[1] >> 4..=high[1] >> 4).map(|section| section << 4);
                     for y in sections {
-                        if chunk.section_shapes(y) == SectionShapes::Any || !alone && chunk.section_has_fluids(y) {
+                        if chunk.section_shapes(y) == SectionShapes::Any
+                            || !alone && chunk.section_has_fluids(y)
+                        {
                             return None;
                         }
                     }
@@ -219,7 +238,13 @@ impl<G: CollisionGetter> Region<G> {
         Some(Region { low, high, chunks })
     }
 
-    fn visit(&self, getter: &G, context: &CollisionContext, area: Aabb, visit: &mut impl FnMut([i32; 3], VoxelShape)) {
+    fn visit(
+        &self,
+        getter: &G,
+        context: &CollisionContext,
+        area: Aabb,
+        visit: &mut impl FnMut([i32; 3], VoxelShape),
+    ) {
         let entity = BoxShape::new(area);
         let mut states = [BlockState::AIR; ROW];
         for z in self.low[2] + 1..self.high[2] {
@@ -229,14 +254,19 @@ impl<G: CollisionGetter> Region<G> {
                     let Some(chunk) = chunk else {
                         continue;
                     };
-                    let (from, to) = ((side << 4).max(self.low[0] + 1), ((side + 1) << 4).min(self.high[0]));
+                    let (from, to) = (
+                        (side << 4).max(self.low[0] + 1),
+                        ((side + 1) << 4).min(self.high[0]),
+                    );
                     if from >= to {
                         continue;
                     }
                     let states = &mut states[..(to - from) as usize];
                     chunk.read_row([from, y, z], states);
                     for (x, &state) in (from..).zip(&*states) {
-                        if let Some(shape) = touched_shape((getter, state), context, &entity, [x, y, z]) {
+                        if let Some(shape) =
+                            touched_shape((getter, state), context, &entity, [x, y, z])
+                        {
                             visit([x, y, z], shape);
                         }
                     }
@@ -246,24 +276,42 @@ impl<G: CollisionGetter> Region<G> {
     }
 }
 
-pub fn visit_block_collisions<G: CollisionGetter>(getter: G, context: &CollisionContext, area: Aabb, mut visit: impl FnMut([i32; 3], VoxelShape)) {
+pub fn visit_block_collisions<G: CollisionGetter>(
+    getter: G,
+    context: &CollisionContext,
+    area: Aabb,
+    mut visit: impl FnMut([i32; 3], VoxelShape),
+) {
     match Region::plain(&getter, &area) {
         Some(region) => region.visit(&getter, context, area, &mut visit),
-        None => BlockCollisions::new(getter, context, area).for_each(|(pos, shape)| visit(pos, shape)),
+        None => {
+            BlockCollisions::new(getter, context, area).for_each(|(pos, shape)| visit(pos, shape))
+        }
     }
 }
 
-pub fn no_block_collision<G: CollisionGetter>(getter: G, context: &CollisionContext, area: Aabb) -> bool {
+pub fn no_block_collision<G: CollisionGetter>(
+    getter: G,
+    context: &CollisionContext,
+    area: Aabb,
+) -> bool {
     BlockCollisions::new(getter, context, area).next().is_none()
 }
 
-pub fn find_supporting_block<G: CollisionGetter>(getter: G, context: &CollisionContext, area: Aabb, position: [f64; 3]) -> Option<[i32; 3]> {
+pub fn find_supporting_block<G: CollisionGetter>(
+    getter: G,
+    context: &CollisionContext,
+    area: Aabb,
+    position: [f64; 3],
+) -> Option<[i32; 3]> {
     let mut best: Option<[i32; 3]> = None;
     let mut best_distance = f64::MAX;
     visit_block_collisions(getter, context, area, |block, _| {
         let center = block.map(|value| f64::from(value) + CENTER);
         let distance = distance_squared(center, position);
-        if distance < best_distance || distance == best_distance && best.is_none_or(|current| compare(current, block) < 0) {
+        if distance < best_distance
+            || distance == best_distance && best.is_none_or(|current| compare(current, block) < 0)
+        {
             best = Some(block);
             best_distance = distance;
         }

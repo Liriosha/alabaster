@@ -19,7 +19,13 @@ pub struct Problems {
 
 impl Problems {
     pub fn new(root: &str) -> Problems {
-        Problems { root: Node { element: root.to_owned(), ..Node::default() }, path: Vec::new() }
+        Problems {
+            root: Node {
+                element: root.to_owned(),
+                ..Node::default()
+            },
+            path: Vec::new(),
+        }
     }
 
     pub fn rename_root(&mut self, root: String) {
@@ -33,10 +39,17 @@ impl Problems {
     pub fn report(&mut self, description: String) {
         let mut node = &mut self.root;
         for element in &self.path {
-            let index = match node.children.iter().position(|child| &child.element == element) {
+            let index = match node
+                .children
+                .iter()
+                .position(|child| &child.element == element)
+            {
                 Some(index) => index,
                 None => {
-                    node.children.push(Node { element: element.clone(), ..Node::default() });
+                    node.children.push(Node {
+                        element: element.clone(),
+                        ..Node::default()
+                    });
                     node.children.len() - 1
                 }
             };
@@ -85,7 +98,11 @@ impl Node {
             ([only], 0) => vec![format!("{}: {WARNING}{only}", self.element)],
             (problems, _) => {
                 let mut lines = vec![format!("{}:", self.element)];
-                let nested = self.children.iter().flat_map(Node::lines).chain(problems.iter().map(|problem| format!("{WARNING}{problem}")));
+                let nested = self
+                    .children
+                    .iter()
+                    .flat_map(Node::lines)
+                    .chain(problems.iter().map(|problem| format!("{WARNING}{problem}")));
                 lines.extend(nested.map(|line| format!("  {line}")));
                 lines
             }

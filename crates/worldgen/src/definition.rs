@@ -1,7 +1,7 @@
 use calcite_data::BlockState;
 
-use crate::feature::defs::{FloatDef, HeightDef, IntDef};
 use crate::biome::Biome;
+use crate::feature::defs::{FloatDef, HeightDef, IntDef};
 use crate::tables::tables;
 use crate::tags::IdSet;
 
@@ -256,7 +256,10 @@ pub enum RuleDef {
     Block(BlockState),
     Bandlands,
     Sequence(&'static [RuleId]),
-    Condition { if_true: ConditionId, then_run: RuleId },
+    Condition {
+        if_true: ConditionId,
+        then_run: RuleId,
+    },
     OreVein(u16),
 }
 
@@ -282,12 +285,34 @@ pub enum Anchor {
 #[derive(Debug)]
 pub enum ConditionDef {
     Biome(IdSet<Biome>),
-    NoiseThreshold { noise: u16, min: f64, max: f64, is_3d: bool },
-    VerticalGradient { random: &'static str, true_at_and_below: Anchor, false_at_and_above: Anchor },
-    YAbove { anchor: Anchor, surface_depth_multiplier: i32, add_stone_depth: bool },
-    Water { offset: i32, surface_depth_multiplier: i32, add_stone_depth: bool },
+    NoiseThreshold {
+        noise: u16,
+        min: f64,
+        max: f64,
+        is_3d: bool,
+    },
+    VerticalGradient {
+        random: &'static str,
+        true_at_and_below: Anchor,
+        false_at_and_above: Anchor,
+    },
+    YAbove {
+        anchor: Anchor,
+        surface_depth_multiplier: i32,
+        add_stone_depth: bool,
+    },
+    Water {
+        offset: i32,
+        surface_depth_multiplier: i32,
+        add_stone_depth: bool,
+    },
     Temperature,
-    StoneDepth { offset: i32, add_surface_depth: bool, secondary_depth_range: i32, ceiling: bool },
+    StoneDepth {
+        offset: i32,
+        add_surface_depth: bool,
+        secondary_depth_range: i32,
+        ceiling: bool,
+    },
     Not(ConditionId),
     Hole,
     Steep,
@@ -393,14 +418,24 @@ pub fn biome_defs() -> &'static [BiomeDef] {
 }
 
 pub fn settings(name: &str) -> Option<&'static SettingsDef> {
-    tables().settings.iter().find(|settings| settings.name == name)
+    tables()
+        .settings
+        .iter()
+        .find(|settings| settings.name == name)
 }
 
 pub fn inline_settings(compound: &calcite_nbt::Compound) -> Option<&'static SettingsDef> {
     let tables = tables();
-    tables.inline_settings.iter().find(|(known, _)| known == compound).map(|(_, index)| &tables.settings[*index])
+    tables
+        .inline_settings
+        .iter()
+        .find(|(known, _)| known == compound)
+        .map(|(_, index)| &tables.settings[*index])
 }
 
 pub fn noise_index(name: &str) -> Option<u16> {
-    noises().iter().position(|noise| noise.name == name).map(|index| index as u16)
+    noises()
+        .iter()
+        .position(|noise| noise.name == name)
+        .map(|index| index as u16)
 }

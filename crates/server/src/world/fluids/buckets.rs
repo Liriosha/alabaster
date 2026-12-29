@@ -20,12 +20,20 @@ const EVAPORATE_SPREAD: f32 = 1.0;
 const EVAPORATE_SMOKE: i32 = 8;
 
 static EMPTY: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:item.bucket.empty"));
-static EMPTY_LAVA: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:item.bucket.empty_lava"));
+static EMPTY_LAVA: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:item.bucket.empty_lava"));
 static EVAPORATE: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.fire.extinguish"));
-static LARGE_SMOKE: LazyLock<i32> = LazyLock::new(|| calcite_data::particle_id("minecraft:large_smoke"));
+static LARGE_SMOKE: LazyLock<i32> =
+    LazyLock::new(|| calcite_data::particle_id("minecraft:large_smoke"));
 
 fn evaporation_smoke(pos: Pos) -> ParticleEffect {
-    ParticleEffect { kind: *LARGE_SMOKE, position: pos.map(f64::from), spread: [EVAPORATE_SPREAD; 3], speed: 0.0, count: EVAPORATE_SMOKE }
+    ParticleEffect {
+        kind: *LARGE_SMOKE,
+        position: pos.map(f64::from),
+        spread: [EVAPORATE_SPREAD; 3],
+        speed: 0.0,
+        count: EVAPORATE_SMOKE,
+    }
 }
 
 pub struct Emptying {
@@ -43,7 +51,13 @@ pub enum Poured {
 }
 
 impl Level {
-    pub fn empty_bucket(&mut self, emptying: &Emptying, pos: Pos, hit: Option<(Pos, Direction)>, effects: &mut Vec<Effect>) -> Option<Poured> {
+    pub fn empty_bucket(
+        &mut self,
+        emptying: &Emptying,
+        pos: Pos,
+        hit: Option<(Pos, Direction)>,
+        effects: &mut Vec<Effect>,
+    ) -> Option<Poured> {
         let fluid = emptying.fluid;
         if fluid.is_empty() {
             return None;
@@ -51,10 +65,14 @@ impl Level {
         let state = self.block(pos);
         let container = state.block().liquid_container();
         let may_replace = state.can_be_replaced_by_fluid();
-        let place = may_replace || container != LiquidContainer::None && can_place_liquid(state, fluid.source_state(), emptying.creative);
+        let place = may_replace
+            || container != LiquidContainer::None
+                && can_place_liquid(state, fluid.source_state(), emptying.creative);
         if !(state.is_air() || place && (!emptying.shift || hit.is_none())) {
             return match hit {
-                Some((hit, direction)) => self.empty_bucket(emptying, direction.relative(hit), None, effects),
+                Some((hit, direction)) => {
+                    self.empty_bucket(emptying, direction.relative(hit), None, effects)
+                }
                 None => None,
             };
         }
@@ -63,9 +81,15 @@ impl Level {
                 self.drain_events(effects);
                 return None;
             }
-            let spread = (self.random.next_float() - self.random.next_float()) * EVAPORATE_PITCH_SPREAD;
+            let spread =
+                (self.random.next_float() - self.random.next_float()) * EVAPORATE_PITCH_SPREAD;
             self.drain_events(effects);
-            effects.push(self.sound_effect(*EVAPORATE, pos, EVAPORATE_VOLUME, EVAPORATE_PITCH + spread));
+            effects.push(self.sound_effect(
+                *EVAPORATE,
+                pos,
+                EVAPORATE_VOLUME,
+                EVAPORATE_PITCH + spread,
+            ));
             effects.push(Effect::AlternativeParticle(evaporation_smoke(pos)));
             return Some(Poured::Evaporated);
         }
@@ -75,7 +99,11 @@ impl Level {
             if may_replace && !state.is_liquid() {
                 self.destroy_block(pos, true, UPDATE_LIMIT);
             }
-            let placed = self.set_block(pos, fluid.source_state().legacy_block(), UPDATE_ALL_IMMEDIATE);
+            let placed = self.set_block(
+                pos,
+                fluid.source_state().legacy_block(),
+                UPDATE_ALL_IMMEDIATE,
+            );
             if !placed && !state.fluid_state().is_source() {
                 self.drain_events(effects);
                 return None;

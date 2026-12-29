@@ -1,7 +1,7 @@
 use std::fs;
 
-use jiff::fmt::strtime;
 use calcite_data::VERSION_NAME;
+use jiff::fmt::strtime;
 
 use super::super::Game;
 use super::super::text::Text;
@@ -33,26 +33,44 @@ fn start(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     }
     game.jfr_recordings += 1;
     let id = game.jfr_recordings;
-    log::info(&format!("Started flight recorder profiling id({id}):name({name}) - will dump to {destination} on exit or stop command"));
+    log::info(&format!(
+        "Started flight recorder profiling id({id}):name({name}) - will dump to {destination} on exit or stop command"
+    ));
     game.jfr = Some(JfrRecording { destination });
-    game.send_success(&context.source, || Text::translatable("commands.jfr.started", Vec::new()).into_tag(), false);
+    game.send_success(
+        &context.source,
+        || Text::translatable("commands.jfr.started", Vec::new()).into_tag(),
+        false,
+    );
     Ok(1)
 }
 
 fn stop(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let Some(recording) = game.jfr.take() else {
-        return Err(failure("commands.jfr.dump.failed", vec![string_tag("Not currently profiling")]));
+        return Err(failure(
+            "commands.jfr.dump.failed",
+            vec![string_tag("Not currently profiling")],
+        ));
     };
     let destination = recording.destination;
     if let Err(error) = fs::write(&destination, []) {
-        return Err(failure("commands.jfr.dump.failed", vec![string_tag(&error.to_string())]));
+        return Err(failure(
+            "commands.jfr.dump.failed",
+            vec![string_tag(&error.to_string())],
+        ));
     }
-    log::info(&format!("Dumped flight recorder profiling to {destination}"));
+    log::info(&format!(
+        "Dumped flight recorder profiling to {destination}"
+    ));
     let file = Text::literal(&destination)
         .underlined()
         .copy_to_clipboard(&destination)
         .hover_text(Text::translatable("chat.copy.click", Vec::new()).into_tag())
         .into_tag();
-    game.send_success(&context.source, || Text::translatable("commands.jfr.stopped", vec![file]).into_tag(), false);
+    game.send_success(
+        &context.source,
+        || Text::translatable("commands.jfr.stopped", vec![file]).into_tag(),
+        false,
+    );
     Ok(1)
 }

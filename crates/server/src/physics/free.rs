@@ -1,10 +1,18 @@
-use calcite_physics::{Aabb, BlockCollisions, BooleanOp, CollisionContext, VoxelShape, create, join, or};
+use calcite_physics::{
+    Aabb, BlockCollisions, BooleanOp, CollisionContext, VoxelShape, create, join, or,
+};
 
 use super::level::LoadedLevel;
 use crate::world::Level;
 use crate::world::interaction::box_within_bounds;
 
-pub fn free_position(level: &Level, context: &CollisionContext, allowed: &Aabb, preferred: [f64; 3], size: [f64; 3]) -> Option<[f64; 3]> {
+pub fn free_position(
+    level: &Level,
+    context: &CollisionContext,
+    allowed: &Aabb,
+    preferred: [f64; 3],
+    size: [f64; 3],
+) -> Option<[f64; 3]> {
     let allowed = create(allowed.min, allowed.max);
     if allowed.is_empty() {
         return None;

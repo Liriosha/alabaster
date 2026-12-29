@@ -1,8 +1,12 @@
-use calcite_data::{DamageTag, EntityMatch, Subject, ValueEffect, ValueOp, ValueRequirement, damage_tag_bit};
+use calcite_data::{
+    DamageTag, EntityMatch, Subject, ValueEffect, ValueOp, ValueRequirement, damage_tag_bit,
+};
 
 use super::component;
 use super::effects::values;
-use super::json::{Json, boolean, get, holder_set, id, kind, leak, list, loot_requirement, members, name, text};
+use super::json::{
+    Json, boolean, get, holder_set, id, kind, leak, list, loot_requirement, members, name, text,
+};
 
 const ITEMS: &str = "minecraft:item";
 const EQUIPMENT_DROPS: &str = "minecraft:equipment_drops";
@@ -52,16 +56,27 @@ fn entity_match(entity_type: &str) -> Option<EntityMatch> {
 }
 
 fn tag_test(test: &Json) -> Option<(DamageTag, bool)> {
-    let tag = get(test, "id").and_then(text)?.strip_prefix("#minecraft:")?;
-    Some((damage_tag_bit(tag)?, get(test, "expected").and_then(boolean)?))
+    let tag = get(test, "id")
+        .and_then(text)?
+        .strip_prefix("#minecraft:")?;
+    Some((
+        damage_tag_bit(tag)?,
+        get(test, "expected").and_then(boolean)?,
+    ))
 }
 
 fn fast_requirement(requirement: &Json) -> Option<ValueRequirement> {
     let predicate = || get(requirement, "predicate");
     Some(match kind(requirement)? {
-        "minecraft:match_tool" => ValueRequirement::Tool { items: holder_set(only(predicate()?, "items")?, ITEMS), inverted: false },
+        "minecraft:match_tool" => ValueRequirement::Tool {
+            items: holder_set(only(predicate()?, "items")?, ITEMS),
+            inverted: false,
+        },
         "minecraft:inverted" => match fast_requirement(get(requirement, "term")?)? {
-            ValueRequirement::Tool { items, inverted } => ValueRequirement::Tool { items, inverted: !inverted },
+            ValueRequirement::Tool { items, inverted } => ValueRequirement::Tool {
+                items,
+                inverted: !inverted,
+            },
             _ => return None,
         },
         "minecraft:entity_properties" => ValueRequirement::Entity {
@@ -69,7 +84,10 @@ fn fast_requirement(requirement: &Json) -> Option<ValueRequirement> {
             matches: entity_match(text(only(predicate()?, "minecraft:entity_type")?)?)?,
         },
         "minecraft:damage_source_properties" => {
-            let tests: Option<Vec<(DamageTag, bool)>> = list(only(predicate()?, "tags")?).iter().map(tag_test).collect();
+            let tests: Option<Vec<(DamageTag, bool)>> = list(only(predicate()?, "tags")?)
+                .iter()
+                .map(tag_test)
+                .collect();
             ValueRequirement::DamageTags(leak(tests?))
         }
         _ => return None,
@@ -79,7 +97,8 @@ fn fast_requirement(requirement: &Json) -> Option<ValueRequirement> {
 pub fn requirement(condition: Option<&Json>) -> ValueRequirement {
     match condition {
         None => ValueRequirement::None,
-        Some(condition) => fast_requirement(condition).unwrap_or_else(|| ValueRequirement::Loot(loot_requirement(condition))),
+        Some(condition) => fast_requirement(condition)
+            .unwrap_or_else(|| ValueRequirement::Loot(loot_requirement(condition))),
     }
 }
 
@@ -88,18 +107,35 @@ fn value_op(effect: &Json) -> Option<ValueOp> {
         "minecraft:add" => ValueOp::Add(values(effect, "value")),
         "minecraft:set" => ValueOp::Set(values(effect, "value")),
         "minecraft:multiply" => ValueOp::Multiply(values(effect, "factor")),
-        "minecraft:exponential" => ValueOp::Exponential { base: values(effect, "base"), exponent: values(effect, "exponent") },
+        "minecraft:exponential" => ValueOp::Exponential {
+            base: values(effect, "base"),
+            exponent: values(effect, "exponent"),
+        },
         "minecraft:remove_binomial" => ValueOp::RemoveBinomial(values(effect, "chance")),
         "minecraft:all_of" => {
-            let ops: Option<Vec<ValueOp>> = get(effect, "effects").map_or(&[][..], list).iter().map(value_op).collect();
+            let ops: Option<Vec<ValueOp>> = get(effect, "effects")
+                .map_or(&[][..], list)
+                .iter()
+                .map(value_op)
+                .collect();
             ValueOp::AllOf(leak(ops?))
         }
         _ => return None,
     })
 }
 
-fn value_effect(value_kind: &'static str, effect: &Json, condition: Option<&Json>, on_victim: bool) -> Option<ValueEffect> {
-    Some(ValueEffect { kind: value_kind, op: value_op(effect)?, requirement: requirement(condition), on_victim })
+fn value_effect(
+    value_kind: &'static str,
+    effect: &Json,
+    condition: Option<&Json>,
+    on_victim: bool,
+) -> Option<ValueEffect> {
+    Some(ValueEffect {
+        kind: value_kind,
+        op: value_op(effect)?,
+        requirement: requirement(condition),
+        on_victim,
+    })
 }
 
 pub fn value_effects(file: &Json) -> Vec<ValueEffect> {
@@ -112,7 +148,12 @@ pub fn value_effects(file: &Json) -> Vec<ValueEffect> {
             Some(conditionals) => {
                 found.extend(conditionals.iter().filter_map(|conditional| {
                     let on_victim = get(conditional, "enchanted").and_then(text) == Some("victim");
-                    value_effect(value_kind, get(conditional, "effect")?, get(conditional, "requirements"), on_victim)
+                    value_effect(
+                        value_kind,
+                        get(conditional, "effect")?,
+                        get(conditional, "requirements"),
+                        on_victim,
+                    )
                 }));
             }
             None => found.extend(value_effect(value_kind, entry, None, false)),

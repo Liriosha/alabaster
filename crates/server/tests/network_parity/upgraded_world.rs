@@ -26,7 +26,17 @@ fn explore(party: &mut Party<'_>) {
     party.join(OPERATOR);
     party.step(OPERATOR, "shortens view", &[short_view()]);
     party.confirm_teleports(OPERATOR);
-    party.step_while_generating(OPERATOR, "watches the saved terrain load", &[play::chat_command("gamemode spectator")], GENERATION);
-    party.step_while_generating(OPERATOR, "flies to the edge of the saved terrain", &[play::chat_command(TO_THE_EDGE)], GENERATION);
+    party.step_while_generating(
+        OPERATOR,
+        "watches the saved terrain load",
+        &[play::chat_command("gamemode spectator")],
+        GENERATION,
+    );
+    party.step_while_generating(
+        OPERATOR,
+        "flies to the edge of the saved terrain",
+        &[play::chat_command(TO_THE_EDGE)],
+        GENERATION,
+    );
     party.leave(OPERATOR);
 }

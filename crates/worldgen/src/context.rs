@@ -171,7 +171,11 @@ impl<'a> SamplerContext<'a> {
         self.blend_offset = Some(offset);
     }
 
-    pub fn set_blend_samplers(&mut self, alpha: &'a dyn ContextSampler, offset: &'a dyn ContextSampler) {
+    pub fn set_blend_samplers(
+        &mut self,
+        alpha: &'a dyn ContextSampler,
+        offset: &'a dyn ContextSampler,
+    ) {
         self.blend_alpha = Some(alpha);
         self.blend_offset = Some(offset);
     }
@@ -205,7 +209,9 @@ impl<'a> SamplerContext<'a> {
     }
 
     pub(crate) fn near_tiles(&mut self) -> &mut NearTiles {
-        self.tiles.as_mut().expect("the context shares column tiles")
+        self.tiles
+            .as_mut()
+            .expect("the context shares column tiles")
     }
 
     pub(crate) fn blender(&self) -> Option<&'a dyn DensityBlender> {
@@ -267,7 +273,10 @@ impl<'a> SamplerContext<'a> {
             .iter()
             .flatten()
             .filter_map(|cell| cell.volume)
-            .any(|volume| (volume.min_x..=volume.max_x()).contains(&x) && (volume.min_z..=volume.max_z()).contains(&z))
+            .any(|volume| {
+                (volume.min_x..=volume.max_x()).contains(&x)
+                    && (volume.min_z..=volume.max_z()).contains(&z)
+            })
     }
 
     pub(crate) fn cached_value(&mut self, id: u32, x: i32, y: i32, z: i32) -> Option<f32> {
@@ -306,7 +315,11 @@ impl<'a> SamplerContext<'a> {
     }
 
     pub(crate) fn copy_volume(&mut self, id: u32, out: &mut [f32]) {
-        let buffer = self.cell(id).buffer.as_ref().expect("the cache holds a volume");
+        let buffer = self
+            .cell(id)
+            .buffer
+            .as_ref()
+            .expect("the cache holds a volume");
         out.copy_from_slice(buffer);
     }
 }

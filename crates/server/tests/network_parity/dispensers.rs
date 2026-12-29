@@ -23,7 +23,10 @@ const SETUP: &[&str] = &[
 const FIRING: &[(&str, bool)] = &[
     ("setblock 5 -60 4 redstone_block", true),
     ("setblock 5 -60 4 air", false),
-    ("setblock 4 -60 4 dropper[facing=up]{Items:[{Slot:3b,id:\"minecraft:stone\",count:2}]}", false),
+    (
+        "setblock 4 -60 4 dropper[facing=up]{Items:[{Slot:3b,id:\"minecraft:stone\",count:2}]}",
+        false,
+    ),
     ("setblock 5 -60 4 redstone_block", true),
     ("setblock 67 -59 30 redstone_block", false),
     ("setblock 72 -59 30 redstone_block", false),
@@ -61,22 +64,40 @@ const BEHAVIORS: &[&str] = &[
 
 const REGISTRY: &[(&str, bool)] = &[
     ("gamerule tnt_explodes false", false),
-    ("setblock 9 -60 -3 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:tnt\",count:1}]}", false),
+    (
+        "setblock 9 -60 -3 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:tnt\",count:1}]}",
+        false,
+    ),
     ("setblock 8 -60 -3 redstone_block", true),
     ("setblock 10 -60 0 tnt", false),
-    ("setblock 9 -60 0 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:flint_and_steel\",count:1}]}", false),
+    (
+        "setblock 9 -60 0 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:flint_and_steel\",count:1}]}",
+        false,
+    ),
     ("setblock 8 -60 0 redstone_block", true),
-    ("setblock 9 -60 3 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:flint_and_steel\",count:1}]}", false),
+    (
+        "setblock 9 -60 3 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:flint_and_steel\",count:1}]}",
+        false,
+    ),
     ("setblock 8 -60 3 redstone_block", true),
     ("setblock 10 -60 3 air", false),
     ("setblock 10 -60 6 candle", false),
-    ("setblock 9 -60 6 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:flint_and_steel\",count:1}]}", false),
+    (
+        "setblock 9 -60 6 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:flint_and_steel\",count:1}]}",
+        false,
+    ),
     ("setblock 8 -60 6 redstone_block", true),
     ("setblock 10 -60 9 stone", false),
-    ("setblock 9 -60 9 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:flint_and_steel\",count:1}]}", false),
+    (
+        "setblock 9 -60 9 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:flint_and_steel\",count:1}]}",
+        false,
+    ),
     ("setblock 8 -60 9 redstone_block", true),
     ("setblock 10 -60 12 copper_block", false),
-    ("setblock 9 -60 12 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:honeycomb\",count:2}]}", false),
+    (
+        "setblock 9 -60 12 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:honeycomb\",count:2}]}",
+        false,
+    ),
     ("setblock 8 -60 12 redstone_block", true),
     ("setblock 8 -60 12 air", false),
     ("setblock 8 -60 12 redstone_block", true),
@@ -92,32 +113,53 @@ const REGISTRY: &[(&str, bool)] = &[
         false,
     ),
     ("setblock 1 -60 -3 redstone_block", true),
-    ("setblock 0 -60 0 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:powder_snow_bucket\",count:1}]}", false),
+    (
+        "setblock 0 -60 0 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:powder_snow_bucket\",count:1}]}",
+        false,
+    ),
     ("setblock 1 -60 0 redstone_block", true),
     ("summon sheep -0.5 -60 3.5 {NoAI:1b}", false),
-    ("setblock 0 -60 3 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:shears\",count:1}]}", false),
+    (
+        "setblock 0 -60 3 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:shears\",count:1}]}",
+        false,
+    ),
     ("setblock 1 -60 3 redstone_block", true),
     ("setblock 1 -60 3 air", false),
     ("setblock 1 -60 3 redstone_block", true),
     ("summon cow -0.5 -60 6.5 {NoAI:1b}", false),
-    ("setblock 0 -60 6 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:diamond_chestplate\",count:1}]}", false),
+    (
+        "setblock 0 -60 6 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:diamond_chestplate\",count:1}]}",
+        false,
+    ),
     ("setblock 1 -60 6 redstone_block", true),
-    ("setblock 12 -60 -3 dispenser[facing=down]{Items:[{Slot:0b,id:\"minecraft:snowball\",count:2}]}", false),
+    (
+        "setblock 12 -60 -3 dispenser[facing=down]{Items:[{Slot:0b,id:\"minecraft:snowball\",count:2}]}",
+        false,
+    ),
     ("setblock 12 -60 -4 redstone_block", true),
     ("setblock 14 -61 6 farmland", false),
     ("setblock 14 -60 6 torchflower_crop", false),
-    ("setblock 14 -59 6 dispenser[facing=down]{Items:[{Slot:0b,id:\"minecraft:bone_meal\",count:3}]}", false),
+    (
+        "setblock 14 -59 6 dispenser[facing=down]{Items:[{Slot:0b,id:\"minecraft:bone_meal\",count:3}]}",
+        false,
+    ),
     ("setblock 15 -59 6 redstone_block", true),
     ("setblock 15 -59 6 air", false),
     ("setblock 14 -60 6 stone", false),
     ("setblock 15 -59 6 redstone_block", true),
     ("setblock 20 -60 6 netherrack", false),
     ("setblock 21 -60 6 crimson_nylium", false),
-    ("setblock 19 -60 6 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:bone_meal\",count:2}]}", false),
+    (
+        "setblock 19 -60 6 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:bone_meal\",count:2}]}",
+        false,
+    ),
     ("setblock 18 -60 6 redstone_block", true),
     ("setblock 20 -60 9 grass_block", false),
     ("setblock 20 -59 9 stone", false),
-    ("setblock 19 -60 9 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:bone_meal\",count:1}]}", false),
+    (
+        "setblock 19 -60 9 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:bone_meal\",count:1}]}",
+        false,
+    ),
     ("setblock 18 -60 9 redstone_block", true),
     (
         "setblock 16 -60 -3 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:red_shulker_box\",count:2,components:{\"minecraft:custom_name\":\"Box\",\"minecraft:container\":[{slot:0,item:{id:\"minecraft:stone\",count:3}}]}}]}",
@@ -133,17 +175,28 @@ const REGISTRY: &[(&str, bool)] = &[
     ("setblock 15 -60 -7 redstone_block", true),
     ("data get block 17 -60 -7", false),
     ("summon pig -0.5 -60 9.5 {NoAI:1b}", false),
-    ("setblock 0 -60 9 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:saddle\",count:1}]}", false),
+    (
+        "setblock 0 -60 9 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:saddle\",count:1}]}",
+        false,
+    ),
     ("setblock 1 -60 9 redstone_block", true),
     ("setblock 5 -60 4 air", false),
-    ("setblock 4 -60 4 dispenser[facing=up]{Items:[{Slot:0b,id:\"minecraft:iron_helmet\",count:2}]}", false),
+    (
+        "setblock 4 -60 4 dispenser[facing=up]{Items:[{Slot:0b,id:\"minecraft:iron_helmet\",count:2}]}",
+        false,
+    ),
     ("setblock 5 -60 4 redstone_block", true),
     ("setblock 5 -60 4 air", false),
     ("setblock 5 -60 4 redstone_block", true),
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "dispensers", &[(OPERATOR, fire)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "dispensers",
+        &[(OPERATOR, fire)],
+    )
 }
 
 fn fire(session: &mut Session) {
@@ -160,7 +213,12 @@ fn fire(session: &mut Session) {
 pub(super) fn fire_all(session: &mut Session, commands: &[(&str, bool)]) {
     for &(command, fires) in commands {
         if fires {
-            session.awaiting(&format!("/{command}"), &[play::chat_command(command)], dispenses, STEP);
+            session.awaiting(
+                &format!("/{command}"),
+                &[play::chat_command(command)],
+                dispenses,
+                STEP,
+            );
         } else {
             run(session, &[command]);
         }

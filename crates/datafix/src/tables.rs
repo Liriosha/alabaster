@@ -16,10 +16,16 @@ pub struct Lookup {
 
 impl Lookup {
     pub const fn new(pairs: &'static [(&'static str, &'static str)]) -> Lookup {
-        Lookup { pairs, map: OnceLock::new() }
+        Lookup {
+            pairs,
+            map: OnceLock::new(),
+        }
     }
 
     pub fn get(&self, key: &str) -> Option<&'static str> {
-        self.map.get_or_init(|| self.pairs.iter().copied().collect()).get(key).copied()
+        self.map
+            .get_or_init(|| self.pairs.iter().copied().collect())
+            .get(key)
+            .copied()
     }
 }

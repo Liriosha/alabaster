@@ -1,29 +1,37 @@
-use calcite_worldgen::template::TemplateLevel;
 use calcite_random::RandomSource;
 use calcite_worldgen::HeightmapKind;
+use calcite_worldgen::template::TemplateLevel;
 
-use calcite_worldgen::template::classes::is_randomizable_container;
 use crate::geometry::Mirror;
 use crate::legacy::LegacyData;
 use crate::piece::{Piece, PieceData};
 use crate::place::tuning::placement;
 use crate::place::{Placing, template_piece};
+use crate::tuning::legacy;
+use calcite_worldgen::template::classes::is_randomizable_container;
 use calcite_worldgen::template::processor::ignore_structure_blocks_and_air;
 use calcite_worldgen::template::{PlaceSettings, template};
-use crate::tuning::legacy;
 
 pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L>) {
     let PieceData::Template(template_piece) = &mut piece.data else {
         return;
     };
     let tuning = &legacy().shipwreck;
-    let LegacyData::Shipwreck { beached, height_adjusted } = template_piece.extra else {
+    let LegacyData::Shipwreck {
+        beached,
+        height_adjusted,
+    } = template_piece.extra
+    else {
         panic!("shipwreck pieces keep whether they are beached");
     };
     let size = template(template_piece.template).size;
     let too_big = size[0] > tuning.max_region_size || size[1] > tuning.max_region_size;
     if !height_adjusted && !too_big {
-        let kind = if beached { HeightmapKind::WorldSurfaceWg } else { HeightmapKind::OceanFloorWg };
+        let kind = if beached {
+            HeightmapKind::WorldSurfaceWg
+        } else {
+            HeightmapKind::OceanFloorWg
+        };
         let [x, _, z] = template_piece.position;
         let (mut lowest, mut mean) = (placing.level.max_y() + 1, 0);
         let base = size[0] * size[2];
@@ -44,7 +52,10 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
         } else {
             mean
         };
-        template_piece.extra = LegacyData::Shipwreck { beached, height_adjusted: true };
+        template_piece.extra = LegacyData::Shipwreck {
+            beached,
+            height_adjusted: true,
+        };
     }
     let settings = PlaceSettings {
         mirror: Mirror::None,
@@ -58,14 +69,24 @@ pub fn post_process<L: TemplateLevel>(piece: &mut Piece, placing: &mut Placing<L
         processors: vec![ignore_structure_blocks_and_air()],
     };
     let (id, position) = (template_piece.template, template_piece.position);
-    template_piece::post_process(id, position, &mut piece.bb, &settings, placing, &mut |marker, pos, placing| {
-        let Some(table) = placement().loot.shipwreck.get(marker) else {
-            return;
-        };
-        let below = [pos[0], pos[1] - 1, pos[2]];
-        let state = placing.level.block(below);
-        if state.block_entity_type().is_some_and(is_randomizable_container) {
-            placing.set_loot_table(below, table);
-        }
-    });
+    template_piece::post_process(
+        id,
+        position,
+        &mut piece.bb,
+        &settings,
+        placing,
+        &mut |marker, pos, placing| {
+            let Some(table) = placement().loot.shipwreck.get(marker) else {
+                return;
+            };
+            let below = [pos[0], pos[1] - 1, pos[2]];
+            let state = placing.level.block(below);
+            if state
+                .block_entity_type()
+                .is_some_and(is_randomizable_container)
+            {
+                placing.set_loot_table(below, table);
+            }
+        },
+    );
 }

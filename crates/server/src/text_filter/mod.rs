@@ -15,11 +15,17 @@ pub struct FilteredText {
 
 impl FilteredText {
     pub fn pass_through(raw: String) -> FilteredText {
-        FilteredText { raw, mask: FilterMask::PassThrough }
+        FilteredText {
+            raw,
+            mask: FilterMask::PassThrough,
+        }
     }
 
     pub fn fully_filtered(raw: String) -> FilteredText {
-        FilteredText { raw, mask: FilterMask::FullyFiltered }
+        FilteredText {
+            raw,
+            mask: FilterMask::FullyFiltered,
+        }
     }
 
     pub fn filtered_or_empty(&self) -> String {

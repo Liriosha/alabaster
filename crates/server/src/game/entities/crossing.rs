@@ -2,8 +2,8 @@ use calcite_nbt::Compound;
 
 use super::create_entity;
 use crate::game::Game;
-use crate::game::mounting::Mount;
 use crate::game::dimensions::PortalTicket;
+use crate::game::mounting::Mount;
 use crate::game::play::{Arrival, Relatives, Transition};
 use crate::messages::ConnectionId;
 use crate::world::blocks::Pos;
@@ -29,21 +29,49 @@ enum Carried {
 }
 
 impl Crossing {
-    fn for_passenger(&self, vehicle: ([f64; 3], [f32; 2]), passenger: ([f64; 3], [f32; 2])) -> Crossing {
+    fn for_passenger(
+        &self,
+        vehicle: ([f64; 3], [f32; 2]),
+        passenger: ([f64; 3], [f32; 2]),
+    ) -> Crossing {
         let (relatives, [y_rot, x_rot]) = (self.relatives, self.rotation);
-        let y_rot = y_rot + if relatives.has_y_rot() { 0.0 } else { passenger.1[0] - vehicle.1[0] };
-        let x_rot = x_rot + if relatives.has_x_rot() { 0.0 } else { passenger.1[1] - vehicle.1[1] };
+        let y_rot = y_rot
+            + if relatives.has_y_rot() {
+                0.0
+            } else {
+                passenger.1[0] - vehicle.1[0]
+            };
+        let x_rot = x_rot
+            + if relatives.has_x_rot() {
+                0.0
+            } else {
+                passenger.1[1] - vehicle.1[1]
+            };
         let position = [0, 1, 2].map(|axis| {
-            let offset = if relatives.has_position(axis) { 0.0 } else { passenger.0[axis] - vehicle.0[axis] };
+            let offset = if relatives.has_position(axis) {
+                0.0
+            } else {
+                passenger.0[axis] - vehicle.0[axis]
+            };
             self.position[axis] + offset
         });
-        Crossing { position, rotation: [y_rot, x_rot], ..*self }
+        Crossing {
+            position,
+            rotation: [y_rot, x_rot],
+            ..*self
+        }
     }
 
     fn player_transition(&self) -> (Transition, Option<PortalTicket>) {
         let (arrival, ticket) = match self.arriving {
             Arriving::Command => (Arrival::Quiet, None),
-            Arriving::Portal { ticket } => (Arrival::PortalSound, Some(PortalTicket { level: self.level, at: ticket })),
+            Arriving::Portal { ticket } => (
+                Arrival::PortalSound,
+                Some(PortalTicket {
+                    level: self.level,
+                    at: ticket,
+                }),
+            ),
         };
         let transition = Transition {
             level: self.level,
@@ -58,16 +86,32 @@ impl Crossing {
 }
 
 impl Game {
-    pub(in crate::game) fn move_entity_across(&mut self, from: usize, id: i32, crossing: &Crossing) -> Option<i32> {
+    pub(in crate::game) fn move_entity_across(
+        &mut self,
+        from: usize,
+        id: i32,
+        crossing: &Crossing,
+    ) -> Option<i32> {
         self.stop_entity_riding(from, id);
-        let entity = self.entities[from].member_or_limb(id).filter(|entity| !entity.removed)?;
-        let departure = (entity.save_alone()?, (entity.body.position, entity.body.rotation));
+        let entity = self.entities[from]
+            .member_or_limb(id)
+            .filter(|entity| !entity.removed)?;
+        let departure = (
+            entity.save_alone()?,
+            (entity.body.position, entity.body.rotation),
+        );
         let moved = self.move_departed_across(from, id, crossing, departure)?;
         self.finish_entity_teleport(crossing.level, moved);
         Some(moved)
     }
 
-    pub(in crate::game) fn move_departed_across(&mut self, from: usize, id: i32, crossing: &Crossing, (tag, place): (Compound, ([f64; 3], [f32; 2]))) -> Option<i32> {
+    pub(in crate::game) fn move_departed_across(
+        &mut self,
+        from: usize,
+        id: i32,
+        crossing: &Crossing,
+        (tag, place): (Compound, ([f64; 3], [f32; 2])),
+    ) -> Option<i32> {
         let entity = self.entities[from].member_or_limb(id)?;
         let kind = entity.kind;
         let passengers = entity.passengers.clone();
@@ -89,12 +133,16 @@ impl Game {
         moved.portal_cooldown = portal_cooldown;
         moved.portal = portal;
         self.remove_changed_dimension(from, id);
-        moved.body.teleport_to(crossing.position, crossing.rotation, crossing.relatives);
+        moved
+            .body
+            .teleport_to(crossing.position, crossing.rotation, crossing.relatives);
         let new_id = moved.id;
         self.spawn_entity(crossing.level, moved);
         for passenger in moved_passengers {
             match passenger {
-                Carried::Entity(passenger) => self.entities[crossing.level].start_riding(passenger, new_id),
+                Carried::Entity(passenger) => {
+                    self.entities[crossing.level].start_riding(passenger, new_id)
+                }
                 Carried::Player(connection) => {
                     self.start_player_riding(connection, new_id, Mount::Restore);
                 }
@@ -102,15 +150,30 @@ impl Game {
         }
         self.shared.world.levels[crossing.level].empty_time = 0;
         let (transition, ticket) = crossing.player_transition();
-        self.teleport_spectators_of(crate::game::commands::Target::Entity(from, id), from, &transition, ticket);
+        self.teleport_spectators_of(
+            crate::game::commands::Target::Entity(from, id),
+            from,
+            &transition,
+            ticket,
+        );
         self.merge_teleported_item(crossing.level, new_id);
         Some(new_id)
     }
 
-    fn carry_across(&mut self, from: usize, passenger: i32, crossing: &Crossing, place: ([f64; 3], [f32; 2])) -> Option<Carried> {
+    fn carry_across(
+        &mut self,
+        from: usize,
+        passenger: i32,
+        crossing: &Crossing,
+        place: ([f64; 3], [f32; 2]),
+    ) -> Option<Carried> {
         let Some(connection) = self.entities[from].player_connection(passenger) else {
-            let seat = self.entities[from].get(passenger).map(|rider| (rider.body.position, rider.body.rotation))?;
-            return self.move_entity_across(from, passenger, &crossing.for_passenger(place, seat)).map(Carried::Entity);
+            let seat = self.entities[from]
+                .get(passenger)
+                .map(|rider| (rider.body.position, rider.body.rotation))?;
+            return self
+                .move_entity_across(from, passenger, &crossing.for_passenger(place, seat))
+                .map(Carried::Entity);
         };
         self.sync_vehicle_movement(connection);
         let player = self.player(connection)?;

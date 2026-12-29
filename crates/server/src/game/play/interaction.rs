@@ -4,7 +4,6 @@ use calcite_items::{EquipmentSlot, ItemStack, Patch};
 use calcite_nbt::Tag;
 use calcite_protocol::play::{self, ActionRequest, ItemAction, Serverbound, Sound};
 
-
 use super::adventure::AdventureChecks;
 use super::chat::{compound, text};
 use super::chatting::Followup;
@@ -14,10 +13,12 @@ use super::scores::Scores;
 use super::sight::Signal;
 use super::swing::{OFF_HAND, animation_of};
 use super::{PlayListener, SPECTATOR};
-use crate::physics::Aabb;
+use crate::game::blocks::{
+    alternative_particle_packet, particle_packet, trail_packet, vibration_packet,
+};
 use crate::game::sounds::range;
-use crate::game::blocks::{alternative_particle_packet, particle_packet, trail_packet, vibration_packet};
 use crate::game::{Shared, send};
+use crate::physics::Aabb;
 use crate::world::Level;
 use crate::world::blocks::Pos;
 use crate::world::interaction::{Effect, SOUND_SOURCE_BLOCKS, within_border};
@@ -72,12 +73,21 @@ pub fn digs(action: ItemAction) -> bool {
 }
 
 pub fn within(from: [f64; 3], to: [f64; 3], reach: f64) -> bool {
-    let distance: f64 = from.iter().zip(to).map(|(from, to)| (from - to) * (from - to)).sum();
+    let distance: f64 = from
+        .iter()
+        .zip(to)
+        .map(|(from, to)| (from - to) * (from - to))
+        .sum();
     distance < reach * reach
 }
 
 impl PlayListener {
-    pub(super) fn interact(&mut self, packet: Serverbound, now: u64, followups: &mut Vec<Followup>) {
+    pub(super) fn interact(
+        &mut self,
+        packet: Serverbound,
+        now: u64,
+        followups: &mut Vec<Followup>,
+    ) {
         match packet {
             Serverbound::UseItemOn(request) if self.movement.client_loaded() => {
                 if self.interaction.ack(request.sequence) {
@@ -93,8 +103,12 @@ impl PlayListener {
                     self.fail_packet(&packet_report::use_item(&request), SEQUENCE_ERROR);
                 }
             }
-            Serverbound::PickItemFromBlock { pos, include_data } => followups.push(Followup::PickBlock(pos, include_data)),
-            Serverbound::Attack(entity) if self.movement.client_loaded() && self.game_mode != SPECTATOR => {
+            Serverbound::PickItemFromBlock { pos, include_data } => {
+                followups.push(Followup::PickBlock(pos, include_data))
+            }
+            Serverbound::Attack(entity)
+                if self.movement.client_loaded() && self.game_mode != SPECTATOR =>
+            {
                 self.last_action = now;
                 followups.push(Followup::Attack(entity));
             }
@@ -149,7 +163,12 @@ impl PlayListener {
     pub(super) fn apply_effects(&mut self, commands: &Outbox, effects: Vec<Effect>) {
         for effect in effects {
             match effect {
-                Effect::Event { kind, pos, data, from_actor } => {
+                Effect::Event {
+                    kind,
+                    pos,
+                    data,
+                    from_actor,
+                } => {
                     let position = pos.map(f64::from);
                     let packet = play::level_event(kind, play::pack_position(pos), data, false);
                     if !from_actor && within(self.position(), position, EVENT_RANGE) {
@@ -161,7 +180,14 @@ impl PlayListener {
                         packet,
                     });
                 }
-                Effect::Sound { event, position, volume, pitch, seed, from_actor } => {
+                Effect::Sound {
+                    event,
+                    position,
+                    volume,
+                    pitch,
+                    seed,
+                    from_actor,
+                } => {
                     let sound = Sound {
                         source: SOUND_SOURCE_BLOCKS,
                         position,
@@ -177,7 +203,9 @@ impl PlayListener {
                 Effect::Primed(primed) => self.signal(Signal::Primed(primed)),
                 Effect::Dispense(request) => self.signal(Signal::Dispense(request)),
                 Effect::Shriek(pos, player) => self.signal(Signal::Shriek(pos, player)),
-                Effect::Respond(pos, state, warning) => self.signal(Signal::Respond(pos, state, warning)),
+                Effect::Respond(pos, state, warning) => {
+                    self.signal(Signal::Respond(pos, state, warning))
+                }
                 Effect::AvoidVibration(player) => self.signal(Signal::AvoidVibration(player)),
                 Effect::Posted(posted) => self.signal(Signal::Posted(posted)),
                 Effect::CatalystKill(kill) => self.signal(Signal::CatalystKill(kill)),
@@ -186,7 +214,9 @@ impl PlayListener {
                 Effect::PushUp(grown) => self.signal(Signal::PushUp(grown)),
                 Effect::Template(template) => self.signal(Signal::Template(template)),
                 Effect::Infest(pos) => self.signal(Signal::Infest(pos)),
-                Effect::BlockExperience(pos, amount) => self.signal(Signal::BlockExperience(pos, amount)),
+                Effect::BlockExperience(pos, amount) => {
+                    self.signal(Signal::BlockExperience(pos, amount))
+                }
                 Effect::Hatch(hatchling) => self.signal(Signal::Hatch(hatchling)),
                 Effect::PortalSpawn(pos) => self.signal(Signal::PortalSpawn(pos)),
                 Effect::Golem(golem) => {
@@ -212,10 +242,20 @@ impl PlayListener {
                     self.defer_own_packets();
                     self.signal(Signal::Global { kind, pos, data });
                 }
-                Effect::Particle(particle) => self.send_particles(commands, particle.position, particle_packet(&particle)),
-                Effect::AlternativeParticle(particle) => self.send_particles(commands, particle.position, alternative_particle_packet(&particle)),
-                Effect::Vibration(vibration) => self.send_particles(commands, vibration.position, vibration_packet(&vibration)),
-                Effect::Trail(trail) => self.send_particles(commands, trail.position, trail_packet(&trail)),
+                Effect::Particle(particle) => {
+                    self.send_particles(commands, particle.position, particle_packet(&particle))
+                }
+                Effect::AlternativeParticle(particle) => self.send_particles(
+                    commands,
+                    particle.position,
+                    alternative_particle_packet(&particle),
+                ),
+                Effect::Vibration(vibration) => {
+                    self.send_particles(commands, vibration.position, vibration_packet(&vibration))
+                }
+                Effect::Trail(trail) => {
+                    self.send_particles(commands, trail.position, trail_packet(&trail))
+                }
             }
         }
     }
@@ -227,20 +267,47 @@ impl PlayListener {
         self.signal(Signal::Particles { position, packet });
     }
 
-    pub(super) fn play_sound_at(&mut self, event: impl Into<calcite_data::SoundEvent>, sound: &Sound, from_actor: bool, commands: &Outbox) {
+    pub(super) fn play_sound_at(
+        &mut self,
+        event: impl Into<calcite_data::SoundEvent>,
+        sound: &Sound,
+        from_actor: bool,
+        commands: &Outbox,
+    ) {
         let (packet, fixed) = crate::game::sounds::event_packet(event.into(), sound);
-        self.play_packet_at(packet, (sound.position, f64::from(fixed.unwrap_or_else(|| range(sound.volume)))), from_actor, commands);
+        self.play_packet_at(
+            packet,
+            (
+                sound.position,
+                f64::from(fixed.unwrap_or_else(|| range(sound.volume))),
+            ),
+            from_actor,
+            commands,
+        );
     }
 
-    pub(super) fn play_packet_at(&mut self, packet: Vec<u8>, (position, range): ([f64; 3], f64), from_actor: bool, commands: &Outbox) {
+    pub(super) fn play_packet_at(
+        &mut self,
+        packet: Vec<u8>,
+        (position, range): ([f64; 3], f64),
+        from_actor: bool,
+        commands: &Outbox,
+    ) {
         if !from_actor && within(self.position(), position, range) {
             self.send_in_order(commands, packet.clone());
         }
-        self.signal(Signal::Nearby { position, range, packet });
+        self.signal(Signal::Nearby {
+            position,
+            range,
+            packet,
+        });
     }
 
     pub(super) fn resend_block(&mut self, commands: &Outbox, level: &Level, pos: Pos) {
-        self.send_in_order(commands, play::block_update(play::pack_position(pos), i32::from(level.block(pos).id())));
+        self.send_in_order(
+            commands,
+            play::block_update(play::pack_position(pos), i32::from(level.block(pos).id())),
+        );
     }
 
     pub(super) fn send_overlay(&self, commands: &Outbox, key: &str, argument: Tag) {
@@ -249,16 +316,25 @@ impl PlayListener {
             ("with", Tag::List(vec![argument])),
             ("color", text("red")),
         ]);
-        let _ = commands.send(crate::game::SystemChat::new(&message, true).command(self.accepts_system_chat()));
+        let _ = commands
+            .send(crate::game::SystemChat::new(&message, true).command(self.accepts_system_chat()));
     }
 
     pub(super) fn send_build_limit(&self, commands: &Outbox, too_high: bool, limit: i32) {
-        let key = if too_high { "build.tooHigh" } else { "build.tooLow" };
+        let key = if too_high {
+            "build.tooHigh"
+        } else {
+            "build.tooLow"
+        };
         self.send_overlay(commands, key, Tag::Int(limit));
     }
 
     pub(super) fn send_spawn_protection(&self, commands: &Outbox, [x, y, z]: Pos) {
-        self.send_overlay(commands, "build.spawn_protection", text(&format!("{x}, {y}, {z}")));
+        self.send_overlay(
+            commands,
+            "build.spawn_protection",
+            text(&format!("{x}, {y}, {z}")),
+        );
     }
 
     pub(super) fn within_block_reach(&self, shared: &Shared, pos: Pos, buffer: f64) -> bool {
@@ -284,11 +360,16 @@ impl PlayListener {
     }
 
     pub(in crate::game) fn may_interact(&self, shared: &Shared, pos: Pos) -> bool {
-        !self.under_spawn_protection(shared, pos) && within_border(&shared.world.levels[self.level].border, pos)
+        !self.under_spawn_protection(shared, pos)
+            && within_border(&shared.world.levels[self.level].border, pos)
     }
 
     pub fn held_in(&self, hand: i32) -> ItemStack {
-        let slot = if hand == OFF_HAND { EquipmentSlot::OffHand } else { EquipmentSlot::MainHand };
+        let slot = if hand == OFF_HAND {
+            EquipmentSlot::OffHand
+        } else {
+            EquipmentSlot::MainHand
+        };
         self.inventory
             .item_by_slot(slot)
             .cloned()
@@ -296,13 +377,33 @@ impl PlayListener {
     }
 
     pub fn consume_held(&mut self, hand: i32) {
-        let slot = if hand == OFF_HAND { EquipmentSlot::OffHand } else { EquipmentSlot::MainHand };
-        let left = self.inventory.item_by_slot(slot).cloned().map(|stack| stack.copy_with_count(stack.count - 1));
-        self.inventory.set_item_by_slot(slot, left.filter(|stack| !stack.is_empty()));
+        let slot = if hand == OFF_HAND {
+            EquipmentSlot::OffHand
+        } else {
+            EquipmentSlot::MainHand
+        };
+        let left = self
+            .inventory
+            .item_by_slot(slot)
+            .cloned()
+            .map(|stack| stack.copy_with_count(stack.count - 1));
+        self.inventory
+            .set_item_by_slot(slot, left.filter(|stack| !stack.is_empty()));
     }
 
-    pub fn swing_after_use(&mut self, commands: &Outbox, hand: i32, used: &ItemStack, to_self: bool) {
-        self.swing_with(commands, hand, animation_of(used, INTERACT_ANIMATION), to_self);
+    pub fn swing_after_use(
+        &mut self,
+        commands: &Outbox,
+        hand: i32,
+        used: &ItemStack,
+        to_self: bool,
+    ) {
+        self.swing_with(
+            commands,
+            hand,
+            animation_of(used, INTERACT_ANIMATION),
+            to_self,
+        );
     }
 
     pub fn within_interaction_range(&self, target: &Aabb, eye: [f64; 3], buffer: f64) -> bool {

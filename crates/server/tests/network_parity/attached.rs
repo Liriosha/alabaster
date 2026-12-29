@@ -157,7 +157,12 @@ const FROZEN: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "attached", &[(OPERATOR, attach)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "attached",
+        &[(OPERATOR, attach)],
+    )
 }
 
 fn attach(session: &mut Session) {

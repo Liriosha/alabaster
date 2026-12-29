@@ -120,7 +120,13 @@ note = "a7a8448f8: rules by registry id, at most 256 entries, 64-character value
 id = "java:net.minecraft.resources.Identifier#streamCodec(int)"
 kind = "added"
 digest = "cd97571ab39b"
-owners = ["crates/data/src/identifier.rs", "crates/server/src/game/commands/escaped.rs", "crates/loot/src/validate", "crates/loot/src/validate/report.rs", "crates/registries"]
+owners = [
+  "crates/data/src/identifier.rs",
+  "crates/server/src/game/commands/escaped.rs",
+  "crates/loot/src/validate",
+  "crates/loot/src/validate/report.rs",
+  "crates/registries",
+]
 status = "ported"
 note = "a7a8448f8: the length caps of the mod list and property map"
 
@@ -128,7 +134,12 @@ note = "a7a8448f8: the length caps of the mod list and property map"
 id = "java:net.minecraft.server.network.ClientDebugInfo#appendModInfo(Map<Identifier,PropertyMap>)"
 kind = "changed"
 digest = "91a4c1017138"
-owners = ["crates/server/src/system_report.rs", "crates/server/src/game/system_details.rs", "crates/server/src/game/client_debug.rs", "crates/server"]
+owners = [
+  "crates/server/src/system_report.rs",
+  "crates/server/src/game/system_details.rs",
+  "crates/server/src/game/client_debug.rs",
+  "crates/server",
+]
 status = "ported"
 note = "a7a8448f8: the 8,388,608-character property quota (client_debug.rs)"
 
@@ -136,7 +147,12 @@ note = "a7a8448f8: the 8,388,608-character property quota (client_debug.rs)"
 id = "java:net.minecraft.server.network.ClientDebugInfo#estimatedCost(ClientDebugInfo.PropertyKey)"
 kind = "added"
 digest = "822f7f6cc494"
-owners = ["crates/server/src/system_report.rs", "crates/server/src/game/system_details.rs", "crates/server/src/game/client_debug.rs", "crates/server"]
+owners = [
+  "crates/server/src/system_report.rs",
+  "crates/server/src/game/system_details.rs",
+  "crates/server/src/game/client_debug.rs",
+  "crates/server",
+]
 status = "ported"
 note = "a7a8448f8: the 8,388,608-character property quota (client_debug.rs)"
 
@@ -144,7 +160,12 @@ note = "a7a8448f8: the 8,388,608-character property quota (client_debug.rs)"
 id = "java:net.minecraft.server.network.ClientDebugInfo#estimatedCost(Identifier)"
 kind = "added"
 digest = "103086816599"
-owners = ["crates/server/src/system_report.rs", "crates/server/src/game/system_details.rs", "crates/server/src/game/client_debug.rs", "crates/server"]
+owners = [
+  "crates/server/src/system_report.rs",
+  "crates/server/src/game/system_details.rs",
+  "crates/server/src/game/client_debug.rs",
+  "crates/server",
+]
 status = "ported"
 note = "a7a8448f8: the 8,388,608-character property quota (client_debug.rs)"
 
@@ -152,7 +173,12 @@ note = "a7a8448f8: the 8,388,608-character property quota (client_debug.rs)"
 id = "java:net.minecraft.server.network.ClientDebugInfo#estimatedCost(String)"
 kind = "added"
 digest = "8a399adec39c"
-owners = ["crates/server/src/system_report.rs", "crates/server/src/game/system_details.rs", "crates/server/src/game/client_debug.rs", "crates/server"]
+owners = [
+  "crates/server/src/system_report.rs",
+  "crates/server/src/game/system_details.rs",
+  "crates/server/src/game/client_debug.rs",
+  "crates/server",
+]
 status = "ported"
 note = "a7a8448f8: the 8,388,608-character property quota (client_debug.rs)"
 
@@ -160,7 +186,12 @@ note = "a7a8448f8: the 8,388,608-character property quota (client_debug.rs)"
 id = "java:net.minecraft.server.network.ClientDebugInfo#quota"
 kind = "added"
 digest = "4c6d63cf45d0"
-owners = ["crates/server/src/system_report.rs", "crates/server/src/game/system_details.rs", "crates/server/src/game/client_debug.rs", "crates/server"]
+owners = [
+  "crates/server/src/system_report.rs",
+  "crates/server/src/game/system_details.rs",
+  "crates/server/src/game/client_debug.rs",
+  "crates/server",
+]
 status = "ported"
 note = "a7a8448f8: the 8,388,608-character property quota (client_debug.rs)"
 
@@ -168,7 +199,13 @@ note = "a7a8448f8: the 8,388,608-character property quota (client_debug.rs)"
 id = "java:net.minecraft.server.network.ServerGamePacketListenerImpl#handleSetGameRule(ServerboundSetGameRulePacket)"
 kind = "changed"
 digest = "8d98ce9cc9b8"
-owners = ["crates/server/src/game/play", "crates/server/src/game/digging.rs", "crates/server/src/game/play/digging.rs", "crates/server/src/game/play/mining.rs", "crates/server"]
+owners = [
+  "crates/server/src/game/play",
+  "crates/server/src/game/digging.rs",
+  "crates/server/src/game/play/digging.rs",
+  "crates/server/src/game/play/mining.rs",
+  "crates/server",
+]
 status = "ported"
 note = "a7a8448f8: an unknown rule fails decoding instead of warning (game_rules.rs)"
 
@@ -176,7 +213,12 @@ note = "a7a8448f8: an unknown rule fails decoding instead of warning (game_rules
 id = "java:net.minecraft.util.datafix.DataFixers#addFixers(DataFixerBuilder,FileFixerUpper.Builder)"
 kind = "changed"
 digest = "92207dbfd1d8"
-owners = ["crates/datafix", "crates/datafix/src/fixes", "crates/datafix/src/fixes/v100_165.rs", "crates/datafix/src/fixes/v501_1125.rs"]
+owners = [
+  "crates/datafix",
+  "crates/datafix/src/fixes",
+  "crates/datafix/src/fixes/v100_165.rs",
+  "crates/datafix/src/fixes/v501_1125.rs",
+]
 status = "ported"
 note = "a7a8448f8: schema 5138 (datafix fixes/v5138.rs)"
 
@@ -192,7 +234,13 @@ note = "a7a8448f8: fixes/v5138.rs"
 id = "java:net.minecraft.world.level.chunk.LevelChunk#<init>(Level,ChunkPos,UpgradeData,LevelChunkTicks<Block>,LevelChunkTicks<Fluid>,long,LevelChunkSection[],LevelChunk.PostLoadProcessor,BlendingData)"
 kind = "changed"
 digest = "f661a665e823"
-owners = ["crates/world/src/chunk_edit.rs", "crates/datafix/src/fixes/v5138.rs", "crates/server/src/world/post_processing.rs", "crates/server/src/world/block_entities", "crates/server"]
+owners = [
+  "crates/world/src/chunk_edit.rs",
+  "crates/datafix/src/fixes/v5138.rs",
+  "crates/server/src/world/post_processing.rs",
+  "crates/server/src/world/block_entities",
+  "crates/server",
+]
 status = "ported"
 note = "d1a8692a4: every final heightmap primed when a chunk becomes full"
 
@@ -200,6 +248,12 @@ note = "d1a8692a4: every final heightmap primed when a chunk becomes full"
 id = "java:net.minecraft.world.level.chunk.LevelChunk#<init>(ServerLevel,ProtoChunk,LevelChunk.PostLoadProcessor)"
 kind = "changed"
 digest = "d073218c8d87"
-owners = ["crates/world/src/chunk_edit.rs", "crates/datafix/src/fixes/v5138.rs", "crates/server/src/world/post_processing.rs", "crates/server/src/world/block_entities", "crates/server"]
+owners = [
+  "crates/world/src/chunk_edit.rs",
+  "crates/datafix/src/fixes/v5138.rs",
+  "crates/server/src/world/post_processing.rs",
+  "crates/server/src/world/block_entities",
+  "crates/server",
+]
 status = "ported"
 note = "d1a8692a4: every final heightmap primed when a chunk becomes full"

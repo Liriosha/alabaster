@@ -25,7 +25,9 @@ pub struct Path {
 impl Path {
     pub fn new(nodes: Vec<Node>, target: [i32; 3], reached: bool) -> Path {
         static IDS: AtomicU64 = AtomicU64::new(1);
-        let dist_to_target = nodes.last().map_or(f32::MAX, |node| node.distance_manhattan(target));
+        let dist_to_target = nodes
+            .last()
+            .map_or(f32::MAX, |node| node.distance_manhattan(target));
         Path {
             nodes,
             next_node_index: 0,
@@ -48,7 +50,10 @@ impl Path {
     pub(crate) fn with_debug(self, mut debug: PathDebug) -> Path {
         static SERIAL: AtomicU64 = AtomicU64::new(1);
         debug.serial = SERIAL.fetch_add(1, Ordering::Relaxed);
-        Path { debug: Some(Arc::new(debug)), ..self }
+        Path {
+            debug: Some(Arc::new(debug)),
+            ..self
+        }
     }
 
     pub fn advance(&mut self) {
@@ -98,7 +103,11 @@ impl Path {
     pub fn entity_pos_at_node(&self, width: f32, index: usize) -> [f64; 3] {
         let node = &self.nodes[index];
         let offset = f64::from((width + 1.0) as i32) * 0.5;
-        [f64::from(node.x) + offset, f64::from(node.y), f64::from(node.z) + offset]
+        [
+            f64::from(node.x) + offset,
+            f64::from(node.y),
+            f64::from(node.z) + offset,
+        ]
     }
 
     pub fn node_pos(&self, index: usize) -> [i32; 3] {
@@ -118,13 +127,19 @@ impl Path {
     }
 
     pub fn previous_node(&self) -> Option<&Node> {
-        self.next_node_index.checked_sub(1).map(|index| &self.nodes[index])
+        self.next_node_index
+            .checked_sub(1)
+            .map(|index| &self.nodes[index])
     }
 
     pub fn same_as(&self, other: Option<&Path>) -> bool {
         other.is_some_and(|other| {
             self.nodes.len() == other.nodes.len()
-                && self.nodes.iter().zip(&other.nodes).all(|(mine, theirs)| mine.position() == theirs.position())
+                && self
+                    .nodes
+                    .iter()
+                    .zip(&other.nodes)
+                    .all(|(mine, theirs)| mine.position() == theirs.position())
         })
     }
 

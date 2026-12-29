@@ -10,8 +10,10 @@ pub const MAX_PUSH_DEPTH: usize = 12;
 const EXTENDED: &str = "extended";
 const UNBREAKABLE: f32 = -1.0;
 
-static SLIME: LazyLock<Block> = LazyLock::new(|| Block::from_name("minecraft:slime_block").expect("a vanilla block"));
-static HONEY: LazyLock<Block> = LazyLock::new(|| Block::from_name("minecraft:honey_block").expect("a vanilla block"));
+static SLIME: LazyLock<Block> =
+    LazyLock::new(|| Block::from_name("minecraft:slime_block").expect("a vanilla block"));
+static HONEY: LazyLock<Block> =
+    LazyLock::new(|| Block::from_name("minecraft:honey_block").expect("a vanilla block"));
 
 pub fn is_piston(state: BlockState) -> bool {
     state.block().redstone_rule() == RedstoneRule::Piston
@@ -32,7 +34,9 @@ pub fn is_pushable(
     if state.is_air() {
         return true;
     }
-    if direction == Direction::Down && y == level.min_y() || direction == Direction::Up && y == level.max_y() {
+    if direction == Direction::Down && y == level.min_y()
+        || direction == Direction::Up && y == level.max_y()
+    {
         return false;
     }
     if is_piston(state) {
@@ -58,7 +62,8 @@ fn is_sticky(state: BlockState) -> bool {
 }
 
 fn stick_to_each_other(first: BlockState, second: BlockState) -> bool {
-    let mixed = first.block() == *HONEY && second.block() == *SLIME || first.block() == *SLIME && second.block() == *HONEY;
+    let mixed = first.block() == *HONEY && second.block() == *SLIME
+        || first.block() == *SLIME && second.block() == *HONEY;
     !mixed && (is_sticky(first) || is_sticky(second))
 }
 
@@ -80,7 +85,12 @@ pub struct Resolver<'l> {
 }
 
 impl<'l> Resolver<'l> {
-    pub fn new(level: &'l Level, piston: Pos, direction: Direction, extending: bool) -> Resolver<'l> {
+    pub fn new(
+        level: &'l Level,
+        piston: Pos,
+        direction: Direction,
+        extending: bool,
+    ) -> Resolver<'l> {
         let (push_direction, start) = if extending {
             (direction, direction.relative(piston))
         } else {
@@ -102,7 +112,14 @@ impl<'l> Resolver<'l> {
         self.to_push.clear();
         self.to_destroy.clear();
         let state = self.level.block(self.start);
-        if !is_pushable(self.level, state, self.start, self.push_direction, false, self.piston_direction) {
+        if !is_pushable(
+            self.level,
+            state,
+            self.start,
+            self.push_direction,
+            false,
+            self.piston_direction,
+        ) {
             if self.extending && state.block().push_reaction() == PushReaction::Popped {
                 self.to_destroy.push(self.start);
                 return true;
@@ -126,7 +143,14 @@ impl<'l> Resolver<'l> {
     fn add_block_line(&mut self, start: Pos, direction: Direction) -> bool {
         let mut state = self.level.block(start);
         if state.is_air()
-            || !is_pushable(self.level, state, start, self.push_direction, false, direction)
+            || !is_pushable(
+                self.level,
+                state,
+                start,
+                self.push_direction,
+                false,
+                direction,
+            )
             || start == self.piston
             || self.to_push.contains(&start)
         {
@@ -175,7 +199,15 @@ impl<'l> Resolver<'l> {
             if state.is_air() {
                 return true;
             }
-            if !is_pushable(self.level, state, pos, self.push_direction, true, self.push_direction) || pos == self.piston {
+            if !is_pushable(
+                self.level,
+                state,
+                pos,
+                self.push_direction,
+                true,
+                self.push_direction,
+            ) || pos == self.piston
+            {
                 return false;
             }
             if state.block().push_reaction() == PushReaction::Popped {
@@ -206,7 +238,9 @@ impl<'l> Resolver<'l> {
                 continue;
             }
             let neighbor = direction.relative(from);
-            if stick_to_each_other(self.level.block(neighbor), state) && !self.add_block_line(neighbor, direction) {
+            if stick_to_each_other(self.level.block(neighbor), state)
+                && !self.add_block_line(neighbor, direction)
+            {
                 return false;
             }
         }

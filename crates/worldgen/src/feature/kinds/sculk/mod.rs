@@ -119,7 +119,11 @@ fn known() -> &'static Known {
 }
 
 fn vein_spreader(same_space: bool) -> Spreader {
-    Spreader { block: known().vein, sculk: true, same_space }
+    Spreader {
+        block: known().vein,
+        sculk: true,
+        same_space,
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -153,10 +157,19 @@ impl Behaviour {
 }
 
 fn available_faces(state: BlockState) -> u8 {
-    if state.block() == known().vein { faces(state) } else { 0 }
+    if state.block() == known().vein {
+        faces(state)
+    } else {
+        0
+    }
 }
 
-pub fn place<L: SculkLevel>(def: &SculkPatchDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn place<L: SculkLevel>(
+    def: &SculkPatchDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     if !can_spread_from(region, origin) {
         return false;
     }

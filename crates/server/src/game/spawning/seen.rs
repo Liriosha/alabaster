@@ -19,7 +19,10 @@ pub struct Seen<'a> {
 
 impl Seen<'_> {
     pub fn level_biome(&self, pos: [i32; 3]) -> Option<u32> {
-        self.ground.biome().filter(|_| self.ground.holds(pos[0], pos[2])).or_else(|| self.level.level_biome(pos))
+        self.ground
+            .biome()
+            .filter(|_| self.ground.holds(pos[0], pos[2]))
+            .or_else(|| self.level.level_biome(pos))
     }
 
     pub fn lacks_structures(&self, pos: [i32; 3]) -> bool {
@@ -31,7 +34,11 @@ impl Seen<'_> {
     }
 
     pub fn is_position_ok(&self, kind: usize, pos: [i32; 3]) -> bool {
-        let Some(floor) = self.ground.floor().filter(|_| self.is_even(pos[1]) && self.ground.holds(pos[0], pos[2])) else {
+        let Some(floor) = self
+            .ground
+            .floor()
+            .filter(|_| self.is_even(pos[1]) && self.ground.holds(pos[0], pos[2]))
+        else {
             return is_spawn_position_ok(self, kind, pos);
         };
         if spawn_type(kind).placement == Placement::NoRestrictions {
@@ -56,7 +63,11 @@ impl Seen<'_> {
 
 impl LightReader for Seen<'_> {
     fn raw_brightness_at(&self, pos: [i32; 3], sky_darken: i32) -> i32 {
-        if self.is_bright(pos) { (FULL_SKY - sky_darken).max(0) } else { self.level.raw_brightness_at(pos, sky_darken) }
+        if self.is_bright(pos) {
+            (FULL_SKY - sky_darken).max(0)
+        } else {
+            self.level.raw_brightness_at(pos, sky_darken)
+        }
     }
 
     fn sky_darkening(&self) -> i32 {
@@ -71,7 +82,10 @@ impl LightReader for Seen<'_> {
 impl SpawnView for Seen<'_> {
     fn block(&self, pos: [i32; 3]) -> BlockState {
         let [x, y, z] = pos;
-        let known = self.ground.state(y).filter(|_| self.ground.holds(x, z) && self.level.is_inside_build_height(y));
+        let known = self
+            .ground
+            .state(y)
+            .filter(|_| self.ground.holds(x, z) && self.level.is_inside_build_height(y));
         match known {
             Some(state) => {
                 self.touch();
@@ -82,7 +96,8 @@ impl SpawnView for Seen<'_> {
     }
 
     fn face_sturdy_up(&self, pos: [i32; 3]) -> bool {
-        self.level.face_sturdy(self.block(pos), pos, Direction::Up, SupportType::Full)
+        self.level
+            .face_sturdy(self.block(pos), pos, Direction::Up, SupportType::Full)
     }
 
     fn redstone_conductor(&self, pos: [i32; 3]) -> bool {
@@ -104,12 +119,18 @@ impl SpawnView for Seen<'_> {
     }
 
     fn height(&self, kind: HeightmapKind, x: i32, z: i32) -> i32 {
-        let known = self.ground.surface().filter(|_| matches!(kind, HeightmapKind::WorldSurface) && self.ground.holds(x, z));
+        let known = self
+            .ground
+            .surface()
+            .filter(|_| matches!(kind, HeightmapKind::WorldSurface) && self.ground.holds(x, z));
         known.unwrap_or_else(|| self.level.height(kind, x, z))
     }
 
     fn biome_id(&self, pos: [i32; 3]) -> Option<u32> {
-        self.ground.biome().filter(|_| self.ground.holds(pos[0], pos[2])).or_else(|| self.level.biome_id(pos))
+        self.ground
+            .biome()
+            .filter(|_| self.ground.holds(pos[0], pos[2]))
+            .or_else(|| self.level.biome_id(pos))
     }
 
     fn sea_level(&self) -> i32 {

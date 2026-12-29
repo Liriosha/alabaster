@@ -55,19 +55,35 @@ impl Part {
     }
 
     fn joined_right(self) -> Part {
-        if matches!(self, Part::Unconnected | Part::Left) { Part::Left } else { Part::Center }
+        if matches!(self, Part::Unconnected | Part::Left) {
+            Part::Left
+        } else {
+            Part::Center
+        }
     }
 
     fn joined_left(self) -> Part {
-        if matches!(self, Part::Unconnected | Part::Right) { Part::Right } else { Part::Center }
+        if matches!(self, Part::Unconnected | Part::Right) {
+            Part::Right
+        } else {
+            Part::Center
+        }
     }
 
     fn left_right(self) -> Part {
-        if matches!(self, Part::Unconnected | Part::Left) { Part::Unconnected } else { Part::Right }
+        if matches!(self, Part::Unconnected | Part::Left) {
+            Part::Unconnected
+        } else {
+            Part::Right
+        }
     }
 
     fn left_left(self) -> Part {
-        if matches!(self, Part::Unconnected | Part::Right) { Part::Unconnected } else { Part::Left }
+        if matches!(self, Part::Unconnected | Part::Right) {
+            Part::Unconnected
+        } else {
+            Part::Left
+        }
     }
 }
 
@@ -99,7 +115,11 @@ struct Neighbors {
 
 impl Neighbors {
     fn new(facing: Direction, center: Pos) -> Neighbors {
-        Neighbors { facing, center, cache: HashMap::new() }
+        Neighbors {
+            facing,
+            center,
+            cache: HashMap::new(),
+        }
     }
 
     fn at(&mut self, level: &Level, direction: Direction, steps: i32) -> Neighbor {
@@ -109,7 +129,10 @@ impl Neighbors {
         *self.cache.entry(pos).or_insert_with(|| {
             let state = level.block(pos);
             let joins = connectable(state) && facing(state) == Some(direction);
-            Neighbor { pos, part: joins.then(|| Part::of(state)) }
+            Neighbor {
+                pos,
+                part: joins.then(|| Part::of(state)),
+            }
         })
     }
 
@@ -175,7 +198,11 @@ pub(super) fn power_down(level: &mut Level, pos: Pos, state: BlockState) {
 }
 
 fn chain_length(level: &Level, neighbor: Neighbor) -> usize {
-    if neighbor.part.is_some() { connected_to(level, neighbor.pos).len() } else { 0 }
+    if neighbor.part.is_some() {
+        connected_to(level, neighbor.pos).len()
+    } else {
+        0
+    }
 }
 
 fn can_connect(joining: usize, length: usize) -> bool {

@@ -28,7 +28,13 @@ const COLOR_SETTERS: [Executor; 7] = [
     set_color::<5>,
     set_color::<6>,
 ];
-const STYLE_SETTERS: [Executor; 5] = [set_style::<0>, set_style::<1>, set_style::<2>, set_style::<3>, set_style::<4>];
+const STYLE_SETTERS: [Executor; 5] = [
+    set_style::<0>,
+    set_style::<1>,
+    set_style::<2>,
+    set_style::<3>,
+    set_style::<4>,
+];
 
 pub const EXECUTORS: &[(&str, Executor)] = &[
     ("bossbar add id name", add),
@@ -53,12 +59,22 @@ pub const SUGGESTERS: &[(&str, Suggester)] = &[
 ];
 
 pub fn executors() -> Vec<(String, Executor)> {
-    let colors = COLORS.iter().zip(COLOR_SETTERS).map(|((name, _), setter)| (format!("bossbar set id color {name}"), setter));
-    let styles = OVERLAYS.iter().zip(STYLE_SETTERS).map(|(name, setter)| (format!("bossbar set id style {name}"), setter));
+    let colors = COLORS
+        .iter()
+        .zip(COLOR_SETTERS)
+        .map(|((name, _), setter)| (format!("bossbar set id color {name}"), setter));
+    let styles = OVERLAYS
+        .iter()
+        .zip(STYLE_SETTERS)
+        .map(|(name, setter)| (format!("bossbar set id style {name}"), setter));
     colors.chain(styles).collect()
 }
 
-pub(super) fn suggest_bars(game: &Game, _context: &Ctx, mut builder: Builder) -> Suggestions<Message> {
+pub(super) fn suggest_bars(
+    game: &Game,
+    _context: &Ctx,
+    mut builder: Builder,
+) -> Suggestions<Message> {
     suggest_resources(game.boss_bars.ids(), &mut builder, "");
     builder.build()
 }
@@ -69,18 +85,27 @@ fn message(key: &str, args: Vec<Tag>) -> Tag {
 
 pub(super) fn bar<'a>(game: &'a Game, context: &Ctx) -> Result<&'a BossBar, CommandError> {
     let id = identifier(context, ID);
-    game.boss_bars.get(id).ok_or_else(|| failure("commands.bossbar.unknown", vec![string_tag(id)]))
+    game.boss_bars
+        .get(id)
+        .ok_or_else(|| failure("commands.bossbar.unknown", vec![string_tag(id)]))
 }
 
 fn display(game: &Game, context: &Ctx) -> Tag {
-    game.boss_bars
-        .get(identifier(context, ID))
-        .map_or_else(|| Tag::String(String::new()), |bar| encode(&bar.display_name()))
+    game.boss_bars.get(identifier(context, ID)).map_or_else(
+        || Tag::String(String::new()),
+        |bar| encode(&bar.display_name()),
+    )
 }
 
-fn change<T>(game: &mut Game, context: &Ctx, apply: impl FnOnce(&mut BossBar, &mut Outbox) -> T) -> Option<T> {
+fn change<T>(
+    game: &mut Game,
+    context: &Ctx,
+    apply: impl FnOnce(&mut BossBar, &mut Outbox) -> T,
+) -> Option<T> {
     let mut out = Vec::new();
-    let result = game.boss_bars.change(identifier(context, ID), |bar| apply(bar, &mut out));
+    let result = game
+        .boss_bars
+        .change(identifier(context, ID), |bar| apply(bar, &mut out));
     game.deliver_boss_bar_packets(out);
     result
 }
@@ -105,7 +130,10 @@ fn add(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let id = identifier(context, ID);
     let resolved = game.resolve_component(&context.source, component(context, NAME))?;
     if game.boss_bars.get(id).is_some() {
-        return Err(failure("commands.bossbar.create.failed", vec![string_tag(id)]));
+        return Err(failure(
+            "commands.bossbar.create.failed",
+            vec![string_tag(id)],
+        ));
     }
     let name = game.resolve_component_for(&context.source, None, &resolved)?;
     let uuid = insecure_uuid(&mut game.shared.world.levels[context.source.level].random);
@@ -120,18 +148,34 @@ fn remove(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let mut out = Vec::new();
     game.boss_bars.remove(identifier(context, ID), &mut out);
     game.deliver_boss_bar_packets(out);
-    game.send_success(&context.source, || message("commands.bossbar.remove.success", vec![shown]), true);
+    game.send_success(
+        &context.source,
+        || message("commands.bossbar.remove.success", vec![shown]),
+        true,
+    );
     Ok(game.boss_bars.count() as i32)
 }
 
 fn list(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    let names: Vec<Tag> = game.boss_bars.bars().map(|bar| encode(&bar.display_name())).collect();
+    let names: Vec<Tag> = game
+        .boss_bars
+        .bars()
+        .map(|bar| encode(&bar.display_name()))
+        .collect();
     let count = names.len() as i32;
     if names.is_empty() {
-        game.send_success(&context.source, || message("commands.bossbar.list.bars.none", Vec::new()), false);
+        game.send_success(
+            &context.source,
+            || message("commands.bossbar.list.bars.none", Vec::new()),
+            false,
+        );
     } else {
         let args = vec![Tag::Int(count), format_list(names)];
-        game.send_success(&context.source, || message("commands.bossbar.list.bars.some", args), false);
+        game.send_success(
+            &context.source,
+            || message("commands.bossbar.list.bars.some", args),
+            false,
+        );
     }
     Ok(count)
 }
@@ -144,7 +188,12 @@ fn set_name(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         return Err(failure("commands.bossbar.set.name.unchanged", Vec::new()));
     }
     change(game, context, |bar, out| bar.set_name(name, out));
-    succeed(game, context, "commands.bossbar.set.name.success", Vec::new());
+    succeed(
+        game,
+        context,
+        "commands.bossbar.set.name.success",
+        Vec::new(),
+    );
     Ok(0)
 }
 
@@ -153,7 +202,12 @@ fn set_color<const COLOR: usize>(game: &mut Game, context: &Ctx) -> Result<i32, 
         return Err(failure("commands.bossbar.set.color.unchanged", Vec::new()));
     }
     change(game, context, |bar, out| bar.set_color(COLOR, out));
-    succeed(game, context, "commands.bossbar.set.color.success", Vec::new());
+    succeed(
+        game,
+        context,
+        "commands.bossbar.set.color.success",
+        Vec::new(),
+    );
     Ok(0)
 }
 
@@ -162,7 +216,12 @@ fn set_style<const STYLE: usize>(game: &mut Game, context: &Ctx) -> Result<i32, 
         return Err(failure("commands.bossbar.set.style.unchanged", Vec::new()));
     }
     change(game, context, |bar, out| bar.set_overlay(STYLE, out));
-    succeed(game, context, "commands.bossbar.set.style.success", Vec::new());
+    succeed(
+        game,
+        context,
+        "commands.bossbar.set.style.success",
+        Vec::new(),
+    );
     Ok(0)
 }
 
@@ -172,7 +231,12 @@ fn set_value(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         return Err(failure("commands.bossbar.set.value.unchanged", Vec::new()));
     }
     change(game, context, |bar, out| bar.set_value(value, out));
-    succeed(game, context, "commands.bossbar.set.value.success", vec![Tag::Int(value)]);
+    succeed(
+        game,
+        context,
+        "commands.bossbar.set.value.success",
+        vec![Tag::Int(value)],
+    );
     Ok(value)
 }
 
@@ -182,7 +246,12 @@ fn set_max(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         return Err(failure("commands.bossbar.set.max.unchanged", Vec::new()));
     }
     change(game, context, |bar, out| bar.set_max(max, out));
-    succeed(game, context, "commands.bossbar.set.max.success", vec![Tag::Int(max)]);
+    succeed(
+        game,
+        context,
+        "commands.bossbar.set.max.success",
+        vec![Tag::Int(max)],
+    );
     Ok(max)
 }
 
@@ -190,10 +259,18 @@ fn set_visible(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let visible = boolean(context, VISIBLE);
     let state = if visible { "visible" } else { "hidden" };
     if bar(game, context)?.visible() == visible {
-        return Err(failure_owned(format!("commands.bossbar.set.visibility.unchanged.{state}"), Vec::new()));
+        return Err(failure_owned(
+            format!("commands.bossbar.set.visibility.unchanged.{state}"),
+            Vec::new(),
+        ));
     }
     change(game, context, |bar, out| bar.set_visible(visible, out));
-    succeed(game, context, &format!("commands.bossbar.set.visible.success.{state}"), Vec::new());
+    succeed(
+        game,
+        context,
+        &format!("commands.bossbar.set.visible.success.{state}"),
+        Vec::new(),
+    );
     Ok(0)
 }
 
@@ -208,7 +285,11 @@ fn set_players(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     change_players(game, context, targets)
 }
 
-fn change_players(game: &mut Game, context: &Ctx, targets: Vec<ConnectionId>) -> Result<i32, CommandError> {
+fn change_players(
+    game: &mut Game,
+    context: &Ctx,
+    targets: Vec<ConnectionId>,
+) -> Result<i32, CommandError> {
     let viewers: Vec<Viewer> = targets
         .iter()
         .filter_map(|&connection| {
@@ -217,15 +298,26 @@ fn change_players(game: &mut Game, context: &Ctx, targets: Vec<ConnectionId>) ->
         })
         .collect();
     if !change(game, context, |bar, out| bar.set_players(&viewers, out)).unwrap_or(false) {
-        return Err(failure("commands.bossbar.set.players.unchanged", Vec::new()));
+        return Err(failure(
+            "commands.bossbar.set.players.unchanged",
+            Vec::new(),
+        ));
     }
     let viewing = bar(game, context)?.viewers().len() as i32;
     if viewing == 0 {
-        succeed(game, context, "commands.bossbar.set.players.success.none", Vec::new());
+        succeed(
+            game,
+            context,
+            "commands.bossbar.set.players.success.none",
+            Vec::new(),
+        );
     } else {
         let names = targets
             .iter()
-            .filter_map(|&target| game.player(target).map(|player| player.display_name(&game.scoreboard)))
+            .filter_map(|&target| {
+                game.player(target)
+                    .map(|player| player.display_name(&game.scoreboard))
+            })
             .collect();
         succeed(
             game,
@@ -239,31 +331,58 @@ fn change_players(game: &mut Game, context: &Ctx, targets: Vec<ConnectionId>) ->
 
 fn get_value(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let value = bar(game, context)?.value();
-    succeed(game, context, "commands.bossbar.get.value", vec![Tag::Int(value)]);
+    succeed(
+        game,
+        context,
+        "commands.bossbar.get.value",
+        vec![Tag::Int(value)],
+    );
     Ok(value)
 }
 
 fn get_max(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let max = bar(game, context)?.max();
-    succeed(game, context, "commands.bossbar.get.max", vec![Tag::Int(max)]);
+    succeed(
+        game,
+        context,
+        "commands.bossbar.get.max",
+        vec![Tag::Int(max)],
+    );
     Ok(max)
 }
 
 fn get_visible(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let visible = bar(game, context)?.visible();
     let state = if visible { "visible" } else { "hidden" };
-    succeed(game, context, &format!("commands.bossbar.get.visible.{state}"), Vec::new());
+    succeed(
+        game,
+        context,
+        &format!("commands.bossbar.get.visible.{state}"),
+        Vec::new(),
+    );
     Ok(i32::from(visible))
 }
 
 fn get_players(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
-    let viewers: Vec<ConnectionId> = bar(game, context)?.viewers().iter().map(|viewer| viewer.connection).collect();
+    let viewers: Vec<ConnectionId> = bar(game, context)?
+        .viewers()
+        .iter()
+        .map(|viewer| viewer.connection)
+        .collect();
     if viewers.is_empty() {
-        succeed(game, context, "commands.bossbar.get.players.none", Vec::new());
+        succeed(
+            game,
+            context,
+            "commands.bossbar.get.players.none",
+            Vec::new(),
+        );
     } else {
         let names = viewers
             .iter()
-            .filter_map(|&viewer| game.player(viewer).map(|player| player.display_name(&game.scoreboard)))
+            .filter_map(|&viewer| {
+                game.player(viewer)
+                    .map(|player| player.display_name(&game.scoreboard))
+            })
             .collect();
         succeed(
             game,

@@ -18,9 +18,15 @@ fn navigator(words: &[&str]) -> Navigator {
     let mut mob_words: Vec<&str> = vec!["mob", words[1], "walk", words[3], words[4]];
     let mut nav_words = Vec::new();
     for word in &words[5..] {
-        let shared = ["step=", "fall=", "malus.", "seed="].iter().any(|prefix| word.starts_with(prefix))
+        let shared = ["step=", "fall=", "malus.", "seed="]
+            .iter()
+            .any(|prefix| word.starts_with(prefix))
             || ["ground", "water", "floatable", "lava_walker"].contains(word);
-        if shared { mob_words.push(word) } else { nav_words.push(*word) }
+        if shared {
+            mob_words.push(word)
+        } else {
+            nav_words.push(*word)
+        }
     }
     let mob = profile(&mob_words).mob;
     let mut nav_mob = NavMob {
@@ -58,7 +64,10 @@ fn navigator(words: &[&str]) -> Navigator {
             }
         }
     }
-    Navigator { mob: nav_mob, navigation }
+    Navigator {
+        mob: nav_mob,
+        navigation,
+    }
 }
 
 fn print_path(out: &mut Vec<String>, label: &str, navigator: &Navigator) {
@@ -70,7 +79,9 @@ fn print_path(out: &mut Vec<String>, label: &str, navigator: &Navigator) {
 
 fn print_tick(out: &mut Vec<String>, name: &str, step: u32, navigator: &Navigator) {
     let navigation = &navigator.navigation;
-    let (index, nodes) = navigation.path().map_or((-1, -1), |path| (path.next_node_index() as i64, path.node_count() as i64));
+    let (index, nodes) = navigation.path().map_or((-1, -1), |path| {
+        (path.next_node_index() as i64, path.node_count() as i64)
+    });
     let [x, y, z] = navigator.mob.wanted.map(|value| value.to_bits() as i64);
     out.push(format!(
         "tick {name} {step} done={} index={index} nodes={nodes} wanted={x},{y},{z},{} stuck={} waypoint={}",
@@ -81,7 +92,12 @@ fn print_tick(out: &mut Vec<String>, name: &str, step: u32, navigator: &Navigato
     ));
 }
 
-pub fn run_nav_command(words: &[&str], level: &mut Level, state: &mut NavState, out: &mut Vec<String>) -> bool {
+pub fn run_nav_command(
+    words: &[&str],
+    level: &mut Level,
+    state: &mut NavState,
+    out: &mut Vec<String>,
+) -> bool {
     let nav_level = NavLevel {
         layout: &level.layout,
         game_time: state.game_time,
@@ -89,7 +105,9 @@ pub fn run_nav_command(words: &[&str], level: &mut Level, state: &mut NavState, 
     let cache = &mut level.cache;
     match words[0] {
         "navmob" => {
-            state.navigators.insert(words[1].to_owned(), navigator(words));
+            state
+                .navigators
+                .insert(words[1].to_owned(), navigator(words));
         }
         "time" => state.game_time = number(words[1]),
         _ => {
@@ -97,7 +115,9 @@ pub fn run_nav_command(words: &[&str], level: &mut Level, state: &mut NavState, 
                 return false;
             };
             match words[0] {
-                "at" => navigator.mob.mob.position = [2, 3, 4].map(|index| number::<f64>(words[index])),
+                "at" => {
+                    navigator.mob.mob.position = [2, 3, 4].map(|index| number::<f64>(words[index]))
+                }
                 "flags" => {
                     for word in &words[2..] {
                         let (key, value) = word.split_once('=').expect("a flag is key=value");
@@ -115,48 +135,104 @@ pub fn run_nav_command(words: &[&str], level: &mut Level, state: &mut NavState, 
                 }
                 "moveto" => {
                     let point = [2, 3, 4].map(|index| number::<f64>(words[index]));
-                    let moved = navigator.navigation.move_to_point(&nav_level, Some(cache), &mut navigator.mob, point, number(words[5]), number(words[6]));
+                    let moved = navigator.navigation.move_to_point(
+                        &nav_level,
+                        Some(cache),
+                        &mut navigator.mob,
+                        point,
+                        number(words[5]),
+                        number(words[6]),
+                    );
                     out.push(format!("moveto {}={moved}", words[1]));
                     print_path(out, &format!("navpath {}", words[1]), navigator);
                 }
                 "movetoentity" => {
                     let target = [2, 3, 4].map(|index| number::<i32>(words[index]));
-                    let moved = navigator.navigation.move_to_entity(&nav_level, Some(cache), &mut navigator.mob, target, number(words[5]));
+                    let moved = navigator.navigation.move_to_entity(
+                        &nav_level,
+                        Some(cache),
+                        &mut navigator.mob,
+                        target,
+                        number(words[5]),
+                    );
                     out.push(format!("movetoentity {}={moved}", words[1]));
                     print_path(out, &format!("navpath {}", words[1]), navigator);
                 }
                 "movetoany" => {
-                    let targets: Vec<[i32; 3]> = words[4..].iter().map(|word| position(word)).collect();
-                    let path = navigator.navigation.create_path_to_any(&nav_level, Some(cache), &mut navigator.mob, &targets, number(words[2]));
-                    let moved = navigator.navigation.move_to(&nav_level, &mut navigator.mob, path, number(words[3]));
+                    let targets: Vec<[i32; 3]> =
+                        words[4..].iter().map(|word| position(word)).collect();
+                    let path = navigator.navigation.create_path_to_any(
+                        &nav_level,
+                        Some(cache),
+                        &mut navigator.mob,
+                        &targets,
+                        number(words[2]),
+                    );
+                    let moved = navigator.navigation.move_to(
+                        &nav_level,
+                        &mut navigator.mob,
+                        path,
+                        number(words[3]),
+                    );
                     out.push(format!("movetoany {}={moved}", words[1]));
                     print_path(out, &format!("navpath {}", words[1]), navigator);
                 }
                 "tick" => {
                     for step in 0..number::<u32>(words[2]) {
-                        navigator.navigation.tick(&nav_level, Some(&mut *cache), &mut navigator.mob);
+                        navigator.navigation.tick(
+                            &nav_level,
+                            Some(&mut *cache),
+                            &mut navigator.mob,
+                        );
                         print_tick(out, words[1], step, navigator);
                     }
                 }
                 "recompute" => {
-                    navigator.navigation.recompute_path(&nav_level, Some(cache), &mut navigator.mob);
+                    navigator.navigation.recompute_path(
+                        &nav_level,
+                        Some(cache),
+                        &mut navigator.mob,
+                    );
                     print_path(out, &format!("navpath {}", words[1]), navigator);
                 }
                 "stop" => navigator.navigation.stop(),
                 "travel" => navigator.navigation.set_travelling(words[2] == "1"),
                 "cancut" => {
-                    let flags: Vec<&str> =
-                        PathType::ALL.iter().map(|&path_type| if navigator.navigation.can_cut_corner(path_type) { "1" } else { "0" }).collect();
+                    let flags: Vec<&str> = PathType::ALL
+                        .iter()
+                        .map(|&path_type| {
+                            if navigator.navigation.can_cut_corner(path_type) {
+                                "1"
+                            } else {
+                                "0"
+                            }
+                        })
+                        .collect();
                     out.push(format!("cancut {} {}", words[1], flags.join(" ")));
                 }
                 "stable" => {
                     let target = [2, 3, 4].map(|index| number::<i32>(words[index]));
-                    out.push(format!("stable {} {}={}", words[1], words[2..5].join(","), navigator.navigation.is_stable_destination(&nav_level, &navigator.mob.path_body().collision_context(), target)));
+                    out.push(format!(
+                        "stable {} {}={}",
+                        words[1],
+                        words[2..5].join(","),
+                        navigator.navigation.is_stable_destination(
+                            &nav_level,
+                            &navigator.mob.path_body().collision_context(),
+                            target
+                        )
+                    ));
                 }
                 "shouldrecompute" => {
                     let target = [2, 3, 4].map(|index| number::<i32>(words[index]));
-                    let answer = navigator.navigation.should_recompute_path(&navigator.mob, target);
-                    out.push(format!("shouldrecompute {} {}={answer}", words[1], words[2..5].join(",")));
+                    let answer = navigator
+                        .navigation
+                        .should_recompute_path(&navigator.mob, target);
+                    out.push(format!(
+                        "shouldrecompute {} {}={answer}",
+                        words[1],
+                        words[2..5].join(",")
+                    ));
                 }
                 "navpath" => print_path(out, &format!("navpath {}", words[1]), navigator),
                 _ => return false,

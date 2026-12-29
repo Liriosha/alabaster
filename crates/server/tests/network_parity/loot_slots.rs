@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use super::datapacks::{add_later, run_reloading};
 use super::commands::run;
+use super::datapacks::{add_later, run_reloading};
 use super::join::Session;
 use super::loot::run_giving;
 use super::pair::Pair;
@@ -196,40 +196,91 @@ pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
     let dirs = [pair.vanilla.dir.clone(), pair.ours.dir.clone()];
     let servers: [&Path; 2] = [dirs[0].as_path(), dirs[1].as_path()];
-    let mut failures = compare_scenarios((vanilla, None), (ours, None), "slot loot", &[(OPERATOR, player)]);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "slot loot in the world", &[(OPERATOR, world)]));
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "slot sources in commands", &[(OPERATOR, commands)]));
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "slot writes", &[(OPERATOR, |session: &mut Session| run_giving(session, WRITES, WRITES_GIVING))]));
+    let mut failures = compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "slot loot",
+        &[(OPERATOR, player)],
+    );
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "slot loot in the world",
+        &[(OPERATOR, world)],
+    ));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "slot sources in commands",
+        &[(OPERATOR, commands)],
+    ));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "slot writes",
+        &[(OPERATOR, |session: &mut Session| {
+            run_giving(session, WRITES, WRITES_GIVING)
+        })],
+    ));
     add_later(GROUP, "looped", servers);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "looped slot sources", &[(OPERATOR, looped)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "looped slot sources",
+        &[(OPERATOR, looped)],
+    ));
     add_later(GROUP, "broken", servers);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "broken slot sources", &[(OPERATOR, broken)]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "broken slot sources",
+        &[(OPERATOR, broken)],
+    ));
     failures
 }
 
 fn player(session: &mut Session) {
-    let tables: Vec<String> = PLAYER_TABLES.iter().map(|table| format!("loot give @s loot slots:{table}")).collect();
+    let tables: Vec<String> = PLAYER_TABLES
+        .iter()
+        .map(|table| format!("loot give @s loot slots:{table}"))
+        .collect();
     let mut commands: Vec<&str> = FILLERS.to_vec();
     commands.extend(tables.iter().map(String::as_str));
-    let quiet: Vec<String> = QUIET_TABLES.iter().map(|table| format!("loot give @s loot slots:{table}")).collect();
-    let given: Vec<&str> = commands.iter().copied().filter(|command| gives(command) && !quiet.iter().any(|known| known == command)).collect();
+    let quiet: Vec<String> = QUIET_TABLES
+        .iter()
+        .map(|table| format!("loot give @s loot slots:{table}"))
+        .collect();
+    let given: Vec<&str> = commands
+        .iter()
+        .copied()
+        .filter(|command| gives(command) && !quiet.iter().any(|known| known == command))
+        .collect();
     run_giving(session, &commands, &given);
     run(session, UNDRESS);
 }
 
 fn world(session: &mut Session) {
-    let given: Vec<&str> = WORLD.iter().copied().filter(|command| command.contains("loot give") && gives(command)).collect();
+    let given: Vec<&str> = WORLD
+        .iter()
+        .copied()
+        .filter(|command| command.contains("loot give") && gives(command))
+        .collect();
     run_giving(session, WORLD, &given);
 }
 
 fn commands(session: &mut Session) {
-    let given: Vec<&str> = COMMANDS.iter().copied().filter(|command| command.starts_with("item") && gives(command)).collect();
+    let given: Vec<&str> = COMMANDS
+        .iter()
+        .copied()
+        .filter(|command| command.starts_with("item") && gives(command))
+        .collect();
     run_giving(session, COMMANDS, &given);
     run(session, UNDRESS);
 }
 
 fn gives(command: &str) -> bool {
-    (command.starts_with("loot") || command.starts_with("item") || command.contains("loot give")) && !QUIET.contains(&command)
+    (command.starts_with("loot") || command.starts_with("item") || command.contains("loot give"))
+        && !QUIET.contains(&command)
 }
 
 fn looped(session: &mut Session) {

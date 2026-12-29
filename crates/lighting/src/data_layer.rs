@@ -38,15 +38,21 @@ impl Default for DataLayer {
 
 impl DataLayer {
     pub fn filled(value: u8) -> DataLayer {
-        DataLayer { backing: Backing::Uniform(value) }
+        DataLayer {
+            backing: Backing::Uniform(value),
+        }
     }
 
     pub fn from_bytes(bytes: [u8; LAYER_BYTES]) -> DataLayer {
-        DataLayer { backing: Backing::Owned(Box::new(bytes)) }
+        DataLayer {
+            backing: Backing::Owned(Box::new(bytes)),
+        }
     }
 
     pub fn from_shared(nibbles: Nibbles) -> DataLayer {
-        DataLayer { backing: Backing::Shared(nibbles) }
+        DataLayer {
+            backing: Backing::Shared(nibbles),
+        }
     }
 
     pub fn shared(&self) -> Nibbles {
@@ -186,7 +192,9 @@ impl DataLayer {
 }
 
 fn filled(value: u8) -> &'static Nibbles {
-    static FILLED: LazyLock<[Nibbles; 16]> = LazyLock::new(|| std::array::from_fn(|value| Nibbles::new(&[(value as u8) * 17; LAYER_BYTES])));
+    static FILLED: LazyLock<[Nibbles; 16]> = LazyLock::new(|| {
+        std::array::from_fn(|value| Nibbles::new(&[(value as u8) * 17; LAYER_BYTES]))
+    });
     &FILLED[usize::from(value & 15)]
 }
 

@@ -49,13 +49,24 @@ impl Level {
         };
         let (command_set, was_met) = (!command.base.command.is_empty(), command.condition_met);
         let current = mode(state);
-        let mut run = TickRun { pos, block: state.block(), repeating: current == Mode::Auto, performing: (pos, None), chain: None };
+        let mut run = TickRun {
+            pos,
+            block: state.block(),
+            repeating: current == Mode::Auto,
+            performing: (pos, None),
+            chain: None,
+        };
         if current != Mode::Sequence {
             if run.repeating {
                 self.mark_condition_met(pos);
             }
             if was_met {
-                run.chain = facing(state).map(|direction| Chain { pos, direction, remaining: None, resuming: None });
+                run.chain = facing(state).map(|direction| Chain {
+                    pos,
+                    direction,
+                    remaining: None,
+                    resuming: None,
+                });
                 if !command_set {
                     self.clear_success(pos);
                 } else if let Step::Started(request) = self.begin_perform(pos) {
@@ -86,7 +97,10 @@ impl Level {
     }
 
     fn pause_command_tick(&mut self, mut run: TickRun, request: CommandRequest) {
-        run.performing = (request.pos, self.block_entity(request.pos).map(|entity| entity.serial));
+        run.performing = (
+            request.pos,
+            self.block_entity(request.pos).map(|entity| entity.serial),
+        );
         self.command_blocks.running = Some(run);
         self.command_blocks.request = Some(request);
     }
@@ -98,7 +112,11 @@ impl Level {
             self.pause_command_tick(run, request);
             return;
         }
-        if run.repeating && self.command_block(run.pos).is_some_and(|command| command.powered || command.auto) {
+        if run.repeating
+            && self
+                .command_block(run.pos)
+                .is_some_and(|command| command.powered || command.auto)
+        {
             self.schedule_tick(run.pos, run.block, DELAY);
         }
         self.update_neighbour_for_output_signal(run.pos, run.block);
@@ -116,14 +134,19 @@ impl Level {
             *remaining -= 1;
             chain.pos = chain.direction.relative(chain.pos);
             let state = self.block(chain.pos);
-            let Some(command) = self.command_block(chain.pos).filter(|_| state.block() == chain_block) else {
+            let Some(command) = self
+                .command_block(chain.pos)
+                .filter(|_| state.block() == chain_block)
+            else {
                 break;
             };
             if command.powered || command.auto {
                 if self.mark_condition_met(chain.pos) {
                     match self.begin_perform(chain.pos) {
                         Step::Finished(false) => break,
-                        Step::Finished(true) => self.update_neighbour_for_output_signal(chain.pos, state.block()),
+                        Step::Finished(true) => {
+                            self.update_neighbour_for_output_signal(chain.pos, state.block())
+                        }
                         Step::Started(request) => {
                             chain.resuming = Some(state);
                             return Some(*request);
@@ -136,7 +159,10 @@ impl Level {
             chain.direction = facing(state).unwrap_or(chain.direction);
         }
         if *remaining <= 0 {
-            log::warn(&format!("Command Block chain tried to execute more than {} steps!", self.command_blocks.rules.max_sequence.max(0)));
+            log::warn(&format!(
+                "Command Block chain tried to execute more than {} steps!",
+                self.command_blocks.rules.max_sequence.max(0)
+            ));
         }
         None
     }
@@ -167,7 +193,11 @@ impl Level {
         let updated = if replaced {
             outcome.output.is_some()
         } else {
-            self.command_block_mut(pos).is_some_and(|command| command.base.finish_perform(outcome.successes, outcome.output, game_time))
+            self.command_block_mut(pos).is_some_and(|command| {
+                command
+                    .base
+                    .finish_perform(outcome.successes, outcome.output, game_time)
+            })
         };
         if updated {
             self.send_block_updated(pos);

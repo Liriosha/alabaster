@@ -18,7 +18,8 @@ const POND: &[&str] = &[
     "tick freeze",
     "fill 22 -61 -3 26 -61 3 minecraft:water",
 ];
-const GROWER: &str = r#"summon tadpole 23.5 -61 0.5 {NoAI:1b,Age:23990,Rotation:[0f,0f],Tags:["grower"]}"#;
+const GROWER: &str =
+    r#"summon tadpole 23.5 -61 0.5 {NoAI:1b,Age:23990,Rotation:[0f,0f],Tags:["grower"]}"#;
 const SCHOOL: &[&str] = &[
     r#"summon tadpole 23.5 -61 -1.5 {NoAI:1b,Age:23999,AgeLocked:1b,Rotation:[0f,0f],Tags:["locked"]}"#,
     r#"summon tadpole 23.5 -61 2.5 {NoAI:1b,Rotation:[0f,0f],Tags:["fed"]}"#,
@@ -50,16 +51,32 @@ const GROWN: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "tadpoles", &[(OPERATOR, grow)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "tadpoles",
+        &[(OPERATOR, grow)],
+    )
 }
 
 fn tadpole_ids(session: &Session) -> Vec<i32> {
     let kind = type_id(TADPOLE);
-    session.transcript.spawned.iter().filter(|(_, spawned)| *spawned == kind).map(|(id, _)| *id).collect()
+    session
+        .transcript
+        .spawned
+        .iter()
+        .filter(|(_, spawned)| *spawned == kind)
+        .map(|(id, _)| *id)
+        .collect()
 }
 
 fn touch(target: i32) -> Vec<u8> {
-    play::interact(&play::InteractRequest { entity: target, hand: 0, location: [0.0, 0.1, 0.0], secondary: false })
+    play::interact(&play::InteractRequest {
+        entity: target,
+        hand: 0,
+        location: [0.0, 0.1, 0.0],
+        secondary: false,
+    })
 }
 
 fn grow(session: &mut Session) {
@@ -81,7 +98,11 @@ fn grow(session: &mut Session) {
     step_ticks_in_phase(session, summoned, GROW_TICKS);
     commands::run(session, &[DANDELION]);
     session.step("locks a tadpole's age", &[touch(gilded)], SETTLE);
-    session.step("can't lock it again while it sparkles", &[touch(gilded)], SETTLE);
+    session.step(
+        "can't lock it again while it sparkles",
+        &[touch(gilded)],
+        SETTLE,
+    );
     session.step("unlocks a locked tadpole", &[touch(locked)], SETTLE);
     commands::run(session, RECORDS);
     command_in_phase(session, summoned, OLD, SETTLE);

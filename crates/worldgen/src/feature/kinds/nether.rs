@@ -1,9 +1,9 @@
 use calcite_data::{BlockState, Direction};
 use calcite_random::RandomSource;
 
-use crate::feature::level::FeatureLevel;
 use crate::feature::blocks::{block, dist_manhattan, offset};
 use crate::feature::defs::{IntDef, NeighborSpreadDef, PatchySquareDef, PillarDef};
+use crate::feature::level::FeatureLevel;
 use crate::feature::placement::place as place_placed;
 
 const UPDATE_ALL: u32 = 3;
@@ -39,7 +39,12 @@ pub fn manhattan_ordered(reach: [i32; 3]) -> Vec<[i32; 3]> {
     positions
 }
 
-pub fn neighbor_spread<L: FeatureLevel>(def: &NeighborSpreadDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn neighbor_spread<L: FeatureLevel>(
+    def: &NeighborSpreadDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let state = def.block.state(region, random, origin);
     region.set_block(random, origin, state, UPDATE_CLIENTS);
     let attempts = def.attempts.sample(random);
@@ -53,7 +58,10 @@ pub fn neighbor_spread<L: FeatureLevel>(def: &NeighborSpreadDef, region: &mut L,
         }
         let mut neighbours = 0;
         for direction in Direction::ALL {
-            if def.accepted.contains(region.block(direction.relative(position))) {
+            if def
+                .accepted
+                .contains(region.block(direction.relative(position)))
+            {
                 neighbours += 1;
             }
             if neighbours > 1 {
@@ -68,9 +76,17 @@ pub fn neighbor_spread<L: FeatureLevel>(def: &NeighborSpreadDef, region: &mut L,
     true
 }
 
-pub fn pillar<L: FeatureLevel>(def: &PillarDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn pillar<L: FeatureLevel>(
+    def: &PillarDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let mut position = origin;
-    while def.can_replace.test(region, position) && random.next_float() < def.chance && !region.is_outside_build_height(position[1]) {
+    while def.can_replace.test(region, position)
+        && random.next_float() < def.chance
+        && !region.is_outside_build_height(position[1])
+    {
         let state = def.block.state(region, random, position);
         region.set_block(random, position, state, UPDATE_CLIENTS);
         position = def.direction.relative(position);
@@ -82,7 +98,12 @@ pub fn pillar<L: FeatureLevel>(def: &PillarDef, region: &mut L, random: &mut L::
     true
 }
 
-pub fn patchy_square<L: FeatureLevel>(def: &PatchySquareDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn patchy_square<L: FeatureLevel>(
+    def: &PatchySquareDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let size = def.size.sample(random);
     let bound = size * size + 1;
     for dx in -size..=size {
@@ -108,9 +129,20 @@ pub fn patchy_square<L: FeatureLevel>(def: &PatchySquareDef, region: &mut L, ran
     true
 }
 
-pub fn replace_blobs<L: FeatureLevel>(target: BlockState, state: BlockState, radius: &IntDef, region: &mut L, random: &mut L::Random, origin: [i32; 3]) -> bool {
+pub fn replace_blobs<L: FeatureLevel>(
+    target: BlockState,
+    state: BlockState,
+    radius: &IntDef,
+    region: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+) -> bool {
     let target = target.block();
-    let mut center = [origin[0], origin[1].clamp(region.min_y() + 1, region.max_y()), origin[2]];
+    let mut center = [
+        origin[0],
+        origin[1].clamp(region.min_y() + 1, region.max_y()),
+        origin[2],
+    ];
     loop {
         if center[1] <= region.min_y() + 1 {
             return false;
@@ -120,7 +152,11 @@ pub fn replace_blobs<L: FeatureLevel>(target: BlockState, state: BlockState, rad
         }
         center[1] -= 1;
     }
-    let reach = [radius.sample(random), radius.sample(random), radius.sample(random)];
+    let reach = [
+        radius.sample(random),
+        radius.sample(random),
+        radius.sample(random),
+    ];
     let maximum = reach[0].max(reach[1].max(reach[2]));
     let mut replaced = false;
     for [dx, dy, dz] in manhattan_ordered(reach) {
@@ -138,7 +174,11 @@ pub fn replace_blobs<L: FeatureLevel>(target: BlockState, state: BlockState, rad
 
 fn clear<L: FeatureLevel>(region: &L, contents: BlockState, position: [i32; 3]) -> bool {
     let state = region.block(position);
-    if state.block() == contents.block() || CANNOT_REPLACE.iter().any(|name| state.block() == block(name)) {
+    if state.block() == contents.block()
+        || CANNOT_REPLACE
+            .iter()
+            .any(|name| state.block() == block(name))
+    {
         return false;
     }
     Direction::ALL.iter().all(|&direction| {
@@ -158,8 +198,16 @@ pub fn delta<L: FeatureLevel>(
 ) -> bool {
     let mut placed = false;
     let spawn_rim = random.next_double() < 0.9;
-    let rim_x = if spawn_rim { rim_size.sample(random) } else { 0 };
-    let rim_z = if spawn_rim { rim_size.sample(random) } else { 0 };
+    let rim_x = if spawn_rim {
+        rim_size.sample(random)
+    } else {
+        0
+    };
+    let rim_z = if spawn_rim {
+        rim_size.sample(random)
+    } else {
+        0
+    };
     let has_rim = spawn_rim && rim_x != 0 && rim_z != 0;
     let radius_x = size.sample(random);
     let radius_z = size.sample(random);

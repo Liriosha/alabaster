@@ -1,4 +1,6 @@
-use calcite_data::entity_data_ids::{TAMABLE_ANIMAL_DATA_FLAGS_ID, TAMABLE_ANIMAL_DATA_OWNERUUID_ID};
+use calcite_data::entity_data_ids::{
+    TAMABLE_ANIMAL_DATA_FLAGS_ID, TAMABLE_ANIMAL_DATA_OWNERUUID_ID,
+};
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::play::EntityValue;
 
@@ -49,13 +51,20 @@ pub fn set_owner(data: &mut SynchedData, owner: Option<u128>) {
 }
 
 pub fn adopt(entity: &mut crate::game::entities::entity::Entity, owner: u128) {
-    if super::super::state(entity).and_then(|mob| mob.kind.pet()).is_some() {
+    if super::super::state(entity)
+        .and_then(|mob| mob.kind.pet())
+        .is_some()
+    {
         set_owner(&mut entity.data, Some(owner));
     }
 }
 
 pub fn taming_event(tamed: bool) -> u8 {
-    if tamed { TAMING_EVENT } else { FAILED_TAMING_EVENT }
+    if tamed {
+        TAMING_EVENT
+    } else {
+        FAILED_TAMING_EVENT
+    }
 }
 
 impl Pet {

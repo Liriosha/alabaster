@@ -22,7 +22,11 @@ pub struct Turns(u64);
 
 impl Turns {
     pub fn of(source: u32, receiver: u32) -> Turns {
-        Turns(if source == 0 || receiver == 0 { UNSETTLED } else { u64::from(source) << 32 | u64::from(receiver) })
+        Turns(if source == 0 || receiver == 0 {
+            UNSETTLED
+        } else {
+            u64::from(source) << 32 | u64::from(receiver)
+        })
     }
 }
 
@@ -42,19 +46,43 @@ impl Settled {
         &mut self.seats[rank]
     }
 
-    pub fn holds(&self, Pair { rank, receiver, turns }: Pair) -> bool {
-        turns.0 != UNSETTLED && rank < self.seats.len() && self.pairs[rank * self.receivers + receiver] == turns.0
+    pub fn holds(
+        &self,
+        Pair {
+            rank,
+            receiver,
+            turns,
+        }: Pair,
+    ) -> bool {
+        turns.0 != UNSETTLED
+            && rank < self.seats.len()
+            && self.pairs[rank * self.receivers + receiver] == turns.0
     }
 
-    pub fn note(&mut self, Pair { rank, receiver, turns }: Pair, link: Option<&Connection>, (source, sight): (&WaypointSource, &WaypointReceiver)) {
+    pub fn note(
+        &mut self,
+        Pair {
+            rank,
+            receiver,
+            turns,
+        }: Pair,
+        link: Option<&Connection>,
+        (source, sight): (&WaypointSource, &WaypointReceiver),
+    ) {
         if rank < self.seats.len() {
             let settles = turns.0 != UNSETTLED && Connection::settles(link, source, sight);
-            self.pairs[rank * self.receivers + receiver] = if settles { turns.0 } else { UNSETTLED };
+            self.pairs[rank * self.receivers + receiver] =
+                if settles { turns.0 } else { UNSETTLED };
         }
     }
 
     pub fn forget_receiver(&mut self, receiver: usize) {
-        for pair in self.pairs.iter_mut().skip(receiver).step_by(self.receivers.max(1)) {
+        for pair in self
+            .pairs
+            .iter_mut()
+            .skip(receiver)
+            .step_by(self.receivers.max(1))
+        {
             *pair = UNSETTLED;
         }
     }

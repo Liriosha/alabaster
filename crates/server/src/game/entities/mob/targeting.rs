@@ -20,7 +20,15 @@ const BRAIN_TARGETERS: [&str; 9] = [
 
 static BRAIN_TARGETER_KINDS: LazyLock<Vec<usize>> = LazyLock::new(|| {
     let types = calcite_data::entity_types();
-    BRAIN_TARGETERS.iter().map(|name| types.iter().position(|kind| kind.name == *name).expect("a vanilla entity type")).collect()
+    BRAIN_TARGETERS
+        .iter()
+        .map(|name| {
+            types
+                .iter()
+                .position(|kind| kind.name == *name)
+                .expect("a vanilla entity type")
+        })
+        .collect()
 });
 
 pub fn targets_from_brain(kind: usize) -> bool {
@@ -32,5 +40,8 @@ pub fn get_target(entity: &Entity) -> Option<i32> {
     if !targets_from_brain(entity.kind) {
         return mob.target;
     }
-    mob.thinker.as_deref().and_then(|thinker| thinker.mind.memories.get_copy(ATTACK_TARGET)).map(|EntityRef(id)| id)
+    mob.thinker
+        .as_deref()
+        .and_then(|thinker| thinker.mind.memories.get_copy(ATTACK_TARGET))
+        .map(|EntityRef(id)| id)
 }

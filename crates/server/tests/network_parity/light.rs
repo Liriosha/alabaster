@@ -58,7 +58,12 @@ const NEAR_CHANGES: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, relight), (LATECOMER, arrive)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, relight), (LATECOMER, arrive)],
+    )
 }
 
 fn relight(session: &mut Session) {
@@ -84,9 +89,15 @@ pub fn prepare_world(group: &str, world: &Path) {
         return;
     }
     for (x, z) in UNLIT_CHUNKS {
-        let path = dimension_folder(world, OVERWORLD).join("region").join(format!("r.{}.{}.mca", x >> 5, z >> 5));
-        let (mut region, _) = RegionFile::open(&path, Compression::Deflate).expect("the region file opens");
-        let bytes = region.read_chunk(x, z).expect("the chunk reads").expect("the chunk is saved");
+        let path = dimension_folder(world, OVERWORLD)
+            .join("region")
+            .join(format!("r.{}.{}.mca", x >> 5, z >> 5));
+        let (mut region, _) =
+            RegionFile::open(&path, Compression::Deflate).expect("the region file opens");
+        let bytes = region
+            .read_chunk(x, z)
+            .expect("the chunk reads")
+            .expect("the chunk is saved");
         let mut chunk = read_named(&bytes, &mut Accounter::unlimited()).expect("the chunk is NBT");
         chunk.remove("isLightOn");
         if let Some(Tag::List(sections)) = chunk.get_mut("sections") {

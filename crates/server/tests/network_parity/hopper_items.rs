@@ -32,12 +32,30 @@ const NEIGHBOURS: &[&str] = &[
 ];
 
 const DROPS: &[(&str, &str)] = &[
-    ("2 -60 2", r#"summon minecraft:item 2.5 -59.2 2.5 {Item:{id:"minecraft:apple",count:3},Motion:[0.0d,0.0d,0.0d],UUID:[I;5,5,5,1]}"#),
-    ("4 -60 2", r#"summon minecraft:item 4.5 -58.4 2.5 {Item:{id:"minecraft:apple",count:10},Motion:[0.0d,0.0d,0.0d],UUID:[I;5,5,5,2]}"#),
-    ("6 -60 2", r#"summon minecraft:item 6.5 -59.2 2.5 {Item:{id:"minecraft:apple",count:2},Motion:[0.0d,0.0d,0.0d],UUID:[I;5,5,5,3]}"#),
-    ("8 -60 2", r#"summon minecraft:item 8.5 -57.0 2.5 {Item:{id:"minecraft:egg",count:1},Motion:[0.0d,0.0d,0.0d],UUID:[I;5,5,5,4]}"#),
-    ("10 -60 2", r#"summon minecraft:item 10.5 -58.4 2.5 {Item:{id:"minecraft:apple",count:10},Motion:[0.0d,0.0d,0.0d],UUID:[I;5,5,5,7]}"#),
-    ("13 -60 2", r#"summon minecraft:item 13.5 -58.2 2.5 {Item:{id:"minecraft:apple",count:10},Motion:[0.0d,0.0d,0.0d],UUID:[I;5,5,5,8]}"#),
+    (
+        "2 -60 2",
+        r#"summon minecraft:item 2.5 -59.2 2.5 {Item:{id:"minecraft:apple",count:3},Motion:[0.0d,0.0d,0.0d],UUID:[I;5,5,5,1]}"#,
+    ),
+    (
+        "4 -60 2",
+        r#"summon minecraft:item 4.5 -58.4 2.5 {Item:{id:"minecraft:apple",count:10},Motion:[0.0d,0.0d,0.0d],UUID:[I;5,5,5,2]}"#,
+    ),
+    (
+        "6 -60 2",
+        r#"summon minecraft:item 6.5 -59.2 2.5 {Item:{id:"minecraft:apple",count:2},Motion:[0.0d,0.0d,0.0d],UUID:[I;5,5,5,3]}"#,
+    ),
+    (
+        "8 -60 2",
+        r#"summon minecraft:item 8.5 -57.0 2.5 {Item:{id:"minecraft:egg",count:1},Motion:[0.0d,0.0d,0.0d],UUID:[I;5,5,5,4]}"#,
+    ),
+    (
+        "10 -60 2",
+        r#"summon minecraft:item 10.5 -58.4 2.5 {Item:{id:"minecraft:apple",count:10},Motion:[0.0d,0.0d,0.0d],UUID:[I;5,5,5,7]}"#,
+    ),
+    (
+        "13 -60 2",
+        r#"summon minecraft:item 13.5 -58.2 2.5 {Item:{id:"minecraft:apple",count:10},Motion:[0.0d,0.0d,0.0d],UUID:[I;5,5,5,8]}"#,
+    ),
 ];
 
 const RECORD_FIRST: &[&str] = &[
@@ -92,7 +110,12 @@ fn settle_in_order(session: &mut Session) {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), "hopper_items", &[(OPERATOR, hoppers)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "hopper_items",
+        &[(OPERATOR, hoppers)],
+    )
 }
 
 fn run(session: &mut Session, command: &str) {
@@ -111,12 +134,26 @@ fn hoppers(session: &mut Session) {
     for (hopper, drop) in DROPS {
         commands::synced_command(session, drop, STEP);
         commands::step_ticks_on_sync(session, session.transcript.time_syncs + 1, FALL_TICKS);
-        run(session, &format!(r#"tellraw @s {{"nbt":"Items","block":"{hopper}"}}"#));
-        run(session, &format!(r#"tellraw @s {{"nbt":"Item","entity":"@e[type=item,limit=1,sort=nearest,x={hopper_x}.5,y=-60,z=2.5,distance=..3]"}}"#, hopper_x = hopper.split(' ').next().unwrap_or("0")));
+        run(
+            session,
+            &format!(r#"tellraw @s {{"nbt":"Items","block":"{hopper}"}}"#),
+        );
+        run(
+            session,
+            &format!(
+                r#"tellraw @s {{"nbt":"Item","entity":"@e[type=item,limit=1,sort=nearest,x={hopper_x}.5,y=-60,z=2.5,distance=..3]"}}"#,
+                hopper_x = hopper.split(' ').next().unwrap_or("0")
+            ),
+        );
     }
     run(session, r#"tellraw @s {"nbt":"Items","block":"8 -61 2"}"#);
     for index in 5..=6 {
-        run(session, &format!(r#"tellraw @s {{"nbt":"Item","entity":"@e[nbt={{UUID:[I;5,5,5,{index}]}},limit=1]"}}"#));
+        run(
+            session,
+            &format!(
+                r#"tellraw @s {{"nbt":"Item","entity":"@e[nbt={{UUID:[I;5,5,5,{index}]}},limit=1]"}}"#
+            ),
+        );
     }
     settle_in_order(session);
     run(session, "kill @e[type=item]");

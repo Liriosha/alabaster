@@ -15,7 +15,11 @@ pub struct FoundMap {
     pub target: [i32; 3],
 }
 
-pub fn exploration_map<R: LootRandom>(mut stack: ItemStack, request: ExplorationRequest<'_>, context: &mut LootContext<'_, R>) -> ItemStack {
+pub fn exploration_map<R: LootRandom>(
+    mut stack: ItemStack,
+    request: ExplorationRequest<'_>,
+    context: &mut LootContext<'_, R>,
+) -> ItemStack {
     if stack.is_empty() {
         return stack;
     }
@@ -28,8 +32,14 @@ pub fn exploration_map<R: LootRandom>(mut stack: ItemStack, request: Exploration
 }
 
 fn add_target_decoration(stack: &mut ItemStack, [x, _, z]: [i32; 3], decoration: &str) {
-    let kind = entry_id(DECORATION_TYPES, decoration).expect("the loot tables name known map decorations");
-    let entry = Value::Record(vec![Value::Reference(kind), Value::Double(f64::from(x)), Value::Double(f64::from(z)), Value::Float(TARGET_ROTATION)]);
+    let kind =
+        entry_id(DECORATION_TYPES, decoration).expect("the loot tables name known map decorations");
+    let entry = Value::Record(vec![
+        Value::Reference(kind),
+        Value::Double(f64::from(x)),
+        Value::Double(f64::from(z)),
+        Value::Float(TARGET_ROTATION),
+    ]);
     let key = Value::String(TARGET_KEY.to_owned());
     let mut entries = match stack.component(MAP_DECORATIONS) {
         Some(Value::Map(entries)) => entries.clone(),

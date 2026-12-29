@@ -3,7 +3,6 @@ use calcite_advancements::{AdvancementDefinition, AdvancementDisplay};
 use calcite_nbt::{Compound, Tag};
 use calcite_protocol::plain_text;
 
-
 use super::super::chat::{compound, display_name, text};
 use crate::game::scoreboard::Team;
 use crate::game::sounds::PlacedSound;
@@ -59,7 +58,10 @@ fn message(display: &AdvancementDisplay, player: &Profile, team: Option<&Team>) 
     let frame = FRAMES[usize::from(display.frame)].0;
     compound(vec![
         ("translate", text(&format!("chat.type.advancement.{frame}"))),
-        ("with", Tag::List(vec![display_name(player, team), decorated_name(display)])),
+        (
+            "with",
+            Tag::List(vec![display_name(player, team), decorated_name(display)]),
+        ),
     ])
 }
 
@@ -73,11 +75,22 @@ fn decorated_name(display: &AdvancementDisplay) -> Tag {
         Some(Tag::List(extra)) => extra,
         _ => Vec::new(),
     };
-    extra.extend([text("
-"), display.description.clone()]);
+    extra.extend([
+        text(
+            "
+",
+        ),
+        display.description.clone(),
+    ]);
     tooltip.insert("extra".to_owned(), Tag::List(extra));
     let mut title = copied(&display.title);
-    title.insert("hover_event".to_owned(), compound(vec![("action", text("show_text")), ("value", Tag::Compound(tooltip))]));
+    title.insert(
+        "hover_event".to_owned(),
+        compound(vec![
+            ("action", text("show_text")),
+            ("value", Tag::Compound(tooltip)),
+        ]),
+    );
     compound(vec![
         ("translate", text("chat.square_brackets")),
         ("with", Tag::List(vec![Tag::Compound(title)])),

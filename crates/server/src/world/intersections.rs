@@ -42,6 +42,11 @@ impl Level {
     }
 
     pub fn take_block_intersections(&self) -> Vec<(Pos, BlockIntersection)> {
-        self.intersections.0.borrow_mut().as_mut().map(std::mem::take).unwrap_or_default()
+        self.intersections
+            .0
+            .borrow_mut()
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
     }
 }

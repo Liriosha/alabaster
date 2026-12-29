@@ -95,7 +95,9 @@ impl BlockStateParser<'_, '_> {
                 if empty {
                     builder.suggest(CLOSE_PROPERTIES);
                 }
-                let total = self.state.map_or(0, |state| state.block().properties().count());
+                let total = self
+                    .state
+                    .map_or(0, |state| state.block().properties().count());
                 if empty && self.properties.len() < total {
                     builder.suggest(SEPARATOR);
                 }
@@ -114,7 +116,9 @@ impl BlockStateParser<'_, '_> {
     fn has_block_entity(&self) -> bool {
         match (self.state, &self.tag) {
             (Some(state), _) => state.has_block_entity(),
-            (None, Some(tag)) => tag_blocks(tag).any(|block| block.default_state().has_block_entity()),
+            (None, Some(tag)) => {
+                tag_blocks(tag).any(|block| block.default_state().has_block_entity())
+            }
             (None, None) => false,
         }
     }
@@ -150,7 +154,10 @@ impl BlockStateParser<'_, '_> {
                 if let Some(property) = block.property(key) {
                     suggest_values(builder, property);
                 }
-                more_properties = more_properties || block.properties().any(|property| !self.has_vague(property.name()));
+                more_properties = more_properties
+                    || block
+                        .properties()
+                        .any(|property| !self.has_vague(property.name()));
             }
         }
         if more_properties {

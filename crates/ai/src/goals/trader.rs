@@ -55,13 +55,20 @@ pub struct WanderToPositionGoal {
 
 impl WanderToPositionGoal {
     pub fn new(stop_distance: f64, speed_modifier: f64) -> WanderToPositionGoal {
-        WanderToPositionGoal { stop_distance, speed_modifier }
+        WanderToPositionGoal {
+            stop_distance,
+            speed_modifier,
+        }
     }
 }
 
 fn too_far(target: [i32; 3], position: [f64; 3], distance: f64) -> bool {
     let center = target.map(|axis| f64::from(axis) + BLOCK_CENTER);
-    crate::brain::vec::length_sqr([center[0] - position[0], center[1] - position[1], center[2] - position[2]]) >= distance * distance
+    crate::brain::vec::length_sqr([
+        center[0] - position[0],
+        center[1] - position[1],
+        center[2] - position[2],
+    ]) >= distance * distance
 }
 
 impl<C: WandererView> Goal<C> for WanderToPositionGoal {
@@ -71,7 +78,8 @@ impl<C: WandererView> Goal<C> for WanderToPositionGoal {
 
     fn can_use(&mut self, mob: &mut C) -> bool {
         let position = mob.body().position();
-        mob.wander_target().is_some_and(|target| too_far(target, position, self.stop_distance))
+        mob.wander_target()
+            .is_some_and(|target| too_far(target, position, self.stop_distance))
     }
 
     fn stop(&mut self, mob: &mut C) {
@@ -89,7 +97,11 @@ impl<C: WandererView> Goal<C> for WanderToPositionGoal {
         let position = mob.body().position();
         let corner = target.map(f64::from);
         let destination = if too_far(target, position, FAR_STEP) {
-            let direction = crate::brain::vec::normalize([corner[0] - position[0], corner[1] - position[1], corner[2] - position[2]]);
+            let direction = crate::brain::vec::normalize([
+                corner[0] - position[0],
+                corner[1] - position[1],
+                corner[2] - position[2],
+            ]);
             [0, 1, 2].map(|axis| direction[axis] * FAR_STEP + position[axis])
         } else {
             corner

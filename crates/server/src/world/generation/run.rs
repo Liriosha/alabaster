@@ -1,15 +1,15 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
-use calcite_world::Chunk;
 use calcite_structures::{References, StructureStart};
+use calcite_world::Chunk;
 use calcite_worldgen::retrogen::{UPGRADE_HEIGHT, UPGRADE_MIN_Y};
 use calcite_worldgen::{CachedBiomes, ProtoChunk};
 
 use super::noise_source::{SharedNoise, noise_grid};
-use super::{Generator, OriginalMobs, WorldgenEntities, flat};
 use super::source::{Source, kept_chunks};
 use super::worldgen::Worldgen;
+use super::{Generator, OriginalMobs, WorldgenEntities, flat};
 use crate::world::chunk_map::{ChunkPos, ChunkStatus, Step};
 use crate::world::light::{LightBlocks, LightChange, sky_light_sources};
 use crate::world::proto::Proto;
@@ -27,15 +27,28 @@ impl Level {
         std::mem::take(&mut self.worldgen_entities)
     }
 
-    pub(in crate::world) fn run_step(&mut self, index: usize, step: Step, mobs: OriginalMobs) -> Ran {
-        let Step { pos, status, loading } = step;
+    pub(in crate::world) fn run_step(
+        &mut self,
+        index: usize,
+        step: Step,
+        mobs: OriginalMobs,
+    ) -> Ran {
+        let Step {
+            pos,
+            status,
+            loading,
+        } = step;
         if loading && status != ChunkStatus::Full {
             self.run_loading_step(pos, status);
             return Ran::Done;
         }
         match status {
             ChunkStatus::Spawn => {
-                if !self.protos.get(&pos).is_some_and(|proto| proto.is_upgrading()) {
+                if !self
+                    .protos
+                    .get(&pos)
+                    .is_some_and(|proto| proto.is_upgrading())
+                {
                     self.spawn_original_mobs(pos, mobs);
                 }
                 self.set_status(pos, status);
@@ -69,13 +82,19 @@ impl Level {
             _ => {}
         }
         let job = match &self.generator {
-            Generator::Flat(worldgen) | Generator::Debug(worldgen) if matches!(status, ChunkStatus::NoiseBiomes | ChunkStatus::Terrain) => {
+            Generator::Flat(worldgen) | Generator::Debug(worldgen)
+                if matches!(status, ChunkStatus::NoiseBiomes | ChunkStatus::Terrain) =>
+            {
                 let worldgen = Arc::clone(worldgen);
                 self.settle(pos);
                 if let Some(proto) = self.protos.get_mut(&pos) {
                     match (status, worldgen.flat_terrain(), worldgen.fixed_biome()) {
-                        (ChunkStatus::NoiseBiomes, _, Some(biome)) => proto.fill_noise_biomes(u32::from(biome)),
-                        (ChunkStatus::Terrain, Some(terrain), _) => flat::build_terrain(terrain, proto),
+                        (ChunkStatus::NoiseBiomes, _, Some(biome)) => {
+                            proto.fill_noise_biomes(u32::from(biome))
+                        }
+                        (ChunkStatus::Terrain, Some(terrain), _) => {
+                            flat::build_terrain(terrain, proto)
+                        }
                         _ => {}
                     }
                 }
@@ -96,10 +115,17 @@ impl Level {
         }
     }
 
-    pub(in crate::world) fn finish_generated(&mut self, Generated { step, output, .. }: Generated) -> bool {
+    pub(in crate::world) fn finish_generated(
+        &mut self,
+        Generated { step, output, .. }: Generated,
+    ) -> bool {
         match output {
             Output::Starts(mut starts) => {
-                if self.protos.get(&step.pos).is_some_and(|proto| proto.is_upgrading()) {
+                if self
+                    .protos
+                    .get(&step.pos)
+                    .is_some_and(|proto| proto.is_upgrading())
+                {
                     starts.retain(fits_upgrade);
                     self.structures.merge_starts(step.pos, starts);
                 } else {
@@ -144,7 +170,11 @@ impl Level {
                     proto.unsaved = true;
                     self.protos.insert(pos, proto);
                     match changed {
-                        Some(LightChange { edits, sources, blocks }) => self.light_returned(pos, edits, *sources, blocks),
+                        Some(LightChange {
+                            edits,
+                            sources,
+                            blocks,
+                        }) => self.light_returned(pos, edits, *sources, blocks),
                         None => self.light_untouched(pos),
                     }
                 }
@@ -171,10 +201,19 @@ impl Level {
         let Step { pos, status, .. } = step;
         match status {
             ChunkStatus::StructureStarts if noise.generates_structures() => {
-                let existing: Vec<usize> = self.structures.valid_references(pos).into_iter().map(|(structure, _)| structure).collect();
+                let existing: Vec<usize> = self
+                    .structures
+                    .valid_references(pos)
+                    .into_iter()
+                    .map(|(structure, _)| structure)
+                    .collect();
                 Some(Box::new(move || {
                     let starts = noise.create_structures(level, [pos.0, pos.1], &existing);
-                    Generated { level, step, output: Output::Starts(starts) }
+                    Generated {
+                        level,
+                        step,
+                        output: Output::Starts(starts),
+                    }
                 }))
             }
             ChunkStatus::NoiseBiomes => {
@@ -183,12 +222,17 @@ impl Level {
                 Some(Box::new(move || {
                     let mut draft = source.into_draft();
                     noise.create_noise_biomes(level, &mut draft.raw, blender.as_deref());
-                    Generated { level, step, output: Output::Chunks(vec![(pos, Returned::Draft(Box::new(draft)))]) }
+                    Generated {
+                        level,
+                        step,
+                        output: Output::Chunks(vec![(pos, Returned::Draft(Box::new(draft)))]),
+                    }
                 }))
             }
             ChunkStatus::Biomes => {
                 let around = self.noise_around(pos);
-                let (min_section_y, section_count) = (self.min_y() >> 4, self.dimension_type.section_count());
+                let (min_section_y, section_count) =
+                    (self.min_y() >> 4, self.dimension_type.section_count());
                 let source = self.take_source(pos)?;
                 Some(Box::new(move || {
                     let grid = noise_grid(pos, min_section_y, section_count, &around);
@@ -196,7 +240,11 @@ impl Level {
                     let cached = CachedBiomes::new(grid, noise.zoom_seed());
                     draft.raw.fill_biomes(|min, _| cached.fill_section(min));
                     draft.raw.set_status(calcite_worldgen::ChunkStatus::Biomes);
-                    Generated { level, step, output: Output::Chunks(vec![(pos, Returned::Draft(Box::new(draft)))]) }
+                    Generated {
+                        level,
+                        step,
+                        output: Output::Chunks(vec![(pos, Returned::Draft(Box::new(draft)))]),
+                    }
                 }))
             }
             ChunkStatus::Terrain => {
@@ -208,18 +256,30 @@ impl Level {
                     let mut draft = source.into_draft();
                     let beardifier = starts.beardifier(pos, &references);
                     noise.build_terrain(level, (&beardifier, blender.as_deref()), &mut draft.raw);
-                    Generated { level, step, output: Output::Chunks(vec![(pos, Returned::Draft(Box::new(draft)))]) }
+                    Generated {
+                        level,
+                        step,
+                        output: Output::Chunks(vec![(pos, Returned::Draft(Box::new(draft)))]),
+                    }
                 }))
             }
             ChunkStatus::Features => {
                 self.drop_noise_biomes(pos);
-                if noise.decorates_nothing() && self.structures.references(pos).is_none_or(References::is_empty) {
+                if noise.decorates_nothing()
+                    && self
+                        .structures
+                        .references(pos)
+                        .is_none_or(References::is_empty)
+                {
                     return None;
                 }
                 noise.begin_decorating();
                 let taken: Vec<(ChunkPos, Source, bool)> = neighbours(pos)
                     .into_iter()
-                    .filter_map(|other| self.region_source(other).map(|(source, kept)| (other, source, kept)))
+                    .filter_map(|other| {
+                        self.region_source(other)
+                            .map(|(source, kept)| (other, source, kept))
+                    })
                     .collect();
                 if taken.len() != 9 {
                     for (other, source, kept) in taken {
@@ -240,35 +300,68 @@ impl Level {
                 let references = self.structures.references(pos).cloned().unwrap_or_default();
                 let light = self.region_light(pos);
                 let conditions = self.placing_conditions();
-                let resting: Vec<ChunkPos> = neighbours(pos).into_iter().filter(|&other| self.chunk_map.rests_after(other, step)).collect();
+                let resting: Vec<ChunkPos> = neighbours(pos)
+                    .into_iter()
+                    .filter(|&other| self.chunk_map.rests_after(other, step))
+                    .collect();
                 Some(Box::new(move || {
-                    let (mut meta, mut raws): (Vec<(ChunkPos, Proto, bool)>, Vec<ProtoChunk>) = taken
-                        .into_iter()
-                        .map(|(other, source, kept)| {
-                            let draft = source.into_draft();
-                            ((other, draft.proto, kept), draft.raw)
-                        })
-                        .unzip();
-                    let decorated = catch_unwind(AssertUnwindSafe(|| noise.decorate(level, &mut raws, (references, &light), &mut starts, conditions)));
+                    let (mut meta, mut raws): (Vec<(ChunkPos, Proto, bool)>, Vec<ProtoChunk>) =
+                        taken
+                            .into_iter()
+                            .map(|(other, source, kept)| {
+                                let draft = source.into_draft();
+                                ((other, draft.proto, kept), draft.raw)
+                            })
+                            .unzip();
+                    let decorated = catch_unwind(AssertUnwindSafe(|| {
+                        noise.decorate(
+                            level,
+                            &mut raws,
+                            (references, &light),
+                            &mut starts,
+                            conditions,
+                        )
+                    }));
                     let spawned = match decorated {
                         Ok(spawned) => spawned,
                         Err(panic) => {
                             let chunks = kept_chunks(meta, raws, &resting);
-                            return Generated { level, step, output: Output::Abandoned(chunks, Some(panic)) };
+                            return Generated {
+                                level,
+                                step,
+                                output: Output::Abandoned(chunks, Some(panic)),
+                            };
                         }
                     };
-                    let featured: Vec<([f64; 3], _)> = raws.iter_mut().flat_map(ProtoChunk::take_entities).map(|entity| (entity.position, entity.tag())).collect();
-                    let poi_changes = raws.iter_mut().flat_map(ProtoChunk::take_poi_changes).collect();
+                    let featured: Vec<([f64; 3], _)> = raws
+                        .iter_mut()
+                        .flat_map(ProtoChunk::take_entities)
+                        .map(|entity| (entity.position, entity.tag()))
+                        .collect();
+                    let poi_changes = raws
+                        .iter_mut()
+                        .flat_map(ProtoChunk::take_poi_changes)
+                        .collect();
                     let mut created = 0;
-                    for (position, tag) in spawned.into_iter().map(|entity| (entity.position, entity.tag)).chain(featured) {
+                    for (position, tag) in spawned
+                        .into_iter()
+                        .map(|entity| (entity.position, entity.tag))
+                        .chain(featured)
+                    {
                         created += crate::game::entities::ids_taken(&tag);
                         let chunk = entity_chunk(position);
-                        if let Some((_, proto, true)) = meta.iter_mut().find(|(other, _, _)| *other == chunk) {
+                        if let Some((_, proto, true)) =
+                            meta.iter_mut().find(|(other, _, _)| *other == chunk)
+                        {
                             proto.add_entity(tag);
                         }
                     }
                     let chunks = kept_chunks(meta, raws, &resting);
-                    Generated { level, step, output: Output::Decorated(chunks, created, poi_changes) }
+                    Generated {
+                        level,
+                        step,
+                        output: Output::Decorated(chunks, created, poi_changes),
+                    }
                 }))
             }
             ChunkStatus::InitializeLight => {
@@ -277,7 +370,11 @@ impl Level {
                     let proto = source.into_proto();
                     let sources = sky_light_sources(&proto.chunk);
                     let blocks = LightBlocks::from_chunk(&proto.chunk);
-                    Generated { level, step, output: Output::Proto(Box::new(proto), Box::new(sources), blocks) }
+                    Generated {
+                        level,
+                        step,
+                        output: Output::Proto(Box::new(proto), Box::new(sources), blocks),
+                    }
                 }))
             }
             _ => None,
@@ -312,7 +409,10 @@ impl Level {
     }
 
     pub(in crate::world) fn persisted_status(&self, pos: ChunkPos) -> Option<ChunkStatus> {
-        self.drafts.get(&pos).map(|draft| draft.proto.status).or_else(|| self.protos.get(&pos).map(|proto| proto.status))
+        self.drafts
+            .get(&pos)
+            .map(|draft| draft.proto.status)
+            .or_else(|| self.protos.get(&pos).map(|proto| proto.status))
     }
 
     fn take_source(&mut self, pos: ChunkPos) -> Option<Source> {
@@ -345,7 +445,10 @@ impl Level {
             return Some((Source::Proto(proto), true));
         }
         let Slot { chunk, .. } = self.chunks.get(&pos)?;
-        Some((Source::Proto(Box::new(Proto::from_full(Chunk::clone(chunk)))), false))
+        Some((
+            Source::Proto(Box::new(Proto::from_full(Chunk::clone(chunk)))),
+            false,
+        ))
     }
 
     pub(in crate::world) fn settle(&mut self, pos: ChunkPos) {
@@ -371,7 +474,8 @@ mod lending;
 
 fn fits_upgrade(start: &StructureStart) -> bool {
     let bounds = start.bounding_box();
-    !start.is_valid() || (bounds.min_y >= UPGRADE_MIN_Y && bounds.max_y < UPGRADE_MIN_Y + UPGRADE_HEIGHT)
+    !start.is_valid()
+        || (bounds.min_y >= UPGRADE_MIN_Y && bounds.max_y < UPGRADE_MIN_Y + UPGRADE_HEIGHT)
 }
 
 fn entity_chunk([x, _, z]: [f64; 3]) -> ChunkPos {

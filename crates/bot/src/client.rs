@@ -48,7 +48,10 @@ impl Client {
 
     pub fn finish_login(&mut self, finished: &[u8]) -> io::Result<()> {
         self.send(&login::login_acknowledged())?;
-        if finished.last().is_some_and(|options| options & login::COMPRESSION != 0) {
+        if finished
+            .last()
+            .is_some_and(|options| options & login::COMPRESSION != 0)
+        {
             self.threshold = self.requested_threshold;
         }
         Ok(())

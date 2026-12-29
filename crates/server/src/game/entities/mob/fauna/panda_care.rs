@@ -16,7 +16,11 @@ const LOVE_EVENT: u8 = 18;
 const GOLDEN_DANDELION: &str = "minecraft:golden_dandelion";
 
 fn fed(effects: Vec<Effect>) -> Interacted {
-    Interacted { swing: Some(Swing::Server), held: Held::Used, effects }
+    Interacted {
+        swing: Some(Swing::Server),
+        held: Held::Used,
+        effects,
+    }
 }
 
 pub fn panda_interact(entity: &mut Entity, player: &Interactor) -> Interacted {
@@ -25,7 +29,11 @@ pub fn panda_interact(entity: &mut Entity, player: &Interactor) -> Interacted {
     }
     if panda::has(&entity.data, PANDA_ON_BACK) {
         panda::set_flag(&mut entity.data, PANDA_ON_BACK, false);
-        return Interacted { swing: Some(Swing::Predicted), held: Held::Kept, effects: Vec::new() };
+        return Interacted {
+            swing: Some(Swing::Predicted),
+            held: Held::Kept,
+            effects: Vec::new(),
+        };
     }
     let held = player.held;
     let baby = state(entity).is_some_and(|mob| mob.baby());
@@ -36,7 +44,9 @@ pub fn panda_interact(entity: &mut Entity, player: &Interactor) -> Interacted {
         return Interacted::pass();
     }
     let mob = mob_mut(&mut entity.behavior);
-    if player.targeting && let MobKind::Fauna(Fauna::Panda(panda)) = &mut mob.kind {
+    if player.targeting
+        && let MobKind::Fauna(Fauna::Panda(panda)) = &mut mob.kind
+    {
         panda.mind.got_bamboo = true;
     }
     let Some(animal) = mob.kind.animal_mut() else {
@@ -55,7 +65,9 @@ pub fn panda_interact(entity: &mut Entity, player: &Interactor) -> Interacted {
     if age == 0 && animal.in_love <= 0 {
         animal.in_love = LOVE_TICKS;
         animal.love_cause = Some(player.uuid);
-        return fed(vec![Effect::ToTrackers(play::entity_event(entity.id, LOVE_EVENT))]);
+        return fed(vec![Effect::ToTrackers(play::entity_event(
+            entity.id, LOVE_EVENT,
+        ))]);
     }
     if panda::has(&entity.data, PANDA_SITTING) || entity.in_water() {
         return Interacted::pass();
@@ -66,10 +78,18 @@ pub fn panda_interact(entity: &mut Entity, player: &Interactor) -> Interacted {
     panda::set_flag(&mut entity.data, PANDA_SITTING, true);
     panda::set_eating(&mut entity.data, true);
     let mut effects = Vec::new();
-    let current = state(entity).and_then(|mob| mob.equipment.get(EquipmentSlot::MainHand)).filter(|stack| !stack.is_empty()).cloned();
+    let current = state(entity)
+        .and_then(|mob| mob.equipment.get(EquipmentSlot::MainHand))
+        .filter(|stack| !stack.is_empty())
+        .cloned();
     if let Some(current) = current.filter(|_| !player.infinite) {
         effects.push(Effect::Drop(current));
     }
-    set_item_slot(entity, EquipmentSlot::MainHand, Some(ItemStack::new(held.item, 1, Patch::default())), &mut effects);
+    set_item_slot(
+        entity,
+        EquipmentSlot::MainHand,
+        Some(ItemStack::new(held.item, 1, Patch::default())),
+        &mut effects,
+    );
     fed(effects)
 }

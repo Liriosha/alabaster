@@ -7,7 +7,13 @@ pub fn set_large_feature_seed(random: &mut LegacyRandom, seed: i64, [x, z]: [i32
     random.set_seed(i64::from(x).wrapping_mul(x_scale) ^ i64::from(z).wrapping_mul(z_scale) ^ seed);
 }
 
-pub fn set_large_feature_with_salt(random: &mut LegacyRandom, seed: i64, x: i32, z: i32, salt: i32) {
+pub fn set_large_feature_with_salt(
+    random: &mut LegacyRandom,
+    seed: i64,
+    x: i32,
+    z: i32,
+    salt: i32,
+) {
     let value = i64::from(x)
         .wrapping_mul(341_873_128_712)
         .wrapping_add(i64::from(z).wrapping_mul(132_897_987_541))

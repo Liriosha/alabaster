@@ -30,7 +30,11 @@ pub(crate) struct Civil {
 
 impl Civil {
     pub fn year_of_era(&self) -> i64 {
-        if self.year <= 0 { 1 - self.year } else { self.year }
+        if self.year <= 0 {
+            1 - self.year
+        } else {
+            self.year
+        }
     }
 }
 
@@ -46,12 +50,18 @@ pub(crate) fn wall_millis(fields: &Fields) -> i64 {
         fixed_date -= 1;
     }
     let fixed_date = calendar_fixed_date(fields, fixed_date);
-    (fixed_date - EPOCH_FIXED_DATE).wrapping_mul(MILLIS_PER_DAY).wrapping_add(time_of_day)
+    (fixed_date - EPOCH_FIXED_DATE)
+        .wrapping_mul(MILLIS_PER_DAY)
+        .wrapping_add(time_of_day)
 }
 
 pub(crate) fn civil(millis: i64, offset: i64) -> Civil {
     let (fixed, of_day) = local_day(millis, offset);
-    let (year, month, day) = if fixed >= GREGORIAN_CUTOVER_FIXED_DATE { gregorian_date(fixed) } else { julian_date(fixed) };
+    let (year, month, day) = if fixed >= GREGORIAN_CUTOVER_FIXED_DATE {
+        gregorian_date(fixed)
+    } else {
+        julian_date(fixed)
+    };
     time_of(year, month, day, of_day)
 }
 
@@ -63,7 +73,9 @@ pub(crate) fn proleptic_civil(seconds: i64) -> Civil {
 
 fn local_day(millis: i64, offset: i64) -> (i64, i64) {
     let of_day = millis.rem_euclid(MILLIS_PER_DAY) + offset.rem_euclid(MILLIS_PER_DAY);
-    let days = millis.div_euclid(MILLIS_PER_DAY) + offset.div_euclid(MILLIS_PER_DAY) + of_day.div_euclid(MILLIS_PER_DAY);
+    let days = millis.div_euclid(MILLIS_PER_DAY)
+        + offset.div_euclid(MILLIS_PER_DAY)
+        + of_day.div_euclid(MILLIS_PER_DAY);
     (days + EPOCH_FIXED_DATE, of_day.rem_euclid(MILLIS_PER_DAY))
 }
 
@@ -80,7 +92,10 @@ fn time_of(year: i64, month: i64, day: i64, of_day: i64) -> Civil {
 
 fn gregorian_date(fixed: i64) -> (i64, i64, i64) {
     let before = fixed - 1;
-    let (centuries4, rest) = (before.div_euclid(DAYS_IN_400_YEARS), before.rem_euclid(DAYS_IN_400_YEARS));
+    let (centuries4, rest) = (
+        before.div_euclid(DAYS_IN_400_YEARS),
+        before.rem_euclid(DAYS_IN_400_YEARS),
+    );
     let (centuries, rest) = (rest / DAYS_IN_100_YEARS, rest % DAYS_IN_100_YEARS);
     let (olympiads, rest) = (rest / DAYS_IN_4_YEARS, rest % DAYS_IN_4_YEARS);
     let years = rest / DAYS_IN_YEAR;
@@ -96,7 +111,12 @@ fn julian_date(fixed: i64) -> (i64, i64, i64) {
     month_and_day(year, fixed, julian_first_of_month, julian_leap)
 }
 
-fn month_and_day(year: i64, fixed: i64, first_of_month: fn(i64, i64) -> i64, leap: fn(i64) -> bool) -> (i64, i64, i64) {
+fn month_and_day(
+    year: i64,
+    fixed: i64,
+    first_of_month: fn(i64, i64) -> i64,
+    leap: fn(i64) -> bool,
+) -> (i64, i64, i64) {
     let prior = fixed - first_of_month(year, 1);
     let correction = if fixed < first_of_month(year, 3) {
         0
@@ -130,7 +150,11 @@ fn calendar_fixed_date(fields: &Fields, days: i64) -> i64 {
 }
 
 fn cutover_choice(gregorian: i64, julian: i64) -> i64 {
-    if gregorian >= GREGORIAN_CUTOVER_FIXED_DATE { gregorian } else { julian }
+    if gregorian >= GREGORIAN_CUTOVER_FIXED_DATE {
+        gregorian
+    } else {
+        julian
+    }
 }
 
 fn month_fixed_date(fields: &Fields, first_of_month: fn(i64, i64) -> i64) -> i64 {
@@ -156,7 +180,9 @@ fn julian_leap(year: i64) -> bool {
 
 fn gregorian_first_of_month(year: i64, month: i64) -> i64 {
     let previous = year - 1;
-    let mut days = 1 + 365 * previous + previous.div_euclid(4) - previous.div_euclid(100) + previous.div_euclid(400) + (367 * month - 362).div_euclid(12);
+    let mut days = 1 + 365 * previous + previous.div_euclid(4) - previous.div_euclid(100)
+        + previous.div_euclid(400)
+        + (367 * month - 362).div_euclid(12);
     if month > FEBRUARY {
         days -= if gregorian_leap(year) { 1 } else { 2 };
     }
@@ -164,7 +190,11 @@ fn gregorian_first_of_month(year: i64, month: i64) -> i64 {
 }
 
 fn julian_first_of_month(year: i64, month: i64) -> i64 {
-    let mut days = JULIAN_EPOCH - 1 + 365 * (year - 1) + 1 + (year - 1).div_euclid(4) + (367 * month - 362).div_euclid(12);
+    let mut days = JULIAN_EPOCH - 1
+        + 365 * (year - 1)
+        + 1
+        + (year - 1).div_euclid(4)
+        + (367 * month - 362).div_euclid(12);
     if month > FEBRUARY {
         days -= if julian_leap(year) { 1 } else { 2 };
     }

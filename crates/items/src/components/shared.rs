@@ -1,8 +1,8 @@
 use crate::custom::Color;
 use crate::schema::{
-    Case, Check, DispatchKey, EnumWire, IntWire, Preset, Schema, StringRule, checked_float, checked_int,
-    defaulted, fallback, inline, int_range, lenient, list, list_up_to, optional, reference,
-    required, string,
+    Case, Check, DispatchKey, EnumWire, IntWire, Preset, Schema, StringRule, checked_float,
+    checked_int, defaulted, fallback, inline, int_range, lenient, list, list_up_to, optional,
+    reference, required, string,
 };
 use crate::value::{Patch, Value};
 
@@ -54,36 +54,42 @@ pub static BLOCK_POS: Schema = Schema::Ints {
     packed: true,
 };
 
-pub static DYE_COLOR: Schema = Schema::Enum(&[
-    ("white", 0),
-    ("orange", 1),
-    ("magenta", 2),
-    ("light_blue", 3),
-    ("yellow", 4),
-    ("lime", 5),
-    ("pink", 6),
-    ("gray", 7),
-    ("light_gray", 8),
-    ("cyan", 9),
-    ("purple", 10),
-    ("blue", 11),
-    ("brown", 12),
-    ("green", 13),
-    ("red", 14),
-    ("black", 15),
-], EnumWire::Zero);
+pub static DYE_COLOR: Schema = Schema::Enum(
+    &[
+        ("white", 0),
+        ("orange", 1),
+        ("magenta", 2),
+        ("light_blue", 3),
+        ("yellow", 4),
+        ("lime", 5),
+        ("pink", 6),
+        ("gray", 7),
+        ("light_gray", 8),
+        ("cyan", 9),
+        ("purple", 10),
+        ("blue", 11),
+        ("brown", 12),
+        ("green", 13),
+        ("red", 14),
+        ("black", 15),
+    ],
+    EnumWire::Zero,
+);
 pub const BLACK: u16 = 15;
 
-pub static EQUIPMENT_SLOT: Schema = Schema::Enum(&[
-    ("mainhand", 0),
-    ("feet", 1),
-    ("legs", 2),
-    ("chest", 3),
-    ("head", 4),
-    ("offhand", 5),
-    ("body", 6),
-    ("saddle", 7),
-], EnumWire::Zero);
+pub static EQUIPMENT_SLOT: Schema = Schema::Enum(
+    &[
+        ("mainhand", 0),
+        ("feet", 1),
+        ("legs", 2),
+        ("chest", 3),
+        ("head", 4),
+        ("offhand", 5),
+        ("body", 6),
+        ("saddle", 7),
+    ],
+    EnumWire::Zero,
+);
 
 pub static SOUND_EVENT: Schema = Schema::Holder {
     registry: "minecraft:sound_event",

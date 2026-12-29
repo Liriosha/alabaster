@@ -15,9 +15,9 @@ mod waypoints;
 
 use std::sync::Arc;
 
-use calcite_world::pos_hash::PosMap;
 use calcite_java::mth::floor;
 use calcite_protocol::play;
+use calcite_world::pos_hash::PosMap;
 
 use super::component::PLAYER_ENTITY;
 use super::entities::{Entities, Entity, NO_SLOT};
@@ -25,9 +25,9 @@ use super::play::{Grounds, Leaver, PlayListener, Scores};
 use super::{Game, Listener, Peer, send};
 use crate::messages::{Command, ConnectionId};
 use entity::{Audience, Pace, Synced};
+use lookout::Lens;
 pub use parcels::Parcels;
 use roster::{Roster, Row, Tracked};
-use lookout::Lens;
 use waypoints::Waypoints;
 
 pub(in crate::game) use waypoints::Transmitter;
@@ -49,7 +49,11 @@ impl Sightlines {
         let player_type = calcite_data::registry(ENTITY_TYPES)
             .and_then(|registry| registry.id_of(PLAYER_ENTITY))
             .expect("vanilla registers the player entity type");
-        Sightlines { roster: Roster::default(), waypoints: Waypoints::default(), player_type: player_type as i32 }
+        Sightlines {
+            roster: Roster::default(),
+            waypoints: Waypoints::default(),
+            player_type: player_type as i32,
+        }
     }
 
     pub fn trackers(&self, id: i32) -> &[ConnectionId] {
@@ -57,16 +61,29 @@ impl Sightlines {
     }
 
     pub fn untrack(&mut self, id: i32) -> Vec<ConnectionId> {
-        self.roster.untrack(id).map(|tracked| tracked.seen_by).unwrap_or_default()
+        self.roster
+            .untrack(id)
+            .map(|tracked| tracked.seen_by)
+            .unwrap_or_default()
     }
 
     pub fn unpairing(&self, id: i32) -> Vec<Vec<u8>> {
-        unpairing(id, self.roster.get(id).and_then(|tracked| tracked.boss_bar.as_deref()))
+        unpairing(
+            id,
+            self.roster
+                .get(id)
+                .and_then(|tracked| tracked.boss_bar.as_deref()),
+        )
     }
 }
 
 fn unpairing(id: i32, boss_bar: Option<&u128>) -> Vec<Vec<u8>> {
-    boss_bar.copied().map(play::remove_boss_bar).into_iter().chain([play::remove_entities(&[id])]).collect()
+    boss_bar
+        .copied()
+        .map(play::remove_boss_bar)
+        .into_iter()
+        .chain([play::remove_entities(&[id])])
+        .collect()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -93,7 +110,10 @@ impl Game {
         let range = self.shared.settings.tracking.player_range_chunks * BLOCKS_PER_CHUNK;
         self.entities[level].add_player(live.id, id, live.position);
         let roster = &mut self.sights[level].roster;
-        roster.track(Row::new(live.id, Owner::Player(id), NO_SLOT, range, live.position), tracked);
+        roster.track(
+            Row::new(live.id, Owner::Player(id), NO_SLOT, range, live.position),
+            tracked,
+        );
         roster.viewers.find_or_add(id);
         for viewer in self.level_players(level) {
             self.look_at(level, live.id, viewer);
@@ -105,14 +125,21 @@ impl Game {
             }
         }
         self.sights[level].roster.give_back(order);
-        let Some((transmit_range, receive_range)) = self.player(id).map(|player| (player.transmit_range(), player.receive_range())) else {
+        let Some((transmit_range, receive_range)) = self
+            .player(id)
+            .map(|player| (player.transmit_range(), player.receive_range()))
+        else {
             return;
         };
         if receive_range > 0.0 {
-            self.with_waypoints(level, Lens::Current, |waypoints, lookout| waypoints.add_player(lookout, id));
+            self.with_waypoints(level, Lens::Current, |waypoints, lookout| {
+                waypoints.add_player(lookout, id)
+            });
         }
         if transmit_range > 0.0 {
-            self.with_waypoints(level, Lens::Current, |waypoints, lookout| waypoints.track_waypoint(lookout, Transmitter::Player(id)));
+            self.with_waypoints(level, Lens::Current, |waypoints, lookout| {
+                waypoints.track_waypoint(lookout, Transmitter::Player(id))
+            });
         }
     }
 
@@ -131,7 +158,10 @@ impl Game {
     pub(super) fn stop_tracking(&mut self, id: ConnectionId, player: &PlayListener) {
         let living = crate::game::entities::mob::player_living(&self.player_glimpse(player));
         self.entities[player.level_index()].depart_player(player.entity_id(), living);
-        let leaver = player.leaver(&self.scoreboard, &self.shared.settings.tracking.waypoint_style);
+        let leaver = player.leaver(
+            &self.scoreboard,
+            &self.shared.settings.tracking.waypoint_style,
+        );
         self.untrack(id, player.level_index(), player.entity_id(), leaver);
     }
 
@@ -156,9 +186,13 @@ impl Game {
     }
 
     pub(super) fn leave_waypoints(&mut self, id: ConnectionId, level: usize, leaver: Leaver) {
-        self.with_waypoints(level, Lens::Leaving(Transmitter::Player(id), leaver), |waypoints, lookout| {
-            waypoints.remove_player(lookout, id);
-        });
+        self.with_waypoints(
+            level,
+            Lens::Leaving(Transmitter::Player(id), leaver),
+            |waypoints, lookout| {
+                waypoints.remove_player(lookout, id);
+            },
+        );
     }
 
     pub(super) fn update_player_waypoint(&mut self, name: &str) {
@@ -168,20 +202,29 @@ impl Game {
         let Some(level) = self.player(id).map(PlayListener::level_index) else {
             return;
         };
-        self.with_waypoints(level, Lens::Current, |waypoints, lookout| waypoints.remake_connections(lookout, Transmitter::Player(id)));
+        self.with_waypoints(level, Lens::Current, |waypoints, lookout| {
+            waypoints.remake_connections(lookout, Transmitter::Player(id))
+        });
     }
 
     pub(super) fn update_team_waypoints(&mut self, members: &[String]) {
         for level in 0..self.sights.len() {
             for member in members {
                 if let Some(id) = self.player_by_name(member) {
-                    self.with_waypoints(level, Lens::Current, |waypoints, lookout| waypoints.remake_connections(lookout, Transmitter::Player(id)));
+                    self.with_waypoints(level, Lens::Current, |waypoints, lookout| {
+                        waypoints.remake_connections(lookout, Transmitter::Player(id))
+                    });
                 }
             }
         }
     }
 
-    pub(super) fn start_tracking_entity(&mut self, level: usize, id: i32, seen: Option<ConnectionId>) {
+    pub(super) fn start_tracking_entity(
+        &mut self,
+        level: usize,
+        id: i32,
+        seen: Option<ConnectionId>,
+    ) {
         let Some(entity) = self.entities[level].get(id) else {
             return;
         };
@@ -255,7 +298,12 @@ impl Game {
 
     fn crossed_sections(&mut self, level: usize) -> Vec<(u32, [i32; 3])> {
         self.peers.deal();
-        let Game { sights, peers, entities, .. } = self;
+        let Game {
+            sights,
+            peers,
+            entities,
+            ..
+        } = self;
         let roster = &mut sights[level].roster;
         roster.place(&entities[level]);
         let mut seats: Vec<u32> = roster.crossed().collect();
@@ -265,26 +313,46 @@ impl Game {
             let row = roster.row(seat);
             let position = match row.owner {
                 Owner::Player(player) => peers.card(player).map(|card| card.position),
-                Owner::Entity => entities[level].spot_in_slot(row.id, row.slot).map(|spot| spot.position),
+                Owner::Entity => entities[level]
+                    .spot_in_slot(row.id, row.slot)
+                    .map(|spot| spot.position),
             };
-            position.map(section_of).filter(|&section| section != row.section).map(|section| (seat, section))
+            position
+                .map(section_of)
+                .filter(|&section| section != row.section)
+                .map(|section| (seat, section))
         });
         crossed.collect()
     }
 
     pub(super) fn send_entity_changes(&mut self, level: usize) {
         let minecart_steps = self.experimental_carts();
-        let ticking_version = self.shared.world.levels[level].chunk_map.ticking_version().0;
+        let ticking_version = self.shared.world.levels[level]
+            .chunk_map
+            .ticking_version()
+            .0;
         let order = self.sights[level].roster.lend_order();
         let mut parcels = std::mem::take(&mut self.parcels);
         parcels.address(self.sights[level].roster.viewers.ids());
         for &seat in &order {
-            let Game { sights, entities, shared, .. } = self;
+            let Game {
+                sights,
+                entities,
+                shared,
+                ..
+            } = self;
             let roster = &mut sights[level].roster;
             let row = roster.row_mut(seat);
             let (id, owner) = (row.id, row.owner);
-            let steady = owner == Owner::Entity && entities[level].facts_in_slot(id, row.slot).is_some_and(|facts| facts.steady);
-            let ticking = row.ticks(ticking_version, |chunk| shared.world.levels[level].chunk_map.in_entity_ticking_range(chunk));
+            let steady = owner == Owner::Entity
+                && entities[level]
+                    .facts_in_slot(id, row.slot)
+                    .is_some_and(|facts| facts.steady);
+            let ticking = row.ticks(ticking_version, |chunk| {
+                shared.world.levels[level]
+                    .chunk_map
+                    .in_entity_ticking_range(chunk)
+            });
             if steady {
                 if !ticking && !row.section_changed {
                     continue;
@@ -323,7 +391,12 @@ impl Game {
         self.sights[level].roster.give_back(order);
     }
 
-    pub(super) fn player_moved(&mut self, id: ConnectionId, delta: [f64; 3], others: &mut Vec<Vec<u8>>) {
+    pub(super) fn player_moved(
+        &mut self,
+        id: ConnectionId,
+        delta: [f64; 3],
+        others: &mut Vec<Vec<u8>>,
+    ) {
         let waypoint_at = self.flush_signals_moved(id);
         self.move_in_chunk_map_after(id, waypoint_at);
         let obstacles = self.disk_obstacles(id);
@@ -386,12 +459,24 @@ impl Game {
         {
             view_changed = player.update_chunks(commands, &mut self.shared);
         }
-        if (view_changed || waypoint_at != Some(position)) && self.player(id).is_some_and(|player| player.receive_range() > 0.0) {
-            self.with_waypoints(level, Lens::Current, |waypoints, lookout| waypoints.update_player(lookout, id));
+        if (view_changed || waypoint_at != Some(position))
+            && self
+                .player(id)
+                .is_some_and(|player| player.receive_range() > 0.0)
+        {
+            self.with_waypoints(level, Lens::Current, |waypoints, lookout| {
+                waypoints.update_player(lookout, id)
+            });
         }
     }
 
-    fn send_changes(&mut self, level: usize, seat: u32, minecart_steps: bool, parcels: &mut Parcels) {
+    fn send_changes(
+        &mut self,
+        level: usize,
+        seat: u32,
+        minecart_steps: bool,
+        parcels: &mut Parcels,
+    ) {
         let Game {
             sights,
             peers,
@@ -407,7 +492,10 @@ impl Game {
         let (stepped, riding) = match owner {
             Owner::Player(owner) => (true, player_riding(&entities[level], peers, owner)),
             Owner::Entity => match entities[level].get(entity) {
-                Some(found) => (found.interpolates_in_steps(), entities[level].riding_for(found)),
+                Some(found) => (
+                    found.interpolates_in_steps(),
+                    entities[level].riding_for(found),
+                ),
                 None => (false, Riding::default()),
             },
         };
@@ -445,7 +533,9 @@ impl Game {
     fn placement_of(&self, level: usize, entity: i32, owner: Owner) -> Option<([f64; 3], bool)> {
         match owner {
             Owner::Player(player) => self.player(player).map(PlayListener::placement),
-            Owner::Entity => self.entities[level].get(entity).map(|entity| (entity.body.position, entity.body.needs_sync)),
+            Owner::Entity => self.entities[level]
+                .get(entity)
+                .map(|entity| (entity.body.position, entity.body.needs_sync)),
         }
     }
 
@@ -453,7 +543,10 @@ impl Game {
         self.entities[level]
             .players_in_order()
             .into_iter()
-            .filter(|id| self.player(*id).is_some_and(|player| player.level_index() == level && !player.is_removed()))
+            .filter(|id| {
+                self.player(*id)
+                    .is_some_and(|player| player.level_index() == level && !player.is_removed())
+            })
             .collect()
     }
 }
@@ -462,13 +555,24 @@ pub(in crate::game) fn entity_pairing(entity: &Entity, shot_owner: Option<i32>) 
     let live = entity.live();
     let unridden = Riding::default();
     let data = shot_owner.unwrap_or_else(|| entity.add_entity_data());
-    Synced::new(&live, entity.data.pairing(entity.id)).pairing(&live, entity, (entity.kind as i32, data), &unridden)
+    Synced::new(&live, entity.data.pairing(entity.id)).pairing(
+        &live,
+        entity,
+        (entity.kind as i32, data),
+        &unridden,
+    )
 }
 
-fn player_riding(entities: &Entities, peers: &PosMap<ConnectionId, Peer>, owner: ConnectionId) -> Riding {
+fn player_riding(
+    entities: &Entities,
+    peers: &PosMap<ConnectionId, Peer>,
+    owner: ConnectionId,
+) -> Riding {
     Riding {
         passengers: Vec::new(),
-        vehicle: player_of(peers, owner).and_then(PlayListener::vehicle).and_then(|vehicle| entities.carrier(vehicle)),
+        vehicle: player_of(peers, owner)
+            .and_then(PlayListener::vehicle)
+            .and_then(|vehicle| entities.carrier(vehicle)),
         leash_holder: None,
     }
 }
@@ -480,7 +584,11 @@ fn player_of(peers: &PosMap<ConnectionId, Peer>, id: ConnectionId) -> Option<&Pl
     }
 }
 
-fn send_shared(peers: &PosMap<ConnectionId, Peer>, id: ConnectionId, packet: &Arc<crate::messages::SharedPacket>) {
+fn send_shared(
+    peers: &PosMap<ConnectionId, Peer>,
+    id: ConnectionId,
+    packet: &Arc<crate::messages::SharedPacket>,
+) {
     if let Some(peer) = peers.get(&id) {
         let _ = peer.commands.send(Command::SendShared(Arc::clone(packet)));
     }

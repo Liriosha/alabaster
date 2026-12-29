@@ -7,7 +7,9 @@ use crate::writer::PacketWriter;
 const MAX_SUBSCRIPTIONS: i32 = 32;
 const SUBSCRIPTIONS: &str = "minecraft:debug_subscription";
 
-pub(super) fn read_debug_subscription_request(reader: &mut Reader) -> Result<Serverbound, DecodeError> {
+pub(super) fn read_debug_subscription_request(
+    reader: &mut Reader,
+) -> Result<Serverbound, DecodeError> {
     let count = reader.varint()?;
     if count > MAX_SUBSCRIPTIONS {
         return Err(DecodeError::TooLarge);
@@ -153,7 +155,12 @@ pub fn debug_brain(brain: &DebugBrain) -> Vec<u8> {
     write_debug_string(&mut value, &brain.inventory);
     value.push(u8::from(brain.wants_golem));
     value.extend_from_slice(&brain.anger_level.to_be_bytes());
-    for list in [&brain.activities, &brain.behaviors, &brain.memories, &brain.gossips] {
+    for list in [
+        &brain.activities,
+        &brain.behaviors,
+        &brain.memories,
+        &brain.gossips,
+    ] {
         crate::writer::write_varint(&mut value, list.len() as i32);
         for text in list {
             write_debug_string(&mut value, text);
@@ -178,7 +185,12 @@ pub fn debug_breeze(attack_target: Option<i32>, jump_target: Option<[i32; 3]>) -
     value
 }
 
-pub fn debug_bee(hive: Option<[i32; 3]>, flower: Option<[i32; 3]>, travel_ticks: i32, blacklisted_hives: &[[i32; 3]]) -> Vec<u8> {
+pub fn debug_bee(
+    hive: Option<[i32; 3]>,
+    flower: Option<[i32; 3]>,
+    travel_ticks: i32,
+    blacklisted_hives: &[[i32; 3]],
+) -> Vec<u8> {
     let mut value = Vec::new();
     write_optional_position(&mut value, hive);
     write_optional_position(&mut value, flower);

@@ -7,13 +7,20 @@ const ALL_PERMISSIONS: u32 = 0o777;
 
 pub fn compare(vanilla: &Path, ours: &Path) -> Vec<String> {
     let mut failures = Vec::new();
-    let (left, right) = (folders(&vanilla.join("world")), folders(&ours.join("world")));
+    let (left, right) = (
+        folders(&vanilla.join("world")),
+        folders(&ours.join("world")),
+    );
     if left != right {
-        failures.push(format!("world folders differ\n  vanilla {left:?}\n  ours    {right:?}"));
+        failures.push(format!(
+            "world folders differ\n  vanilla {left:?}\n  ours    {right:?}"
+        ));
     }
     let (left, right) = (files(&vanilla.join("world")), files(&ours.join("world")));
     if left != right {
-        failures.push(format!("world files differ\n  vanilla {left:?}\n  ours    {right:?}"));
+        failures.push(format!(
+            "world files differ\n  vanilla {left:?}\n  ours    {right:?}"
+        ));
     }
     failures
 }
@@ -25,7 +32,9 @@ fn files(root: &Path) -> Vec<String> {
         .flatten()
         .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
         .map(|entry| {
-            let mode = entry.metadata().map_or(0, |metadata| metadata.permissions().mode() & ALL_PERMISSIONS);
+            let mode = entry.metadata().map_or(0, |metadata| {
+                metadata.permissions().mode() & ALL_PERMISSIONS
+            });
             format!("{} {mode:o}", entry.file_name().to_string_lossy())
         })
         .collect();

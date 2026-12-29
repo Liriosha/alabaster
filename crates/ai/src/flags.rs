@@ -33,10 +33,16 @@ impl Flags {
     }
 
     pub fn with(self, flag: Flag, on: bool) -> Flags {
-        if on { Flags(self.0 | flag.bit()) } else { Flags(self.0 & !flag.bit()) }
+        if on {
+            Flags(self.0 | flag.bit())
+        } else {
+            Flags(self.0 & !flag.bit())
+        }
     }
 
     pub fn iter(self) -> impl Iterator<Item = Flag> {
-        Flag::ALL.into_iter().filter(move |flag| self.contains(*flag))
+        Flag::ALL
+            .into_iter()
+            .filter(move |flag| self.contains(*flag))
     }
 }

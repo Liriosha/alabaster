@@ -12,8 +12,12 @@ pub struct WorldgenHeights {
 
 impl WorldgenHeights {
     pub fn saved([ocean_floor, surface]: &[Option<Vec<u64>>; 2]) -> WorldgenHeights {
-        let primed = |saved: &Option<Vec<u64>>| saved.clone().map_or_else(OnceLock::new, OnceLock::from);
-        WorldgenHeights { surface: primed(surface), ocean_floor: primed(ocean_floor) }
+        let primed =
+            |saved: &Option<Vec<u64>>| saved.clone().map_or_else(OnceLock::new, OnceLock::from);
+        WorldgenHeights {
+            surface: primed(surface),
+            ocean_floor: primed(ocean_floor),
+        }
     }
 
     pub fn primed(&self) -> [Option<Vec<u64>>; 2] {

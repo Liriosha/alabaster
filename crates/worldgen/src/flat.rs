@@ -7,7 +7,12 @@ use crate::biome::{Biome, biome};
 use crate::chunk::HeightmapKind;
 use crate::providers::GeneratorShape;
 
-pub const FLAT_SHAPE: GeneratorShape = GeneratorShape { min_y: 0, height: 384, sea_level: -63, legacy_random_source: false };
+pub const FLAT_SHAPE: GeneratorShape = GeneratorShape {
+    min_y: 0,
+    height: 384,
+    sea_level: -63,
+    legacy_random_source: false,
+};
 
 pub struct FlatTerrain {
     layers: Vec<BlockState>,
@@ -18,8 +23,19 @@ pub struct FlatTerrain {
 }
 
 impl FlatTerrain {
-    pub fn new(layers: Vec<BlockState>, biome: Biome, lakes: bool, decoration: bool) -> FlatTerrain {
-        FlatTerrain { layers, biome, lakes, decoration, adjusted: AtomicBool::new(false) }
+    pub fn new(
+        layers: Vec<BlockState>,
+        biome: Biome,
+        lakes: bool,
+        decoration: bool,
+    ) -> FlatTerrain {
+        FlatTerrain {
+            layers,
+            biome,
+            lakes,
+            decoration,
+            adjusted: AtomicBool::new(false),
+        }
     }
 
     pub fn biome(&self) -> Biome {
@@ -46,12 +62,14 @@ impl FlatTerrain {
 
     fn layer(&self, index: usize) -> Option<BlockState> {
         let state = self.layers[index];
-        let filled = !self.adjusted.load(Ordering::Acquire) || HeightmapKind::MotionBlocking.is_opaque(state);
+        let filled = !self.adjusted.load(Ordering::Acquire)
+            || HeightmapKind::MotionBlocking.is_opaque(state);
         filled.then_some(state)
     }
 
     pub fn terrain_layers(&self, height: usize) -> impl Iterator<Item = (usize, BlockState)> + '_ {
-        (0..self.layers.len().min(height)).filter_map(|index| self.layer(index).map(|state| (index, state)))
+        (0..self.layers.len().min(height))
+            .filter_map(|index| self.layer(index).map(|state| (index, state)))
     }
 
     pub fn fill_layers(&self) -> impl Iterator<Item = (usize, BlockState)> + '_ {

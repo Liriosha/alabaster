@@ -32,7 +32,13 @@ fn describe(info: &PanicHookInfo) -> String {
     let mut out = String::from("-- Panic --\nDetails:\n");
     let _ = writeln!(out, "\tThread: {}", thread.name().unwrap_or("unnamed"));
     if let Some(location) = info.location() {
-        let _ = writeln!(out, "\tLocation: {}:{}:{}", location.file(), location.line(), location.column());
+        let _ = writeln!(
+            out,
+            "\tLocation: {}:{}:{}",
+            location.file(),
+            location.line(),
+            location.column()
+        );
     }
     let _ = writeln!(out, "\tCalcite Build: {}", system_info::build());
     out.push_str("\tStack:\n");
@@ -42,7 +48,9 @@ fn describe(info: &PanicHookInfo) -> String {
         let address = frame.ip() as usize;
         let name = symbol_name(frame);
         let place = match range {
-            Some((start, end)) if (start..end).contains(&address) => format!("{BINARY}+{:#x}", address - start),
+            Some((start, end)) if (start..end).contains(&address) => {
+                format!("{BINARY}+{:#x}", address - start)
+            }
             _ => format!("{address:#x}"),
         };
         let _ = writeln!(out, "\t\t{place} {}", name.unwrap_or_default());
@@ -86,8 +94,14 @@ fn executable_range() -> Option<(usize, usize)> {
                 return None;
             }
             let (start, end) = fields.first()?.split_once('-')?;
-            Some((usize::from_str_radix(start, 16).ok()?, usize::from_str_radix(end, 16).ok()?))
+            Some((
+                usize::from_str_radix(start, 16).ok()?,
+                usize::from_str_radix(end, 16).ok()?,
+            ))
         })
         .collect();
-    Some((mapped.iter().map(|range| range.0).min()?, mapped.iter().map(|range| range.1).max()?))
+    Some((
+        mapped.iter().map(|range| range.0).min()?,
+        mapped.iter().map(|range| range.1).max()?,
+    ))
 }

@@ -17,7 +17,13 @@ impl BiomeSource<'_> {
         BiomeMask::of(self.possible_biomes())
     }
 
-    pub fn resolve(&self, state: &RandomState, ctx: &mut SamplerContext, [x, y, z]: [i32; 3], last: &mut LastResult) -> Biome {
+    pub fn resolve(
+        &self,
+        state: &RandomState,
+        ctx: &mut SamplerContext,
+        [x, y, z]: [i32; 3],
+        last: &mut LastResult,
+    ) -> Biome {
         match self {
             BiomeSource::MultiNoise(parameters) => {
                 let climate = state
@@ -56,7 +62,10 @@ impl BiomeSource<'_> {
                 for dz in 0..size_z {
                     for dx in 0..size_x {
                         let index = volume.index(dx, 0, dz);
-                        let biome = parameters.find(&target(climate.each_ref().map(|values| values[index])), last);
+                        let biome = parameters.find(
+                            &target(climate.each_ref().map(|values| values[index])),
+                            last,
+                        );
                         visit(min_quart_x + dx, min_quart_z + dz, biome);
                     }
                 }
@@ -98,7 +107,10 @@ impl BiomeSource<'_> {
             }
             BiomeSource::TheEnd(_) | BiomeSource::Fixed(_) | BiomeSource::Checkerboard(_) => None,
         };
-        ColumnResolver { min_quart_y, climate }
+        ColumnResolver {
+            min_quart_y,
+            climate,
+        }
     }
 
     pub fn column_biome(
@@ -112,7 +124,10 @@ impl BiomeSource<'_> {
         match (self, &column.climate) {
             (BiomeSource::MultiNoise(parameters), Some(climate)) => {
                 let index = (y - column.min_quart_y) as usize;
-                parameters.find(&target(climate.each_ref().map(|values| values[index])), last)
+                parameters.find(
+                    &target(climate.each_ref().map(|values| values[index])),
+                    last,
+                )
             }
             _ => self.resolve(state, ctx, [x, y, z], last),
         }

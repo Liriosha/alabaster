@@ -97,7 +97,13 @@ impl MapData {
         let scaling = (1 << self.scale) as f32;
         let x_delta = (placement.x - f64::from(self.center_x)) as f32 / scaling;
         let y_delta = (placement.z - f64::from(self.center_z)) as f32 / scaling;
-        let Some((kind, x, y, rotation)) = self.decoration_location(placement.kind, placement.game_time, placement.y_rot, x_delta, y_delta) else {
+        let Some((kind, x, y, rotation)) = self.decoration_location(
+            placement.kind,
+            placement.game_time,
+            placement.y_rot,
+            x_delta,
+            y_delta,
+        ) else {
             self.remove_decoration(placement.key);
             return;
         };
@@ -120,7 +126,14 @@ impl MapData {
         }
     }
 
-    fn decoration_location(&self, kind: u32, game_time: Option<i64>, y_rot: f64, x_delta: f32, y_delta: f32) -> Option<(u32, i8, i8, i8)> {
+    fn decoration_location(
+        &self,
+        kind: u32,
+        game_time: Option<i64>,
+        y_rot: f64,
+        x_delta: f32,
+        y_delta: f32,
+    ) -> Option<(u32, i8, i8, i8)> {
         let x = clamp_map_coordinate(x_delta);
         let y = clamp_map_coordinate(y_delta);
         let kinds = DecorationKinds::get();
@@ -141,14 +154,26 @@ impl MapData {
     fn rotation(&self, game_time: Option<i64>, y_rot: f64) -> i8 {
         if let Some(game_time) = game_time.filter(|_| self.dimension == NETHER) {
             let spin = (game_time / NETHER_SPIN_TICKS) as i32;
-            let mixed = spin.wrapping_mul(spin).wrapping_mul(34187121).wrapping_add(spin.wrapping_mul(121));
+            let mixed = spin
+                .wrapping_mul(spin)
+                .wrapping_mul(34187121)
+                .wrapping_add(spin.wrapping_mul(121));
             return (mixed >> 15 & 15) as i8;
         }
-        let adjusted = if y_rot < 0.0 { y_rot - ROTATION_STEP } else { y_rot + ROTATION_STEP };
+        let adjusted = if y_rot < 0.0 {
+            y_rot - ROTATION_STEP
+        } else {
+            y_rot + ROTATION_STEP
+        };
         (adjusted * ROTATIONS / FULL_TURN) as i32 as i8
     }
 
-    fn decoration_for_player_outside_map(&self, x_delta: f32, y_delta: f32, kinds: &DecorationKinds) -> Option<u32> {
+    fn decoration_for_player_outside_map(
+        &self,
+        x_delta: f32,
+        y_delta: f32,
+        kinds: &DecorationKinds,
+    ) -> Option<u32> {
         if x_delta.abs() < RANGE_LIMIT && y_delta.abs() < RANGE_LIMIT {
             return Some(kinds.player_off_map);
         }

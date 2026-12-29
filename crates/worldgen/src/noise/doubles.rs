@@ -1,6 +1,7 @@
 use std::arch::x86_64::{
-    __m256d, _CMP_GE_OQ, _CMP_LT_OQ, _mm256_add_pd, _mm256_and_pd, _mm256_blendv_pd, _mm256_cmp_pd, _mm256_cvtpd_ps, _mm256_cvttpd_epi32, _mm256_div_pd, _mm256_floor_pd,
-    _mm256_movemask_pd, _mm256_mul_pd, _mm256_set1_pd, _mm256_setzero_pd, _mm256_sub_pd,
+    __m256d, _CMP_GE_OQ, _CMP_LT_OQ, _mm256_add_pd, _mm256_and_pd, _mm256_blendv_pd, _mm256_cmp_pd,
+    _mm256_cvtpd_ps, _mm256_cvttpd_epi32, _mm256_div_pd, _mm256_floor_pd, _mm256_movemask_pd,
+    _mm256_mul_pd, _mm256_set1_pd, _mm256_setzero_pd, _mm256_sub_pd,
 };
 
 use fearless_simd::prelude::*;
@@ -20,7 +21,10 @@ pub(super) fn wrapped(values: __m256d) -> __m256d {
     if _mm256_movemask_pd(inside) == ALL {
         return values;
     }
-    let turns = _mm256_floor_pd(_mm256_add_pd(_mm256_div_pd(values, _mm256_set1_pd(ROUND_OFF)), _mm256_set1_pd(0.5)));
+    let turns = _mm256_floor_pd(_mm256_add_pd(
+        _mm256_div_pd(values, _mm256_set1_pd(ROUND_OFF)),
+        _mm256_set1_pd(0.5),
+    ));
     let turned = _mm256_sub_pd(values, _mm256_mul_pd(turns, _mm256_set1_pd(ROUND_OFF)));
     _mm256_blendv_pd(turned, values, inside)
 }

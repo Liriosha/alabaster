@@ -106,11 +106,17 @@ impl MapData {
         while index < self.carried_by.len() {
             let key = self.carried_by[index].key;
             let name = self.carried_by[index].name.clone();
-            let other = if key == ticking.key { Some(*ticking) } else { (carried.others)(key) };
+            let other = if key == ticking.key {
+                Some(*ticking)
+            } else {
+                (carried.others)(key)
+            };
             if !other.is_some_and(|other| !other.removed && (framed || other.holds_map)) {
                 self.carried_by.remove(index);
                 self.remove_decoration(&name);
-            } else if let Some(other) = other.filter(|other| !framed && other.dimension == self.dimension && self.tracking_position) {
+            } else if let Some(other) = other.filter(|other| {
+                !framed && other.dimension == self.dimension && self.tracking_position
+            }) {
                 self.add_decoration(Placement {
                     kind: DecorationKinds::get().player,
                     game_time: Some(carried.game_time),
@@ -133,7 +139,10 @@ impl MapData {
     }
 
     fn add_static_decorations(&mut self, decorations: &[StaticDecoration], game_time: i64) {
-        if decorations.iter().all(|decoration| self.decorations.contains(&decoration.key)) {
+        if decorations
+            .iter()
+            .all(|decoration| self.decorations.contains(&decoration.key))
+        {
             return;
         }
         for decoration in decorations {
@@ -152,7 +161,10 @@ impl MapData {
     }
 
     pub fn update_packet(&mut self, map_id: i32, key: CarrierKey) -> Option<Vec<u8>> {
-        let index = self.carried_by.iter().position(|holder| holder.key == key)?;
+        let index = self
+            .carried_by
+            .iter()
+            .position(|holder| holder.key == key)?;
         let holder = &mut self.carried_by[index];
         let patch = holder.dirty_data.then(|| {
             holder.dirty_data = false;
@@ -170,15 +182,24 @@ impl MapData {
             return None;
         }
         let colors = patch.map(|(min, max)| self.patch_colors(min, max));
-        let patch = patch.zip(colors.as_ref()).map(|((min, max), colors)| ColorPatch {
-            start_x: min[0] as u8,
-            start_y: min[1] as u8,
-            width: (max[0] + 1 - min[0]) as u8,
-            height: (max[1] + 1 - min[1]) as u8,
-            colors,
-        });
-        let decorations: Option<Vec<_>> = send_decorations.then(|| self.decoration_list().map(MapDecoration::wire).collect());
-        Some(map_item_data(map_id, self.scale, self.locked, decorations.as_deref(), patch.as_ref()))
+        let patch = patch
+            .zip(colors.as_ref())
+            .map(|((min, max), colors)| ColorPatch {
+                start_x: min[0] as u8,
+                start_y: min[1] as u8,
+                width: (max[0] + 1 - min[0]) as u8,
+                height: (max[1] + 1 - min[1]) as u8,
+                colors,
+            });
+        let decorations: Option<Vec<_>> =
+            send_decorations.then(|| self.decoration_list().map(MapDecoration::wire).collect());
+        Some(map_item_data(
+            map_id,
+            self.scale,
+            self.locked,
+            decorations.as_deref(),
+            patch.as_ref(),
+        ))
     }
 
     fn patch_colors(&self, min: [i32; 2], max: [i32; 2]) -> Vec<u8> {
@@ -187,7 +208,8 @@ impl MapData {
         let mut patch = vec![0; (width * height) as usize];
         for x in 0..width {
             for y in 0..height {
-                patch[(x + y * width) as usize] = self.colors[(min[0] + x + (min[1] + y) * MAP_SIZE) as usize];
+                patch[(x + y * width) as usize] =
+                    self.colors[(min[0] + x + (min[1] + y) * MAP_SIZE) as usize];
             }
         }
         patch

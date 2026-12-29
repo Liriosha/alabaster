@@ -1,7 +1,7 @@
-use calcite_math::JavaFloat;
 use calcite_ai::Controlled;
 use calcite_data::attribute_ids::FLYING_SPEED;
 use calcite_data::{BlockState, FluidType};
+use calcite_math::JavaFloat;
 
 use super::living::Living;
 use crate::game::entities::wetness::Wetness;
@@ -34,7 +34,13 @@ pub struct MobBody<'a> {
 }
 
 impl<'a> MobBody<'a> {
-    pub(super) fn unridden((body, living): (&'a mut Body, &'a mut Living), (world, level): (&'a World, usize), (size, wetness): (Dimensions, &Wetness), walks_on_powder_snow: bool, (max_head_y_rot, head_rot_speed): (i32, i32)) -> MobBody<'a> {
+    pub(super) fn unridden(
+        (body, living): (&'a mut Body, &'a mut Living),
+        (world, level): (&'a World, usize),
+        (size, wetness): (Dimensions, &Wetness),
+        walks_on_powder_snow: bool,
+        (max_head_y_rot, head_rot_speed): (i32, i32),
+    ) -> MobBody<'a> {
         MobBody {
             body,
             living,
@@ -200,7 +206,8 @@ impl Controlled for MobBody<'_> {
 
     fn obstacle_top(&self, block: [i32; 3]) -> Option<f64> {
         let state = self.block(block);
-        let shape = calcite_physics::block_collision_shape(state, &self.world.levels[self.level], block);
+        let shape =
+            calcite_physics::block_collision_shape(state, &self.world.levels[self.level], block);
         if shape.is_empty() || state.is_in_tag(DOORS) || state.is_in_tag(FENCES) {
             return None;
         }

@@ -1,11 +1,13 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 
+use calcite_brigadier::StringReader;
 use calcite_data::data_serializers;
 use calcite_data::data_serializers::{BLOCK_STATE, OPTIONAL_COMPONENT};
 use calcite_data::{DataDefault, entity_data_layout, registry};
-use calcite_brigadier::StringReader;
-use calcite_items::{ItemStack, Patch, Stored, Value, component_id, decode_component, wire_component_bytes};
+use calcite_items::{
+    ItemStack, Patch, Stored, Value, component_id, decode_component, wire_component_bytes,
+};
 use calcite_protocol::play::{self, EntityValue};
 
 use super::item::encoded;
@@ -45,7 +47,15 @@ fn shared_defaults(kind: usize, values: &[EntityValue]) -> Arc<Vec<EntityValue>>
             known.resize(kind + 1, None);
         }
         match &known[kind] {
-            Some(defaults) if defaults.len() == values.len() && defaults.iter().zip(values).all(|(first, second)| same(first, second)) => Arc::clone(defaults),
+            Some(defaults)
+                if defaults.len() == values.len()
+                    && defaults
+                        .iter()
+                        .zip(values)
+                        .all(|(first, second)| same(first, second)) =>
+            {
+                Arc::clone(defaults)
+            }
             _ => {
                 let defaults = Arc::new(values.to_vec());
                 known[kind] = Some(Arc::clone(&defaults));
@@ -63,11 +73,22 @@ fn is_default(value: &EntityValue, initial: &EntityValue, replaced: bool) -> boo
 }
 
 fn same(first: &EntityValue, second: &EntityValue) -> bool {
-    let bits = |values: &[f32], others: &[f32]| values.iter().zip(others).all(|(value, other)| value.to_bits() == other.to_bits());
+    let bits = |values: &[f32], others: &[f32]| {
+        values
+            .iter()
+            .zip(others)
+            .all(|(value, other)| value.to_bits() == other.to_bits())
+    };
     match (first, second) {
-        (EntityValue::Float(value), EntityValue::Float(other)) => value.to_bits() == other.to_bits(),
-        (EntityValue::Floats3(kind, values), EntityValue::Floats3(other_kind, others)) => kind == other_kind && bits(values, others),
-        (EntityValue::Floats4(kind, values), EntityValue::Floats4(other_kind, others)) => kind == other_kind && bits(values, others),
+        (EntityValue::Float(value), EntityValue::Float(other)) => {
+            value.to_bits() == other.to_bits()
+        }
+        (EntityValue::Floats3(kind, values), EntityValue::Floats3(other_kind, others)) => {
+            kind == other_kind && bits(values, others)
+        }
+        (EntityValue::Floats4(kind, values), EntityValue::Floats4(other_kind, others)) => {
+            kind == other_kind && bits(values, others)
+        }
         _ => first == second,
     }
 }
@@ -84,7 +105,15 @@ pub struct SynchedData {
 
 impl SynchedData {
     fn starting_at(values: Vec<EntityValue>, initial: Arc<Vec<EntityValue>>) -> SynchedData {
-        let mut data = SynchedData { values, initial, replaced: 0, dirty: 0, version: 0, pose: STANDING, flags: 0 };
+        let mut data = SynchedData {
+            values,
+            initial,
+            replaced: 0,
+            dirty: 0,
+            version: 0,
+            pose: STANDING,
+            flags: 0,
+        };
         data.mirror(usize::from(FLAGS));
         data.mirror(usize::from(POSE));
         data
@@ -106,8 +135,14 @@ impl SynchedData {
     }
 
     pub fn of_type(kind: usize) -> Option<SynchedData> {
-        let values: Vec<EntityValue> = entity_data_layout(kind).iter().map(|slot| default_value(slot.serializer, slot.default)).collect::<Option<_>>()?;
-        assert!(values.len() <= u64::BITS as usize, "an entity's changed values fit in a u64");
+        let values: Vec<EntityValue> = entity_data_layout(kind)
+            .iter()
+            .map(|slot| default_value(slot.serializer, slot.default))
+            .collect::<Option<_>>()?;
+        assert!(
+            values.len() <= u64::BITS as usize,
+            "an entity's changed values fit in a u64"
+        );
         let initial = shared_defaults(kind, &values);
         Some(SynchedData::starting_at(values, initial))
     }
@@ -149,7 +184,10 @@ impl SynchedData {
     pub fn set(&mut self, index: u8, value: EntityValue) {
         let index = usize::from(index);
         let colored = matches!(&value, EntityValue::Particles(particles) if particles.iter().any(|particle| particle.color.is_some()));
-        if matches!(value, EntityValue::Item(_) | EntityValue::Particle(_)) || colored || !same(&self.values[index], &value) {
+        if matches!(value, EntityValue::Item(_) | EntityValue::Particle(_))
+            || colored
+            || !same(&self.values[index], &value)
+        {
             self.mark_changed(index);
             self.store(index, value);
         }
@@ -181,7 +219,11 @@ impl SynchedData {
     }
 
     pub fn set_flag(&mut self, flag: u8, on: bool) {
-        let flags = if on { self.flags | 1 << flag } else { self.flags & !(1 << flag) };
+        let flags = if on {
+            self.flags | 1 << flag
+        } else {
+            self.flags & !(1 << flag)
+        };
         if flags != self.flags {
             self.set(FLAGS, EntityValue::Byte(flags));
         }
@@ -267,7 +309,9 @@ impl SynchedData {
             .iter()
             .zip(&*self.initial)
             .enumerate()
-            .filter(|&(index, (value, initial))| !is_default(value, initial, self.replaced >> index & 1 != 0))
+            .filter(|&(index, (value, initial))| {
+                !is_default(value, initial, self.replaced >> index & 1 != 0)
+            })
             .map(|(index, (value, _))| (index as u8, value))
             .collect();
         (!values.is_empty()).then(|| play::set_entity_values(entity_id, &values))
@@ -279,8 +323,16 @@ fn villager_default(text: &str) -> Option<[i32; 3]> {
     let [type_registry, kind, profession_registry, profession, level] = parts.as_slice() else {
         return None;
     };
-    let id = |registry: &str, name: &str| calcite_data::registry(registry)?.id_of(name).map(|id| id as i32);
-    Some([id(type_registry, kind)?, id(profession_registry, profession)?, level.parse().ok()?])
+    let id = |registry: &str, name: &str| {
+        calcite_data::registry(registry)?
+            .id_of(name)
+            .map(|id| id as i32)
+    };
+    Some([
+        id(type_registry, kind)?,
+        id(profession_registry, profession)?,
+        level.parse().ok()?,
+    ])
 }
 
 pub fn default_stack(name: &str) -> Option<ItemStack> {
@@ -300,17 +352,28 @@ pub fn profile_component() -> u16 {
 }
 
 pub fn empty_profile() -> Value {
-    decode_component(&Stored, profile_component(), &calcite_nbt::Tag::Compound(calcite_nbt::Compound::new()))
-        .into_result()
-        .expect("an empty compound is a profile")
+    decode_component(
+        &Stored,
+        profile_component(),
+        &calcite_nbt::Tag::Compound(calcite_nbt::Compound::new()),
+    )
+    .into_result()
+    .expect("an empty compound is a profile")
 }
 
 pub fn profile_value(profile: &Value) -> EntityValue {
-    EntityValue::Raw(i32::from(data_serializers::RESOLVABLE_PROFILE), wire_component_bytes(profile_component(), profile))
+    EntityValue::Raw(
+        i32::from(data_serializers::RESOLVABLE_PROFILE),
+        wire_component_bytes(profile_component(), profile),
+    )
 }
 
 pub fn holder_wire(serializer: u8, id: i32) -> i32 {
-    if serializer == data_serializers::PAINTING_VARIANT { id + 1 } else { id }
+    if serializer == data_serializers::PAINTING_VARIANT {
+        id + 1
+    } else {
+        id
+    }
 }
 
 fn default_value(serializer: u8, default: DataDefault) -> Option<EntityValue> {
@@ -325,16 +388,33 @@ fn default_value(serializer: u8, default: DataDefault) -> Option<EntityValue> {
         DataDefault::Id(value) if serializer == data_serializers::POSE => EntityValue::Pose(value),
         DataDefault::Id(value) if serializer == BLOCK_STATE => EntityValue::BlockState(value),
         DataDefault::Id(value) => EntityValue::Id(wire, value),
-        DataDefault::Holder(registry, ANY_HOLDER) => EntityValue::Id(wire, registry_entries(registry).filter(|entries| !entries.is_empty()).map(|_| holder_wire(serializer, 0))?),
-        DataDefault::Holder(registry, key) => EntityValue::Id(wire, holder_wire(serializer, registry_id(registry, key)?)),
-        DataDefault::Opaque(text) if serializer == data_serializers::VILLAGER_DATA => EntityValue::Villager(wire, villager_default(text)?),
+        DataDefault::Holder(registry, ANY_HOLDER) => EntityValue::Id(
+            wire,
+            registry_entries(registry)
+                .filter(|entries| !entries.is_empty())
+                .map(|_| holder_wire(serializer, 0))?,
+        ),
+        DataDefault::Holder(registry, key) => {
+            EntityValue::Id(wire, holder_wire(serializer, registry_id(registry, key)?))
+        }
+        DataDefault::Opaque(text) if serializer == data_serializers::VILLAGER_DATA => {
+            EntityValue::Villager(wire, villager_default(text)?)
+        }
         DataDefault::Item(name) => EntityValue::Item(encoded(&default_stack(name)?)),
         DataDefault::Floats3(values) => EntityValue::Floats3(wire, values),
         DataDefault::Floats4(values) => EntityValue::Floats4(wire, values),
-        DataDefault::Text(text) if serializer == data_serializers::STRING => EntityValue::Text(wire, text.to_owned()),
-        DataDefault::Text(text) if serializer == data_serializers::COMPONENT => EntityValue::Component(wire, calcite_nbt::Tag::String(text.to_owned())),
-        DataDefault::Component(snbt) if serializer == OPTIONAL_COMPONENT => EntityValue::Name(Some(parse_snbt(snbt)?)),
-        DataDefault::Opaque(_) if serializer == data_serializers::RESOLVABLE_PROFILE => profile_value(&empty_profile()),
+        DataDefault::Text(text) if serializer == data_serializers::STRING => {
+            EntityValue::Text(wire, text.to_owned())
+        }
+        DataDefault::Text(text) if serializer == data_serializers::COMPONENT => {
+            EntityValue::Component(wire, calcite_nbt::Tag::String(text.to_owned()))
+        }
+        DataDefault::Component(snbt) if serializer == OPTIONAL_COMPONENT => {
+            EntityValue::Name(Some(parse_snbt(snbt)?))
+        }
+        DataDefault::Opaque(_) if serializer == data_serializers::RESOLVABLE_PROFILE => {
+            profile_value(&empty_profile())
+        }
         DataDefault::Long(value) => super::wire_values::long_value(value),
         DataDefault::Text(_)
         | DataDefault::Component(_)

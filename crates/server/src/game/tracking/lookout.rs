@@ -104,21 +104,40 @@ impl Lookout<'_> {
 }
 
 impl Game {
-    pub(super) fn with_waypoints(&mut self, level: usize, lens: Lens, act: impl FnOnce(&mut Waypoints, &Lookout)) {
+    pub(super) fn with_waypoints(
+        &mut self,
+        level: usize,
+        lens: Lens,
+        act: impl FnOnce(&mut Waypoints, &Lookout),
+    ) {
         self.peers.deal();
-        let Game { sights, peers, scoreboard, shared, entities, .. } = self;
+        let Game {
+            sights,
+            peers,
+            scoreboard,
+            shared,
+            entities,
+            ..
+        } = self;
         let style = &shared.settings.tracking.waypoint_style;
-        let entity = |id: i32| entity_source(&entities[transmitter_level(entities, level, id)], id, peers);
+        let entity =
+            |id: i32| entity_source(&entities[transmitter_level(entities, level, id)], id, peers);
         let emblem = |waypoint: Transmitter| match waypoint {
             Transmitter::Player(id) => Some(player_of(peers, id)?.emblem(scoreboard, style)),
-            Transmitter::Entity(id) => entity_emblem(&entities[transmitter_level(entities, level, id)], id, (scoreboard, &shared.world.loot.scores), style),
+            Transmitter::Entity(id) => entity_emblem(
+                &entities[transmitter_level(entities, level, id)],
+                id,
+                (scoreboard, &shared.world.loot.scores),
+                style,
+            ),
         };
         let lookout = Lookout {
             peers,
             lens,
             entity: &entity,
             emblem: &emblem,
-            with_tick: shared.host.is_none() && shared.tick_rate.nanos_per_tick() <= LONGEST_SHARED_FLUSH,
+            with_tick: shared.host.is_none()
+                && shared.tick_rate.nanos_per_tick() <= LONGEST_SHARED_FLUSH,
             tuning: &shared.settings.tracking,
             locator_bar: shared.world.rules.boolean(LOCATOR_BAR),
         };

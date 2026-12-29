@@ -1,8 +1,8 @@
 use calcite_items::ItemTest;
 use calcite_nbt::Tag;
 
-use super::super::{Game, Listener};
 use super::super::text::Text;
+use super::super::{Game, Listener};
 use super::arguments::{entity, integer, item_predicate};
 use super::give::broadcast_inventory;
 use super::message::{CommandError, failure};
@@ -24,25 +24,55 @@ pub const EXECUTORS: &[(&str, Executor)] = &[
 
 fn clear_self(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let target = game.player_or_error(&context.source)?;
-    clear(game, context, &[target], &ItemTest::AllOf(Vec::new()), UNLIMITED)
+    clear(
+        game,
+        context,
+        &[target],
+        &ItemTest::AllOf(Vec::new()),
+        UNLIMITED,
+    )
 }
 
 fn clear_targets(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let targets = game.get_players(entity(context, TARGETS), &context.source)?;
-    clear(game, context, &targets, &ItemTest::AllOf(Vec::new()), UNLIMITED)
+    clear(
+        game,
+        context,
+        &targets,
+        &ItemTest::AllOf(Vec::new()),
+        UNLIMITED,
+    )
 }
 
 fn clear_matching(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let targets = game.get_players(entity(context, TARGETS), &context.source)?;
-    clear(game, context, &targets, item_predicate(context, ITEM), UNLIMITED)
+    clear(
+        game,
+        context,
+        &targets,
+        item_predicate(context, ITEM),
+        UNLIMITED,
+    )
 }
 
 fn clear_counted(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let targets = game.get_players(entity(context, TARGETS), &context.source)?;
-    clear(game, context, &targets, item_predicate(context, ITEM), integer(context, MAX_COUNT))
+    clear(
+        game,
+        context,
+        &targets,
+        item_predicate(context, ITEM),
+        integer(context, MAX_COUNT),
+    )
 }
 
-fn clear(game: &mut Game, context: &Ctx, targets: &[ConnectionId], test: &ItemTest, max: i32) -> Result<i32, CommandError> {
+fn clear(
+    game: &mut Game,
+    context: &Ctx,
+    targets: &[ConnectionId],
+    test: &ItemTest,
+    max: i32,
+) -> Result<i32, CommandError> {
     let counting = max == 0;
     let mut tracker = Tracker::default();
     for &target in targets {
@@ -72,12 +102,25 @@ fn clear(game: &mut Game, context: &Ctx, targets: &[ConnectionId], test: &ItemTe
             |count, _| failure("clear.failed.multiple", vec![Tag::Int(count)]),
         ));
     }
-    let prefix = if counting { "commands.clear.test" } else { "commands.clear.success" };
+    let prefix = if counting {
+        "commands.clear.test"
+    } else {
+        "commands.clear.success"
+    };
     Ok(tracker.feedback(
         game,
         context,
         false,
-        |player, total| Text::translatable(&format!("{prefix}.single"), vec![Tag::Int(total), player]).into_tag(),
-        |count, total| Text::translatable(&format!("{prefix}.multiple"), vec![Tag::Int(total), Tag::Int(count)]).into_tag(),
+        |player, total| {
+            Text::translatable(&format!("{prefix}.single"), vec![Tag::Int(total), player])
+                .into_tag()
+        },
+        |count, total| {
+            Text::translatable(
+                &format!("{prefix}.multiple"),
+                vec![Tag::Int(total), Tag::Int(count)],
+            )
+            .into_tag()
+        },
     ))
 }

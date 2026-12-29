@@ -105,7 +105,10 @@ impl Entities {
 
     pub fn member_or_limb_mut(&mut self, id: i32) -> Option<&mut Entity> {
         match self.members.contains_key(&id) {
-            true => self.members.get_mut(&id).map(|entity| self.reaches.lent(entity)),
+            true => self
+                .members
+                .get_mut(&id)
+                .map(|entity| self.reaches.lent(entity)),
             false => self.limbs.get_mut(&id),
         }
     }
@@ -117,7 +120,12 @@ impl Entities {
         let Some(part) = dragon::part_of(id, owner) else {
             return;
         };
-        if let Some(dragon) = self.members.get_mut(&owner).map(|entity| self.reaches.lent(entity)).and_then(dragon::dragon_of_mut) {
+        if let Some(dragon) = self
+            .members
+            .get_mut(&owner)
+            .map(|entity| self.reaches.lent(entity))
+            .and_then(dragon::dragon_of_mut)
+        {
             dragon.move_part(part, position);
         }
         if let Some(limb) = self.limbs.get_mut(&id) {
@@ -130,7 +138,14 @@ impl Entities {
         let part = dragon::part_of(id, owner)?;
         let dragon = dragon::dragon_of(self.get(owner)?)?;
         let removed = self.limbs.get(&id).is_some_and(|limb| limb.removed);
-        Some(DragonPart { id, owner, part, position: dragon.part_position(part), area: dragon.part_box(part), removed })
+        Some(DragonPart {
+            id,
+            owner,
+            part,
+            position: dragon.part_position(part),
+            area: dragon.part_box(part),
+            removed,
+        })
     }
 
     pub fn parts_in(&self, area: &Aabb, except: Option<i32>) -> Vec<DragonPart> {

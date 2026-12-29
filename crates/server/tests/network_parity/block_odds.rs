@@ -90,10 +90,18 @@ fn odds(session: &mut Session) {
     session.transcript.mask_note_colors = true;
     run(session, SETUP);
     let hand = Sequence::default();
-    session.step("places a campfire on hay", &[hand.click(MAIN_HAND, HAY, Direction::Up, TOP)], SETTLE);
+    session.step(
+        "places a campfire on hay",
+        &[hand.click(MAIN_HAND, HAY, Direction::Up, TOP)],
+        SETTLE,
+    );
     run(session, SIGNALS);
     run(session, CAULDRONS);
-    session.step("lets the burning sticks drop into the cauldrons", &[play::client_tick_end()], SETTLE);
+    session.step(
+        "lets the burning sticks drop into the cauldrons",
+        &[play::client_tick_end()],
+        SETTLE,
+    );
     run(session, CAULDRON_LOOKS);
     run(session, JUKEBOX);
     run(session, &["tick step 30"]);

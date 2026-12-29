@@ -4,7 +4,6 @@ use std::rc::Rc;
 use calcite_items::{ItemStack, Patch};
 use calcite_protocol::play::UseItemOnRequest;
 
-
 use super::commands::CommandSource;
 use super::play::{MAIN_HAND, PlayListener, Scores, SignStep, Used};
 use super::scoreboard::Packets;
@@ -34,18 +33,36 @@ impl Game {
         let used = match step {
             SignStep::Applied(applied) => {
                 self.run_sign_commands(id, level, pos, &applied.commands);
-                let used_stack = held.clone().unwrap_or_else(|| ItemStack::new(0, 0, Patch::default()));
+                let used_stack = held
+                    .clone()
+                    .unwrap_or_else(|| ItemStack::new(0, 0, Patch::default()));
                 self.with_scored_player(id, &mut others, |player, commands, shared, scores| {
-                    player.finish_sign_applicator(request, &applied, &used_stack, commands, shared, scores)
+                    player.finish_sign_applicator(
+                        request,
+                        &applied,
+                        &used_stack,
+                        commands,
+                        shared,
+                        scores,
+                    )
                 })
             }
             SignStep::TryEmptyHand if request.hand == MAIN_HAND => {
-                let click = self.with_scored_player(id, &mut others, |player, commands, shared, _| player.click_sign(pos, commands, shared));
+                let click =
+                    self.with_scored_player(id, &mut others, |player, commands, shared, _| {
+                        player.click_sign(pos, commands, shared)
+                    });
                 match click.flatten() {
                     Some(click) => {
                         self.flush_signals(id);
                         self.run_sign_commands(id, level, pos, &click.commands);
-                        self.with_scored_player(id, &mut others, |player, commands, shared, scores| player.finish_sign_click(pos, &click, commands, shared, scores))
+                        self.with_scored_player(
+                            id,
+                            &mut others,
+                            |player, commands, shared, scores| {
+                                player.finish_sign_click(pos, &click, commands, shared, scores)
+                            },
+                        )
                     }
                     None => Some(Used::Pass),
                 }
@@ -99,7 +116,11 @@ impl Game {
     }
 
     fn resolve_sign(&mut self, level: usize, pos: Pos) {
-        let Some(sign) = self.shared.world.levels[level].sign(pos).filter(|sign| sign.unresolved).cloned() else {
+        let Some(sign) = self.shared.world.levels[level]
+            .sign(pos)
+            .filter(|sign| sign.unresolved)
+            .cloned()
+        else {
             return;
         };
         let source = CommandSource::sign(level, block_center(pos), None);
@@ -116,10 +137,20 @@ impl Game {
         let mut messages = Vec::with_capacity(text.messages.len());
         let mut filtered = Vec::with_capacity(text.messages.len());
         for line in &text.messages {
-            messages.push(self.resolve_component(source, line).unwrap_or_else(|_| line.clone()));
-            filtered.push(self.resolve_component(source, line).unwrap_or_else(|_| line.clone()));
+            messages.push(
+                self.resolve_component(source, line)
+                    .unwrap_or_else(|_| line.clone()),
+            );
+            filtered.push(
+                self.resolve_component(source, line)
+                    .unwrap_or_else(|_| line.clone()),
+            );
         }
-        SignText { messages, filtered, ..text.clone() }
+        SignText {
+            messages,
+            filtered,
+            ..text.clone()
+        }
     }
 
     pub(super) fn census_sign_editors(&mut self, level: usize) {

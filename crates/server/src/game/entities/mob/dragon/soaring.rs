@@ -47,11 +47,19 @@ fn distance_to(me: &Me, target: Option<[f64; 3]>) -> f64 {
 }
 
 pub fn podium_top(arena: &Arena, kind: HeightmapKind) -> [i32; 3] {
-    [PODIUM[0], arena.level.height(kind, PODIUM[0], PODIUM[2]), PODIUM[2]]
+    [
+        PODIUM[0],
+        arena.level.height(kind, PODIUM[0], PODIUM[2]),
+        PODIUM[2],
+    ]
 }
 
 pub fn center_distance_sqr(block: [i32; 3], [x, y, z]: [f64; 3]) -> f64 {
-    let (dx, dy, dz) = (f64::from(block[0]) + 0.5 - x, f64::from(block[1]) + 0.5 - y, f64::from(block[2]) + 0.5 - z);
+    let (dx, dy, dz) = (
+        f64::from(block[0]) + 0.5 - x,
+        f64::from(block[1]) + 0.5 - y,
+        f64::from(block[2]) + 0.5 - z,
+    );
     dx * dx + dy * dy + dz * dz
 }
 
@@ -117,7 +125,14 @@ fn hold(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
     if !too_close_or_far(distance_to(me, me.dragon.phases.holding.target)) {
         return;
     }
-    if me.dragon.phases.holding.path.as_ref().is_some_and(Path::is_done) {
+    if me
+        .dragon
+        .phases
+        .holding
+        .path
+        .as_ref()
+        .is_some_and(Path::is_done)
+    {
         let egg = podium_top(arena, HeightmapKind::MotionBlockingNoLeaves);
         let crystals = crystals(arena);
         if me.random.next_int_bounded(crystals + LANDING_SHARE) == 0 {
@@ -126,15 +141,25 @@ fn hold(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
         }
         let origin = egg.map(f64::from);
         let nearest = nearest_player(me, arena, ANYWHERE, origin, |_| true);
-        let spread = nearest.map_or(LONELY_DISTANCE, |player| center_distance_sqr(egg, player.glimpse.position) / STRAFE_SPREAD);
+        let spread = nearest.map_or(LONELY_DISTANCE, |player| {
+            center_distance_sqr(egg, player.glimpse.position) / STRAFE_SPREAD
+        });
         if let Some(player) = nearest
-            && (me.random.next_int_bounded((spread + SPREAD_BIAS) as i32) == 0 || me.random.next_int_bounded(crystals + STRAFE_SHARE) == 0)
+            && (me.random.next_int_bounded((spread + SPREAD_BIAS) as i32) == 0
+                || me.random.next_int_bounded(crystals + STRAFE_SHARE) == 0)
         {
             strafe_player(me, arena, player, effects);
             return;
         }
     }
-    if me.dragon.phases.holding.path.as_ref().is_none_or(Path::is_done) {
+    if me
+        .dragon
+        .phases
+        .holding
+        .path
+        .as_ref()
+        .is_none_or(Path::is_done)
+    {
         let current = closest_node(me, arena);
         let mut clockwise = me.dragon.phases.holding.clockwise;
         let turned = turned_node(me, &mut clockwise, current);
@@ -180,16 +205,34 @@ fn strafe_height(xd: f64, zd: f64) -> f64 {
 }
 
 fn refresh_victim(arena: &Arena, victim: PlayerGlimpse) -> PlayerGlimpse {
-    arena.players.iter().find(|player| player.glimpse.id == victim.glimpse.id).copied().unwrap_or(victim)
+    arena
+        .players
+        .iter()
+        .find(|player| player.glimpse.id == victim.glimpse.id)
+        .copied()
+        .unwrap_or(victim)
 }
 
 fn strafe(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
-    let Some(victim) = me.dragon.phases.strafe.victim.map(|victim| refresh_victim(arena, victim)) else {
+    let Some(victim) = me
+        .dragon
+        .phases
+        .strafe
+        .victim
+        .map(|victim| refresh_victim(arena, victim))
+    else {
         me.set_phase(Phase::HoldingPattern, effects);
         return;
     };
     let [vx, vy, vz] = victim.glimpse.position;
-    if me.dragon.phases.strafe.path.as_ref().is_some_and(Path::is_done) {
+    if me
+        .dragon
+        .phases
+        .strafe
+        .path
+        .as_ref()
+        .is_some_and(Path::is_done)
+    {
         let [x, _, z] = me.position();
         let lift = strafe_height(vx - x, vz - z);
         me.dragon.phases.strafe.target = Some([vx, vy + lift, vz]);
@@ -209,7 +252,11 @@ fn strafe(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
     let [x, _, z] = me.position();
     let aim = normalize([vx - x, 0.0, vz - z]);
     let yaw = me.y_rot() * mth::DEG_TO_RAD;
-    let facing = normalize([f64::from(mth::sin(f64::from(yaw))), 0.0, f64::from(-mth::cos(f64::from(yaw)))]);
+    let facing = normalize([
+        f64::from(mth::sin(f64::from(yaw))),
+        0.0,
+        f64::from(-mth::cos(f64::from(yaw))),
+    ]);
     let cosine = dot(facing, aim) as f32;
     let angle = mth::rad_to_deg(calcite_math::acos(f64::from(cosine))) as f32 + ANGLE_BIAS;
     if me.dragon.phases.strafe.charge < FIREBALL_CHARGE || !(0.0..FIREBALL_CONE).contains(&angle) {
@@ -218,10 +265,22 @@ fn strafe(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
     let view = crate::game::play::body::view_vector(me.body.rotation[1], me.body.head);
     let [hx, hy, hz] = me.part(Part::Head);
     let [_, head_height] = Part::Head.size();
-    let start = [hx - view[0], hy + f64::from(head_height) * 0.5 + 0.5, hz - view[2]];
-    let direction = [vx - start[0], vy + f64::from(victim.glimpse.size[1]) * 0.5 - start[1], vz - start[2]];
+    let start = [
+        hx - view[0],
+        hy + f64::from(head_height) * 0.5 + 0.5,
+        hz - view[2],
+    ];
+    let direction = [
+        vx - start[0],
+        vy + f64::from(victim.glimpse.size[1]) * 0.5 - start[1],
+        vz - start[2],
+    ];
     if !me.data.boolean(SILENT) {
-        effects.push(Effect::LevelEvent(FIREBALL_SOUND, me.body.block_position(), 0));
+        effects.push(Effect::LevelEvent(
+            FIREBALL_SOUND,
+            me.body.block_position(),
+            0,
+        ));
     }
     if let Some(fireball) = Fireball::new(FIREBALL, start, normalize(direction), [0.0, 0.0]) {
         effects.push(Effect::Fireball(Box::new(fireball)));
@@ -242,7 +301,14 @@ fn cool_fireball(me: &mut Me) {
 }
 
 fn strafe_new_target(me: &mut Me, arena: &Arena) {
-    if me.dragon.phases.strafe.path.as_ref().is_none_or(Path::is_done) {
+    if me
+        .dragon
+        .phases
+        .strafe
+        .path
+        .as_ref()
+        .is_none_or(Path::is_done)
+    {
         let current = closest_node(me, arena);
         let mut clockwise = me.dragon.phases.strafe.clockwise;
         let turned = turned_node(me, &mut clockwise, current);
@@ -262,7 +328,14 @@ fn approach(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
     if !too_close_or_far(distance_to(me, me.dragon.phases.approach.target)) {
         return;
     }
-    if me.dragon.phases.approach.path.as_ref().is_none_or(Path::is_done) {
+    if me
+        .dragon
+        .phases
+        .approach
+        .path
+        .as_ref()
+        .is_none_or(Path::is_done)
+    {
         let current = closest_node(me, arena);
         let egg = podium_top(arena, HeightmapKind::MotionBlockingNoLeaves);
         let nearest = nearest_player(me, arena, ANYWHERE, egg.map(f64::from), |_| true);
@@ -270,7 +343,15 @@ fn approach(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
             Some(player) => {
                 let [px, _, pz] = player.glimpse.position;
                 let aim = normalize([px, 0.0, pz]);
-                closest_node_to(me, arena, [-aim[0] * APPROACH_RADIUS, APPROACH_HEIGHT, -aim[2] * APPROACH_RADIUS])
+                closest_node_to(
+                    me,
+                    arena,
+                    [
+                        -aim[0] * APPROACH_RADIUS,
+                        APPROACH_HEIGHT,
+                        -aim[2] * APPROACH_RADIUS,
+                    ],
+                )
             }
             None => closest_node_to(me, arena, [APPROACH_RADIUS, f64::from(egg[1]), 0.0]),
         };
@@ -289,7 +370,9 @@ fn approach(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
 }
 
 fn land(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
-    let target = *me.dragon.phases.landing.get_or_insert_with(|| bottom_center(podium_top(arena, HeightmapKind::MotionBlockingNoLeaves)));
+    let target = *me.dragon.phases.landing.get_or_insert_with(|| {
+        bottom_center(podium_top(arena, HeightmapKind::MotionBlockingNoLeaves))
+    });
     if me.distance_sqr(target) < LANDED {
         me.dragon.phases.flaming.count = 0;
         me.set_phase(Phase::SittingScanning, effects);
@@ -307,7 +390,15 @@ fn take_off(me: &mut Me, arena: &Arena, effects: &mut Vec<Effect>) {
     me.dragon.phases.takeoff.first_tick = false;
     let current = closest_node(me, arena);
     let look = super::flight::head_look(me, arena);
-    let target = closest_node_to(me, arena, [-look[0] * APPROACH_RADIUS, APPROACH_HEIGHT, -look[2] * APPROACH_RADIUS]);
+    let target = closest_node_to(
+        me,
+        arena,
+        [
+            -look[0] * APPROACH_RADIUS,
+            APPROACH_HEIGHT,
+            -look[2] * APPROACH_RADIUS,
+        ],
+    );
     let target = wrap_target(arena, target as i32, true);
     let mut path = find_path(me, arena, current, target, None);
     if let Some(found) = path.as_mut() {
@@ -339,7 +430,16 @@ fn charge(me: &mut Me, effects: &mut Vec<Effect>) {
 
 fn die(me: &mut Me, arena: &Arena) {
     me.dragon.phases.dying.time += 1;
-    let target = *me.dragon.phases.dying.target.get_or_insert_with(|| bottom_center(podium_top(arena, HeightmapKind::MotionBlocking)));
-    let health = if too_close_or_far(me.distance_sqr(target)) { 0.0 } else { 1.0 };
+    let target = *me
+        .dragon
+        .phases
+        .dying
+        .target
+        .get_or_insert_with(|| bottom_center(podium_top(arena, HeightmapKind::MotionBlocking)));
+    let health = if too_close_or_far(me.distance_sqr(target)) {
+        0.0
+    } else {
+        1.0
+    };
     set_health(me.data, me.living, health);
 }

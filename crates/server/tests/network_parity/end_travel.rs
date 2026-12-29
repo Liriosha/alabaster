@@ -40,17 +40,46 @@ pub fn travel(party: &mut Party<'_>) {
     command(party, OPERATOR, &[EYE]);
     command(party, OPERATOR, &[TO_FRAME]);
     let stoker = Sequence::default();
-    party.step(STOKER, "fills the last frame", &[select(EYE_SLOT), stoker.place_on_top(LAST_FRAME)]);
-    party.step_for(STOKER, "steps into the end portal", &moving(Some(IN_PORTAL), None, true), ARRIVAL);
+    party.step(
+        STOKER,
+        "fills the last frame",
+        &[select(EYE_SLOT), stoker.place_on_top(LAST_FRAME)],
+    );
+    party.step_for(
+        STOKER,
+        "steps into the end portal",
+        &moving(Some(IN_PORTAL), None, true),
+        ARRIVAL,
+    );
     command(party, OPERATOR, &[EXIT_PORTAL]);
     for line in BESIDE_EXIT {
         command(party, OPERATOR, &[line]);
     }
-    party.step_for(STOKER, "walks into the End's portal", &moving(Some(IN_EXIT_PORTAL), None, true), ARRIVAL);
-    party.step_for(STOKER, "skips the credits", &[play::client_command(PERFORM_RESPAWN)], ARRIVAL);
+    party.step_for(
+        STOKER,
+        "walks into the End's portal",
+        &moving(Some(IN_EXIT_PORTAL), None, true),
+        ARRIVAL,
+    );
+    party.step_for(
+        STOKER,
+        "skips the credits",
+        &[play::client_command(PERFORM_RESPAWN)],
+        ARRIVAL,
+    );
     command(party, OPERATOR, &["effect clear Stoker"]);
     command(party, OPERATOR, &[TO_FRAME]);
-    party.step_for(STOKER, "steps into the end portal again", &moving(Some(IN_PORTAL), None, true), ARRIVAL);
+    party.step_for(
+        STOKER,
+        "steps into the end portal again",
+        &moving(Some(IN_PORTAL), None, true),
+        ARRIVAL,
+    );
     party.step_for(STOKER, "waits out its portal cooldown", &[], COOLDOWN_PASS);
-    party.step_for(STOKER, "leaves the End through its portal", &moving(Some(IN_EXIT_PORTAL), None, true), ARRIVAL);
+    party.step_for(
+        STOKER,
+        "leaves the End through its portal",
+        &moving(Some(IN_EXIT_PORTAL), None, true),
+        ARRIVAL,
+    );
 }

@@ -16,7 +16,9 @@ impl LootDecoder {
     }
 
     pub fn inline_slot_source(&self, tag: &Tag) -> Result<SlotSource, String> {
-        decode_nbt(tag, |input| super::slots::direct(input, &self.references).into_result())
+        decode_nbt(tag, |input| {
+            super::slots::direct(input, &self.references).into_result()
+        })
     }
 
     pub fn inline_modifier(&self, tag: &Tag) -> Result<LootFunction, String> {

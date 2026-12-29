@@ -374,17 +374,63 @@ impl MemoryKind {
 
     pub fn named(name: &str) -> Option<MemoryKind> {
         let path = name.strip_prefix("minecraft:")?;
-        NAMES.iter().position(|candidate| *candidate == path).map(|index| MemoryKind::ALL[index])
+        NAMES
+            .iter()
+            .position(|candidate| *candidate == path)
+            .map(|index| MemoryKind::ALL[index])
     }
 
     pub fn codec(self) -> Option<MemoryCodec> {
         match self {
-            MemoryKind::Home | MemoryKind::JobSite | MemoryKind::PotentialJobSite | MemoryKind::MeetingPoint | MemoryKind::LikedNoteblock => Some(MemoryCodec::GlobalPos),
-            MemoryKind::GolemDetectedRecently | MemoryKind::DangerDetectedRecently | MemoryKind::HasHuntingCooldown | MemoryKind::IsPanicking | MemoryKind::UniversalAnger | MemoryKind::AdmiringItem | MemoryKind::AdmiringDisabled | MemoryKind::HuntedRecently => Some(MemoryCodec::Bool),
-            MemoryKind::LastSlept | MemoryKind::LastWoken | MemoryKind::LastWorkedAtPoi => Some(MemoryCodec::Long),
-            MemoryKind::PlayDeadTicks | MemoryKind::TemptationCooldownTicks | MemoryKind::GazeCooldownTicks | MemoryKind::LongJumpCoolingDown | MemoryKind::RamCooldownTicks | MemoryKind::ChargeCooldownTicks | MemoryKind::AttackTargetCooldown | MemoryKind::LikedNoteblockCooldownTicks | MemoryKind::ItemPickupCooldownTicks => Some(MemoryCodec::Int),
-            MemoryKind::IsInWater | MemoryKind::IsPregnant | MemoryKind::RecentProjectile | MemoryKind::IsSniffing | MemoryKind::IsEmerging | MemoryKind::RoarSoundDelay | MemoryKind::DigCooldown | MemoryKind::RoarSoundCooldown | MemoryKind::SniffCooldown | MemoryKind::TouchCooldown | MemoryKind::VibrationCooldown | MemoryKind::SonicBoomCooldown | MemoryKind::SonicBoomSoundCooldown | MemoryKind::SonicBoomSoundDelay | MemoryKind::BreezeJumpCooldown | MemoryKind::BreezeShoot | MemoryKind::BreezeShootCharging | MemoryKind::BreezeShootRecover | MemoryKind::BreezeShootCooldown | MemoryKind::BreezeJumpInhaling | MemoryKind::BreezeLeavingWater => Some(MemoryCodec::Unit),
-            MemoryKind::VisitedBlockPositions | MemoryKind::UnreachableTransportBlockPositions | MemoryKind::SnifferExploredPositions => Some(MemoryCodec::GlobalPosList),
+            MemoryKind::Home
+            | MemoryKind::JobSite
+            | MemoryKind::PotentialJobSite
+            | MemoryKind::MeetingPoint
+            | MemoryKind::LikedNoteblock => Some(MemoryCodec::GlobalPos),
+            MemoryKind::GolemDetectedRecently
+            | MemoryKind::DangerDetectedRecently
+            | MemoryKind::HasHuntingCooldown
+            | MemoryKind::IsPanicking
+            | MemoryKind::UniversalAnger
+            | MemoryKind::AdmiringItem
+            | MemoryKind::AdmiringDisabled
+            | MemoryKind::HuntedRecently => Some(MemoryCodec::Bool),
+            MemoryKind::LastSlept | MemoryKind::LastWoken | MemoryKind::LastWorkedAtPoi => {
+                Some(MemoryCodec::Long)
+            }
+            MemoryKind::PlayDeadTicks
+            | MemoryKind::TemptationCooldownTicks
+            | MemoryKind::GazeCooldownTicks
+            | MemoryKind::LongJumpCoolingDown
+            | MemoryKind::RamCooldownTicks
+            | MemoryKind::ChargeCooldownTicks
+            | MemoryKind::AttackTargetCooldown
+            | MemoryKind::LikedNoteblockCooldownTicks
+            | MemoryKind::ItemPickupCooldownTicks => Some(MemoryCodec::Int),
+            MemoryKind::IsInWater
+            | MemoryKind::IsPregnant
+            | MemoryKind::RecentProjectile
+            | MemoryKind::IsSniffing
+            | MemoryKind::IsEmerging
+            | MemoryKind::RoarSoundDelay
+            | MemoryKind::DigCooldown
+            | MemoryKind::RoarSoundCooldown
+            | MemoryKind::SniffCooldown
+            | MemoryKind::TouchCooldown
+            | MemoryKind::VibrationCooldown
+            | MemoryKind::SonicBoomCooldown
+            | MemoryKind::SonicBoomSoundCooldown
+            | MemoryKind::SonicBoomSoundDelay
+            | MemoryKind::BreezeJumpCooldown
+            | MemoryKind::BreezeShoot
+            | MemoryKind::BreezeShootCharging
+            | MemoryKind::BreezeShootRecover
+            | MemoryKind::BreezeShootCooldown
+            | MemoryKind::BreezeJumpInhaling
+            | MemoryKind::BreezeLeavingWater => Some(MemoryCodec::Unit),
+            MemoryKind::VisitedBlockPositions
+            | MemoryKind::UnreachableTransportBlockPositions
+            | MemoryKind::SnifferExploredPositions => Some(MemoryCodec::GlobalPosList),
             MemoryKind::AngryAt | MemoryKind::LikedPlayer => Some(MemoryCodec::Uuid),
             MemoryKind::BreezeJumpTarget => Some(MemoryCodec::BlockPos),
             _ => None,

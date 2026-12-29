@@ -2,8 +2,6 @@ use crate::outbox::Outbox;
 use calcite_data::registry;
 use calcite_items::ItemStack;
 
-
-
 use super::super::scores::Scores;
 use super::super::swing::{MAIN_HAND, SwingAnimation};
 use super::super::{PlayListener, SPECTATOR};
@@ -17,7 +15,13 @@ const DROP: &str = "minecraft:drop";
 const ITEMS: &str = "minecraft:item";
 
 impl PlayListener {
-    pub(super) fn drop_stack(&mut self, stack: ItemStack, from_hand: bool, predicted: bool, acting: &mut Acting) {
+    pub(super) fn drop_stack(
+        &mut self,
+        stack: ItemStack,
+        from_hand: bool,
+        predicted: bool,
+        acting: &mut Acting,
+    ) {
         let (item, count) = (stack.item, stack.count);
         if let Some(drop) = self.prepare_drop(stack, from_hand, predicted, acting.commands) {
             acting.drop_item(drop);
@@ -39,10 +43,20 @@ impl PlayListener {
         }
         self.swing_to(commands, MAIN_HAND, SwingAnimation::DEFAULT, !predicted);
         let delta = throw_movement(self);
-        Some(Drop { stack, delta, from_hand })
+        Some(Drop {
+            stack,
+            delta,
+            from_hand,
+        })
     }
 
-    pub(in crate::game::play) fn award_drop(&mut self, item: u32, count: i32, commands: &Outbox, scores: &mut Scores) {
+    pub(in crate::game::play) fn award_drop(
+        &mut self,
+        item: u32,
+        count: i32,
+        commands: &Outbox,
+        scores: &mut Scores,
+    ) {
         let name = registry(ITEMS)
             .and_then(|items| items.name_of(item as usize))
             .expect("dropped items are registered");
@@ -89,7 +103,9 @@ impl PlayListener {
             return;
         }
         while let Some(thrown) = &taken
-            && self.menu_item(acting, index).is_some_and(|stack| stack.item == thrown.item)
+            && self
+                .menu_item(acting, index)
+                .is_some_and(|stack| stack.item == thrown.item)
         {
             taken = self.safe_take(index, amount, i32::MAX, acting);
             if let Some(stack) = taken.clone() {

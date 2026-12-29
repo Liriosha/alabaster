@@ -3,8 +3,8 @@ use calcite_items::Value;
 
 use super::ProjectileState;
 use crate::game::entities::mob::CHICKEN_VARIANTS;
-use crate::game::entities::{Behavior, Entity, create_entity};
 use crate::game::entities::resize::fudge_position_after_size_change;
+use crate::game::entities::{Behavior, Entity, create_entity};
 use crate::physics::Dimensions;
 use crate::world::Level;
 
@@ -21,7 +21,11 @@ pub struct Hatch {
 }
 
 pub fn variant_of(projectile: &ProjectileState) -> Option<u32> {
-    match projectile.item.as_ref().and_then(|item| item.component(CHICKEN_VARIANT)) {
+    match projectile
+        .item
+        .as_ref()
+        .and_then(|item| item.component(CHICKEN_VARIANT))
+    {
         Some(Value::Reference(id)) => Some(*id),
         _ => None,
     }
@@ -44,7 +48,11 @@ fn hatchling(id: i32, hatch: &Hatch) -> Option<Entity> {
     Some(chick)
 }
 
-const ZERO_SIZED: Dimensions = Dimensions { width: 0.0, height: 0.0, eye_height: 0.0 };
+const ZERO_SIZED: Dimensions = Dimensions {
+    width: 0.0,
+    height: 0.0,
+    eye_height: 0.0,
+};
 
 fn grown_from_nothing(level: &Level, chick: &mut Entity) -> bool {
     fudge_position_after_size_change(level, chick, ZERO_SIZED)

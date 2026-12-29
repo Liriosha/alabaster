@@ -21,7 +21,9 @@ impl Hasher for NameHasher {
     fn write(&mut self, bytes: &[u8]) {
         let mut words = bytes.chunks_exact(8);
         for word in &mut words {
-            self.mix(u64::from_le_bytes(word.try_into().expect("the chunk holds eight bytes")));
+            self.mix(u64::from_le_bytes(
+                word.try_into().expect("the chunk holds eight bytes"),
+            ));
         }
         let rest = words.remainder();
         let mut tail = [0; 8];

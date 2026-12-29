@@ -23,35 +23,55 @@ impl Game {
         };
         let border = &self.shared.world.levels[level].border;
         let block = view.position().map(|axis| axis.floor() as i32);
-        let reachable = within_border(border, block) && player.within_interaction_range(&view.bounding_box(&self.shared), eye, SPECTATE_BUFFER);
+        let reachable = within_border(border, block)
+            && player.within_interaction_range(
+                &view.bounding_box(&self.shared),
+                eye,
+                SPECTATE_BUFFER,
+            );
         if reachable && spectatable(view) {
             self.set_camera(origin, Some(target));
         }
     }
 
     pub(super) fn teleport_to_entity(&mut self, origin: ConnectionId, uuid: u128) {
-        if !self.player(origin).is_some_and(|player| player.is_spectator()) {
+        if !self
+            .player(origin)
+            .is_some_and(|player| player.is_spectator())
+        {
             return;
         }
         let Some(target) = self.target_with_uuid(uuid) else {
             return;
         };
-        let Some((level, position, rotation)) = self.view(target).map(|view| (view.level(), view.position(), view.rotation())) else {
+        let Some((level, position, rotation)) = self
+            .view(target)
+            .map(|view| (view.level(), view.position(), view.rotation()))
+        else {
             return;
         };
         self.clear_camera(origin);
-        if self.player(origin).is_some_and(|player| player.level_index() != level) {
+        if self
+            .player(origin)
+            .is_some_and(|player| player.level_index() != level)
+        {
             self.teleport_player_across(origin, level, (position, rotation, Relatives::NONE));
             return;
         }
-        self.with_player(origin, |player, commands, shared| player.teleport(shared, commands, position, rotation, Relatives::NONE));
+        self.with_player(origin, |player, commands, shared| {
+            player.teleport(shared, commands, position, rotation, Relatives::NONE)
+        });
     }
 
     fn target_with_uuid(&self, uuid: u128) -> Option<Target> {
         if let Some(connection) = self.player_by_uuid(uuid) {
             return Some(Target::Player(connection));
         }
-        (0..self.entities.len()).find_map(|level| self.entities[level].entity_with_uuid(uuid).map(|id| Target::Entity(level, id)))
+        (0..self.entities.len()).find_map(|level| {
+            self.entities[level]
+                .entity_with_uuid(uuid)
+                .map(|id| Target::Entity(level, id))
+        })
     }
 }
 

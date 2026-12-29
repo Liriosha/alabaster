@@ -3,8 +3,10 @@ use calcite_items::{EquipmentSlot, ItemStack};
 use calcite_java::JavaHashSet;
 use calcite_java::uuid::uuid_to_string;
 use calcite_nbt::{Compound, Tag};
-use calcite_world::{MAX_ENTITY_TAGS, PlayerSnapshot, SavedPlayer, SnapshotRecipeBook, Spawn, advancements_path, save_player};
-
+use calcite_world::{
+    MAX_ENTITY_TAGS, PlayerSnapshot, SavedPlayer, SnapshotRecipeBook, Spawn, advancements_path,
+    save_player,
+};
 
 use super::PlayListener;
 use super::scores::Scores;
@@ -42,7 +44,11 @@ pub struct Carried {
 }
 
 impl Carried {
-    pub fn load(saved: Option<&SavedPlayer>, previous_game_type: Option<i32>, random: &mut calcite_random::LegacyRandom) -> Carried {
+    pub fn load(
+        saved: Option<&SavedPlayer>,
+        previous_game_type: Option<i32>,
+        random: &mut calcite_random::LegacyRandom,
+    ) -> Carried {
         let mut ender_items = vec![None; ENDER_CHEST_SLOTS];
         let Some(saved) = saved else {
             return Carried {
@@ -108,7 +114,9 @@ impl Carried {
 
     pub fn set_ender_item(&mut self, slot: usize, stack: Option<ItemStack>) {
         self.ender_items[slot] = stack.filter(|stack| stack.count > 0).map(|mut stack| {
-            stack.count = stack.count.min(stack.max_stack_size().min(CONTAINER_MAX_STACK_SIZE));
+            stack.count = stack
+                .count
+                .min(stack.max_stack_size().min(CONTAINER_MAX_STACK_SIZE));
             stack
         });
     }
@@ -123,7 +131,10 @@ impl Carried {
 
     pub fn respawned(&self, keep_respawn: bool) -> Carried {
         let mut kept = Compound::new();
-        let copied = RESPAWN_KEPT.iter().copied().chain(keep_respawn.then_some(RESPAWN));
+        let copied = RESPAWN_KEPT
+            .iter()
+            .copied()
+            .chain(keep_respawn.then_some(RESPAWN));
         for key in copied {
             if let Some(tag) = self.kept.get(key) {
                 kept.insert(key.to_owned(), tag.clone());
@@ -155,7 +166,8 @@ impl Carried {
     }
 
     pub fn set_raid_omen_position(&mut self, block: [i32; 3]) {
-        self.kept.insert(RAID_OMEN_POSITION.to_owned(), Tag::IntArray(block.to_vec()));
+        self.kept
+            .insert(RAID_OMEN_POSITION.to_owned(), Tag::IntArray(block.to_vec()));
     }
 
     pub fn clear_raid_omen_position(&mut self) {
@@ -247,7 +259,11 @@ impl Carried {
     }
 
     pub fn matches_tag(&self, tag: &str) -> bool {
-        if tag.is_empty() { self.tags.is_empty() } else { self.tags.contains(tag) }
+        if tag.is_empty() {
+            self.tags.is_empty()
+        } else {
+            self.tags.contains(tag)
+        }
     }
 
     pub fn add_tag(&mut self, tag: &str) -> bool {
@@ -275,7 +291,13 @@ impl PlayListener {
         self.carried.set_respawn(spawn, forced);
     }
 
-    pub fn leave(&mut self, shared: &Shared, attached: &Attached, commands: &Outbox, scores: &mut Scores) {
+    pub fn leave(
+        &mut self,
+        shared: &Shared,
+        attached: &Attached,
+        commands: &Outbox,
+        scores: &mut Scores,
+    ) {
         self.award_stat(Custom::LeaveGame, 1, commands, scores);
         self.save(shared, attached);
     }
@@ -283,15 +305,28 @@ impl PlayListener {
     pub fn save(&self, shared: &Shared, attached: &Attached) {
         let uuid = uuid_to_string(self.profile.id);
         let world = &shared.world;
-        match save_player(&world.dir, &uuid, &self.snapshot(shared, attached, &|_| true)) {
+        match save_player(
+            &world.dir,
+            &uuid,
+            &self.snapshot(shared, attached, &|_| true),
+        ) {
             Ok(oversized) => nbt_strings::report(&oversized),
-            Err(_) => log::warn(&format!("Failed to save player data for {}", self.profile.name)),
+            Err(_) => log::warn(&format!(
+                "Failed to save player data for {}",
+                self.profile.name
+            )),
         }
         self.stats.save();
-        self.advancements.save(&advancements_path(&world.dir, &uuid));
+        self.advancements
+            .save(&advancements_path(&world.dir, &uuid));
     }
 
-    pub fn entity_data(&self, shared: &Shared, attached: &Attached, wants: &dyn Fn(&str) -> bool) -> Compound {
+    pub fn entity_data(
+        &self,
+        shared: &Shared,
+        attached: &Attached,
+        wants: &dyn Fn(&str) -> bool,
+    ) -> Compound {
         let mut data = self.snapshot(shared, attached, wants).to_nbt_with(wants);
         if wants(SELECTED_ITEM)
             && let Some(selected) = self.inventory.item_by_slot(EquipmentSlot::MainHand)
@@ -305,14 +340,21 @@ impl PlayListener {
         self.snapshot(shared, attached, &|_| true).to_nbt()
     }
 
-    fn snapshot<'a>(&'a self, shared: &'a Shared, attached: &'a Attached, wants: &dyn Fn(&str) -> bool) -> PlayerSnapshot<'a> {
+    fn snapshot<'a>(
+        &'a self,
+        shared: &'a Shared,
+        attached: &'a Attached,
+        wants: &dyn Fn(&str) -> bool,
+    ) -> PlayerSnapshot<'a> {
         let world = &shared.world;
         let body = &self.movement.body;
         let carried = &self.carried;
         let (experience_progress, experience_level, experience_total) = self.vitals.experience();
         PlayerSnapshot {
             uuid: self.profile.id,
-            position: attached.vehicle_spot.map_or(body.position, |[x, z]| [x, body.position[1], z]),
+            position: attached
+                .vehicle_spot
+                .map_or(body.position, |[x, z]| [x, body.position[1], z]),
             motion: body.delta,
             rotation: body.rotation,
             fall_distance: body.fall_distance,
@@ -329,10 +371,22 @@ impl PlayListener {
             death_time: self.combat.death_time,
             absorption: self.entity_data.absorption(),
             impulse_grace: self.timers.impulse_grace,
-            attributes: if wants("attributes") { self.attributes.saved() } else { Vec::new() },
+            attributes: if wants("attributes") {
+                self.attributes.saved()
+            } else {
+                Vec::new()
+            },
             fall_flying: self.entity_data.fall_flying(),
-            equipment: if wants("equipment") { self.inventory.saved_equipment() } else { Vec::new() },
-            inventory: if wants("Inventory") || wants("equipment") { self.inventory.saved_items() } else { Vec::new() },
+            equipment: if wants("equipment") {
+                self.inventory.saved_equipment()
+            } else {
+                Vec::new()
+            },
+            inventory: if wants("Inventory") || wants("equipment") {
+                self.inventory.saved_items()
+            } else {
+                Vec::new()
+            },
             selected_slot: self.inventory.selected_slot(),
             sleep_timer: self.timers.sleep_timer,
             sleeping_pos: self.entity_data.sleeping_pos(),
@@ -360,7 +414,15 @@ impl PlayListener {
             game_type: i32::from(self.game_mode),
             previous_game_type: carried.previous_game_type,
             seen_credits: carried.seen_credits,
-            recipe_book: if wants("recipeBook") { self.recipe_book.snapshot() } else { SnapshotRecipeBook { settings: [false; 8], recipes: Vec::new(), to_be_displayed: Vec::new() } },
+            recipe_book: if wants("recipeBook") {
+                self.recipe_book.snapshot()
+            } else {
+                SnapshotRecipeBook {
+                    settings: [false; 8],
+                    recipes: Vec::new(),
+                    to_be_displayed: Vec::new(),
+                }
+            },
             dimension: &world.levels[self.level].name,
             spawn_extra_particles_on_fall: carried.spawn_extra_particles_on_fall,
             tags: carried.entity_tags(),

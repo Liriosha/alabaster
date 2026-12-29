@@ -19,7 +19,11 @@ impl Game {
         let Some((serial, test)) = live_test(self, id) else {
             return;
         };
-        if self.game_tests.infos[id].kept.as_ref().is_some_and(|(kept, _)| *kept != serial) {
+        if self.game_tests.infos[id]
+            .kept
+            .as_ref()
+            .is_some_and(|(kept, _)| *kept != serial)
+        {
             return;
         }
         let kept = Some((serial, test.clone()));
@@ -35,17 +39,25 @@ impl Game {
 
     pub(in crate::game) fn info_test_instance(&self, id: InfoId) -> Option<&TestInstance> {
         if self.kept_detached(id) {
-            return self.game_tests.infos[id].kept.as_ref().map(|(_, test)| test);
+            return self.game_tests.infos[id]
+                .kept
+                .as_ref()
+                .map(|(_, test)| test);
         }
         live_test(self, id).map(|(_, test)| test)
     }
 
     pub(in crate::game) fn info_test_box(&self, id: InfoId) -> Option<TestBox> {
         let pos = self.game_tests.infos[id].block?;
-        self.info_test_instance(id).map(|test| TestBox::of(pos, test))
+        self.info_test_instance(id)
+            .map(|test| TestBox::of(pos, test))
     }
 
-    pub(in crate::game) fn change_info_test(&mut self, id: InfoId, change: impl FnOnce(&mut TestInstance)) {
+    pub(in crate::game) fn change_info_test(
+        &mut self,
+        id: InfoId,
+        change: impl FnOnce(&mut TestInstance),
+    ) {
         let info = &self.game_tests.infos[id];
         let (level, Some(pos)) = (info.level, info.block) else {
             return;
@@ -58,7 +70,8 @@ impl Game {
         if let Some((_, test)) = &mut self.game_tests.infos[id].kept {
             change(test);
         }
-        let instance = Block::from_name("minecraft:test_instance_block").expect("the test instance block");
+        let instance =
+            Block::from_name("minecraft:test_instance_block").expect("the test instance block");
         let world_level = &mut self.shared.world.levels[level];
         world_level.mark_block_entity_unsaved(pos);
         world_level.update_neighbour_for_output_signal(pos, instance);

@@ -15,7 +15,11 @@ const MAX_REACH: i32 = 40;
 const PLAYER_CLEARANCE: f64 = 7.0;
 
 fn next_int(random: &mut LegacyRandom, min: i32, max: i32) -> i32 {
-    if min >= max { min } else { random.next_int_bounded(max - min + 1) + min }
+    if min >= max {
+        min
+    } else {
+        random.next_int_bounded(max - min + 1) + min
+    }
 }
 
 fn offset(random: &mut LegacyRandom) -> i32 {
@@ -23,39 +27,79 @@ fn offset(random: &mut LegacyRandom) -> i32 {
 }
 
 fn player_near(players: &[SpawnPlayer], [x, y, z]: [f64; 3]) -> bool {
-    players.iter().filter(|player| !player.spectator && player.alive).any(|player| {
-        let [dx, dy, dz] = [player.position[0] - x, player.position[1] - y, player.position[2] - z];
-        dx * dx + dy * dy + dz * dz < PLAYER_CLEARANCE * PLAYER_CLEARANCE
-    })
+    players
+        .iter()
+        .filter(|player| !player.spectator && player.alive)
+        .any(|player| {
+            let [dx, dy, dz] = [
+                player.position[0] - x,
+                player.position[1] - y,
+                player.position[2] - z,
+            ];
+            dx * dx + dy * dy + dz * dz < PLAYER_CLEARANCE * PLAYER_CLEARANCE
+        })
 }
 
 impl Game {
-    fn reinforcement_unobstructed(&self, level: usize, players: &[SpawnPlayer], area: &Aabb) -> bool {
+    fn reinforcement_unobstructed(
+        &self,
+        level: usize,
+        players: &[SpawnPlayer],
+        area: &Aabb,
+    ) -> bool {
         let store = &self.entities[level];
-        let entities = store.search(area).into_iter().filter_map(|id| store.get(id)).filter(|entity| entity.bounding_box().intersects(area));
-        !entities.into_iter().any(|entity| entity.blocks_building()) && !players.iter().any(|player| !player.spectator && player.area.intersects(area))
+        let entities = store
+            .search(area)
+            .into_iter()
+            .filter_map(|id| store.get(id))
+            .filter(|entity| entity.bounding_box().intersects(area));
+        !entities.into_iter().any(|entity| entity.blocks_building())
+            && !players
+                .iter()
+                .any(|player| !player.spectator && player.area.intersects(area))
     }
 
-    fn reinforcement_fits(&self, level: usize, players: &[SpawnPlayer], reinforcement: &Entity) -> bool {
+    fn reinforcement_fits(
+        &self,
+        level: usize,
+        players: &[SpawnPlayer],
+        reinforcement: &Entity,
+    ) -> bool {
         let area = reinforcement.bounding_box();
         let place = &self.shared.world.levels[level];
         !player_near(players, reinforcement.body.position)
             && self.reinforcement_unobstructed(level, players, &area)
             && no_collision_in(place, area, Fluids::Pass)
             && no_hard_collision(&self.entities[level], &area, None)
-            && (mob::state(reinforcement).is_some_and(|mob| mob::spawns_in_liquid(&mob.kind)) || !contains_any_liquid_in(place, &area))
+            && (mob::state(reinforcement).is_some_and(|mob| mob::spawns_in_liquid(&mob.kind))
+                || !contains_any_liquid_in(place, &area))
     }
 
-    fn reinforcement_spot(&mut self, level: usize, caller: i32, kind: usize, players: &[SpawnPlayer]) -> Option<[i32; 3]> {
+    fn reinforcement_spot(
+        &mut self,
+        level: usize,
+        caller: i32,
+        kind: usize,
+        players: &[SpawnPlayer],
+    ) -> Option<[i32; 3]> {
         let random = &mut self.entities[level].get_mut(caller)?.random;
         let [x, y, z] = [offset(random), offset(random), offset(random)];
-        let origin = self.entities[level].get(caller)?.body.position.map(|value| value.floor() as i32);
+        let origin = self.entities[level]
+            .get(caller)?
+            .body
+            .position
+            .map(|value| value.floor() as i32);
         let spot = [origin[0] + x, origin[1] + y, origin[2] + z];
         let place = &mut self.shared.world.levels[level];
         if !is_spawn_position_ok(&*place, kind, spot) {
             return None;
         }
-        let mut context = RuleContext { level: place, players, peaceful: self.shared.world.difficulty == 0, reason: SpawnReason::Reinforcement };
+        let mut context = RuleContext {
+            level: place,
+            players,
+            peaceful: self.shared.world.difficulty == 0,
+            reason: SpawnReason::Reinforcement,
+        };
         (check_spawn_rules(&mut context, kind, spot) == Some(true)).then_some(spot)
     }
 
@@ -80,15 +124,42 @@ impl Game {
         }
     }
 
-    fn send_reinforcement(&mut self, level: usize, caller: i32, target: i32, mut reinforcement: Entity) {
+    fn send_reinforcement(
+        &mut self,
+        level: usize,
+        caller: i32,
+        target: i32,
+        mut reinforcement: Entity,
+    ) {
         mob::aim_reinforcement(&mut reinforcement, target);
         let world = &self.shared.world;
-        let block = reinforcement.body.position.map(|value| value.floor() as i32);
-        let hazard = Hazard { difficulty: world.difficulty, effective: world.effective_difficulty(level, block) };
-        let spawn = Circumstances { biome: world.levels[level].biome_id(block), reason: SpawnReason::Reinforcement, hazard, spot: mob::Spot::default() };
+        let block = reinforcement
+            .body
+            .position
+            .map(|value| value.floor() as i32);
+        let hazard = Hazard {
+            difficulty: world.difficulty,
+            effective: world.effective_difficulty(level, block),
+        };
+        let spawn = Circumstances {
+            biome: world.levels[level].biome_id(block),
+            reason: SpawnReason::Reinforcement,
+            hazard,
+            spot: mob::Spot::default(),
+        };
         let shared = &mut self.shared;
-        let mut host = StoreHost { store: &self.entities[level], ids: &shared.entity_ids, jockey: None };
-        mob::finalize_spawn_in(&mut reinforcement, &spawn, &mut shared.world.levels[level].random, &mut None, &mut host);
+        let mut host = StoreHost {
+            store: &self.entities[level],
+            ids: &shared.entity_ids,
+            jockey: None,
+        };
+        mob::finalize_spawn_in(
+            &mut reinforcement,
+            &spawn,
+            &mut shared.world.levels[level].random,
+            &mut None,
+            &mut host,
+        );
         let jockey = host.jockey;
         let rider = self.seat_jockey(level, &mut reinforcement, jockey);
         mob::charge_callee(&mut reinforcement);

@@ -4,7 +4,9 @@ use calcite_nbt::Tag;
 
 use crate::decode::{Decoding, decode};
 use crate::encode::encode;
-use crate::schema::{Custom, ListShape, Preset, Schema, codec_double_range, codec_int_range, defaulted, required};
+use crate::schema::{
+    Custom, ListShape, Preset, Schema, codec_double_range, codec_int_range, defaulted, required,
+};
 use crate::value::Value;
 
 pub struct Legacy;
@@ -27,7 +29,11 @@ const BASE_OCTAVE: Schema = codec_int_range(-32, 32);
 const OCTAVE_COUNT: Schema = codec_int_range(1, 32);
 const NORMALIZATION: Schema = Schema::Either(&Schema::Bool, &Schema::Custom(&Legacy));
 const AMPLITUDE: Schema = codec_double_range(0.0, 1_000_000.0);
-const AMPLITUDE_MODIFIERS: Schema = Schema::List(ListShape { element: &AMPLITUDE, min: 0, max: 32 });
+const AMPLITUDE_MODIFIERS: Schema = Schema::List(ListShape {
+    element: &AMPLITUDE,
+    min: 0,
+    max: 32,
+});
 const ENABLED: Preset = Preset::Built(|| Value::First(Box::new(Value::Bool(true))));
 
 pub const NOISE_FIELDS: Schema = Schema::Record(&[
@@ -35,7 +41,11 @@ pub const NOISE_FIELDS: Schema = Schema::Record(&[
     required("base_octave", &BASE_OCTAVE),
     defaulted("octave_count", &OCTAVE_COUNT, Preset::Int(1)),
     defaulted("normalize", &NORMALIZATION, ENABLED),
-    defaulted("amplitude_modifiers", &AMPLITUDE_MODIFIERS, Preset::EmptyList),
+    defaulted(
+        "amplitude_modifiers",
+        &AMPLITUDE_MODIFIERS,
+        Preset::EmptyList,
+    ),
 ]);
 
 pub struct NoiseParameters;
@@ -49,7 +59,11 @@ impl Custom for NoiseParameters {
             let modifiers = value.at(4).items().len();
             let octaves = value.at(2).int();
             if modifiers != 0 && modifiers != octaves as usize {
-                return DataResult::error(move || format!("amplitude_modifiers had size {modifiers}, but octave_count was {octaves}"));
+                return DataResult::error(move || {
+                    format!(
+                        "amplitude_modifiers had size {modifiers}, but octave_count was {octaves}"
+                    )
+                });
             }
             DataResult::Success(value)
         })

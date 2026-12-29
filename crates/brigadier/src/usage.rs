@@ -119,7 +119,8 @@ fn smart_child_usage<F: Family>(
         _ => {
             let mut child_usage: Vec<String> = Vec::new();
             for &child in &children {
-                if let Some(usage) = smart_child_usage::<F>(tree, child, source, child_optional, true)
+                if let Some(usage) =
+                    smart_child_usage::<F>(tree, child, source, child_optional, true)
                     && !child_usage.contains(&usage)
                 {
                     child_usage.push(usage);

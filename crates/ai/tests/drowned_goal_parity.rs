@@ -3,9 +3,10 @@ use crate::support;
 use std::collections::HashSet;
 
 use calcite_ai::{
-    BodyRotationControl, CombatView, Combatant, Controlled, Controls, DrownedAttackGoal, DrownedGoToBeachGoal, DrownedGoToWaterGoal, DrownedSwimUpGoal,
-    DrownedTridentAttackGoal, Goal, HurtByTargetGoal, LookAtPlayerGoal, NearestAttackableTargetGoal, Prey, RandomLookAroundGoal, RandomStrollGoal,
-    RemoveBlockGoal, Selectors, Sensing, server_ai_step,
+    BodyRotationControl, CombatView, Combatant, Controlled, Controls, DrownedAttackGoal,
+    DrownedGoToBeachGoal, DrownedGoToWaterGoal, DrownedSwimUpGoal, DrownedTridentAttackGoal, Goal,
+    HurtByTargetGoal, LookAtPlayerGoal, NearestAttackableTargetGoal, Prey, RandomLookAroundGoal,
+    RandomStrollGoal, RemoveBlockGoal, Selectors, Sensing, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -15,7 +16,17 @@ use support::{TestMob, angle, bits, offset};
 
 const SEEDS: [i64; 4] = [5, 83, 2311, -620];
 const TICKS: i32 = 4000;
-const GOALS: [&str; 9] = ["turtleEgg", "lookAtPlayer", "lookAround", "goToWater", "trident", "attack", "beach", "swimUp", "stroll"];
+const GOALS: [&str; 9] = [
+    "turtleEgg",
+    "lookAtPlayer",
+    "lookAround",
+    "goToWater",
+    "trident",
+    "attack",
+    "beach",
+    "swimUp",
+    "stroll",
+];
 const TARGETS: [&str; 6] = ["hurtBy", "player", "villager", "golem", "axolotl", "turtle"];
 const NO_KINDS: &[&str] = &[];
 const KIN: &[&str] = &[support::drowned::KIN];
@@ -111,7 +122,16 @@ fn setup(seed: i64) -> World {
         .map(|index| {
             let x = offset(&mut script, 24.0);
             let z = offset(&mut script, 24.0);
-            Player { id: 20 + index, position: [x, 0.0, z], rotation: [0.0; 2], spectator: false, alive: true, visibility: 1.0, hands: [0, 0], creative: false }
+            Player {
+                id: 20 + index,
+                position: [x, 0.0, z],
+                rotation: [0.0; 2],
+                spectator: false,
+                alive: true,
+                visibility: 1.0,
+                hands: [0, 0],
+                creative: false,
+            }
         })
         .collect();
     let kin_x = offset(&mut script, 16.0);
@@ -145,10 +165,16 @@ fn setup(seed: i64) -> World {
         placed: Default::default(),
         lava: false,
         in_lava: false,
-        hunt: Hunt { flooded: true, ..Hunt::default() },
+        hunt: Hunt {
+            flooded: true,
+            ..Hunt::default()
+        },
         thinking: Default::default(),
     };
-    world.hunt.monsters.push(Monster::zombie(KIN_ID, [kin_x, 0.0, kin_z]));
+    world
+        .hunt
+        .monsters
+        .push(Monster::zombie(KIN_ID, [kin_x, 0.0, kin_z]));
     world.hunt.reef.on = true;
     world.hunt.reef.trident = trident;
     world.hunt.reef.kin = Some(KIN_ID);
@@ -172,12 +198,46 @@ fn selectors() -> Selectors<dyn Goal<World>> {
     goals.add_goal(6, Box::new(DrownedSwimUpGoal::new(1.0)));
     goals.add_goal(7, Box::new(RandomStrollGoal::new(1.0)));
     let targets = &mut selectors.targets;
-    targets.add_goal(1, Box::new(HurtByTargetGoal::alerting_others(NO_KINDS).ignoring_damage_from(KIN)));
-    targets.add_goal(2, Box::new(NearestAttackableTargetGoal::with(Prey::Players, 10, true, None).in_water_by_day()));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(NO_KINDS), false)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(NO_KINDS), true)));
-    targets.add_goal(3, Box::new(NearestAttackableTargetGoal::new(Prey::Kinds(NO_KINDS), true)));
-    targets.add_goal(5, Box::new(NearestAttackableTargetGoal::with(Prey::Kinds(NO_KINDS), 10, true, Some(never))));
+    targets.add_goal(
+        1,
+        Box::new(HurtByTargetGoal::alerting_others(NO_KINDS).ignoring_damage_from(KIN)),
+    );
+    targets.add_goal(
+        2,
+        Box::new(
+            NearestAttackableTargetGoal::with(Prey::Players, 10, true, None).in_water_by_day(),
+        ),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(NO_KINDS),
+            false,
+        )),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(NO_KINDS),
+            true,
+        )),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableTargetGoal::new(
+            Prey::Kinds(NO_KINDS),
+            true,
+        )),
+    );
+    targets.add_goal(
+        5,
+        Box::new(NearestAttackableTargetGoal::with(
+            Prey::Kinds(NO_KINDS),
+            10,
+            true,
+            Some(never),
+        )),
+    );
     selectors
 }
 
@@ -213,8 +273,12 @@ fn ours(seed: i64) -> Vec<String> {
         world.body.delta = delta;
         world.body.position = [x, y, z];
         body.tick(&mut world.body);
-        let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]);
-        let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+        let goals = (0..selectors.goals.len())
+            .filter(|&index| selectors.goals.is_running(index))
+            .map(|index| GOALS[index]);
+        let targets = (0..selectors.targets.len())
+            .filter(|&index| selectors.targets.is_running(index))
+            .map(|index| TARGETS[index]);
         let running: Vec<&str> = goals.chain(targets).collect();
         let mob = &world.body;
         let movement = &world.controls.movement;
@@ -253,7 +317,12 @@ fn drowned_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/DrownedGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/DrownedGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

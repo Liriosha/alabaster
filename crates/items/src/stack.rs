@@ -2,14 +2,16 @@ use calcite_nbt::Tag;
 use calcite_protocol::play::HashedItem;
 use calcite_protocol::{DecodeError, Reader, write_varint};
 
-use crate::components::shared::{EQUIPMENT_SLOT, ITEM, PATCH, STACK_COUNT, TEMPLATE, TEMPLATE_MAP, UNSIGNED_BYTE};
+use crate::components::shared::{
+    EQUIPMENT_SLOT, ITEM, PATCH, STACK_COUNT, TEMPLATE, TEMPLATE_MAP, UNSIGNED_BYTE,
+};
 use crate::components::{self, id_of};
 use crate::decode::{Context, Stored, decode};
-use calcite_codec::DataResult;
-use crate::{hash, patch, read};
 use crate::schema::{Preset, Schema, always, defaulted, inline, required};
 use crate::to_nbt::to_nbt;
 use crate::value::{Patch, Value};
+use crate::{hash, patch, read};
+use calcite_codec::DataResult;
 
 const CHARGED_PROJECTILES: &str = "minecraft:charged_projectiles";
 pub(crate) const NO_BUNDLE_SELECTION: i32 = -1;
@@ -26,7 +28,9 @@ pub struct ItemStack {
 
 impl PartialEq for ItemStack {
     fn eq(&self, other: &ItemStack) -> bool {
-        self.item == other.item && self.count == other.count && self.patch.same_entries(&other.patch)
+        self.item == other.item
+            && self.count == other.count
+            && self.patch.same_entries(&other.patch)
     }
 }
 
@@ -89,9 +93,16 @@ fn hash_for_sync(id: u16, value: &Value) -> Result<i32, String> {
     if component.persistent {
         return Ok(hash::component(id, value));
     }
-    let failure = format!("Failed to hash {}=>{}: Component of type {} is not encodable", component.name, transient_text(component.schema, value), component.name);
-    Err(format!("{UNCHECKED}: {ILLEGAL_ARGUMENT}: {failure}
-Caused by: {ILLEGAL_ARGUMENT}: {failure}"))
+    let failure = format!(
+        "Failed to hash {}=>{}: Component of type {} is not encodable",
+        component.name,
+        transient_text(component.schema, value),
+        component.name
+    );
+    Err(format!(
+        "{UNCHECKED}: {ILLEGAL_ARGUMENT}: {failure}
+Caused by: {ILLEGAL_ARGUMENT}: {failure}"
+    ))
 }
 
 fn transient_text(schema: &Schema, value: &Value) -> String {
@@ -99,7 +110,9 @@ fn transient_text(schema: &Schema, value: &Value) -> String {
         (_, Value::Unit) => "INSTANCE".to_owned(),
         (_, Value::Int(number)) => number.to_string(),
         (Schema::Enum(names, _), Value::Enum(index)) => names[*index as usize].0.to_uppercase(),
-        (_, other) => unreachable!("transient components hold a unit, an int or an enum, not {other:?}"),
+        (_, other) => {
+            unreachable!("transient components hold a unit, an int or an enum, not {other:?}")
+        }
     }
 }
 
@@ -128,12 +141,17 @@ impl ItemStack {
         decode(&Stored, &STACK, tag).map(ItemStack::from_value)
     }
 
-    pub fn decode_template_map<'a>(context: &dyn Context, tag: &'a Tag) -> DataResult<'a, ItemStack> {
+    pub fn decode_template_map<'a>(
+        context: &dyn Context,
+        tag: &'a Tag,
+    ) -> DataResult<'a, ItemStack> {
         decode(context, &TEMPLATE_MAP, tag).map(ItemStack::from_value)
     }
 
     pub fn decode_template(tag: &Tag) -> Option<ItemStack> {
-        decode(&Stored, &TEMPLATE, tag).result_or_partial().map(ItemStack::from_value)
+        decode(&Stored, &TEMPLATE, tag)
+            .result_or_partial()
+            .map(ItemStack::from_value)
     }
 
     pub fn decode_template_reported(tag: &Tag) -> DataResult<'_, ItemStack> {
@@ -172,7 +190,10 @@ impl ItemStack {
         entries
             .into_iter()
             .map(|(slot, stack)| match slot {
-                Value::Enum(index) => (EQUIPMENT_SLOTS[usize::from(index)], ItemStack::from_value(stack)),
+                Value::Enum(index) => (
+                    EQUIPMENT_SLOTS[usize::from(index)],
+                    ItemStack::from_value(stack),
+                ),
                 _ => unreachable!("equipment keys are slots"),
             })
             .collect()
@@ -258,7 +279,12 @@ impl ItemStack {
         };
         write_varint(out, stack.count);
         write_varint(out, stack.item as i32);
-        let added: Vec<(u16, &Value)> = stack.patch.0.iter().filter_map(|(id, value)| Some((*id, value.as_ref()?))).collect();
+        let added: Vec<(u16, &Value)> = stack
+            .patch
+            .0
+            .iter()
+            .filter_map(|(id, value)| Some((*id, value.as_ref()?)))
+            .collect();
         write_varint(out, added.len() as i32);
         write_varint(out, (stack.patch.0.len() - added.len()) as i32);
         for (id, value) in added {
@@ -320,7 +346,11 @@ impl ItemStack {
     }
 
     pub fn set_charged_projectiles(&mut self, projectiles: &[ItemStack]) {
-        let items = projectiles.iter().filter(|stack| !stack.is_empty()).map(ItemStack::to_value).collect();
+        let items = projectiles
+            .iter()
+            .filter(|stack| !stack.is_empty())
+            .map(ItemStack::to_value)
+            .collect();
         self.set_component(CHARGED_PROJECTILES, Value::List(items));
     }
 
@@ -341,7 +371,9 @@ impl ItemStack {
                 .patch
                 .0
                 .iter()
-                .filter_map(|(id, value)| Some((i32::from(*id), hash::component(*id, value.as_ref()?))))
+                .filter_map(|(id, value)| {
+                    Some((i32::from(*id), hash::component(*id, value.as_ref()?)))
+                })
                 .collect(),
             removed: self
                 .patch
@@ -353,7 +385,10 @@ impl ItemStack {
         }
     }
 
-    pub fn matches_hashed(stack: Option<&ItemStack>, hashed: Option<&HashedItem>) -> Result<bool, String> {
+    pub fn matches_hashed(
+        stack: Option<&ItemStack>,
+        hashed: Option<&HashedItem>,
+    ) -> Result<bool, String> {
         let (stack, hashed) = match (stack, hashed) {
             (None, None) => return Ok(true),
             (Some(stack), Some(hashed)) => (stack, hashed),
@@ -362,16 +397,33 @@ impl ItemStack {
         if hashed.count != stack.count || hashed.item != stack.item as i32 {
             return Ok(false);
         }
-        let removed: Vec<i32> = stack.patch.0.iter().filter(|(_, value)| value.is_none()).map(|(id, _)| i32::from(*id)).collect();
-        if removed.len() != hashed.removed.len() || removed.iter().any(|id| !hashed.removed.contains(id)) {
+        let removed: Vec<i32> = stack
+            .patch
+            .0
+            .iter()
+            .filter(|(_, value)| value.is_none())
+            .map(|(id, _)| i32::from(*id))
+            .collect();
+        if removed.len() != hashed.removed.len()
+            || removed.iter().any(|id| !hashed.removed.contains(id))
+        {
             return Ok(false);
         }
-        let added: Vec<(u16, &Value)> = stack.patch.0.iter().filter_map(|(id, value)| Some((*id, value.as_ref()?))).collect();
+        let added: Vec<(u16, &Value)> = stack
+            .patch
+            .0
+            .iter()
+            .filter_map(|(id, value)| Some((*id, value.as_ref()?)))
+            .collect();
         if added.len() != hashed.added.len() {
             return Ok(false);
         }
         for (id, value) in added {
-            let Some((_, sent)) = hashed.added.iter().find(|(component, _)| *component == i32::from(id)) else {
+            let Some((_, sent)) = hashed
+                .added
+                .iter()
+                .find(|(component, _)| *component == i32::from(id))
+            else {
                 return Ok(false);
             };
             if *sent != hash_for_sync(id, value)? {
@@ -386,7 +438,13 @@ impl ItemStack {
             unreachable!("a stack is a record");
         };
         match <[Value; 3]>::try_from(fields) {
-            Ok([Value::Reference(item), Value::Int(count), Value::Patch(patch)]) => ItemStack::new(item, count, patch),
+            Ok(
+                [
+                    Value::Reference(item),
+                    Value::Int(count),
+                    Value::Patch(patch),
+                ],
+            ) => ItemStack::new(item, count, patch),
             _ => unreachable!("a stack holds an item, a count and a patch"),
         }
     }

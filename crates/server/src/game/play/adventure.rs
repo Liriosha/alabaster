@@ -57,18 +57,23 @@ impl AdventureChecks {
     fn allows(&self, predicates: &Value, level: &Level, pos: Pos) -> bool {
         let state = level.block(pos);
         let mut checked = self.0.borrow_mut();
-        let known = checked.iter().position(|check| check.predicates == *predicates);
+        let known = checked
+            .iter()
+            .position(|check| check.predicates == *predicates);
         if let Some(check) = known.map(|index| &checked[index])
             && check.is_same_block(state, level, pos)
         {
             return check.allowed;
         }
         let (allowed, by_nbt) = evaluate(predicates, level, pos, state);
-        let seen = by_nbt.then(|| level.block_entity(pos)).flatten().map(|entity| Seen {
-            level: level.name.clone(),
-            pos,
-            saved: entity.save_without_metadata(),
-        });
+        let seen = by_nbt
+            .then(|| level.block_entity(pos))
+            .flatten()
+            .map(|entity| Seen {
+                level: level.name.clone(),
+                pos,
+                saved: entity.save_without_metadata(),
+            });
         match known {
             Some(index) => {
                 let check = &mut checked[index];
@@ -78,7 +83,12 @@ impl AdventureChecks {
                 if checked.len() == REMEMBERED {
                     checked.remove(0);
                 }
-                checked.push(Checked { predicates: predicates.clone(), state, seen, allowed });
+                checked.push(Checked {
+                    predicates: predicates.clone(),
+                    state,
+                    seen,
+                    allowed,
+                });
             }
         }
         allowed
@@ -95,7 +105,10 @@ fn evaluate(predicates: &Value, level: &Level, pos: Pos, state: BlockState) -> (
         }
         match predicate.field(2) {
             Value::Nbt(Tag::Compound(nbt)) => {
-                if level.block_entity(pos).is_some_and(|entity| compounds_match(nbt, &entity.save_with_full_metadata())) {
+                if level
+                    .block_entity(pos)
+                    .is_some_and(|entity| compounds_match(nbt, &entity.save_with_full_metadata()))
+                {
                     return (true, true);
                 }
             }
@@ -111,7 +124,9 @@ fn state_matches(predicate: &Value, state: BlockState) -> bool {
         return false;
     }
     match predicate.field(1) {
-        Value::Map(properties) => properties.iter().all(|(name, expected)| property_matches(state, name, expected)),
+        Value::Map(properties) => properties
+            .iter()
+            .all(|(name, expected)| property_matches(state, name, expected)),
         _ => true,
     }
 }
@@ -127,12 +142,20 @@ fn property_matches(state: BlockState, name: &Value, expected: &Value) -> bool {
     let Value::String(name) = name else {
         return false;
     };
-    let Some((values, actual)) = state.block().property(name).and_then(|property| state.value(property).map(|value| (property.values(), value))) else {
+    let Some((values, actual)) = state.block().property(name).and_then(|property| {
+        state
+            .value(property)
+            .map(|value| (property.values(), value))
+    }) else {
         return false;
     };
     match expected {
-        Value::Choice(0, exact) => bound(exact).is_some_and(|exact| calcite_loot::value_is(values, actual, exact)),
-        Value::Choice(_, range) => calcite_loot::value_within(values, actual, bound(range.field(0)), bound(range.field(1))),
+        Value::Choice(0, exact) => {
+            bound(exact).is_some_and(|exact| calcite_loot::value_is(values, actual, exact))
+        }
+        Value::Choice(_, range) => {
+            calcite_loot::value_within(values, actual, bound(range.field(0)), bound(range.field(1)))
+        }
         _ => false,
     }
 }
@@ -142,7 +165,13 @@ pub fn predicates_allow(predicates: &Value, level: &Level, pos: Pos) -> bool {
 }
 
 impl PlayListener {
-    fn adventure_allows(&self, stack: &ItemStack, component: &str, level: &Level, pos: Pos) -> bool {
+    fn adventure_allows(
+        &self,
+        stack: &ItemStack,
+        component: &str,
+        level: &Level,
+        pos: Pos,
+    ) -> bool {
         stack
             .component(component)
             .is_some_and(|predicates| self.interaction.adventure.allows(predicates, level, pos))
@@ -151,12 +180,19 @@ impl PlayListener {
     pub(super) fn block_action_restricted(&self, level: &Level, pos: Pos) -> bool {
         match self.game_mode {
             SPECTATOR => true,
-            ADVENTURE => self.main_hand().is_none_or(|stack| !self.adventure_allows(stack, CAN_BREAK, level, pos)),
+            ADVENTURE => self
+                .main_hand()
+                .is_none_or(|stack| !self.adventure_allows(stack, CAN_BREAK, level, pos)),
             _ => false,
         }
     }
 
-    pub(in crate::game) fn may_break_with(&self, stack: &ItemStack, level: &Level, pos: Pos) -> bool {
+    pub(in crate::game) fn may_break_with(
+        &self,
+        stack: &ItemStack,
+        level: &Level,
+        pos: Pos,
+    ) -> bool {
         self.game_mode != ADVENTURE || self.adventure_allows(stack, CAN_BREAK, level, pos)
     }
 

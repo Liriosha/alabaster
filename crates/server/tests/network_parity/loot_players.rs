@@ -69,21 +69,82 @@ const LOOKING_BLOCKED: &[&str] = &[
     "execute if predicate players:looking_pig",
 ];
 const LOOKING_KILL: &[&str] = &["kill @e[type=pig]"];
-const LIGHTNING: &[&str] = &["forceload add 30 30", "function players:strike", "execute if predicate players:bolt", "function players:strike_pig"];
+const LIGHTNING: &[&str] = &[
+    "forceload add 30 30",
+    "function players:strike",
+    "execute if predicate players:bolt",
+    "function players:strike_pig",
+];
 const BROKEN: &[&str] = &["reload", "execute if predicate players:anything"];
 
 pub fn compare(pair: &mut Pair) -> Vec<String> {
     let (vanilla, ours) = pair.addresses();
     let dirs = [pair.vanilla.dir.clone(), pair.ours.dir.clone()];
     let servers: [&Path; 2] = [dirs[0].as_path(), dirs[1].as_path()];
-    let mut failures = compare_scenarios((vanilla, None), (ours, None), "player predicates", &[(OPERATOR, |session: &mut Session| run_reloading(session, PLAYER))]);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "riding predicates", &[(OPERATOR, |session: &mut Session| run_reloading(session, RIDING))]));
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "looking summon", &[(OPERATOR, |session: &mut Session| run_reloading(session, LOOKING_SUMMON))]));
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "looking predicates", &[(OPERATOR, |session: &mut Session| run_reloading(session, LOOKING))]));
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "looking blocked", &[(OPERATOR, |session: &mut Session| run_reloading(session, LOOKING_BLOCKED))]));
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "looking kill", &[(OPERATOR, |session: &mut Session| run_reloading(session, LOOKING_KILL))]));
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "lightning predicates", &[(OPERATOR, |session: &mut Session| run_reloading(session, LIGHTNING))]));
+    let mut failures = compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "player predicates",
+        &[(OPERATOR, |session: &mut Session| {
+            run_reloading(session, PLAYER)
+        })],
+    );
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "riding predicates",
+        &[(OPERATOR, |session: &mut Session| {
+            run_reloading(session, RIDING)
+        })],
+    ));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "looking summon",
+        &[(OPERATOR, |session: &mut Session| {
+            run_reloading(session, LOOKING_SUMMON)
+        })],
+    ));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "looking predicates",
+        &[(OPERATOR, |session: &mut Session| {
+            run_reloading(session, LOOKING)
+        })],
+    ));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "looking blocked",
+        &[(OPERATOR, |session: &mut Session| {
+            run_reloading(session, LOOKING_BLOCKED)
+        })],
+    ));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "looking kill",
+        &[(OPERATOR, |session: &mut Session| {
+            run_reloading(session, LOOKING_KILL)
+        })],
+    ));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "lightning predicates",
+        &[(OPERATOR, |session: &mut Session| {
+            run_reloading(session, LIGHTNING)
+        })],
+    ));
     add_later(GROUP, "broken", servers);
-    failures.extend(compare_scenarios((vanilla, None), (ours, None), "broken player predicates", &[(OPERATOR, |session: &mut Session| run_reloading(session, BROKEN))]));
+    failures.extend(compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "broken player predicates",
+        &[(OPERATOR, |session: &mut Session| {
+            run_reloading(session, BROKEN)
+        })],
+    ));
     failures
 }

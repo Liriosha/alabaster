@@ -17,12 +17,26 @@ pub enum IntExpr {
     Mod(IntProvider, IntProvider),
     Quotient(IntProvider, IntProvider),
     Power(IntProvider, IntProvider),
-    Conditional { condition: Box<LootCondition>, on_true: IntProvider, on_false: IntProvider },
-    Dispatch { cases: Box<[(LootCondition, IntProvider)]>, default: IntProvider },
+    Conditional {
+        condition: Box<LootCondition>,
+        on_true: IntProvider,
+        on_false: IntProvider,
+    },
+    Dispatch {
+        cases: Box<[(LootCondition, IntProvider)]>,
+        default: IntProvider,
+    },
     Weighted(Box<[(IntProvider, i32)]>),
     Reference(Box<str>),
-    Score { holder: ScoreHolder, objective: Box<str>, fallback: IntProvider },
-    Storage { access: StoredNumber, fallback: IntProvider },
+    Score {
+        holder: ScoreHolder,
+        objective: Box<str>,
+        fallback: IntProvider,
+    },
+    Storage {
+        access: StoredNumber,
+        fallback: IntProvider,
+    },
     EnvironmentAttribute(usize),
 }
 
@@ -58,11 +72,21 @@ pub enum FloatExpr {
     Mod(LootFloat, LootFloat),
     Quotient(LootFloat, LootFloat),
     Power(LootFloat, LootFloat),
-    Conditional { condition: Box<LootCondition>, on_true: LootFloat, on_false: LootFloat },
-    Dispatch { cases: Box<[(LootCondition, LootFloat)]>, default: LootFloat },
+    Conditional {
+        condition: Box<LootCondition>,
+        on_true: LootFloat,
+        on_false: LootFloat,
+    },
+    Dispatch {
+        cases: Box<[(LootCondition, LootFloat)]>,
+        default: LootFloat,
+    },
     Weighted(Box<[(LootFloat, i32)]>),
     Reference(Box<str>),
-    Storage { access: StoredNumber, fallback: LootFloat },
+    Storage {
+        access: StoredNumber,
+        fallback: LootFloat,
+    },
     EnvironmentAttribute(usize),
     EnchantmentLevel(calcite_registries::value::Value),
 }

@@ -43,22 +43,41 @@ const BYSTANDER_GONE: &[&str] = &["kill @e[type=pig]"];
 const NEAR_BOLT: &[&str] = &["summon lightning_bolt 4.5 -60 0.5"];
 const TWO_APPLES: &[&str] = &["item replace entity @s weapon.mainhand with apple 2"];
 const LAST_APPLE: &[&str] = &["item replace entity @s weapon.mainhand with apple 1"];
-const SNOWMAN: &[&str] = &["tick freeze", "fill 0 -60 4 0 -59 4 snow_block", "item replace entity @s weapon.mainhand with carved_pumpkin"];
+const SNOWMAN: &[&str] = &[
+    "tick freeze",
+    "fill 0 -60 4 0 -59 4 snow_block",
+    "item replace entity @s weapon.mainhand with carved_pumpkin",
+];
 const MELTED: &[&str] = &["kill @e[type=snow_golem]", "tick unfreeze"];
 const VICTIM: &[&str] = &[
     "item replace entity @s weapon.mainhand with air",
     r#"summon pig 0.5 -60 6.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,UUID:[I;9,9,1,2]}"#,
     "damage 00000009-0000-0009-0000-000100000002 100 minecraft:player_attack by @s",
 ];
-const BEACON: &[&str] = &["tick freeze", "fill 10 -61 10 12 -61 12 iron_block", "setblock 11 -60 11 beacon", "tp @s 5.5 -60 5.5"];
+const BEACON: &[&str] = &[
+    "tick freeze",
+    "fill 10 -61 10 12 -61 12 iron_block",
+    "setblock 11 -60 11 beacon",
+    "tp @s 5.5 -60 5.5",
+];
 const BEACON_CHECK: &[&str] = &["tick step 80"];
-const NO_BEACON: &[&str] = &["setblock 11 -60 11 air", "fill 10 -61 10 12 -61 12 grass_block", "tp @s 0.5 -60 0.5", "tick unfreeze"];
+const NO_BEACON: &[&str] = &[
+    "setblock 11 -60 11 air",
+    "fill 10 -61 10 12 -61 12 grass_block",
+    "tp @s 0.5 -60 0.5",
+    "tick unfreeze",
+];
 const LAVA_RIDE: &[&str] = &[
     "fill 20 -61 10 22 -61 12 lava",
     r#"summon strider 21.5 -61 11.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,UUID:[I;9,9,1,3]}"#,
     "ride @s mount 00000009-0000-0009-0000-000100000003",
 ];
-const ASHORE: &[&str] = &["ride @s dismount", "kill @e[type=strider]", "fill 20 -61 10 22 -61 12 grass_block", "tp @s 0.5 -60 0.5"];
+const ASHORE: &[&str] = &[
+    "ride @s dismount",
+    "kill @e[type=strider]",
+    "fill 20 -61 10 22 -61 12 grass_block",
+    "tp @s 0.5 -60 0.5",
+];
 const KILLER: &[&str] = &[
     "difficulty easy",
     r#"summon zombie 0.5 -60 -5.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,UUID:[I;9,9,1,4]}"#,
@@ -87,7 +106,10 @@ const WOLF: &[&str] = &[
     "item replace entity @s weapon.mainhand with bone",
 ];
 const FEEDS: usize = 8;
-const NO_WOLF: &[&str] = &["kill @e[type=wolf]", "item replace entity @s weapon.mainhand with air"];
+const NO_WOLF: &[&str] = &[
+    "kill @e[type=wolf]",
+    "item replace entity @s weapon.mainhand with air",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scattered_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, feats)])
@@ -108,11 +130,23 @@ fn feats(session: &mut Session) {
     run(session, NEAR_BOLT);
     session.listen("a bolt strikes four blocks from the operator", STRIKE);
     run(session, TWO_APPLES);
-    session.step("eats one of two apples", &[operator.use_item(MAIN_HAND, FACING)], MEAL);
+    session.step(
+        "eats one of two apples",
+        &[operator.use_item(MAIN_HAND, FACING)],
+        MEAL,
+    );
     run(session, LAST_APPLE);
-    session.step("eats its last apple", &[operator.use_item(MAIN_HAND, FACING)], MEAL);
+    session.step(
+        "eats its last apple",
+        &[operator.use_item(MAIN_HAND, FACING)],
+        MEAL,
+    );
     run(session, SNOWMAN);
-    session.step("builds a snow golem", &[operator.place_on_top([0, -59, 4])], STEP);
+    session.step(
+        "builds a snow golem",
+        &[operator.place_on_top([0, -59, 4])],
+        STEP,
+    );
     run(session, MELTED);
     session.listen("the snow golem's body goes", SETTLE);
     run(session, VICTIM);
@@ -130,8 +164,16 @@ fn feats(session: &mut Session) {
     session.step("respawns", &[play::client_command(PERFORM_RESPAWN)], SETTLE);
     run(session, BEDTIME);
     session.listen("the zombie's body goes", SETTLE);
-    session.step("sleeps in a bed", &[operator.click(MAIN_HAND, [0, -60, -3], Direction::Up, TOP)], SETTLE);
-    session.step("gets up", &[play::player_command(ANY_ENTITY, PlayerAction::StopSleeping)], SETTLE);
+    session.step(
+        "sleeps in a bed",
+        &[operator.click(MAIN_HAND, [0, -60, -3], Direction::Up, TOP)],
+        SETTLE,
+    );
+    session.step(
+        "gets up",
+        &[play::player_command(ANY_ENTITY, PlayerAction::StopSleeping)],
+        SETTLE,
+    );
     run(session, MORNING);
     tame(session);
 }
@@ -139,9 +181,18 @@ fn feats(session: &mut Session) {
 fn tame(session: &mut Session) {
     run(session, WOLF);
     let wolf = last_spawned(session, "minecraft:wolf");
-    let fed = play::interact(&play::InteractRequest { entity: wolf, hand: MAIN_HAND, location: [0.0, 0.5, 0.0], secondary: false });
+    let fed = play::interact(&play::InteractRequest {
+        entity: wolf,
+        hand: MAIN_HAND,
+        location: [0.0, 0.5, 0.0],
+        secondary: false,
+    });
     for feed in 1..=FEEDS {
-        session.step(&format!("feeds the wolf bone {feed}"), std::slice::from_ref(&fed), STEP);
+        session.step(
+            &format!("feeds the wolf bone {feed}"),
+            std::slice::from_ref(&fed),
+            STEP,
+        );
     }
     run(session, NO_WOLF);
 }

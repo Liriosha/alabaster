@@ -35,13 +35,27 @@ pub fn update_slowdown(attributes: &mut Attributes, frozen: i32) {
     }
     if frozen > 0 {
         let percent = frozen.min(TICKS_TO_FREEZE) as f32 / TICKS_TO_FREEZE as f32;
-        attributes.replace_modifier(MOVEMENT_SPEED, POWDER_SNOW_SLOWDOWN, f64::from(SLOW_AMOUNT * percent), ADD_VALUE);
+        attributes.replace_modifier(
+            MOVEMENT_SPEED,
+            POWDER_SNOW_SLOWDOWN,
+            f64::from(SLOW_AMOUNT * percent),
+            ADD_VALUE,
+        );
     } else {
         attributes.remove_modifier(MOVEMENT_SPEED, POWDER_SNOW_SLOWDOWN);
     }
 }
 
-pub fn damage(tick_count: i64, frozen: i32, chill: &Chill, can_freeze: impl FnOnce() -> bool) -> Option<f32> {
+pub fn damage(
+    tick_count: i64,
+    frozen: i32,
+    chill: &Chill,
+    can_freeze: impl FnOnce() -> bool,
+) -> Option<f32> {
     let due = tick_count % DAMAGE_PERIOD == 0 && frozen >= TICKS_TO_FREEZE && can_freeze();
-    due.then_some(if chill.freezing_effect { EFFECT_DAMAGE } else { DAMAGE })
+    due.then_some(if chill.freezing_effect {
+        EFFECT_DAMAGE
+    } else {
+        DAMAGE
+    })
 }

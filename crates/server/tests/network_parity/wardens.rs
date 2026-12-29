@@ -8,14 +8,19 @@ use super::interaction::Sequence;
 use super::join::Session;
 use super::players::OPERATOR;
 use super::scenario::compare_scattered_scenarios;
-use super::warden_minds;
 use super::waits::STEP;
+use super::warden_minds;
 
 const SETTLE: Duration = Duration::from_millis(1500);
 const DYING: Duration = Duration::from_millis(3500);
 const DYING_TICKS: u64 = 25;
 
-const LOOK_SETUP: &[&str] = &["gamerule random_tick_speed 0", "gamemode creative", "tp @s 140.5 -60 0.5 -90 0", "tick freeze"];
+const LOOK_SETUP: &[&str] = &[
+    "gamerule random_tick_speed 0",
+    "gamemode creative",
+    "tp @s 140.5 -60 0.5 -90 0",
+    "tick freeze",
+];
 const STILL: &str = "summon warden 145.5 -60 0.5 {NoAI:1b,Silent:1b,UUID:[I;7,22,1,1],Rotation:[90f,0f],anger:{suspects:[{uuid:[I;7,22,9,9],anger:90}]}}";
 const LOOKS: &[&str] = &[
     "data get entity 00000007-0000-0016-0000-000100000001",
@@ -29,11 +34,15 @@ const LOOKS: &[&str] = &[
     "data get entity 00000007-0000-0016-0000-000100000001 Health",
     "data get entity 00000007-0000-0016-0000-000100000001 anger",
 ];
-const CALM: &str = "summon warden 145.5 -60 4.5 {NoAI:1b,Silent:1b,UUID:[I;7,22,1,3],Rotation:[90f,0f]}";
+const CALM: &str =
+    "summon warden 145.5 -60 4.5 {NoAI:1b,Silent:1b,UUID:[I;7,22,1,3],Rotation:[90f,0f]}";
 const CALM_LOOKS: &[&str] = &["data get entity 00000007-0000-0016-0000-000100000003"];
 const DOOMED: &str = "summon warden 145.5 -60 14.5 {NoAI:1b,UUID:[I;7,22,1,2],Rotation:[90f,0f]}";
 const LOOTED: &str = r#"summon warden 145.5 -60 9.5 {NoAI:1b,UUID:[I;7,22,1,4],Rotation:[90f,0f],DeathLootTable:"minecraft:entities/warden",DeathLootTableSeed:5L}"#;
-const LOOT_BLOW: &[&str] = &["gamerule mob_drops true", "damage 00000007-0000-0016-0000-000100000004 1000 minecraft:generic"];
+const LOOT_BLOW: &[&str] = &[
+    "gamerule mob_drops true",
+    "damage 00000007-0000-0016-0000-000100000004 1000 minecraft:generic",
+];
 const BLOWS: &[&str] = &[
     "damage 00000007-0000-0016-0000-000100000002 30 minecraft:player_attack by @s",
     "data get entity 00000007-0000-0016-0000-000100000002 Health",
@@ -60,8 +69,16 @@ const ARENA: &[&str] = &[
     "item replace entity @s weapon.mainhand with stone 64",
 ];
 const WARNINGS: [Direction; 3] = [Direction::North, Direction::South, Direction::West];
-const SMOTHERED: &[&str] = &["gamemode creative @s", "effect clear @s", "execute if entity @e[type=warden]"];
-const ARENA_CLEAR: &[&str] = &["tp @s 150 -60 3", "fill 154 -60 -6 166 -52 6 minecraft:air", "fill 154 -61 -6 166 -61 6 minecraft:grass_block"];
+const SMOTHERED: &[&str] = &[
+    "gamemode creative @s",
+    "effect clear @s",
+    "execute if entity @e[type=warden]",
+];
+const ARENA_CLEAR: &[&str] = &[
+    "tp @s 150 -60 3",
+    "fill 154 -60 -6 166 -52 6 minecraft:air",
+    "fill 154 -61 -6 166 -61 6 minecraft:grass_block",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scattered_scenarios(
@@ -96,8 +113,16 @@ fn summon(session: &mut Session) {
         session.listen("the shrieker warns and replies", SHRIEKING);
         session.listen("the warning cooldown runs out", SHRIEKING);
     }
-    place(session, &operator, "places the block that tries to summon", Direction::East);
-    session.listen("no spot is open, so the shrieker replies instead", SHRIEKING);
+    place(
+        session,
+        &operator,
+        "places the block that tries to summon",
+        Direction::East,
+    );
+    session.listen(
+        "no spot is open, so the shrieker replies instead",
+        SHRIEKING,
+    );
     commands::run(session, SMOTHERED);
     commands::run(session, ARENA_CLEAR);
     session.listen("the arena clears", SHRIEKING);

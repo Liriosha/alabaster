@@ -1,11 +1,11 @@
 use calcite_random::{LegacyRandom, RandomSource};
 
+use super::Activity;
 use super::kinds::MemoryKind;
-use crate::selector::short_type_name;
 use super::memory::{Memories, MemoryStatus};
 use super::mind::Mind;
 use super::schedule::Schedule;
-use super::Activity;
+use crate::selector::short_type_name;
 
 pub type Conditions = [(MemoryKind, MemoryStatus)];
 
@@ -44,8 +44,12 @@ pub trait BrainView {
 
     fn update_activity_from_schedule(&mut self) {
         let time = self.game_time();
-        let scheduled = self.mind().schedule().map_or(Activity::Idle, |schedule| self.scheduled_activity(schedule));
-        self.mind_mut().update_activity_from_schedule(time, |_| scheduled);
+        let scheduled = self
+            .mind()
+            .schedule()
+            .map_or(Activity::Idle, |schedule| self.scheduled_activity(schedule));
+        self.mind_mut()
+            .update_activity_from_schedule(time, |_| scheduled);
     }
 }
 
@@ -102,7 +106,9 @@ pub trait Task<C: ?Sized> {
 }
 
 pub fn meets(memories: &Memories, conditions: &Conditions) -> bool {
-    conditions.iter().all(|&(kind, status)| memories.check(kind, status))
+    conditions
+        .iter()
+        .all(|&(kind, status)| memories.check(kind, status))
 }
 
 pub fn draw_duration(random: &mut impl RandomSource, min: i32, max: i32) -> i32 {
@@ -121,7 +127,11 @@ impl<T> Timed<T> {
     pub const DEFAULT_DURATION: i32 = 60;
 
     pub fn new(task: T) -> Timed<T> {
-        Timed::lasting(task, Timed::<T>::DEFAULT_DURATION, Timed::<T>::DEFAULT_DURATION)
+        Timed::lasting(
+            task,
+            Timed::<T>::DEFAULT_DURATION,
+            Timed::<T>::DEFAULT_DURATION,
+        )
     }
 
     pub fn lasting(task: T, min: i32, max: i32) -> Timed<T> {
@@ -141,11 +151,17 @@ impl<C: BrainView + ?Sized, T: Task<C>> Behavior<C> for Timed<T> {
     }
 
     fn required_memories(&self) -> Vec<MemoryKind> {
-        self.task.entry_condition().iter().map(|&(kind, _)| kind).collect()
+        self.task
+            .entry_condition()
+            .iter()
+            .map(|&(kind, _)| kind)
+            .collect()
     }
 
     fn try_start(&mut self, mob: &mut C, time: i64) -> bool {
-        if !meets(mob.memories(), self.task.entry_condition()) || !self.task.check_extra_start_conditions(mob) {
+        if !meets(mob.memories(), self.task.entry_condition())
+            || !self.task.check_extra_start_conditions(mob)
+        {
             return false;
         }
         self.status = Status::Running;
@@ -206,7 +222,11 @@ impl<C: BrainView + ?Sized, T: Trigger<C>> Behavior<C> for OneShot<T> {
     }
 
     fn required_memories(&self) -> Vec<MemoryKind> {
-        self.trigger.conditions().iter().map(|&(kind, _)| kind).collect()
+        self.trigger
+            .conditions()
+            .iter()
+            .map(|&(kind, _)| kind)
+            .collect()
     }
 
     fn try_start(&mut self, mob: &mut C, time: i64) -> bool {

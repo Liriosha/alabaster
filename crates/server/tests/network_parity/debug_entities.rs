@@ -35,20 +35,55 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 
 fn hunts(session: &mut Session) {
     session.transcript.mask_mob_heads = true;
-    session.transcript.hidden_mover_kinds.extend([type_id(HUSK)]);
+    session
+        .transcript
+        .hidden_mover_kinds
+        .extend([type_id(HUSK)]);
     session.transcript.dropped_data = vec![MOB_DATA_MOB_FLAGS_ID];
     commands::run(session, HUNTING_FIELD);
-    step_with_sorted_values(session, "subscribes to entity paths", &[play::debug_subscription_request(&[subscription(ENTITY_PATHS)])]);
-    session.step("summons a husk that hunts the player", &[play::chat_command(HUNTER)], SETTLE);
+    step_with_sorted_values(
+        session,
+        "subscribes to entity paths",
+        &[play::debug_subscription_request(&[subscription(
+            ENTITY_PATHS,
+        )])],
+    );
+    session.step(
+        "summons a husk that hunts the player",
+        &[play::chat_command(HUNTER)],
+        SETTLE,
+    );
     step_ticks_at_once(session, HUNT_TICKS);
 }
 
 fn watches(session: &mut Session) {
     session.step("freezes the game", &[play::chat_command(FREEZES)], SETTLE);
     hunts(session);
-    session.step("summons every mob", &[play::chat_command(SUMMONS_EVERY_MOB)], SETTLE);
-    step_with_sorted_values(session, "subscribes to goal selectors", &[play::debug_subscription_request(&[subscription(GOAL_SELECTORS)])]);
-    step_with_sorted_values(session, "subscribes to bees", &[play::debug_subscription_request(&[subscription(BEES)])]);
-    step_with_sorted_values(session, "subscribes to breezes", &[play::debug_subscription_request(&[subscription(BREEZES)])]);
-    step_with_sorted_values(session, "subscribes to brains", &[play::debug_subscription_request(&[subscription(BRAINS)])]);
+    session.step(
+        "summons every mob",
+        &[play::chat_command(SUMMONS_EVERY_MOB)],
+        SETTLE,
+    );
+    step_with_sorted_values(
+        session,
+        "subscribes to goal selectors",
+        &[play::debug_subscription_request(&[subscription(
+            GOAL_SELECTORS,
+        )])],
+    );
+    step_with_sorted_values(
+        session,
+        "subscribes to bees",
+        &[play::debug_subscription_request(&[subscription(BEES)])],
+    );
+    step_with_sorted_values(
+        session,
+        "subscribes to breezes",
+        &[play::debug_subscription_request(&[subscription(BREEZES)])],
+    );
+    step_with_sorted_values(
+        session,
+        "subscribes to brains",
+        &[play::debug_subscription_request(&[subscription(BRAINS)])],
+    );
 }

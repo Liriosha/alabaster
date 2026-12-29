@@ -5,7 +5,10 @@ use calcite_data::Direction;
 use super::commands::run;
 use super::interaction::{MAIN_HAND, Sequence, select};
 use super::join::Session;
-use super::placement::{CLEAR, DOWN, KILL_DROPS, LEVEL, RESTORE, SETUP, SOUTH, ground, hold, look, place, place_beside, sneak};
+use super::placement::{
+    CLEAR, DOWN, KILL_DROPS, LEVEL, RESTORE, SETUP, SOUTH, ground, hold, look, place, place_beside,
+    sneak,
+};
 use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
 use super::waits::STEP;
@@ -49,7 +52,12 @@ const GARDEN: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "placement-special", &[(OPERATOR, place_special)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "placement-special",
+        &[(OPERATOR, place_special)],
+    )
 }
 
 fn place_special(session: &mut Session) {
@@ -84,7 +92,13 @@ fn place_redstone(session: &mut Session, hand: &Sequence) {
     place(session, hand, "repeater", ground(0, 4));
     place(session, hand, "comparator", [3, -61, 2]);
     place(session, hand, "repeater", [2, -61, 2]);
-    place_beside(session, hand, "tripwire_hook", [-3, -60, 5], Direction::East);
+    place_beside(
+        session,
+        hand,
+        "tripwire_hook",
+        [-3, -60, 5],
+        Direction::East,
+    );
     place_beside(session, hand, "tripwire_hook", [1, -60, 5], Direction::West);
     place(session, hand, "string", ground(-1, 5));
     place(session, hand, "string", ground(3, 5));
@@ -95,7 +109,11 @@ fn place_redstone(session: &mut Session, hand: &Sequence) {
 
 fn use_toward(session: &mut Session, hand: &Sequence, item: &str, rotation: [f32; 2]) {
     hold(session, item);
-    session.step(&format!("uses {item} toward {rotation:?}"), &[hand.use_item(MAIN_HAND, rotation)], STEP);
+    session.step(
+        &format!("uses {item} toward {rotation:?}"),
+        &[hand.use_item(MAIN_HAND, rotation)],
+        STEP,
+    );
 }
 
 fn place_supports(session: &mut Session, hand: &Sequence) {
@@ -122,8 +140,20 @@ fn place_natural(session: &mut Session, hand: &Sequence) {
     place(session, hand, "pointed_dripstone", ground(-3, 2));
     place(session, hand, "pointed_dripstone", [-3, -60, 2]);
     look(session, SOUTH, UP);
-    place_beside(session, hand, "pointed_dripstone", [-2, -57, 2], Direction::Down);
-    place_beside(session, hand, "pointed_dripstone", [-2, -58, 2], Direction::Down);
+    place_beside(
+        session,
+        hand,
+        "pointed_dripstone",
+        [-2, -57, 2],
+        Direction::Down,
+    );
+    place_beside(
+        session,
+        hand,
+        "pointed_dripstone",
+        [-2, -58, 2],
+        Direction::Down,
+    );
     sneak(session, true);
     place_beside(session, hand, "sulfur_spike", [-1, -57, 2], Direction::Down);
     sneak(session, false);
@@ -143,7 +173,11 @@ fn place_natural(session: &mut Session, hand: &Sequence) {
     place(session, hand, "comparator", [2, -61, 5]);
     place(session, hand, "pale_oak_log", [1, -61, 5]);
     hold(session, "potato");
-    session.step("eats a potato it can't plant", &[hand.place_on_top([3, -61, 5]), select(1)], STEP);
+    session.step(
+        "eats a potato it can't plant",
+        &[hand.place_on_top([3, -61, 5]), select(1)],
+        STEP,
+    );
     session.step("selects the first slot", &[select(0)], STEP);
 }
 
@@ -175,17 +209,48 @@ fn place_technical(session: &mut Session, hand: &Sequence) {
     look(session, SOUTH, LEVEL);
     place(session, hand, "test_block", ground(1, 2));
     place(session, hand, LOGGING_TEST_BLOCK, ground(2, 2));
-    run(session, &["setblock 2 -60 3 redstone_block", "setblock 1 -60 3 redstone_block", "setblock 2 -60 3 air", "setblock 2 -60 3 redstone_block"]);
+    run(
+        session,
+        &[
+            "setblock 2 -60 3 redstone_block",
+            "setblock 1 -60 3 redstone_block",
+            "setblock 2 -60 3 air",
+            "setblock 2 -60 3 redstone_block",
+        ],
+    );
     place(session, hand, "command_block", ground(-3, 4));
     place(session, hand, "chain_command_block", ground(-2, 4));
     place(session, hand, "repeating_command_block", ground(-1, 4));
     place(session, hand, QUIET_COMMAND_BLOCK, ground(0, 4));
     place(session, hand, "structure_block", ground(2, 4));
-    place(session, hand, "structure_block[block_state={mode:\"corner\"}]", ground(3, 4));
-    run(session, &["setblock 0 -60 5 redstone_block", "setblock 3 -60 5 redstone_block"]);
+    place(
+        session,
+        hand,
+        "structure_block[block_state={mode:\"corner\"}]",
+        ground(3, 4),
+    );
+    run(
+        session,
+        &[
+            "setblock 0 -60 5 redstone_block",
+            "setblock 3 -60 5 redstone_block",
+        ],
+    );
     hold(session, "air");
-    session.step("opens the command block", &[hand.place_on_top([-3, -60, 4])], STEP);
-    session.step("uses the structure block", &[hand.place_on_top([2, -60, 4])], STEP);
-    session.step("uses the test block", &[hand.place_on_top([1, -60, 2])], STEP);
+    session.step(
+        "opens the command block",
+        &[hand.place_on_top([-3, -60, 4])],
+        STEP,
+    );
+    session.step(
+        "uses the structure block",
+        &[hand.place_on_top([2, -60, 4])],
+        STEP,
+    );
+    session.step(
+        "uses the test block",
+        &[hand.place_on_top([1, -60, 2])],
+        STEP,
+    );
     session.step("uses the jigsaw", &[hand.place_on_top([-2, -60, 2])], STEP);
 }

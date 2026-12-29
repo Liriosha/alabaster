@@ -47,7 +47,12 @@ pub struct FollowPlayerRiddenEntityGoal {
 
 impl FollowPlayerRiddenEntityGoal {
     pub fn new(ridden: Ridden) -> FollowPlayerRiddenEntityGoal {
-        FollowPlayerRiddenEntityGoal { ridden, following: None, time_to_recalc_path: 0, approach: Approach::Behind }
+        FollowPlayerRiddenEntityGoal {
+            ridden,
+            following: None,
+            time_to_recalc_path: 0,
+            approach: Approach::Behind,
+        }
     }
 
     fn following_now<C: RiddenFollowerView>(&self, mob: &C) -> Option<Rider> {
@@ -92,14 +97,20 @@ impl<C: RiddenFollowerView> Goal<C> for FollowPlayerRiddenEntityGoal {
     }
 
     fn can_use(&mut self, mob: &mut C) -> bool {
-        if self.following_now(mob).is_some_and(|rider| rider.moved_recently) {
+        if self
+            .following_now(mob)
+            .is_some_and(|rider| rider.moved_recently)
+        {
             return true;
         }
-        mob.controlling_riders(self.ridden, SEARCH_INFLATE).iter().any(|rider| rider.moved_recently)
+        mob.controlling_riders(self.ridden, SEARCH_INFLATE)
+            .iter()
+            .any(|rider| rider.moved_recently)
     }
 
     fn can_continue_to_use(&mut self, mob: &mut C) -> bool {
-        self.following_now(mob).is_some_and(|rider| rider.passenger && rider.moved_recently)
+        self.following_now(mob)
+            .is_some_and(|rider| rider.passenger && rider.moved_recently)
     }
 
     fn is_interruptable(&self) -> bool {
@@ -119,7 +130,11 @@ impl<C: RiddenFollowerView> Goal<C> for FollowPlayerRiddenEntityGoal {
     }
 
     fn tick(&mut self, mob: &mut C) {
-        let speed = if self.approach == Approach::Along { ALONG_SPEED } else { BEHIND_SPEED };
+        let speed = if self.approach == Approach::Along {
+            ALONG_SPEED
+        } else {
+            BEHIND_SPEED
+        };
         mob.move_relative(speed);
         mob.move_self();
         self.time_to_recalc_path -= 1;

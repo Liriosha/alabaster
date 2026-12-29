@@ -1,4 +1,3 @@
-
 use calcite_java::LongOpenHashSet;
 
 use super::ChunkPos;
@@ -50,7 +49,13 @@ impl Tickets {
     }
 
     fn follow_simulation(&mut self, pos: ChunkPos) {
-        let lowest = self.chunks.get(&pos).and_then(|tickets| tickets.iter().filter(|ticket| RULES.ticket_type(ticket.kind).simulates).map(|ticket| ticket.level).min());
+        let lowest = self.chunks.get(&pos).and_then(|tickets| {
+            tickets
+                .iter()
+                .filter(|ticket| RULES.ticket_type(ticket.kind).simulates)
+                .map(|ticket| ticket.level)
+                .min()
+        });
         match lowest {
             Some(level) => {
                 self.simulated.insert(pos, level);
@@ -80,13 +85,21 @@ impl Tickets {
     pub fn persisted(&self) -> Vec<(ChunkPos, Ticket)> {
         let mut keys = LongOpenHashSet::default();
         for (&(x, z), tickets) in &self.chunks {
-            if tickets.iter().any(|ticket| RULES.ticket_type(ticket.kind).persists) {
+            if tickets
+                .iter()
+                .any(|ticket| RULES.ticket_type(ticket.kind).persists)
+            {
                 keys.insert((i64::from(x) & 0xFFFF_FFFF) | (i64::from(z) << 32));
             }
         }
         keys.iter()
             .map(|key| (key as i32, (key >> 32) as i32))
-            .flat_map(|pos| self.chunks[&pos].iter().filter(|ticket| RULES.ticket_type(ticket.kind).persists).map(move |ticket| (pos, *ticket)))
+            .flat_map(|pos| {
+                self.chunks[&pos]
+                    .iter()
+                    .filter(|ticket| RULES.ticket_type(ticket.kind).persists)
+                    .map(move |ticket| (pos, *ticket))
+            })
             .collect()
     }
 
@@ -124,7 +137,10 @@ impl Tickets {
                 simulated |= ticket.ticks_left < 0 && kind.simulates;
                 ticket.ticks_left >= 0
             });
-            if tickets.iter().all(|ticket| RULES.ticket_type(ticket.kind).timeout == 0) {
+            if tickets
+                .iter()
+                .all(|ticket| RULES.ticket_type(ticket.kind).timeout == 0)
+            {
                 self.timed.remove(&pos);
             }
             if tickets.len() != before {
@@ -148,7 +164,9 @@ impl Tickets {
     }
 
     pub fn keep_dimension_active(&self, besides: TicketKind) -> bool {
-        self.chunks.values().flatten().any(|ticket| ticket.kind != besides && RULES.ticket_type(ticket.kind).keeps_active)
+        self.chunks
+            .values()
+            .flatten()
+            .any(|ticket| ticket.kind != besides && RULES.ticket_type(ticket.kind).keeps_active)
     }
-
 }

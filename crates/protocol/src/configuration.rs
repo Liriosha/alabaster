@@ -1,5 +1,5 @@
-use calcite_data::packets::configuration::{clientbound, serverbound};
 use calcite_data::TagSet;
+use calcite_data::packets::configuration::{clientbound, serverbound};
 use calcite_nbt::{Accounter, Tag};
 
 use crate::component::Component;
@@ -69,7 +69,9 @@ impl Serverbound {
                 cookie::read_response(reader)?;
                 Ok(Serverbound::CookieResponse)
             }
-            serverbound::CUSTOM_PAYLOAD => Ok(Serverbound::CustomPayload(custom_payload::read(reader)?)),
+            serverbound::CUSTOM_PAYLOAD => {
+                Ok(Serverbound::CustomPayload(custom_payload::read(reader)?))
+            }
             serverbound::FINISH_CONFIGURATION => Ok(Serverbound::FinishConfiguration),
             serverbound::KEEP_ALIVE => Ok(Serverbound::KeepAlive(reader.i64()?)),
             serverbound::PONG => {
@@ -200,7 +202,10 @@ fn write_known_packs(out: &mut Vec<u8>, packs: &[KnownPack]) -> Result<(), Encod
     Ok(())
 }
 
-pub fn registry_data(name: &str, entries: &[(String, Option<Tag>)]) -> Result<Vec<u8>, EncodeError> {
+pub fn registry_data(
+    name: &str,
+    entries: &[(String, Option<Tag>)],
+) -> Result<Vec<u8>, EncodeError> {
     let mut out = Vec::new();
     write_varint(&mut out, clientbound::REGISTRY_DATA);
     write_utf(&mut out, name, MAX_STRING)?;

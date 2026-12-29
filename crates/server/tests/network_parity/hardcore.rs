@@ -14,8 +14,19 @@ use super::scenario::compare_scenarios;
 pub const GROUP: &str = "hardcore";
 const SETTLE: Duration = Duration::from_millis(1500);
 const PERFORM_RESPAWN: i32 = 0;
-const LOOKS: &[&str] = &["difficulty", "difficulty easy", "difficulty", "gamemode survival", "gamerule keep_inventory true"];
-const AFTER: &[&str] = &["data get entity @s playerGameType", "gamemode survival", "data get entity @s playerGameType", "gamemode creative"];
+const LOOKS: &[&str] = &[
+    "difficulty",
+    "difficulty easy",
+    "difficulty",
+    "gamemode survival",
+    "gamerule keep_inventory true",
+];
+const AFTER: &[&str] = &[
+    "data get entity @s playerGameType",
+    "gamemode survival",
+    "data get entity @s playerGameType",
+    "gamemode creative",
+];
 
 pub fn prepare_world(group: &str, world: &Path) {
     if group != GROUP {
@@ -30,7 +41,12 @@ pub fn prepare_world(group: &str, world: &Path) {
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, die_for_good)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, die_for_good)],
+    )
 }
 
 fn die_for_good(session: &mut Session) {

@@ -31,11 +31,20 @@ const COMMANDS: &[&str] = &[
 ];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), "text-sources", &[(OPERATOR, read)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        "text-sources",
+        &[(OPERATOR, read)],
+    )
 }
 
 fn read(session: &mut Session) {
     for command in COMMANDS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
 }

@@ -2,8 +2,8 @@ use std::sync::LazyLock;
 
 use calcite_data::{Block, BlockState, FluidType, InsideRule, InsideShape};
 use calcite_physics::{
-    Aabb, CollisionContext, FluidState, VoxelShape, axis_step_order, blocks_intersected_between, box_shape, collided_along_vector,
-    collision_shape, on_pos_below, or, outline_shape,
+    Aabb, CollisionContext, FluidState, VoxelShape, axis_step_order, blocks_intersected_between,
+    box_shape, collided_along_vector, collision_shape, on_pos_below, or, outline_shape,
 };
 use calcite_world::Chunk;
 
@@ -24,7 +24,11 @@ const LEGACY_OFFSET: f32 = 0.2;
 const REACH: f64 = 1.0e-4;
 const PRECISE: f64 = 8_388_608.0;
 
-static WATER_SOURCE: LazyLock<BlockState> = LazyLock::new(|| Block::from_name("minecraft:water").expect("water is a vanilla block").default_state());
+static WATER_SOURCE: LazyLock<BlockState> = LazyLock::new(|| {
+    Block::from_name("minecraft:water")
+        .expect("water is a vanilla block")
+        .default_state()
+});
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Movement {
@@ -86,18 +90,39 @@ pub fn record_movement(movements: &mut Vec<Movement>, movement: Movement) {
     if movements.len() >= MAX_MOVEMENTS {
         let first = movements.remove(0);
         let second = movements.remove(0);
-        movements.insert(0, Movement { from: first.from, to: second.to, original: None });
+        movements.insert(
+            0,
+            Movement {
+                from: first.from,
+                to: second.to,
+                original: None,
+            },
+        );
     }
     movements.push(movement);
 }
 
-pub fn final_movements(mut movements: Vec<Movement>, old: [f64; 3], position: [f64; 3]) -> Vec<Movement> {
+pub fn final_movements(
+    mut movements: Vec<Movement>,
+    old: [f64; 3],
+    position: [f64; 3],
+) -> Vec<Movement> {
     match movements.last() {
-        None => movements.push(Movement { from: old, to: position, original: None }),
+        None => movements.push(Movement {
+            from: old,
+            to: position,
+            original: None,
+        }),
         Some(last) => {
-            let gap: f64 = (0..3).map(|axis| (last.to[axis] - position[axis]) * (last.to[axis] - position[axis])).sum();
+            let gap: f64 = (0..3)
+                .map(|axis| (last.to[axis] - position[axis]) * (last.to[axis] - position[axis]))
+                .sum();
             if gap > f64::from(SAME_END) {
-                movements.push(Movement { from: last.to, to: position, original: None });
+                movements.push(Movement {
+                    from: last.to,
+                    to: position,
+                    original: None,
+                });
             }
         }
     }
@@ -111,22 +136,43 @@ struct Swept {
 
 impl Swept {
     fn of(size: Dimensions, movements: &[Movement]) -> Option<Swept> {
-        let mut areas = movements.iter().flat_map(|movement| [movement.from, movement.to]).map(|position| size.area(position));
+        let mut areas = movements
+            .iter()
+            .flat_map(|movement| [movement.from, movement.to])
+            .map(|position| size.area(position));
         let first = areas.next()?;
-        Some(areas.fold(Swept { min: first.min, max: first.max }, |swept, area| Swept {
-            min: [0, 1, 2].map(|axis| swept.min[axis].min(area.min[axis])),
-            max: [0, 1, 2].map(|axis| swept.max[axis].max(area.max[axis])),
-        }))
+        Some(areas.fold(
+            Swept {
+                min: first.min,
+                max: first.max,
+            },
+            |swept, area| Swept {
+                min: [0, 1, 2].map(|axis| swept.min[axis].min(area.min[axis])),
+                max: [0, 1, 2].map(|axis| swept.max[axis].max(area.max[axis])),
+            },
+        ))
     }
 
     fn chunks(&self) -> [(i32, i32); 2] {
-        let chunk = |corner: [f64; 3], margin: i32| ((corner[0].floor() as i32 + margin) >> 4, (corner[2].floor() as i32 + margin) >> 4);
+        let chunk = |corner: [f64; 3], margin: i32| {
+            (
+                (corner[0].floor() as i32 + margin) >> 4,
+                (corner[2].floor() as i32 + margin) >> 4,
+            )
+        };
         [chunk(self.min, -1), chunk(self.max, 1)]
     }
 
     fn unnoticed(&self, level: &Level, [low, high]: [(i32, i32); 2]) -> bool {
         !level.chunk_reads.is_tracing()
-            && (low.0..=high.0).all(|x| (low.1..=high.1).all(|z| level.chunk_reads.knows((x, z)) && level.loaded_chunk(x, z).is_some_and(|chunk| self.is_quiet(chunk))))
+            && (low.0..=high.0).all(|x| {
+                (low.1..=high.1).all(|z| {
+                    level.chunk_reads.knows((x, z))
+                        && level
+                            .loaded_chunk(x, z)
+                            .is_some_and(|chunk| self.is_quiet(chunk))
+                })
+            })
     }
 
     fn cells(&self, movements: &[Movement]) -> Option<([i32; 3], [i32; 3])> {
@@ -136,7 +182,10 @@ impl Swept {
         }
         let mut low = self.min.map(|value| (value - REACH).floor() as i32);
         let high = self.max.map(|value| (value + REACH).floor() as i32);
-        let level = movements.iter().flat_map(|movement| [movement.from[1], movement.to[1]]).all(|y| y == movements[0].from[1]);
+        let level = movements
+            .iter()
+            .flat_map(|movement| [movement.from[1], movement.to[1]])
+            .all(|y| y == movements[0].from[1]);
         if level && (REACH..1.0 - REACH).contains(&(self.max[1] - self.max[1].floor())) {
             low[1] = self.min[1].floor() as i32;
         }
@@ -145,9 +194,15 @@ impl Swept {
 
     fn is_quiet(&self, chunk: &Chunk) -> bool {
         let lowest = chunk.min_y >> 4;
-        let (low, high) = (self.min[1].floor() as i32 - 1, self.max[1].floor() as i32 + 1);
+        let (low, high) = (
+            self.min[1].floor() as i32 - 1,
+            self.max[1].floor() as i32 + 1,
+        );
         !((low >> 4)..=(high >> 4)).any(|section| {
-            usize::try_from(section - lowest).ok().and_then(|index| chunk.sections.get(index)).is_some_and(|section| section.has_inside_effects())
+            usize::try_from(section - lowest)
+                .ok()
+                .and_then(|index| chunk.sections.get(index))
+                .is_some_and(|section| section.has_inside_effects())
         })
     }
 
@@ -164,62 +219,130 @@ impl Swept {
 
     fn in_water(&self) -> Intersection {
         let pos = self.min.map(|value| value.floor() as i32);
-        Intersection { pos, state: *WATER_SOURCE, step: 0, block: true, fluid: true, precise: true, centered: false, cursor: pos }
+        Intersection {
+            pos,
+            state: *WATER_SOURCE,
+            step: 0,
+            block: true,
+            fluid: true,
+            precise: true,
+            centered: false,
+            cursor: pos,
+        }
     }
 }
 
 impl Walker<'_> {
-    pub fn footing(&self, (position, support): ([f64; 3], Option<[i32; 3]>), movements: &[Movement]) -> Footing {
-        self.footing_with((position, support), || if self.crosses_only_air(movements) { Vec::new() } else { self.intersections(movements) })
+    pub fn footing(
+        &self,
+        (position, support): ([f64; 3], Option<[i32; 3]>),
+        movements: &[Movement],
+    ) -> Footing {
+        self.footing_with((position, support), || {
+            if self.crosses_only_air(movements) {
+                Vec::new()
+            } else {
+                self.intersections(movements)
+            }
+        })
     }
 
-    fn footing_with(&self, (position, support): ([f64; 3], Option<[i32; 3]>), intersections: impl FnOnce() -> Vec<Intersection>) -> Footing {
+    fn footing_with(
+        &self,
+        (position, support): ([f64; 3], Option<[i32; 3]>),
+        intersections: impl FnOnce() -> Vec<Intersection>,
+    ) -> Footing {
         let blocks = BlockReader::new(&self.world.levels[self.level]);
         let block = |pos: [i32; 3]| blocks.block(pos);
         let pos = on_pos_below(position, support, LEGACY_OFFSET, block);
-        Footing { pos, state: block(pos), intersections: intersections() }
+        Footing {
+            pos,
+            state: block(pos),
+            intersections: intersections(),
+        }
     }
 
-    pub fn fresh_footing(&self, standing: ([f64; 3], Option<[i32; 3]>), movements: &[Movement]) -> Footing {
+    pub fn fresh_footing(
+        &self,
+        standing: ([f64; 3], Option<[i32; 3]>),
+        movements: &[Movement],
+    ) -> Footing {
         self.footing_with(standing, || self.lively_intersections(movements))
     }
 
-    pub fn remembered_footing(&self, (position, support): ([f64; 3], Option<[i32; 3]>), movements: &[Movement], memo: &mut InsideMemo) -> Footing {
+    pub fn remembered_footing(
+        &self,
+        (position, support): ([f64; 3], Option<[i32; 3]>),
+        movements: &[Movement],
+        memo: &mut InsideMemo,
+    ) -> Footing {
         let level = &self.world.levels[self.level];
-        let still = movements.iter().all(|movement| movement.from == movement.to);
+        let still = movements
+            .iter()
+            .all(|movement| movement.from == movement.to);
         if !still || level.watches_block_intersections() {
             return self.fresh_footing((position, support), movements);
         }
-        let known = |key: &StillKey| key.position == position && key.support == support && key.movements == movements && key.size == self.size && key.context.same(self.context);
-        let key = || StillKey { position, support, movements: movements.to_vec(), size: self.size, context: self.context.clone() };
+        let known = |key: &StillKey| {
+            key.position == position
+                && key.support == support
+                && key.movements == movements
+                && key.size == self.size
+                && key.context.same(self.context)
+        };
+        let key = || StillKey {
+            position,
+            support,
+            movements: movements.to_vec(),
+            size: self.size,
+            context: self.context.clone(),
+        };
         level.recall_if(memo, known, key, || {
             self.footing_with((position, support), || {
                 let found = self.lively_intersections(movements);
-                if found.iter().all(Intersection::inert) { Vec::new() } else { found }
+                if found.iter().all(Intersection::inert) {
+                    Vec::new()
+                } else {
+                    found
+                }
             })
         })
     }
 
     fn lively_intersections(&self, movements: &[Movement]) -> Vec<Intersection> {
         let level = &self.world.levels[self.level];
-        let Some(swept) = Swept::of(self.size, movements).filter(|_| !level.watches_block_intersections()) else {
+        let Some(swept) =
+            Swept::of(self.size, movements).filter(|_| !level.watches_block_intersections())
+        else {
             return self.intersections(movements);
         };
         let [key, last] = swept.chunks();
         if key != last {
-            return if swept.unnoticed(level, [key, last]) { Vec::new() } else { self.intersections(movements) };
+            return if swept.unnoticed(level, [key, last]) {
+                Vec::new()
+            } else {
+                self.intersections(movements)
+            };
         }
         let ChunkState::Loaded(chunk) = self.world.chunk(self.level, key.0, key.1) else {
             return self.intersections(movements);
         };
-        let found = if swept.is_quiet(chunk) { Vec::new() } else if swept.is_submerged(chunk) { vec![swept.in_water()] } else { return self.intersections(movements) };
+        let found = if swept.is_quiet(chunk) {
+            Vec::new()
+        } else if swept.is_submerged(chunk) {
+            vec![swept.in_water()]
+        } else {
+            return self.intersections(movements);
+        };
         level.touch_chunk(key);
         found
     }
 
     fn crosses_only_air(&self, movements: &[Movement]) -> bool {
         let level = &self.world.levels[self.level];
-        let Some((low, high)) = Swept::of(self.size, movements).and_then(|swept| swept.cells(movements)) else {
+        let Some((low, high)) =
+            Swept::of(self.size, movements).and_then(|swept| swept.cells(movements))
+        else {
             return false;
         };
         let key = (low[0] >> 4, low[2] >> 4);
@@ -258,7 +381,14 @@ impl Walker<'_> {
                         }
                     }
                 }
-                _ => left -= self.walk((movement.from, movement.to), MAX_ITERATIONS, &mut visited, &mut inside),
+                _ => {
+                    left -= self.walk(
+                        (movement.from, movement.to),
+                        MAX_ITERATIONS,
+                        &mut visited,
+                        &mut inside,
+                    )
+                }
             }
             if left <= 0 {
                 self.walk((movement.to, movement.to), 1, &mut visited, &mut inside);
@@ -267,10 +397,21 @@ impl Walker<'_> {
         inside
     }
 
-    fn walk(&self, (from, to): ([f64; 3], [f64; 3]), max: i32, visited: &mut Vec<[i32; 3]>, inside: &mut Vec<Intersection>) -> i32 {
-        let view = LevelView { world: self.world, level: self.level };
+    fn walk(
+        &self,
+        (from, to): ([f64; 3], [f64; 3]),
+        max: i32,
+        visited: &mut Vec<[i32; 3]>,
+        inside: &mut Vec<Intersection>,
+    ) -> i32 {
+        let view = LevelView {
+            world: self.world,
+            level: self.level,
+        };
         let at_target = self.size.area(to).deflate(f64::from(DEFLATE));
-        let distance: f64 = (0..3).map(|axis| (to[axis] - from[axis]) * (to[axis] - from[axis])).sum();
+        let distance: f64 = (0..3)
+            .map(|axis| (to[axis] - from[axis]) * (to[axis] - from[axis]))
+            .sum();
         let far = distance > FAR * FAR;
         let start = self.size.area(from);
         let travel = [0, 1, 2].map(|axis| to[axis] - from[axis]);
@@ -281,73 +422,130 @@ impl Walker<'_> {
         let level = &self.world.levels[self.level];
         let blocks = BlockReader::new(level);
         let debug = level.watches_block_intersections();
-        blocks_intersected_between(from, to, &at_target, &mut |pos, step, cursor| {
-            if step >= max {
-                return false;
-            }
-            iterations = step;
-            let state = blocks.block(pos);
-            if state.is_air() {
-                if debug {
-                    level.note_block_intersection(pos, BlockIntersection::InAir);
+        blocks_intersected_between(
+            from,
+            to,
+            &at_target,
+            &mut |pos, step, cursor| {
+                if step >= max {
+                    return false;
                 }
-                return true;
-            }
-            let block = match state.block().inside_shape() {
-                InsideShape::Block => true,
-                InsideShape::Outline => {
-                    let shape = outline_shape(state, &view, pos, &CollisionContext::empty()).moved_to_block(pos);
-                    collided_along_vector(&start, travel, shape.boxes())
+                iterations = step;
+                let state = blocks.block(pos);
+                if state.is_air() {
+                    if debug {
+                        level.note_block_intersection(pos, BlockIntersection::InAir);
+                    }
+                    return true;
                 }
-                InsideShape::PowderSnow => {
-                    let shape = collision_shape(state, &view, pos, self.context);
-                    shape.is_empty() || shape.is_block() || collided_along_vector(&start, travel, shape.moved_to_block(pos).boxes())
-                }
-                InsideShape::Boxes => {
-                    let parts = state.inside_boxes().iter().map(|part| {
-                        Aabb::new([part[0], part[1], part[2]], [part[3], part[4], part[5]]).moved_to_block(pos)
+                let block = match state.block().inside_shape() {
+                    InsideShape::Block => true,
+                    InsideShape::Outline => {
+                        let shape = outline_shape(state, &view, pos, &CollisionContext::empty())
+                            .moved_to_block(pos);
+                        collided_along_vector(&start, travel, shape.boxes())
+                    }
+                    InsideShape::PowderSnow => {
+                        let shape = collision_shape(state, &view, pos, self.context);
+                        shape.is_empty()
+                            || shape.is_block()
+                            || collided_along_vector(
+                                &start,
+                                travel,
+                                shape.moved_to_block(pos).boxes(),
+                            )
+                    }
+                    InsideShape::Boxes => {
+                        let parts = state.inside_boxes().iter().map(|part| {
+                            Aabb::new([part[0], part[1], part[2]], [part[3], part[4], part[5]])
+                                .moved_to_block(pos)
+                        });
+                        collided_along_vector(&start, travel, parts)
+                    }
+                };
+                let fluid = FluidState::of(state)
+                    .area(&view, pos)
+                    .is_some_and(|area| collided_along_vector(&start, travel, [area]));
+                if (block || fluid) && !visited.contains(&pos) {
+                    visited.push(pos);
+                    let precise = far || at_target.intersects(&Aabb::of_block(pos));
+                    let centered = block
+                        && state.resets_fall_damage()
+                        && self
+                            .inside_shape(&view, state, pos)
+                            .clip(from, to, pos)
+                            .is_some();
+                    inside.push(Intersection {
+                        pos,
+                        state,
+                        step,
+                        block,
+                        fluid,
+                        precise,
+                        centered,
+                        cursor: pos,
                     });
-                    collided_along_vector(&start, travel, parts)
+                    loops.push(cursor);
+                    if debug {
+                        level.note_block_intersection(
+                            pos,
+                            if fluid {
+                                BlockIntersection::InFluid
+                            } else {
+                                BlockIntersection::InBlock
+                            },
+                        );
+                    }
                 }
-            };
-            let fluid = FluidState::of(state)
-                .area(&view, pos)
-                .is_some_and(|area| collided_along_vector(&start, travel, [area]));
-            if (block || fluid) && !visited.contains(&pos) {
-                visited.push(pos);
-                let precise = far || at_target.intersects(&Aabb::of_block(pos));
-                let centered = block && state.resets_fall_damage() && self.inside_shape(&view, state, pos).clip(from, to, pos).is_some();
-                inside.push(Intersection { pos, state, step, block, fluid, precise, centered, cursor: pos });
-                loops.push(cursor);
-                if debug {
-                    level.note_block_intersection(pos, if fluid { BlockIntersection::InFluid } else { BlockIntersection::InBlock });
-                }
-            }
-            true
-        }, &mut cursors);
+                true
+            },
+            &mut cursors,
+        );
         for (intersection, cursor) in inside[found..].iter_mut().zip(loops) {
             intersection.cursor = cursors[cursor];
         }
         iterations + 1
     }
 
-    pub fn crossing(&self, (from, to): ([f64; 3], [f64; 3]), instant_nether_portals: bool) -> Crossing {
-        let view = LevelView { world: self.world, level: self.level };
+    pub fn crossing(
+        &self,
+        (from, to): ([f64; 3], [f64; 3]),
+        instant_nether_portals: bool,
+    ) -> Crossing {
+        let view = LevelView {
+            world: self.world,
+            level: self.level,
+        };
         let blocks = BlockReader::new(&self.world.levels[self.level]);
         let start = self.size.area(from);
         let travel = [0, 1, 2].map(|axis| to[axis] - from[axis]);
         let mut crossing = Crossing::default();
         let mut cursors = Vec::with_capacity(CURSOR_CAPACITY);
-        blocks_intersected_between(from, to, &self.size.area(to), &mut |pos, _, _| {
-            let state = blocks.block(pos);
-            if resets_player_fall(state, instant_nether_portals) || state.resets_fall_damage() && self.inside_shape(&view, state, pos).clip(from, to, pos).is_some() {
-                crossing.resets_fall = true;
-            }
-            if FluidState::of(state).area(&view, pos).is_some_and(|area| collided_along_vector(&start, travel, [area])) {
-                crossing.fluids.push(state.fluid_state().kind());
-            }
-            true
-        }, &mut cursors);
+        blocks_intersected_between(
+            from,
+            to,
+            &self.size.area(to),
+            &mut |pos, _, _| {
+                let state = blocks.block(pos);
+                if resets_player_fall(state, instant_nether_portals)
+                    || state.resets_fall_damage()
+                        && self
+                            .inside_shape(&view, state, pos)
+                            .clip(from, to, pos)
+                            .is_some()
+                {
+                    crossing.resets_fall = true;
+                }
+                if FluidState::of(state)
+                    .area(&view, pos)
+                    .is_some_and(|area| collided_along_vector(&start, travel, [area]))
+                {
+                    crossing.fluids.push(state.fluid_state().kind());
+                }
+                true
+            },
+            &mut cursors,
+        );
         crossing
     }
 
@@ -356,9 +554,17 @@ impl Walker<'_> {
             InsideShape::Block => VoxelShape::block(),
             InsideShape::Outline => outline_shape(state, view, pos, &CollisionContext::empty()),
             InsideShape::PowderSnow => collision_shape(state, view, pos, self.context),
-            InsideShape::Boxes => state.inside_boxes().iter().fold(VoxelShape::empty(), |shape, part| {
-                or(&shape, &box_shape([part[0], part[1], part[2]], [part[3], part[4], part[5]]))
-            }),
+            InsideShape::Boxes => {
+                state
+                    .inside_boxes()
+                    .iter()
+                    .fold(VoxelShape::empty(), |shape, part| {
+                        or(
+                            &shape,
+                            &box_shape([part[0], part[1], part[2]], [part[3], part[4], part[5]]),
+                        )
+                    })
+            }
         }
     }
 }

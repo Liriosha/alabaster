@@ -1,10 +1,10 @@
+mod fang_spell;
 mod gear;
-mod raid;
 mod illager;
 mod illager_view;
 mod patrol;
+mod raid;
 mod ravager;
-mod fang_spell;
 mod spell_view;
 mod spellcaster;
 mod view;
@@ -12,7 +12,9 @@ mod witch;
 mod witch_throw;
 
 use calcite_ai::{
-    FloatGoal, HurtByTargetGoal, LongDistancePatrolGoal, ObtainRaidLeaderBannerGoal, RaiderCelebrationGoal, RaiderMoveThroughVillageGoal, LookAtPlayerGoal, NearestAttackableWitchTargetGoal, NearestHealableRaiderTargetGoal, PathfindToRaidGoal, Prey,
+    FloatGoal, HurtByTargetGoal, LongDistancePatrolGoal, LookAtPlayerGoal,
+    NearestAttackableWitchTargetGoal, NearestHealableRaiderTargetGoal, ObtainRaidLeaderBannerGoal,
+    PathfindToRaidGoal, Prey, RaiderCelebrationGoal, RaiderMoveThroughVillageGoal,
     RandomLookAroundGoal, RandomStrollGoal, RangedAttackGoal,
 };
 use calcite_nbt::{Compound, Tag};
@@ -24,18 +26,24 @@ use crate::game::entities::data::SynchedData;
 use crate::game::entities::entity::Entity;
 use crate::game::entities::tick::Effect;
 use calcite_ai::PlayerGlimpse;
+pub use fang_spell::FangVolley;
+pub use gear::{check as check_gear, is_ominous_banner};
+pub use illager::{Pillager, Vindicator, named as illager_named};
+pub use illager_view::{crossbow_use_tick, illager_entity, illager_friend, is_evoker, is_illager};
 pub use patrol::{Patrol, finalize as finalize_raider, lead_patrol};
+pub use raid::{
+    RaidBuffs, apply_raid_buffs, died as raider_died, hurt as raider_hurt, join_raid,
+    make_raid_leader, raider_of, raider_of_mut, take_raid_banner, wear_raid_banner,
+};
+pub use ravager::{
+    MAX_HEAD_Y_ROT as RAVAGER_MAX_HEAD_Y_ROT, ROAR_EVENT as RAVAGER_ROAR_EVENT, Ravager,
+    ai_step as ravager_ai_step, blocked as ravager_blocked, busy as ravager_busy, is_ravager,
+};
+pub use spell_view::VexSummons;
+pub use spellcaster::ILLUSIONER_BOW_INTERVAL;
 pub use view::{RaiderCtx, set_patrol_target};
 pub use witch::{Witch, absorbed_by_witch, potion_stack};
 pub use witch_throw::{PotionThrow, throw_potion};
-pub use gear::{check as check_gear, is_ominous_banner};
-pub use raid::{take_raid_banner, died as raider_died, hurt as raider_hurt, RaidBuffs, apply_raid_buffs, join_raid, make_raid_leader, raider_of, raider_of_mut, wear_raid_banner};
-pub use illager::{Pillager, Vindicator, named as illager_named};
-pub use illager_view::{crossbow_use_tick, illager_entity, illager_friend, is_evoker, is_illager};
-pub use fang_spell::FangVolley;
-pub use spell_view::VexSummons;
-pub use spellcaster::ILLUSIONER_BOW_INTERVAL;
-pub use ravager::{MAX_HEAD_Y_ROT as RAVAGER_MAX_HEAD_Y_ROT, ROAR_EVENT as RAVAGER_ROAR_EVENT, Ravager, ai_step as ravager_ai_step, blocked as ravager_blocked, busy as ravager_busy, is_ravager};
 
 pub const WITCH: &str = "minecraft:witch";
 pub const RAIDER_CLASS: &str = "Raider";
@@ -91,7 +99,10 @@ impl Raider {
             ravager::RAVAGER => RaiderClass::Ravager(Ravager::default()),
             _ => return None,
         };
-        Some(Raider { class, ..Raider::default() })
+        Some(Raider {
+            class,
+            ..Raider::default()
+        })
     }
 
     pub fn max_cluster_size(&self) -> Option<i32> {
@@ -132,7 +143,9 @@ impl Raider {
             RaiderClass::Evoker(_) => spellcaster::EVOKER_EXPERIENCE,
             RaiderClass::Illusioner(_) => spellcaster::ILLUSIONER_EXPERIENCE,
             RaiderClass::Ravager(_) => ravager::EXPERIENCE,
-            RaiderClass::Witch(_) | RaiderClass::Pillager(_) | RaiderClass::Vindicator(_) => super::monster::EXPERIENCE,
+            RaiderClass::Witch(_) | RaiderClass::Pillager(_) | RaiderClass::Vindicator(_) => {
+                super::monster::EXPERIENCE
+            }
         }
     }
 
@@ -237,14 +250,19 @@ pub fn is_captain(raider: &Raider, mob: &MobState) -> bool {
 }
 
 pub fn refuses_pickup(entity: &Entity, stack: &calcite_items::ItemStack) -> bool {
-    state(entity).and_then(raider).is_some_and(|raider| raider.pillager() && !calcite_data::item_interaction(stack.item).banner)
+    state(entity).and_then(raider).is_some_and(|raider| {
+        raider.pillager() && !calcite_data::item_interaction(stack.item).banner
+    })
 }
 
 pub fn is_raider(entity: &Entity) -> bool {
     state(entity).is_some_and(|mob| raider(mob).is_some())
 }
 
-fn target_distance_sqr(entity: &Entity, (store, players): (&Entities, &[PlayerGlimpse])) -> Option<f64> {
+fn target_distance_sqr(
+    entity: &Entity,
+    (store, players): (&Entities, &[PlayerGlimpse]),
+) -> Option<f64> {
     let target = state(entity)?.target?;
     let position = match players.iter().find(|player| player.glimpse.id == target) {
         Some(player) => player.glimpse.position,
@@ -255,8 +273,16 @@ fn target_distance_sqr(entity: &Entity, (store, players): (&Entities, &[PlayerGl
     Some(xd * xd + yd * yd + zd * zd)
 }
 
-pub fn ai_step_start(entity: &mut Entity, around: (&Entities, &[PlayerGlimpse]), level: &crate::world::Level, effects: &mut Vec<Effect>) {
-    let Some(witch) = state(entity).and_then(raider).map(|raider| raider.witch().is_some()) else {
+pub fn ai_step_start(
+    entity: &mut Entity,
+    around: (&Entities, &[PlayerGlimpse]),
+    level: &crate::world::Level,
+    effects: &mut Vec<Effect>,
+) {
+    let Some(witch) = state(entity)
+        .and_then(raider)
+        .map(|raider| raider.witch().is_some())
+    else {
         return;
     };
     if witch {
@@ -284,10 +310,22 @@ pub fn register_goals(mob: &mut MobState) {
         RaiderClass::Ravager(_) => ravager::register_goals,
     };
     let goals = &mut mob.selectors.goals;
-    goals.add_goal(4, Box::new(LongDistancePatrolGoal::new(PATROL_SPEED, PATROL_LEADER_SPEED)));
+    goals.add_goal(
+        4,
+        Box::new(LongDistancePatrolGoal::new(
+            PATROL_SPEED,
+            PATROL_LEADER_SPEED,
+        )),
+    );
     goals.add_goal(1, Box::new(ObtainRaidLeaderBannerGoal::default()));
     goals.add_goal(3, Box::new(PathfindToRaidGoal::default()));
-    goals.add_goal(4, Box::new(RaiderMoveThroughVillageGoal::new(VILLAGE_SPEED, VILLAGE_POI_DISTANCE)));
+    goals.add_goal(
+        4,
+        Box::new(RaiderMoveThroughVillageGoal::new(
+            VILLAGE_SPEED,
+            VILLAGE_POI_DISTANCE,
+        )),
+    );
     goals.add_goal(5, Box::new(RaiderCelebrationGoal));
     class(mob);
 }
@@ -296,20 +334,50 @@ fn register_witch_goals(mob: &mut MobState) {
     mob.navigation.path.set_can_float(true);
     let goals = &mut mob.selectors.goals;
     goals.add_goal(1, Box::new(FloatGoal::new()));
-    goals.add_goal(2, Box::new(RangedAttackGoal::new(WITCH_ATTACK_SPEED, WITCH_ATTACK_INTERVAL, WITCH_ATTACK_RADIUS)));
-    goals.add_goal(2, Box::new(RandomStrollGoal::water_avoiding(WITCH_STROLL_SPEED)));
+    goals.add_goal(
+        2,
+        Box::new(RangedAttackGoal::new(
+            WITCH_ATTACK_SPEED,
+            WITCH_ATTACK_INTERVAL,
+            WITCH_ATTACK_RADIUS,
+        )),
+    );
+    goals.add_goal(
+        2,
+        Box::new(RandomStrollGoal::water_avoiding(WITCH_STROLL_SPEED)),
+    );
     goals.add_goal(3, Box::new(LookAtPlayerGoal::new(WITCH_LOOK_DISTANCE)));
     goals.add_goal(3, Box::new(RandomLookAroundGoal::default()));
     let targets = &mut mob.selectors.targets;
-    targets.add_goal(1, Box::new(HurtByTargetGoal::new().ignoring_damage_from(&[RAIDER_CLASS])));
-    targets.add_goal(2, Box::new(NearestHealableRaiderTargetGoal::new(Prey::Class(RAIDER_CLASS), true, None).sparing(WITCH_CLASS)));
-    targets.add_goal(3, Box::new(NearestAttackableWitchTargetGoal::new(Prey::Players, WITCH_PLAYER_INTERVAL, true, None)));
+    targets.add_goal(
+        1,
+        Box::new(HurtByTargetGoal::new().ignoring_damage_from(&[RAIDER_CLASS])),
+    );
+    targets.add_goal(
+        2,
+        Box::new(
+            NearestHealableRaiderTargetGoal::new(Prey::Class(RAIDER_CLASS), true, None)
+                .sparing(WITCH_CLASS),
+        ),
+    );
+    targets.add_goal(
+        3,
+        Box::new(NearestAttackableWitchTargetGoal::new(
+            Prey::Players,
+            WITCH_PLAYER_INTERVAL,
+            true,
+            None,
+        )),
+    );
 }
 
 pub fn walk_target_value(level: &dyn crate::game::spawning::SpawnView, block: [i32; 3]) -> f32 {
     super::monster::walk_target_value(level, block)
 }
 
-pub fn pillager_walk_target_value(_level: &dyn crate::game::spawning::SpawnView, _block: [i32; 3]) -> f32 {
+pub fn pillager_walk_target_value(
+    _level: &dyn crate::game::spawning::SpawnView,
+    _block: [i32; 3],
+) -> f32 {
     0.0
 }

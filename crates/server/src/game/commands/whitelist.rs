@@ -56,7 +56,13 @@ fn add_players(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         game.shared.players.add_to_whitelist(&target);
         game.send_success(
             &context.source,
-            || Text::translatable("commands.whitelist.add.success", vec![Tag::String(target.name.clone())]).into_tag(),
+            || {
+                Text::translatable(
+                    "commands.whitelist.add.success",
+                    vec![Tag::String(target.name.clone())],
+                )
+                .into_tag()
+            },
             true,
         );
         count += 1;
@@ -78,8 +84,11 @@ fn remove_players(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         game.send_success(
             &context.source,
             || {
-                Text::translatable("commands.whitelist.remove.success", vec![Tag::String(target.name.clone())])
-                    .into_tag()
+                Text::translatable(
+                    "commands.whitelist.remove.success",
+                    vec![Tag::String(target.name.clone())],
+                )
+                .into_tag()
             },
             true,
         );
@@ -132,8 +141,11 @@ fn show_list(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
         game.send_success(
             &context.source,
             || {
-                Text::translatable("commands.whitelist.list", vec![Tag::Int(count), Tag::String(names.join(", "))])
-                    .into_tag()
+                Text::translatable(
+                    "commands.whitelist.list",
+                    vec![Tag::Int(count), Tag::String(names.join(", "))],
+                )
+                .into_tag()
             },
             false,
         );

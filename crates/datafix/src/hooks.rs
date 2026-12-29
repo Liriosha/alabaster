@@ -13,7 +13,10 @@ static ENTITIES_V705: Lookup = Lookup::new(crate::tables::ITEM_TO_ENTITY_V705);
 pub fn read_changes(hook: Hook, tag: &Tag) -> bool {
     match hook {
         Hook::ItemNames99 | Hook::ItemNames704 | Hook::ItemNames705 => {
-            get(tag, "tag").is_some_and(|item_tag| get(item_tag, "BlockEntityTag").is_some() || get(item_tag, "EntityTag").is_some_and(|entity| get(entity, "id").is_none()))
+            get(tag, "tag").is_some_and(|item_tag| {
+                get(item_tag, "BlockEntityTag").is_some()
+                    || get(item_tag, "EntityTag").is_some_and(|entity| get(entity, "id").is_none())
+            })
         }
         Hook::Objective => text(get(tag, "CriteriaName")).is_some(),
         Hook::PlainItemId => matches!(tag, Tag::String(_)),
@@ -43,9 +46,13 @@ pub fn write(hook: Hook, tag: &mut Tag) {
 
 fn add_names(stack: &mut Tag, block_entities: &Lookup, entities: &Lookup) {
     let item_id = text(get(stack, "id")).map(str::to_owned);
-    let Some(item_tag) = get_mut(stack, "tag") else { return };
+    let Some(item_tag) = get_mut(stack, "tag") else {
+        return;
+    };
     if let Some(block_entity) = get_mut(item_tag, "BlockEntityTag") {
-        let id = item_id.as_deref().map_or_else(|| "minecraft:air".to_owned(), namespaced);
+        let id = item_id
+            .as_deref()
+            .map_or_else(|| "minecraft:air".to_owned(), namespaced);
         if id != "minecraft:air"
             && let Some(expected) = block_entities.get(&id)
         {
@@ -61,21 +68,41 @@ fn add_names(stack: &mut Tag, block_entities: &Lookup, entities: &Lookup) {
 }
 
 fn unpack_objective(objective: &mut Tag) {
-    let Some(name) = text(get(objective, "CriteriaName")).map(str::to_owned) else { return };
+    let Some(name) = text(get(objective, "CriteriaName")).map(str::to_owned) else {
+        return;
+    };
     let (kind, id) = match name.find(':') {
         None => ("_special".to_owned(), name),
-        Some(at) => match (by_separator(&name[..at], '.'), by_separator(&name[at + 1..], '.')) {
-            (Some((kind_namespace, kind_path)), Some((id_namespace, id_path))) => (format!("{kind_namespace}:{kind_path}"), format!("{id_namespace}:{id_path}")),
+        Some(at) => match (
+            by_separator(&name[..at], '.'),
+            by_separator(&name[at + 1..], '.'),
+        ) {
+            (Some((kind_namespace, kind_path)), Some((id_namespace, id_path))) => (
+                format!("{kind_namespace}:{kind_path}"),
+                format!("{id_namespace}:{id_path}"),
+            ),
             _ => ("_special".to_owned(), name),
         },
     };
-    set(objective, "CriteriaType", compound([("type", Tag::String(kind)), ("id", Tag::String(id))]));
+    set(
+        objective,
+        "CriteriaType",
+        compound([("type", Tag::String(kind)), ("id", Tag::String(id))]),
+    );
 }
 
 fn repack_objective(objective: &mut Tag) {
-    let Some(criteria) = get(objective, "CriteriaType") else { return };
-    let (Some(kind), Some(id)) = (text(get(criteria, "type")), text(get(criteria, "id"))) else { return };
-    let name = if kind == "_special" { id.to_owned() } else { format!("{}:{}", pack_with_dot(kind), pack_with_dot(id)) };
+    let Some(criteria) = get(objective, "CriteriaType") else {
+        return;
+    };
+    let (Some(kind), Some(id)) = (text(get(criteria, "type")), text(get(criteria, "id"))) else {
+        return;
+    };
+    let name = if kind == "_special" {
+        id.to_owned()
+    } else {
+        format!("{}:{}", pack_with_dot(kind), pack_with_dot(id))
+    };
     set(objective, "CriteriaName", Tag::String(name));
     remove(objective, "CriteriaType");
 }

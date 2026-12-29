@@ -14,8 +14,9 @@ const BASE_LIFT: i32 = 5;
 const MIDDLE_LIFT: i32 = 10;
 const LOWEST: i32 = 73;
 const ADJACENCY: [u32; NODES] = [
-    6146, 8197, 8202, 16404, 32808, 32848, 65696, 131392, 131712, 263424, 526848, 525313, 1581057, 3166214, 2138120, 6373424, 4358208, 12910976, 9044480,
-    9706496, 15216640, 13688832, 11763712, 8257536,
+    6146, 8197, 8202, 16404, 32808, 32848, 65696, 131392, 131712, 263424, 526848, 525313, 1581057,
+    3166214, 2138120, 6373424, 4358208, 12910976, 9044480, 9706496, 15216640, 13688832, 11763712,
+    8257536,
 ];
 
 fn ring(index: usize) -> (f32, f32, i32, i32) {
@@ -23,9 +24,19 @@ fn ring(index: usize) -> (f32, f32, i32, i32) {
     if index < OUTER {
         (OUTER_RADIUS, (pi / 12.0) as f32, index as i32, BASE_LIFT)
     } else if index < MIDDLE {
-        (MIDDLE_RADIUS, (pi / 8.0) as f32, (index - OUTER) as i32, BASE_LIFT + MIDDLE_LIFT)
+        (
+            MIDDLE_RADIUS,
+            (pi / 8.0) as f32,
+            (index - OUTER) as i32,
+            BASE_LIFT + MIDDLE_LIFT,
+        )
     } else {
-        (INNER_RADIUS, (pi / 4.0) as f32, (index - MIDDLE) as i32, BASE_LIFT)
+        (
+            INNER_RADIUS,
+            (pi / 4.0) as f32,
+            (index - MIDDLE) as i32,
+            BASE_LIFT,
+        )
     }
 }
 
@@ -36,7 +47,12 @@ fn build(arena: &Arena) -> NodeGraph {
             let angle = 2.0 * (-std::f64::consts::PI as f32 + step * multiplier as f32);
             let x = mth::floor(f64::from(radius * mth::cos(f64::from(angle))));
             let z = mth::floor(f64::from(radius * mth::sin(f64::from(angle))));
-            let y = LOWEST.max(arena.level.height(HeightmapKind::MotionBlockingNoLeaves, x, z) + lift);
+            let y = LOWEST.max(
+                arena
+                    .level
+                    .height(HeightmapKind::MotionBlockingNoLeaves, x, z)
+                    + lift,
+            );
             [x, y, z]
         })
         .collect();
@@ -60,10 +76,18 @@ pub fn closest_node(me: &mut Me, arena: &Arena) -> usize {
 
 pub fn closest_node_to(me: &Me, arena: &Arena, [x, y, z]: [f64; 3]) -> usize {
     let first = first_node(arena);
-    me.dragon.graph.as_ref().map_or(0, |graph| graph.closest(first, [mth::floor(x), mth::floor(y), mth::floor(z)]))
+    me.dragon.graph.as_ref().map_or(0, |graph| {
+        graph.closest(first, [mth::floor(x), mth::floor(y), mth::floor(z)])
+    })
 }
 
-pub fn find_path(me: &mut Me, arena: &Arena, start: usize, end: usize, last: Option<[i32; 3]>) -> Option<Path> {
+pub fn find_path(
+    me: &mut Me,
+    arena: &Arena,
+    start: usize,
+    end: usize,
+    last: Option<[i32; 3]>,
+) -> Option<Path> {
     let first = first_node(arena);
     me.dragon.graph.as_mut()?.find_path(start, end, first, last)
 }

@@ -59,17 +59,31 @@ pub enum Storage {
 pub enum Kind {
     Inventory,
     Crafting(Pos),
-    Chest { rows: usize, storage: Storage, jukebox: Option<(Pos, u64)> },
+    Chest {
+        rows: usize,
+        storage: Storage,
+        jukebox: Option<(Pos, u64)>,
+    },
     ShulkerBox(Pos),
     Dispenser(Pos),
     Hopper(Pos),
     HopperCart(i32),
     Brewing(Pos),
-    Furnace { pos: Pos, cooking: CookingKind },
-    Station { pos: Pos, station: Station },
+    Furnace {
+        pos: Pos,
+        cooking: CookingKind,
+    },
+    Station {
+        pos: Pos,
+        station: Station,
+    },
     Lectern(Pos),
     Crafter(Pos),
-    Mount { id: i32, columns: usize, inventory: u32 },
+    Mount {
+        id: i32,
+        columns: usize,
+        inventory: u32,
+    },
     Merchant(i32),
 }
 
@@ -179,7 +193,9 @@ impl Kind {
             Kind::Station { station, .. } => station.data_count(),
             Kind::Lectern(_) => LECTERN_DATA,
             Kind::Crafter(_) => CRAFTER_DATA,
-            Kind::Chest { jukebox: Some(_), .. } => JUKEBOX_DATA,
+            Kind::Chest {
+                jukebox: Some(_), ..
+            } => JUKEBOX_DATA,
             _ => 0,
         }
     }
@@ -199,7 +215,9 @@ impl Kind {
         let name = match self {
             Kind::Inventory => return -1,
             Kind::Crafting(_) => "minecraft:crafting",
-            Kind::Chest { jukebox: Some(_), .. } => "minecraft:jukebox",
+            Kind::Chest {
+                jukebox: Some(_), ..
+            } => "minecraft:jukebox",
             Kind::Chest { rows, .. } => match rows {
                 1 => "minecraft:generic_9x1",
                 2 => "minecraft:generic_9x2",
@@ -236,10 +254,18 @@ impl Kind {
                 1..10 => (Place::Craft(index - CRAFT_START), Rule::Craft),
                 _ => (standard(index - 10), Rule::Plain),
             },
-            Kind::Chest { storage, .. } => self.container_slot(index, |slot| storage.place(slot), Rule::Plain),
-            Kind::ShulkerBox(pos) => self.container_slot(index, |slot| Place::Block(pos, slot), Rule::Shulker),
-            Kind::Dispenser(pos) | Kind::Hopper(pos) => self.container_slot(index, |slot| Place::Block(pos, slot), Rule::Plain),
-            Kind::HopperCart(id) => self.container_slot(index, |slot| Place::Entity(id, slot), Rule::Plain),
+            Kind::Chest { storage, .. } => {
+                self.container_slot(index, |slot| storage.place(slot), Rule::Plain)
+            }
+            Kind::ShulkerBox(pos) => {
+                self.container_slot(index, |slot| Place::Block(pos, slot), Rule::Shulker)
+            }
+            Kind::Dispenser(pos) | Kind::Hopper(pos) => {
+                self.container_slot(index, |slot| Place::Block(pos, slot), Rule::Plain)
+            }
+            Kind::HopperCart(id) => {
+                self.container_slot(index, |slot| Place::Entity(id, slot), Rule::Plain)
+            }
             Kind::Brewing(pos) => {
                 let rule = match index {
                     0..BOTTLE_SLOTS => Rule::Potion,
@@ -264,7 +290,9 @@ impl Kind {
             Kind::Lectern(pos) => (Place::Block(pos, index), Rule::Lectern),
             Kind::Crafter(pos) => match index {
                 0..CRAFTER_SIZE => (Place::Block(pos, index), Rule::CrafterGrid(index)),
-                _ if index < CRAFTER_SIZE + STANDARD_SLOTS => (standard(index - CRAFTER_SIZE), Rule::Plain),
+                _ if index < CRAFTER_SIZE + STANDARD_SLOTS => {
+                    (standard(index - CRAFTER_SIZE), Rule::Plain)
+                }
                 _ => (Place::Result, Rule::Preview),
             },
             Kind::Mount { id, .. } => match MOUNT_GEAR.get(index) {
@@ -279,7 +307,12 @@ impl Kind {
         }
     }
 
-    fn container_slot(self, index: usize, place: impl Fn(usize) -> Place, rule: Rule) -> (Place, Rule) {
+    fn container_slot(
+        self,
+        index: usize,
+        place: impl Fn(usize) -> Place,
+        rule: Rule,
+    ) -> (Place, Rule) {
         let size = self.container_size();
         if index < size {
             (place(index), rule)
@@ -290,7 +323,10 @@ impl Kind {
 }
 
 pub fn gear_index(slot: EquipmentSlot) -> usize {
-    MOUNT_GEAR.iter().position(|&gear| gear == slot).expect("only mount gear slots have a gear index")
+    MOUNT_GEAR
+        .iter()
+        .position(|&gear| gear == slot)
+        .expect("only mount gear slots have a gear index")
 }
 
 fn inventory_slot(index: usize) -> (Place, Rule) {

@@ -8,7 +8,11 @@ use calcite_world::{ChunkStorage, Occupancy, PoiManager};
 const SEEDS: [i64; 4] = [1, 42, -7, 90_210];
 const STEPS: i32 = 1500;
 const TYPES: [u16; 5] = [0, 8, 13, 14, 18];
-const OCCUPANCIES: [(Occupancy, &str); 3] = [(Occupancy::HasSpace, "HAS_SPACE"), (Occupancy::IsOccupied, "IS_OCCUPIED"), (Occupancy::Any, "ANY")];
+const OCCUPANCIES: [(Occupancy, &str); 3] = [
+    (Occupancy::HasSpace, "HAS_SPACE"),
+    (Occupancy::IsOccupied, "IS_OCCUPIED"),
+    (Occupancy::Any, "ANY"),
+];
 const MIN_SECTION: i32 = -4;
 const MAX_SECTION: i32 = 19;
 const REGION_SPAN: i32 = 32;
@@ -20,7 +24,11 @@ struct Script {
 }
 
 fn type_for([x, y, z]: [i32; 3]) -> u16 {
-    TYPES[(x >> 4).wrapping_mul(7).wrapping_add((y >> 4).wrapping_mul(3)).wrapping_add((z >> 4).wrapping_mul(5)).rem_euclid(TYPES.len() as i32) as usize]
+    TYPES[(x >> 4)
+        .wrapping_mul(7)
+        .wrapping_add((y >> 4).wrapping_mul(3))
+        .wrapping_add((z >> 4).wrapping_mul(5))
+        .rem_euclid(TYPES.len() as i32) as usize]
 }
 
 fn show([x, y, z]: [i32; 3]) -> String {
@@ -63,27 +71,40 @@ impl Script {
             if added {
                 self.placed.push(pos);
             }
-            self.lines.push(format!("{index} add {} {kind} {added}", show(pos)));
+            self.lines
+                .push(format!("{index} add {} {kind} {added}", show(pos)));
         } else if op == 4 {
-            let pos = self.placed.remove(self.random.next_int_bounded(self.placed.len() as i32) as usize);
+            let pos = self
+                .placed
+                .remove(self.random.next_int_bounded(self.placed.len() as i32) as usize);
             manager.remove(pos);
             self.lines.push(format!("{index} remove {}", show(pos)));
         } else if op == 5 {
             let (kind, center, radius) = self.query();
             let taken = manager.take(&|held| held == kind, |_, _| true, center, radius);
-            self.lines.push(format!("{index} take {kind} {} {radius} {}", show(center), shown(taken)));
+            self.lines.push(format!(
+                "{index} take {kind} {} {radius} {}",
+                show(center),
+                shown(taken)
+            ));
         } else if op == 6 {
             let pos = self.placed[self.random.next_int_bounded(self.placed.len() as i32) as usize];
             let released = match manager.record_at(pos) {
                 Some(_) => manager.release(pos).to_string(),
                 None => "missing".to_owned(),
             };
-            self.lines.push(format!("{index} release {} {released}", show(pos)));
+            self.lines
+                .push(format!("{index} release {} {released}", show(pos)));
         } else if op == 7 {
             let (kind, center, radius) = self.query();
             let (occupancy, name) = self.occupancy();
-            let closest = manager.find_closest(&|held| held == kind, |_| true, center, radius, occupancy);
-            self.lines.push(format!("{index} closest {kind} {} {radius} {name} {}", show(center), shown(closest)));
+            let closest =
+                manager.find_closest(&|held| held == kind, |_| true, center, radius, occupancy);
+            self.lines.push(format!(
+                "{index} closest {kind} {} {radius} {name} {}",
+                show(center),
+                shown(closest)
+            ));
         } else if op == 8 {
             let (kind, center, radius) = self.query();
             let (occupancy, name) = self.occupancy();
@@ -95,8 +116,19 @@ impl Script {
         } else {
             let (kind, center, radius) = self.query();
             let (occupancy, name) = self.occupancy();
-            let picked = manager.random(&|held| held == kind, |_| true, occupancy, center, radius, &mut self.random);
-            self.lines.push(format!("{index} random {kind} {} {radius} {name} {}", show(center), shown(picked)));
+            let picked = manager.random(
+                &|held| held == kind,
+                |_| true,
+                occupancy,
+                center,
+                radius,
+                &mut self.random,
+            );
+            self.lines.push(format!(
+                "{index} random {kind} {} {radius} {name} {}",
+                show(center),
+                shown(picked)
+            ));
         }
     }
 }
@@ -131,11 +163,16 @@ fn compare_folders(vanilla: &Path, ours: &Path) {
         for region_z in -2..2 {
             for x in region_x * REGION_SPAN..(region_x + 1) * REGION_SPAN {
                 for z in region_z * REGION_SPAN..(region_z + 1) * REGION_SPAN {
-                    let expected = vanilla_storage.read(x, z).expect("vanilla's poi file reads");
+                    let expected = vanilla_storage
+                        .read(x, z)
+                        .expect("vanilla's poi file reads");
                     let actual = our_storage.read(x, z).expect("our poi file reads");
-                    assert!(expected == actual, "poi chunk {x} {z} differs
+                    assert!(
+                        expected == actual,
+                        "poi chunk {x} {z} differs
 vanilla: {expected:?}
-ours:    {actual:?}");
+ours:    {actual:?}"
+                    );
                     chunks += usize::from(expected.is_some());
                 }
             }
@@ -159,7 +196,10 @@ fn poi_manager_matches_vanilla() {
         folders.push((seed, vanilla_folder, our_folder));
     }
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let written: Vec<&Path> = folders.iter().map(|(_, vanilla_folder, _)| vanilla_folder.as_path()).collect();
+    let written: Vec<&Path> = folders
+        .iter()
+        .map(|(_, vanilla_folder, _)| vanilla_folder.as_path())
+        .collect();
     let vanilla = Helper {
         manifest_dir: env!("CARGO_MANIFEST_DIR"),
         source: "tests/PoiParity.java",

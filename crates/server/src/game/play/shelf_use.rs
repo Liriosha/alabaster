@@ -3,7 +3,6 @@ use calcite_data::BlockState;
 use calcite_items::{EquipmentSlot, ItemStack};
 use calcite_protocol::play::BlockHit;
 
-
 use super::PlayListener;
 use crate::game::Shared;
 use crate::world::blocks::{Pos, sound_event};
@@ -27,7 +26,9 @@ fn present(stack: Option<ItemStack>) -> Option<ItemStack> {
 }
 
 fn quiet(stack: Option<&ItemStack>) -> bool {
-    stack.is_some_and(|stack| !stack.is_empty() && stack.component(USE_EFFECTS).is_some() && !stack.interact_vibrations())
+    stack.is_some_and(|stack| {
+        !stack.is_empty() && stack.component(USE_EFFECTS).is_some() && !stack.interact_vibrations()
+    })
 }
 
 impl PlayListener {
@@ -44,10 +45,16 @@ impl PlayListener {
         if slot != EquipmentSlot::MainHand || !level.is_shelf(pos) {
             return BlockUse::Pass;
         }
-        let Some(target) = facing(state).and_then(|facing| selectable_slot(facing, pos, hit.direction, hit.location(), ROWS, COLUMNS)) else {
+        let Some(target) = facing(state).and_then(|facing| {
+            selectable_slot(facing, pos, hit.direction, hit.location(), ROWS, COLUMNS)
+        }) else {
             return BlockUse::Pass;
         };
-        let used = if is_true(state, POWERED) { self.swap_hotbar(pos, shared) } else { self.swap_single(pos, target, shared) };
+        let used = if is_true(state, POWERED) {
+            self.swap_hotbar(pos, shared)
+        } else {
+            self.swap_single(pos, target, shared)
+        };
         let mut effects = Vec::new();
         shared.world.levels[self.level].drain_events(&mut effects);
         self.apply_effects(commands, effects);
@@ -55,12 +62,21 @@ impl PlayListener {
     }
 
     fn swap_single(&mut self, pos: Pos, target: usize, shared: &mut Shared) -> BlockUse {
-        let held = present(self.inventory.item_by_slot(EquipmentSlot::MainHand).cloned());
+        let held = present(
+            self.inventory
+                .item_by_slot(EquipmentSlot::MainHand)
+                .cloned(),
+        );
         let level = &mut shared.world.levels[self.level];
         let removed = level.swap_shelf_item(pos, target, held.clone());
-        let kept = if self.has_infinite_materials() && removed.is_none() { held.clone() } else { removed.clone() };
+        let kept = if self.has_infinite_materials() && removed.is_none() {
+            held.clone()
+        } else {
+            removed.clone()
+        };
         let event = (!quiet(kept.as_ref())).then_some(ITEM_INTERACT_FINISH);
-        self.inventory.set_item_by_slot(EquipmentSlot::MainHand, kept);
+        self.inventory
+            .set_item_by_slot(EquipmentSlot::MainHand, kept);
         level.shelf_changed(pos, event);
         let sound = match (&removed, &held) {
             (Some(_), None) => TAKE,
@@ -69,7 +85,10 @@ impl PlayListener {
             (None, Some(_)) => PUT,
         };
         level.play_sound(sound_event(sound), pos, 1.0, 1.0);
-        BlockUse::Used(Outcome { server_swing: true, ..Outcome::default() })
+        BlockUse::Used(Outcome {
+            server_swing: true,
+            ..Outcome::default()
+        })
     }
 
     fn swap_hotbar(&mut self, pos: Pos, shared: &mut Shared) -> BlockUse {
@@ -84,7 +103,9 @@ impl PlayListener {
                 continue;
             }
             for slot in 0..SLOTS {
-                let Some(inventory_slot) = (HOTBAR + index * SLOTS + slot).checked_sub(chain.len() * SLOTS) else {
+                let Some(inventory_slot) =
+                    (HOTBAR + index * SLOTS + slot).checked_sub(chain.len() * SLOTS)
+                else {
                     continue;
                 };
                 let placed = present(self.inventory.get(inventory_slot).cloned());
@@ -101,6 +122,9 @@ impl PlayListener {
             return BlockUse::Consumed;
         }
         level.play_sound(sound_event(MULTI_SWAP), pos, 1.0, 1.0);
-        BlockUse::Used(Outcome { server_swing: true, ..Outcome::default() })
+        BlockUse::Used(Outcome {
+            server_swing: true,
+            ..Outcome::default()
+        })
     }
 }

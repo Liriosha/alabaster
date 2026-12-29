@@ -13,11 +13,17 @@ const IGNITE_PITCH_BASE: f32 = 0.8;
 const IGNITE_PITCH_SPREAD: f32 = 0.4;
 
 static BOTTLE_FILL: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:item.bottle.fill"));
-static FLINT_AND_STEEL: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:item.flintandsteel.use"));
-static DISPENSER_LAUNCH: LazyLock<u32> = LazyLock::new(|| sound_event("minecraft:block.dispenser.launch"));
+static FLINT_AND_STEEL: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:item.flintandsteel.use"));
+static DISPENSER_LAUNCH: LazyLock<u32> =
+    LazyLock::new(|| sound_event("minecraft:block.dispenser.launch"));
 
 fn default_launch() -> DispenseSound {
-    DispenseSound { sound: SoundEvent::Registered(*DISPENSER_LAUNCH), volume: FloatProvider::Constant(1.0), pitch: FloatProvider::Constant(LAUNCH_PITCH) }
+    DispenseSound {
+        sound: SoundEvent::Registered(*DISPENSER_LAUNCH),
+        volume: FloatProvider::Constant(1.0),
+        pitch: FloatProvider::Constant(LAUNCH_PITCH),
+    }
 }
 
 impl Level {
@@ -49,7 +55,13 @@ impl Level {
 
     fn dispense_success_sound(&mut self, source: Source, behavior: DispenseBehavior) {
         match behavior {
-            DispenseBehavior::FillBottle => self.play_sound_at(*BOTTLE_FILL, source.toward_facing(SOUND_OFFSET), 1.0, 1.0, false),
+            DispenseBehavior::FillBottle => self.play_sound_at(
+                *BOTTLE_FILL,
+                source.toward_facing(SOUND_OFFSET),
+                1.0,
+                1.0,
+                false,
+            ),
             DispenseBehavior::Ignite => {
                 let pitch = self.random.next_float() * IGNITE_PITCH_SPREAD + IGNITE_PITCH_BASE;
                 self.play_sound(*FLINT_AND_STEEL, source.target(), 1.0, pitch);
@@ -58,7 +70,13 @@ impl Level {
                 let sound = shot.sound.unwrap_or_else(default_launch);
                 let volume = sound.volume.sample(&mut self.random);
                 let pitch = sound.pitch.sample(&mut self.random);
-                self.play_sound_at(sound.sound, source.toward_facing(SOUND_OFFSET), volume, pitch, false);
+                self.play_sound_at(
+                    sound.sound,
+                    source.toward_facing(SOUND_OFFSET),
+                    volume,
+                    pitch,
+                    false,
+                );
             }
             _ => self.level_event(DISPENSED, source.pos, 0),
         }

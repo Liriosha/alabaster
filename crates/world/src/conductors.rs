@@ -28,21 +28,30 @@ impl Conductors {
         if placed.has_dynamic_shape() {
             return;
         }
-        let known = if placed.is_redstone_conductor() { &mut self.conducting } else { &mut self.open };
+        let known = if placed.is_redstone_conductor() {
+            &mut self.conducting
+        } else {
+            &mut self.open
+        };
         *known |= 1u16.checked_shl(id).unwrap_or(0);
     }
 
     fn fill(self, blocks: &Container) -> bool {
         match blocks.palette() {
             Palette::Single(_) => self.conducting == 1,
-            Palette::Indirect(entries) => entries.len() <= u16::BITS as usize && self.conducting.count_ones() as usize == entries.len(),
+            Palette::Indirect(entries) => {
+                entries.len() <= u16::BITS as usize
+                    && self.conducting.count_ones() as usize == entries.len()
+            }
             Palette::Global => false,
         }
     }
 
     fn at(self, id: u32) -> Option<bool> {
         let bit = 1u16.checked_shl(id)?;
-        (self.conducting & bit != 0).then_some(true).or_else(|| (self.open & bit != 0).then_some(false))
+        (self.conducting & bit != 0)
+            .then_some(true)
+            .or_else(|| (self.open & bit != 0).then_some(false))
     }
 }
 
@@ -75,7 +84,8 @@ mod tests {
             .filter(|&index| {
                 let state = state(section.blocks.get(index));
                 let answer = section.conducts_redstone(index);
-                assert!(answer.is_none_or(|conducts| !state.has_dynamic_shape() && conducts == state.is_redstone_conductor()));
+                assert!(answer.is_none_or(|conducts| !state.has_dynamic_shape()
+                    && conducts == state.is_redstone_conductor()));
                 answer.is_some()
             })
             .count()
@@ -90,7 +100,10 @@ mod tests {
         let count = u16::try_from(BlockState::count()).expect("states fit in 16 bits");
         for step in 0..600u16 {
             let slot = usize::from(step) * 7 % 4096;
-            section.set_block([slot & 15, slot >> 8, slot >> 4 & 15], BlockState::from_id(step.wrapping_mul(51) % count).expect("a state"));
+            section.set_block(
+                [slot & 15, slot >> 8, slot >> 4 & 15],
+                BlockState::from_id(step.wrapping_mul(51) % count).expect("a state"),
+            );
             if step % 5 == 0 {
                 agrees(&section);
             }

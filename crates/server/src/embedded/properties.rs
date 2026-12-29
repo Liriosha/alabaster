@@ -6,7 +6,11 @@ use crate::properties::ServerProperties;
 
 const BOUND_BY_SYSTEM: i32 = 0;
 
-pub fn integrated_properties(rules: &BTreeMap<String, Rule>, settings: &EmbeddedSettings, options: &ClientOptions) -> Result<ServerProperties, String> {
+pub fn integrated_properties(
+    rules: &BTreeMap<String, Rule>,
+    settings: &EmbeddedSettings,
+    options: &ClientOptions,
+) -> Result<ServerProperties, String> {
     let mut properties = ServerProperties::defaults(rules)?;
     properties.online_mode = true;
     properties.server_ip = settings.bind_address.clone();

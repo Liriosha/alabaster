@@ -10,7 +10,9 @@ use super::features::PLACED_STEP;
 use super::promoted::Promoted;
 use crate::decode::{Decoding, decode};
 use crate::encode::encode;
-use crate::schema::{Custom, FLOAT, HolderSetShape, Preset, Schema, defaulted, inline, list, optional, required};
+use crate::schema::{
+    Custom, FLOAT, HolderSetShape, Preset, Schema, defaulted, inline, list, optional, required,
+};
 use crate::value::Value;
 
 pub struct Positional;
@@ -30,7 +32,12 @@ impl Custom for Positional {
             if illegal.is_empty() {
                 return DataResult::Success(attributes);
             }
-            DataResult::error(move || format!("The following attributes cannot be positional: [{}]", illegal.join(", ")))
+            DataResult::error(move || {
+                format!(
+                    "The following attributes cannot be positional: [{}]",
+                    illegal.join(", ")
+                )
+            })
         })
     }
 
@@ -44,7 +51,11 @@ const GRASS_COLOR_MODIFIERS: Schema = Schema::Enum(&["none", "dark_forest", "swa
 const CLIMATE: Schema = Schema::Record(&[
     required("has_precipitation", &Schema::Bool),
     required("temperature", &FLOAT),
-    defaulted("temperature_modifier", &TEMPERATURE_MODIFIERS, Preset::Str("none")),
+    defaulted(
+        "temperature_modifier",
+        &TEMPERATURE_MODIFIERS,
+        Preset::Str("none"),
+    ),
     required("downfall", &FLOAT),
 ]);
 const EFFECTS: Schema = Schema::Record(&[
@@ -52,7 +63,11 @@ const EFFECTS: Schema = Schema::Record(&[
     optional("foliage_color", &STRING_RGB_COLOR),
     optional("dry_foliage_color", &STRING_RGB_COLOR),
     optional("grass_color", &STRING_RGB_COLOR),
-    defaulted("grass_color_modifier", &GRASS_COLOR_MODIFIERS, Preset::Str("none")),
+    defaulted(
+        "grass_color_modifier",
+        &GRASS_COLOR_MODIFIERS,
+        Preset::Str("none"),
+    ),
 ]);
 const CARVERS: Schema = Schema::Holders(HolderSetShape {
     registry: "minecraft:worldgen/carver",
@@ -60,9 +75,18 @@ const CARVERS: Schema = Schema::Holders(HolderSetShape {
     always_list: false,
 });
 static FEATURES: Schema = list(&PLACED_STEP);
-static PROMOTED_CARVERS: Schema = Schema::Custom(&Promoted { schema: &CARVERS, prefix: "Carver: " });
-static PROMOTED_FEATURES: Schema = Schema::Custom(&Promoted { schema: &FEATURES, prefix: "Features: " });
-static GENERATION: Schema = Schema::Record(&[required("carvers", &PROMOTED_CARVERS), required("features", &PROMOTED_FEATURES)]);
+static PROMOTED_CARVERS: Schema = Schema::Custom(&Promoted {
+    schema: &CARVERS,
+    prefix: "Carver: ",
+});
+static PROMOTED_FEATURES: Schema = Schema::Custom(&Promoted {
+    schema: &FEATURES,
+    prefix: "Features: ",
+});
+static GENERATION: Schema = Schema::Record(&[
+    required("carvers", &PROMOTED_CARVERS),
+    required("features", &PROMOTED_FEATURES),
+]);
 const EMPTY_MAP: Preset = Preset::Built(|| Value::Map(Vec::new()));
 
 pub static BIOME: Schema = Schema::Record(&[
@@ -72,4 +96,8 @@ pub static BIOME: Schema = Schema::Record(&[
     inline(&GENERATION),
 ]);
 
-pub const BIOME_NETWORK: Schema = Schema::Record(&[inline(&CLIMATE), defaulted("attributes", &NETWORK_ATTRIBUTES, EMPTY_MAP), required("effects", &EFFECTS)]);
+pub const BIOME_NETWORK: Schema = Schema::Record(&[
+    inline(&CLIMATE),
+    defaulted("attributes", &NETWORK_ATTRIBUTES, EMPTY_MAP),
+    required("effects", &EFFECTS),
+]);

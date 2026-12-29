@@ -22,13 +22,27 @@ const SCENE: &[&str] = &[
     "setblock 0 -48 0 obsidian",
     "tp @s 0.5 -47 0.5 -90 0",
 ];
-const PIG: &str = "summon pig 0.5 -60 20.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,UUID:[I;7,7,16,1]}";
-const CRYSTAL: &[&str] = &["summon end_crystal 3.5 -47 0.5 {ShowBottom:0b,UUID:[I;7,7,16,2]}", "gamemode survival"];
+const PIG: &str =
+    "summon pig 0.5 -60 20.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,UUID:[I;7,7,16,1]}";
+const CRYSTAL: &[&str] = &[
+    "summon end_crystal 3.5 -47 0.5 {ShowBottom:0b,UUID:[I;7,7,16,2]}",
+    "gamemode survival",
+];
 const SHATTER: &str = "damage 00000007-0000-0007-0000-001000000002 1 minecraft:mob_attack by 00000007-0000-0007-0000-001000000001";
-const CLEARED: &[&str] = &["tp @s 0.5 -60 0.5 -90 0", "setblock 0 -48 0 air", "kill @e[type=pig]", "forceload remove 0 20"];
+const CLEARED: &[&str] = &[
+    "tp @s 0.5 -60 0.5 -90 0",
+    "setblock 0 -48 0 air",
+    "kill @e[type=pig]",
+    "forceload remove 0 20",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scattered_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, blown_up)])
+    compare_scattered_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, blown_up)],
+    )
 }
 
 fn blown_up(session: &mut Session) {
@@ -37,9 +51,17 @@ fn blown_up(session: &mut Session) {
     commands::run(session, SCENE);
     synced_command(session, PIG, SETTLE);
     commands::run(session, CRYSTAL);
-    session.step("has a pig shatter the crystal beside it", &[play::chat_command(SHATTER)], SETTLE);
+    session.step(
+        "has a pig shatter the crystal beside it",
+        &[play::chat_command(SHATTER)],
+        SETTLE,
+    );
     session.defer_teleports();
-    session.step("respawns after the blast", &[play::client_command(PERFORM_RESPAWN)], SETTLE);
+    session.step(
+        "respawns after the blast",
+        &[play::client_command(PERFORM_RESPAWN)],
+        SETTLE,
+    );
     session.confirm_teleport();
     session.step("has arrived", &[], SETTLE);
     session.transcript.confirm_teleports = true;

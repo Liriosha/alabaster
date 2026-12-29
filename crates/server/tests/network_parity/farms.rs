@@ -1,7 +1,10 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use super::commands::{self, command_in_phase, step_ticks_at_once, step_ticks_in_phase, step_ticks_on_sync, synced_command};
+use super::commands::{
+    self, command_in_phase, step_ticks_at_once, step_ticks_in_phase, step_ticks_on_sync,
+    synced_command,
+};
 use super::join::Session;
 use super::players::OPERATOR;
 use super::scenario::compare_scattered_scenarios;
@@ -114,7 +117,8 @@ const COOP_SETTLE_TICKS: u64 = 10;
 const CHICK: &str = "summon chicken 20.5 -59.4375 60.5 {NoAI:1b,Age:-60,DeathLootTableSeed:7L}";
 const LAYER: &str = "summon chicken 23.5 -59.4375 60.5 {NoAI:1b,EggLayTime:40}";
 const CHICK_TICKS: u64 = 30;
-const STILL_CHICK: &[&str] = &["execute if entity @e[type=chicken,x=20.5,y=-59.4375,z=60.5,distance=..0.5]"];
+const STILL_CHICK: &[&str] =
+    &["execute if entity @e[type=chicken,x=20.5,y=-59.4375,z=60.5,distance=..0.5]"];
 const GROWN_TICKS: u64 = 200;
 const COOKED: &[&str] = &[
     "data get block 21 -61 60 Items",
@@ -200,9 +204,14 @@ const HOPPER_LINE: &[&str] = &[
     "setblock 42 -60 20 hopper[facing=east]",
     "setblock 41 -60 20 hopper[facing=east]",
 ];
-const LINE_INPUT: &[&str] = &[r#"setblock 41 -59 20 chest[facing=north]{Items:[{Slot:0b,id:"minecraft:cobblestone",count:5}]}"#];
+const LINE_INPUT: &[&str] = &[
+    r#"setblock 41 -59 20 chest[facing=north]{Items:[{Slot:0b,id:"minecraft:cobblestone",count:5}]}"#,
+];
 const LINE_STEPS: [u64; 4] = [10, 10, 10, 30];
-const LINE_READ: &[&str] = &["data get block 44 -60 20 Items", "data get block 42 -60 20 TransferCooldown"];
+const LINE_READ: &[&str] = &[
+    "data get block 44 -60 20 Items",
+    "data get block 42 -60 20 TransferCooldown",
+];
 const RESAVE: &[&str] = &[
     "setblock 24 -50 20 minecraft:stone",
     "setblock 24 -50 20 minecraft:air",

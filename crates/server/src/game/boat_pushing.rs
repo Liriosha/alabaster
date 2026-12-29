@@ -1,13 +1,15 @@
 use super::Game;
-use super::entities::pushing::{Crowd, Pushee, shove};
 use super::entities::boat;
+use super::entities::pushing::{Crowd, Pushee, shove};
 
 const SEARCH_GROWTH: f32 = 0.2;
 const SEARCH_SHRINK: f32 = -0.01;
 
 impl Game {
     pub(super) fn push_from_boat(&mut self, level: usize, id: i32, players: &[Pushee]) {
-        let is_boat = self.entities[level].get(id).is_some_and(|entity| !entity.removed && boat::state(entity).is_some());
+        let is_boat = self.entities[level]
+            .get(id)
+            .is_some_and(|entity| !entity.removed && boat::state(entity).is_some());
         if !is_boat {
             return;
         }
@@ -16,11 +18,17 @@ impl Game {
             let Some(vehicle) = crowd.store.get(id) else {
                 return;
             };
-            let area = vehicle.bounding_box().inflate([f64::from(SEARCH_GROWTH), f64::from(SEARCH_SHRINK), f64::from(SEARCH_GROWTH)]);
+            let area = vehicle.bounding_box().inflate([
+                f64::from(SEARCH_GROWTH),
+                f64::from(SEARCH_SHRINK),
+                f64::from(SEARCH_GROWTH),
+            ]);
             crowd.pushable_by(&crowd.pusher(vehicle), &area)
         };
         for other in found {
-            let carries_boat = self.entities[level].get(other.id).is_some_and(|entity| entity.passengers.contains(&id));
+            let carries_boat = self.entities[level]
+                .get(other.id)
+                .is_some_and(|entity| entity.passengers.contains(&id));
             if carries_boat {
                 continue;
             }
@@ -33,7 +41,13 @@ impl Game {
     }
 
     pub(super) fn crowd<'a>(&'a self, level: usize, players: &'a [Pushee]) -> Crowd<'a> {
-        Crowd { store: &self.entities[level], players, board: &self.scoreboard, world: &self.shared.world, level }
+        Crowd {
+            store: &self.entities[level],
+            players,
+            board: &self.scoreboard,
+            world: &self.shared.world,
+            level,
+        }
     }
 
     fn boards(&self, level: usize, id: i32, other: &Pushee) -> bool {
@@ -44,7 +58,10 @@ impl Game {
         let Some(boat) = boat::state(vehicle) else {
             return false;
         };
-        let controlled = vehicle.passengers.first().is_some_and(|first| store.has_player(*first));
+        let controlled = vehicle
+            .passengers
+            .first()
+            .is_some_and(|first| store.has_player(*first));
         !controlled
             && vehicle.passengers.len() < boat.max_passengers()
             && !other.passenger

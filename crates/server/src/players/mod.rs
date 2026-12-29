@@ -86,7 +86,10 @@ impl PlayerLists {
         white_list: bool,
     ) -> Result<Option<Component>, &'static str> {
         if self.is_owner(profile.id) && in_game.contains(&profile.id) {
-            return Ok(Some(Component::translatable("multiplayer.disconnect.name_taken", Vec::new())));
+            return Ok(Some(Component::translatable(
+                "multiplayer.disconnect.name_taken",
+                Vec::new(),
+            )));
         }
         let now = JavaDate::now();
         let key = uuid_to_string(profile.id);
@@ -119,8 +122,7 @@ impl PlayerLists {
             .ops
             .get(&key)
             .is_some_and(|op| op.bypasses_player_limit);
-        let full =
-            i64::try_from(in_game.len()).unwrap_or(i64::MAX) >= i64::from(self.max_players);
+        let full = i64::try_from(in_game.len()).unwrap_or(i64::MAX) >= i64::from(self.max_players);
         Ok((full && !bypasses)
             .then(|| Component::translatable("multiplayer.disconnect.server_full", Vec::new())))
     }
@@ -139,18 +141,28 @@ impl PlayerLists {
     }
 
     pub fn is_owner(&self, id: u128) -> bool {
-        self.hosted.as_ref().is_some_and(|hosted| hosted.owner == id)
+        self.hosted
+            .as_ref()
+            .is_some_and(|hosted| hosted.owner == id)
     }
 
     pub fn is_op(&self, id: u128) -> bool {
-        self.ops.contains(&uuid_to_string(id)) || self.hosted.as_ref().is_some_and(|hosted| hosted.owner == id && hosted.allow_commands)
+        self.ops.contains(&uuid_to_string(id))
+            || self
+                .hosted
+                .as_ref()
+                .is_some_and(|hosted| hosted.owner == id && hosted.allow_commands)
     }
 
     pub fn op_level(&self, id: u128) -> u8 {
         match &self.hosted {
             Some(hosted) if hosted.owner == id && self.is_op(id) => return hosted.owner_level,
             Some(hosted) if hosted.owner != id && hosted.allow_commands => {
-                return if hosted.guest_command_access { hosted.guest_level } else { 0 };
+                return if hosted.guest_command_access {
+                    hosted.guest_level
+                } else {
+                    0
+                };
             }
             _ => {}
         }
@@ -158,7 +170,11 @@ impl PlayerLists {
     }
 
     pub fn op_names(&self) -> Vec<&str> {
-        self.ops.entries().into_iter().map(|(_, op)| op.name()).collect()
+        self.ops
+            .entries()
+            .into_iter()
+            .map(|(_, op)| op.name())
+            .collect()
     }
 
     pub fn is_banned(&self, id: u128) -> bool {
@@ -223,7 +239,9 @@ fn load_whitelist() -> StoredList<Profile> {
     load_list(WHITELIST, "white-list", parse_whitelisted)
 }
 
-fn parse_whitelisted(object: &serde_json::Map<String, serde_json::Value>) -> Result<Option<(String, Profile)>, String> {
+fn parse_whitelisted(
+    object: &serde_json::Map<String, serde_json::Value>,
+) -> Result<Option<(String, Profile)>, String> {
     Ok(name_and_id(object)?.map(|user| (uuid_to_string(user.id), user)))
 }
 

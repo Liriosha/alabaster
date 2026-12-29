@@ -25,7 +25,9 @@ impl Level {
 
     pub(super) fn pitcher_can_grow(&self, state: BlockState, pos: Pos) -> bool {
         self.pitcher_lower_half(state, pos)
-            .is_some_and(|(lower, lower_state)| self.pitcher_room(lower, lower_state, number(lower_state, AGE) + 1))
+            .is_some_and(|(lower, lower_state)| {
+                self.pitcher_room(lower, lower_state, number(lower_state, AGE) + 1)
+            })
     }
 
     pub(super) fn pitcher_bonemeal(&mut self, state: BlockState, pos: Pos) {

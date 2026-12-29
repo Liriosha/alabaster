@@ -54,10 +54,16 @@ const SETUP: &[&str] = &[
 ];
 const SYNC_STEP: &str = "tick step 3";
 const HOME: &[&str] = &["tp @s @e[tag=home,limit=1]"];
-const PUT_ARMOR_AWAY: &[&str] = &["data get entity @s Inventory", "clear @s minecraft:iron_nautilus_armor"];
+const PUT_ARMOR_AWAY: &[&str] = &[
+    "data get entity @s Inventory",
+    "clear @s minecraft:iron_nautilus_armor",
+];
 const DISMOUNT: &[&str] = &["ride @s dismount", "tp @s @e[tag=home,limit=1]"];
 const SEAT: &[&str] = &["data get entity @s Pos"];
-const DASH_WAIT: &[&str] = &["data get entity @s active_effects[{id:\"minecraft:breath_of_the_nautilus\"}].show_icon", "data get entity @s active_effects[{id:\"minecraft:breath_of_the_nautilus\"}].ambient"];
+const DASH_WAIT: &[&str] = &[
+    "data get entity @s active_effects[{id:\"minecraft:breath_of_the_nautilus\"}].show_icon",
+    "data get entity @s active_effects[{id:\"minecraft:breath_of_the_nautilus\"}].ambient",
+];
 
 const WILD: usize = 0;
 const ANGRY: usize = 1;
@@ -176,36 +182,135 @@ fn reef(party: &mut Party<'_>) {
 }
 
 fn feed(party: &mut Party<'_>, school: &[i32]) {
-    party.step_for(OPERATOR, "offers the wild nautilus a cod", &[select(COD), use_on(school[WILD])], SETTLE);
-    party.step_for(OPERATOR, "feeds the hurt nautilus a cod", &[use_on(school[HURT])], SETTLE);
-    party.step_for(OPERATOR, "feeds it a cod bucket", &[select(COD_BUCKET), use_on(school[HURT])], SETTLE);
-    party.step_for(OPERATOR, "offers the healed nautilus a cod bucket", &[use_on(school[HURT])], SETTLE);
-    party.step_for(OPERATOR, "feeds the baby a cod", &[select(COD), use_on(school[CALF])], SETTLE);
-    party.step_for(OPERATOR, "feeds the tame zombie nautilus a pufferfish", &[select(PUFFERFISH), use_on(school[ZOMBIE])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "offers the wild nautilus a cod",
+        &[select(COD), use_on(school[WILD])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds the hurt nautilus a cod",
+        &[use_on(school[HURT])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds it a cod bucket",
+        &[select(COD_BUCKET), use_on(school[HURT])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers the healed nautilus a cod bucket",
+        &[use_on(school[HURT])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds the baby a cod",
+        &[select(COD), use_on(school[CALF])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds the tame zombie nautilus a pufferfish",
+        &[select(PUFFERFISH), use_on(school[ZOMBIE])],
+        SETTLE,
+    );
 }
 
 fn equip(party: &mut Party<'_>, school: &[i32]) {
-    party.step_for(OPERATOR, "offers the wild nautilus a saddle", &[select(SADDLE), use_on(school[WILD])], SETTLE);
-    party.step_for(OPERATOR, "offers the baby a saddle", &[use_on(school[CALF])], SETTLE);
-    party.step_for(OPERATOR, "saddles the tame nautilus under water", &[use_on(school[TAME])], SETTLE);
-    party.step_for(OPERATOR, "armors it", &[select(ARMOR), use_on(school[TAME])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "offers the wild nautilus a saddle",
+        &[select(SADDLE), use_on(school[WILD])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "offers the baby a saddle",
+        &[use_on(school[CALF])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "saddles the tame nautilus under water",
+        &[use_on(school[TAME])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "armors it",
+        &[select(ARMOR), use_on(school[TAME])],
+        SETTLE,
+    );
 }
 
 fn leash(party: &mut Party<'_>, school: &[i32]) {
-    party.step_for(OPERATOR, "leashes the wild nautilus", &[select(LEAD), use_on(school[WILD])], SETTLE);
-    party.step_for(OPERATOR, "tries to leash the angry one", &[use_on(school[ANGRY])], SETTLE);
-    party.step_for(OPERATOR, "tries to leash the drowned's mount", &[use_on(school[JOCKEY])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "leashes the wild nautilus",
+        &[select(LEAD), use_on(school[WILD])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "tries to leash the angry one",
+        &[use_on(school[ANGRY])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "tries to leash the drowned's mount",
+        &[use_on(school[JOCKEY])],
+        SETTLE,
+    );
 }
 
 fn inventory(party: &mut Party<'_>, school: &[i32]) {
-    party.step_for(OPERATOR, "sneaks onto the wild nautilus", &[select(EMPTY), sneak_on(school[WILD])], SETTLE);
-    party.step_for(OPERATOR, "opens the tame nautilus' inventory", &[sneak_on(school[TAME])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "sneaks onto the wild nautilus",
+        &[select(EMPTY), sneak_on(school[WILD])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "opens the tame nautilus' inventory",
+        &[sneak_on(school[TAME])],
+        SETTLE,
+    );
     party.session(OPERATOR).transcript.container = FIRST_MENU;
-    click(party, OPERATOR, "shift-clicks the armor off", ARMOR_GEAR, 0, ClickInput::QuickMove);
-    click(party, OPERATOR, "shift-clicks the saddle off", SADDLE_GEAR, 0, ClickInput::QuickMove);
-    party.step_for(OPERATOR, "closes it", &[play::container_close(FIRST_MENU)], SETTLE);
+    click(
+        party,
+        OPERATOR,
+        "shift-clicks the armor off",
+        ARMOR_GEAR,
+        0,
+        ClickInput::QuickMove,
+    );
+    click(
+        party,
+        OPERATOR,
+        "shift-clicks the saddle off",
+        SADDLE_GEAR,
+        0,
+        ClickInput::QuickMove,
+    );
+    party.step_for(
+        OPERATOR,
+        "closes it",
+        &[play::container_close(FIRST_MENU)],
+        SETTLE,
+    );
     commands(party, PUT_ARMOR_AWAY, SETTLE);
-    party.step_for(OPERATOR, "saddles it again", &[select(SPARE_SADDLE), use_on(school[TAME])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "saddles it again",
+        &[select(SPARE_SADDLE), use_on(school[TAME])],
+        SETTLE,
+    );
 }
 
 fn jump() -> Vec<u8> {
@@ -214,21 +319,61 @@ fn jump() -> Vec<u8> {
 
 fn ride(party: &mut Party<'_>, school: &[i32]) {
     party.session(OPERATOR).transcript.refreshed_effect = Some(BREATH_OF_THE_NAUTILUS as i32);
-    party.step_for(OPERATOR, "tries to ride the wild nautilus", &[select(EMPTY), use_on(school[WILD])], SETTLE);
-    party.step_for(OPERATOR, "rides the tame nautilus", &[use_on(school[TAME])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "tries to ride the wild nautilus",
+        &[select(EMPTY), use_on(school[WILD])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "rides the tame nautilus",
+        &[use_on(school[TAME])],
+        SETTLE,
+    );
     commands(party, SEAT, SETTLE);
     party.step_for(OPERATOR, "dashes under water", &[jump()], DASH_SETTLE);
     commands(party, DASH_WAIT, SETTLE);
     let open = play::player_command_with(ANY_ENTITY, PlayerAction::OpenInventory, 0);
-    party.step_for(OPERATOR, "opens the inventory while riding", &[open], SETTLE);
-    party.step_for(OPERATOR, "closes it again", &[play::container_close(RIDDEN_MENU)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "opens the inventory while riding",
+        &[open],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "closes it again",
+        &[play::container_close(RIDDEN_MENU)],
+        SETTLE,
+    );
     commands(party, DISMOUNT, SETTLE);
-    party.step_for(OPERATOR, "rides the bare zombie nautilus", &[use_on(school[ZOMBIE])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "rides the bare zombie nautilus",
+        &[use_on(school[ZOMBIE])],
+        SETTLE,
+    );
     commands(party, SEAT, SETTLE);
-    party.step_for(OPERATOR, "tries to dash without a saddle", &[jump()], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "tries to dash without a saddle",
+        &[jump()],
+        SETTLE,
+    );
     commands(party, DISMOUNT, SETTLE);
-    party.step_for(OPERATOR, "tries to ride the drowned's mount", &[use_on(school[JOCKEY])], SETTLE);
-    party.step_for(OPERATOR, "rides the nautilus on land", &[use_on(school[LANDER])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "tries to ride the drowned's mount",
+        &[use_on(school[JOCKEY])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "rides the nautilus on land",
+        &[use_on(school[LANDER])],
+        SETTLE,
+    );
     commands(party, SEAT, SETTLE);
     party.step_for(OPERATOR, "dashes on land", &[jump()], DASH_SETTLE);
     commands(party, DASH_WAIT, SETTLE);
@@ -237,8 +382,18 @@ fn ride(party: &mut Party<'_>, school: &[i32]) {
 
 fn shear(party: &mut Party<'_>, school: &[i32]) {
     commands(party, HOME, SETTLE);
-    party.step_for(OPERATOR, "shears the tame nautilus", &[select(SHEARS), use_on(school[TAME])], SETTLE);
-    party.step_for(OPERATOR, "shears it again and so rides it", &[use_on(school[TAME])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "shears the tame nautilus",
+        &[select(SHEARS), use_on(school[TAME])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "shears it again and so rides it",
+        &[use_on(school[TAME])],
+        SETTLE,
+    );
     commands(party, DISMOUNT, SETTLE);
 }
 

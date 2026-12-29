@@ -30,13 +30,24 @@ pub struct FangVolley {
     pub fangs: Vec<Fang>,
 }
 
-fn place_fang(view: &LevelView, (x, z): (f64, f64), (min_y, max_y): (f64, f64), angle: f32, delay: i32) -> Option<Fang> {
+fn place_fang(
+    view: &LevelView,
+    (x, z): (f64, f64),
+    (min_y, max_y): (f64, f64),
+    angle: f32,
+    delay: i32,
+) -> Option<Fang> {
     let mut pos = [floor(x), floor(max_y), floor(z)];
     let lowest = floor(min_y) - 1;
     loop {
         let below = [pos[0], pos[1] - 1, pos[2]];
         let ground = view.world.block_state(view.level, below);
-        if view.world.levels[view.level].face_sturdy(ground, below, Direction::Up, SupportType::Full) {
+        if view.world.levels[view.level].face_sturdy(
+            ground,
+            below,
+            Direction::Up,
+            SupportType::Full,
+        ) {
             let state = view.world.block_state(view.level, pos);
             let mut top = 0.0;
             if !state.is_air() {
@@ -45,7 +56,11 @@ fn place_fang(view: &LevelView, (x, z): (f64, f64), (min_y, max_y): (f64, f64), 
                     top = shape.max(Y);
                 }
             }
-            return Some(Fang { position: [x, f64::from(pos[1]) + top, z], yaw_radians: angle, delay });
+            return Some(Fang {
+                position: [x, f64::from(pos[1]) + top, z],
+                yaw_radians: angle,
+                delay,
+            });
         }
         pos = below;
         if pos[1] < lowest {
@@ -56,9 +71,14 @@ fn place_fang(view: &LevelView, (x, z): (f64, f64), (min_y, max_y): (f64, f64), 
 
 pub fn fang_volley(world: &World, level: usize, caster: [f64; 3], target: [f64; 3]) -> FangVolley {
     let view = LevelView { world, level };
-    let heights = (target[1].min(caster[1]), target[1].max(caster[1]) + HEADROOM);
+    let heights = (
+        target[1].min(caster[1]),
+        target[1].max(caster[1]) + HEADROOM,
+    );
     let toward = atan2(target[2] - caster[2], target[0] - caster[0]) as f32;
-    let distance_sqr = (0..3).map(|axis| (target[axis] - caster[axis]).powi(2)).sum::<f64>();
+    let distance_sqr = (0..3)
+        .map(|axis| (target[axis] - caster[axis]).powi(2))
+        .sum::<f64>();
     let mut fangs = Vec::new();
     let mut add = |x: f64, z: f64, angle: f32, delay: i32| {
         fangs.extend(place_fang(&view, (x, z), heights, angle, delay));
@@ -66,16 +86,31 @@ pub fn fang_volley(world: &World, level: usize, caster: [f64; 3], target: [f64; 
     if distance_sqr < CLOSE_SQR {
         for i in 0..RING {
             let angle = toward + i as f32 * PI * ROUND;
-            add(caster[0] + f64::from(cos(f64::from(angle))) * RING_RADIUS, caster[2] + f64::from(sin(f64::from(angle))) * RING_RADIUS, angle, 0);
+            add(
+                caster[0] + f64::from(cos(f64::from(angle))) * RING_RADIUS,
+                caster[2] + f64::from(sin(f64::from(angle))) * RING_RADIUS,
+                angle,
+                0,
+            );
         }
         for i in 0..OUTER_RING {
             let angle = toward + i as f32 * PI * 2.0 / OUTER_RING as f32 + OUTER_TURN as f32;
-            add(caster[0] + f64::from(cos(f64::from(angle))) * OUTER_RADIUS, caster[2] + f64::from(sin(f64::from(angle))) * OUTER_RADIUS, angle, OUTER_DELAY);
+            add(
+                caster[0] + f64::from(cos(f64::from(angle))) * OUTER_RADIUS,
+                caster[2] + f64::from(sin(f64::from(angle))) * OUTER_RADIUS,
+                angle,
+                OUTER_DELAY,
+            );
         }
     } else {
         for i in 0..LINE {
             let reach = LINE_STEP * f64::from(i + 1);
-            add(caster[0] + f64::from(cos(f64::from(toward))) * reach, caster[2] + f64::from(sin(f64::from(toward))) * reach, toward, i);
+            add(
+                caster[0] + f64::from(cos(f64::from(toward))) * reach,
+                caster[2] + f64::from(sin(f64::from(toward))) * reach,
+                toward,
+                i,
+            );
         }
     }
     FangVolley { fangs }

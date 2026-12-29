@@ -30,7 +30,10 @@ pub fn measure_pair(name: &str, world: &Path, key: &MojangKey) -> Vec<(&'static 
         key,
     };
     let pair = Pair::start(name, &setup, Reference::Live);
-    let results = vec![("vanilla", measure(pair.vanilla.address)), ("ours", measure(pair.ours.address))];
+    let results = vec![
+        ("vanilla", measure(pair.vanilla.address)),
+        ("ours", measure(pair.ours.address)),
+    ];
     drop(pair);
     results
 }
@@ -44,7 +47,11 @@ fn measure(address: SocketAddr) -> Measured {
     let mut seconds = 0.0;
     for (x, z) in DESTINATIONS {
         let before = session.transcript.chunks.len();
-        let took = session.until_chunks_settle("travels", &[play::chat_command(&format!("tp @s {x} 260 {z}"))], QUIET);
+        let took = session.until_chunks_settle(
+            "travels",
+            &[play::chat_command(&format!("tp @s {x} 260 {z}"))],
+            QUIET,
+        );
         seconds += took.as_secs_f64();
         chunks += session.transcript.chunks.len() - before;
     }

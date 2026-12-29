@@ -25,13 +25,27 @@ const SETUP: &[&str] = &[
 fn herd() -> Vec<String> {
     let owner = uuid_array(OPERATOR);
     vec![
-        format!("summon horse ~3 ~ ~2 {{NoAI:1b,UUID:[I;7,12,1,1],Tame:1b,Owner:{owner},Tags:[\"geared\"],equipment:{{saddle:{SADDLE},body:{{id:\"minecraft:iron_horse_armor\"}}}}}}"),
-        format!("summon pig ~3 ~ ~-2 {{NoAI:1b,Silent:1b,UUID:[I;7,12,1,2],Tags:[\"quiet\"],equipment:{{saddle:{SADDLE}}}}}"),
-        format!("summon pig ~5 ~ ~ {{NoAI:1b,UUID:[I;7,12,1,3],Tags:[\"ridden\"],equipment:{{saddle:{SADDLE}}},Passengers:[{{id:\"minecraft:chicken\",NoAI:1b,Silent:1b}}]}}"),
-        format!("summon wolf ~1 ~ ~3 {{NoAI:1b,UUID:[I;7,12,1,4],Owner:{owner},Tags:[\"mine\"],equipment:{{body:{{id:\"minecraft:wolf_armor\"}}}}}}"),
-        format!("summon wolf ~1 ~ ~-3 {{NoAI:1b,UUID:[I;7,12,1,5],Owner:{STRANGER},Tags:[\"theirs\"],equipment:{{body:{{id:\"minecraft:wolf_armor\"}}}}}}"),
-        format!("summon llama ~4 ~ ~4 {{NoAI:1b,UUID:[I;7,12,1,6],Tame:1b,Owner:{owner},Tags:[\"decked\"],equipment:{{body:{{id:\"minecraft:red_carpet\"}}}}}}"),
-        format!("summon wolf ~2 ~ ~ {{NoAI:1b,UUID:[I;7,12,1,7],Owner:{owner},Tags:[\"cursed\"],equipment:{{body:{CURSED_ARMOR}}}}}"),
+        format!(
+            "summon horse ~3 ~ ~2 {{NoAI:1b,UUID:[I;7,12,1,1],Tame:1b,Owner:{owner},Tags:[\"geared\"],equipment:{{saddle:{SADDLE},body:{{id:\"minecraft:iron_horse_armor\"}}}}}}"
+        ),
+        format!(
+            "summon pig ~3 ~ ~-2 {{NoAI:1b,Silent:1b,UUID:[I;7,12,1,2],Tags:[\"quiet\"],equipment:{{saddle:{SADDLE}}}}}"
+        ),
+        format!(
+            "summon pig ~5 ~ ~ {{NoAI:1b,UUID:[I;7,12,1,3],Tags:[\"ridden\"],equipment:{{saddle:{SADDLE}}},Passengers:[{{id:\"minecraft:chicken\",NoAI:1b,Silent:1b}}]}}"
+        ),
+        format!(
+            "summon wolf ~1 ~ ~3 {{NoAI:1b,UUID:[I;7,12,1,4],Owner:{owner},Tags:[\"mine\"],equipment:{{body:{{id:\"minecraft:wolf_armor\"}}}}}}"
+        ),
+        format!(
+            "summon wolf ~1 ~ ~-3 {{NoAI:1b,UUID:[I;7,12,1,5],Owner:{STRANGER},Tags:[\"theirs\"],equipment:{{body:{{id:\"minecraft:wolf_armor\"}}}}}}"
+        ),
+        format!(
+            "summon llama ~4 ~ ~4 {{NoAI:1b,UUID:[I;7,12,1,6],Tame:1b,Owner:{owner},Tags:[\"decked\"],equipment:{{body:{{id:\"minecraft:red_carpet\"}}}}}}"
+        ),
+        format!(
+            "summon wolf ~2 ~ ~ {{NoAI:1b,UUID:[I;7,12,1,7],Owner:{owner},Tags:[\"cursed\"],equipment:{{body:{CURSED_ARMOR}}}}}"
+        ),
     ]
 }
 
@@ -65,10 +79,19 @@ const CLEAN_UP: &[&str] = &["kill @e[type=item]"];
 const HERD_TICK: &[&str] = &["tick step 1"];
 const INLINE_GEAR: &str = r#"item replace entity @e[tag=inline,limit=1] armor.body with minecraft:stick[equippable={slot:"body",equip_sound:{sound_id:"custom:equip"},can_be_sheared:true,shearing_sound:{sound_id:"custom:snip",range:8f}}]"#;
 const INLINE_TOTEM: &str = r#"item replace entity @e[tag=inline,limit=1] weapon.offhand with minecraft:totem_of_undying[death_protection={death_effects:[{type:"play_sound",sound:{sound_id:"custom:saved"}}]}]"#;
-const INLINE_LOOKS: &[&str] = &["data get entity @e[tag=inline,limit=1] equipment", "execute if entity @e[type=item]"];
-const SAVED: &[&str] = &["damage @e[tag=inline,limit=1] 100 minecraft:generic", "data get entity @e[tag=inline,limit=1] Health"];
+const INLINE_LOOKS: &[&str] = &[
+    "data get entity @e[tag=inline,limit=1] equipment",
+    "execute if entity @e[type=item]",
+];
+const SAVED: &[&str] = &[
+    "damage @e[tag=inline,limit=1] 100 minecraft:generic",
+    "data get entity @e[tag=inline,limit=1] Health",
+];
 
-const DROP_LOOKS: &[&str] = &["data get entity @e[type=item,limit=1] Pos", "kill @e[type=item]"];
+const DROP_LOOKS: &[&str] = &[
+    "data get entity @e[type=item,limit=1] Pos",
+    "kill @e[type=item]",
+];
 
 fn shaped() -> Vec<(&'static str, String)> {
     vec![
@@ -87,7 +110,12 @@ fn shaped() -> Vec<(&'static str, String)> {
 fn shapes(party: &mut Party<'_>) {
     for (name, summon) in shaped() {
         let mob = commands(party, &[summon.as_str()], SETTLE);
-        party.step_for(OPERATOR, &format!("shears the gear off {name}"), &[use_on(mob[0])], SETTLE);
+        party.step_for(
+            OPERATOR,
+            &format!("shears the gear off {name}"),
+            &[use_on(mob[0])],
+            SETTLE,
+        );
         commands(party, DROP_LOOKS, SETTLE);
     }
 }
@@ -105,18 +133,68 @@ fn strip(party: &mut Party<'_>) {
         herd_ids.extend(commands(party, &[summon.as_str()], SETTLE));
     }
     party.step_for(OPERATOR, "takes the shears", &[select(SHEARS)], SETTLE);
-    party.step_for(OPERATOR, "shears the armor off a horse", &[use_on(herd_ids[HORSE])], SETTLE);
-    party.step_for(OPERATOR, "shears the saddle off it", &[use_on(herd_ids[HORSE])], SETTLE);
-    party.step_for(OPERATOR, "sneaks with shears on a saddled pig", &[sneak_on(herd_ids[QUIET_PIG])], SETTLE);
-    party.step_for(OPERATOR, "shears the saddle off a silent pig", &[use_on(herd_ids[QUIET_PIG])], SETTLE);
-    party.step_for(OPERATOR, "uses shears on a ridden pig", &[use_on(herd_ids[RIDDEN_PIG])], SETTLE);
-    party.step_for(OPERATOR, "shears the armor off an owned wolf", &[use_on(herd_ids[MY_WOLF])], SETTLE);
-    party.step_for(OPERATOR, "uses shears on another player's wolf", &[use_on(herd_ids[THEIR_WOLF])], SETTLE);
-    party.step_for(OPERATOR, "shears the carpet off a llama", &[use_on(herd_ids[LLAMA])], SETTLE);
-    party.step_for(OPERATOR, "uses shears on a wolf in cursed armor", &[use_on(herd_ids[CURSED_WOLF])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "shears the armor off a horse",
+        &[use_on(herd_ids[HORSE])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "shears the saddle off it",
+        &[use_on(herd_ids[HORSE])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "sneaks with shears on a saddled pig",
+        &[sneak_on(herd_ids[QUIET_PIG])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "shears the saddle off a silent pig",
+        &[use_on(herd_ids[QUIET_PIG])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "uses shears on a ridden pig",
+        &[use_on(herd_ids[RIDDEN_PIG])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "shears the armor off an owned wolf",
+        &[use_on(herd_ids[MY_WOLF])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "uses shears on another player's wolf",
+        &[use_on(herd_ids[THEIR_WOLF])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "shears the carpet off a llama",
+        &[use_on(herd_ids[LLAMA])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "uses shears on a wolf in cursed armor",
+        &[use_on(herd_ids[CURSED_WOLF])],
+        SETTLE,
+    );
     commands(party, SURVIVAL_LOOKS, SETTLE);
     commands(party, CREATIVE, SETTLE);
-    party.step_for(OPERATOR, "shears the cursed armor in creative", &[use_on(herd_ids[CURSED_WOLF])], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "shears the cursed armor in creative",
+        &[use_on(herd_ids[CURSED_WOLF])],
+        SETTLE,
+    );
     commands(party, CREATIVE_LOOKS, SETTLE);
     commands(party, CLEAN_UP, SETTLE);
     inline_sounds(party);
@@ -125,9 +203,21 @@ fn strip(party: &mut Party<'_>) {
 
 fn inline_sounds(party: &mut Party<'_>) {
     commands(party, HERD_TICK, SETTLE);
-    let summon = format!("summon wolf ~2 ~ ~-4 {{NoAI:1b,UUID:[I;7,12,1,8],Owner:{},Tags:[\"inline\"]}}", uuid_array(OPERATOR));
-    let wolf = commands(party, &[summon.as_str(), "tick step 1", INLINE_GEAR], SETTLE);
-    party.step_for(OPERATOR, "shears inline gear off a wolf", &[use_on(wolf[0])], SETTLE);
+    let summon = format!(
+        "summon wolf ~2 ~ ~-4 {{NoAI:1b,UUID:[I;7,12,1,8],Owner:{},Tags:[\"inline\"]}}",
+        uuid_array(OPERATOR)
+    );
+    let wolf = commands(
+        party,
+        &[summon.as_str(), "tick step 1", INLINE_GEAR],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "shears inline gear off a wolf",
+        &[use_on(wolf[0])],
+        SETTLE,
+    );
     commands(party, INLINE_LOOKS, SETTLE);
     commands(party, &[INLINE_TOTEM], SETTLE);
     commands(party, SAVED, SETTLE);

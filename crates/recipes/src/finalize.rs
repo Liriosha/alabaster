@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use calcite_data::{
-    BrewingRecipe, CookingRecipe, CraftingRule, RecipeData, RecipeDefinition, SmithingRecipe, StonecutterRecipe, entry_id,
+    BrewingRecipe, CookingRecipe, CraftingRule, RecipeData, RecipeDefinition, SmithingRecipe,
+    StonecutterRecipe, entry_id,
 };
 use calcite_protocol::{write_utf, write_varint};
 
@@ -39,16 +40,21 @@ impl Displays {
         if group.is_empty() {
             return 0;
         }
-        let index = self.groups.iter().position(|known| known == group).unwrap_or_else(|| {
-            self.groups.push(group.to_owned());
-            self.groups.len() - 1
-        });
+        let index = self
+            .groups
+            .iter()
+            .position(|known| known == group)
+            .unwrap_or_else(|| {
+                self.groups.push(group.to_owned());
+                self.groups.len() - 1
+            });
         index as i32 + 1
     }
 
     fn add(&mut self, recipe: &Decoded, placeable: bool) -> std::ops::Range<u32> {
         let group = self.group(&recipe.group);
-        let category = entry_id("minecraft:recipe_book_category", recipe.category).expect("recipe book categories are vanilla's") as i32;
+        let category = entry_id("minecraft:recipe_book_category", recipe.category)
+            .expect("recipe book categories are vanilla's") as i32;
         let first = self.ranges.len() as u32;
         for shown in &recipe.displays {
             write_varint(&mut self.bytes, self.ranges.len() as i32);
@@ -58,7 +64,11 @@ impl Displays {
             write_varint(&mut self.bytes, group);
             write_varint(&mut self.bytes, category);
             self.bytes.push(1);
-            let requirements = if placeable { &recipe.requirements[..] } else { &[] };
+            let requirements = if placeable {
+                &recipe.requirements[..]
+            } else {
+                &[]
+            };
             write_varint(&mut self.bytes, requirements.len() as i32);
             for requirement in requirements {
                 holder_set(&mut self.bytes, requirement);
@@ -70,7 +80,12 @@ impl Displays {
 }
 
 fn placeable(recipe: &Decoded) -> bool {
-    recipe.special || (!recipe.requirements.is_empty() && recipe.requirements.iter().all(|source| !source.items.is_empty()))
+    recipe.special
+        || (!recipe.requirements.is_empty()
+            && recipe
+                .requirements
+                .iter()
+                .all(|source| !source.items.is_empty()))
 }
 
 fn property_set(recipes: &[(String, Decoded)], key: &str) -> Vec<u32> {
@@ -87,7 +102,10 @@ fn property_set(recipes: &[(String, Decoded)], key: &str) -> Vec<u32> {
     items
 }
 
-fn update_recipes(sets: &[(&'static str, Vec<u32>)], cutting: &[(&Source, &StonecutterRecipe)]) -> Vec<u8> {
+fn update_recipes(
+    sets: &[(&'static str, Vec<u32>)],
+    cutting: &[(&Source, &StonecutterRecipe)],
+) -> Vec<u8> {
     let mut out = Vec::new();
     write_varint(&mut out, sets.len() as i32);
     for (key, items) in sets {
@@ -108,29 +126,47 @@ fn update_recipes(sets: &[(&'static str, Vec<u32>)], cutting: &[(&Source, &Stone
 pub fn finalize(recipes: Vec<(String, Decoded)>) -> Finalized {
     let mut data = RecipeData::default();
     let mut warnings = Vec::new();
-    let mut displays = Displays { offsets: vec![0], ..Displays::default() };
-    let sets: Vec<(&'static str, Vec<u32>)> = PROPERTY_SETS.iter().map(|key| (*key, property_set(&recipes, key))).collect();
+    let mut displays = Displays {
+        offsets: vec![0],
+        ..Displays::default()
+    };
+    let sets: Vec<(&'static str, Vec<u32>)> = PROPERTY_SETS
+        .iter()
+        .map(|key| (*key, property_set(&recipes, key)))
+        .collect();
     let mut cutting_inputs = Vec::new();
     for (index, (name, recipe)) in recipes.into_iter().enumerate() {
         let id = index as u16;
         let name: Arc<str> = Arc::from(name.as_str());
         let placeable = placeable(&recipe);
         if !placeable {
-            warnings.push(format!("Recipe {name} can't be placed due to empty ingredients and will be ignored"));
+            warnings.push(format!(
+                "Recipe {name} can't be placed due to empty ingredients and will be ignored"
+            ));
         }
         let range = displays.add(&recipe, placeable);
         data.by_name.insert(name.clone(), id);
-        data.recipes.push(RecipeDefinition { name, special: recipe.special, show_notification: recipe.show_notification, displays: range });
+        data.recipes.push(RecipeDefinition {
+            name,
+            special: recipe.special,
+            show_notification: recipe.show_notification,
+            displays: range,
+        });
         if let Station::Stonecutting { input, result } = &recipe.station
             && placeable
         {
-            data.stonecutter.push(StonecutterRecipe { recipe: id, input: input.items.clone(), result: result.clone() });
+            data.stonecutter.push(StonecutterRecipe {
+                recipe: id,
+                input: input.items.clone(),
+                result: result.clone(),
+            });
             cutting_inputs.push(input.clone());
         }
         let rule = station_parts(&mut data, id, recipe.station);
         data.rules.push(rule);
     }
-    let cutting: Vec<(&Source, &StonecutterRecipe)> = cutting_inputs.iter().zip(data.stonecutter.iter()).collect();
+    let cutting: Vec<(&Source, &StonecutterRecipe)> =
+        cutting_inputs.iter().zip(data.stonecutter.iter()).collect();
     data.update_recipes = update_recipes(&sets, &cutting);
     data.property_sets = sets
         .into_iter()
@@ -148,11 +184,46 @@ pub fn finalize(recipes: Vec<(String, Decoded)>) -> Finalized {
 fn station_parts(data: &mut RecipeData, recipe: u16, station: Station) -> CraftingRule {
     match station {
         Station::Crafting(rule) => return rule,
-        Station::Cooking { kind, input, result, time, experience } => data.cooking.push(CookingRecipe { recipe, kind, input, result, time, experience }),
-        Station::Smithing { template, base, addition, result } => data.smithing.push(SmithingRecipe { recipe, template, base, addition, result }),
-        Station::Brewing { input, input_test, reagent, reagent_test, result } => {
-            data.brewing.push(BrewingRecipe { recipe, input, input_test, reagent, reagent_test, result })
-        }
+        Station::Cooking {
+            kind,
+            input,
+            result,
+            time,
+            experience,
+        } => data.cooking.push(CookingRecipe {
+            recipe,
+            kind,
+            input,
+            result,
+            time,
+            experience,
+        }),
+        Station::Smithing {
+            template,
+            base,
+            addition,
+            result,
+        } => data.smithing.push(SmithingRecipe {
+            recipe,
+            template,
+            base,
+            addition,
+            result,
+        }),
+        Station::Brewing {
+            input,
+            input_test,
+            reagent,
+            reagent_test,
+            result,
+        } => data.brewing.push(BrewingRecipe {
+            recipe,
+            input,
+            input_test,
+            reagent,
+            reagent_test,
+            result,
+        }),
         Station::Stonecutting { .. } => {}
     }
     CraftingRule::None

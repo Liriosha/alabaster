@@ -54,10 +54,15 @@ impl Body {
         movement[Y] += gravity * (-1.0 + lift * LIFT);
         if movement[Y] < 0.0 && look_horizontal > 0.0 {
             let convert = movement[Y] * DIVE_CONVERSION * lift;
-            movement = [movement[X] + look[X] * convert / look_horizontal, movement[Y] + convert, movement[Z] + look[Z] * convert / look_horizontal];
+            movement = [
+                movement[X] + look[X] * convert / look_horizontal,
+                movement[Y] + convert,
+                movement[Z] + look[Z] * convert / look_horizontal,
+            ];
         }
         if lean < 0.0 && look_horizontal > 0.0 {
-            let convert = move_horizontal * -f64::from(mth::sin(f64::from(lean))) * CLIMB_CONVERSION;
+            let convert =
+                move_horizontal * -f64::from(mth::sin(f64::from(lean))) * CLIMB_CONVERSION;
             movement = [
                 movement[X] - look[X] * convert / look_horizontal,
                 movement[Y] + convert * CLIMB_LIFT,
@@ -69,6 +74,10 @@ impl Body {
             movement[Z] += (look[Z] / look_horizontal * move_horizontal - movement[Z]) * STEERING;
         }
         let horizontal = f64::from(HORIZONTAL_DRAG);
-        [movement[X] * horizontal, movement[Y] * f64::from(VERTICAL_DRAG), movement[Z] * horizontal]
+        [
+            movement[X] * horizontal,
+            movement[Y] * f64::from(VERTICAL_DRAG),
+            movement[Z] * horizontal,
+        ]
     }
 }

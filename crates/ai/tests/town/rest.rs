@@ -31,13 +31,22 @@ pub struct Rest {
 
 impl Default for Rest {
     fn default() -> Rest {
-        Rest { blocks: HashMap::new(), paths: HashMap::new(), passenger: false, shuffle: LegacyRandom::new(0) }
+        Rest {
+            blocks: HashMap::new(),
+            paths: HashMap::new(),
+            passenger: false,
+            shuffle: LegacyRandom::new(0),
+        }
     }
 }
 
 impl Rest {
     pub fn block(&self, pos: [i32; 3]) -> RestBlock {
-        self.blocks.get(&pos).copied().unwrap_or(if pos[1] < 0 { RestBlock::Stone } else { RestBlock::Air })
+        self.blocks.get(&pos).copied().unwrap_or(if pos[1] < 0 {
+            RestBlock::Stone
+        } else {
+            RestBlock::Air
+        })
     }
 }
 
@@ -57,14 +66,23 @@ impl Town {
 
 impl DoorUserView for Town {
     fn door_user(&self) -> DoorUser {
-        DoorUser { kind: VILLAGER_KIND, position: self.body.position }
+        DoorUser {
+            kind: VILLAGER_KIND,
+            position: self.body.position,
+        }
     }
 
     fn nearby_door_user(&self, id: i32) -> Option<DoorUser> {
         if id == PIG {
-            return Some(DoorUser { kind: PIG_KIND, position: [0.0; 3] });
+            return Some(DoorUser {
+                kind: PIG_KIND,
+                position: [0.0; 3],
+            });
         }
-        self.townie(id).map(|townie| DoorUser { kind: VILLAGER_KIND, position: townie.position })
+        self.townie(id).map(|townie| DoorUser {
+            kind: VILLAGER_KIND,
+            position: townie.position,
+        })
     }
 
     fn path_step(&self) -> Option<PathStep> {
@@ -78,7 +96,10 @@ impl DoorUserView for Town {
         }
         let (nodes, index) = self.rest.paths.get(&id)?;
         let previous = (*index > 0).then(|| nodes[index - 1]);
-        Some(PathStep { previous, next: nodes.get(*index).copied() })
+        Some(PathStep {
+            previous,
+            next: nodes.get(*index).copied(),
+        })
     }
 
     fn mob_door_open(&self, pos: [i32; 3]) -> Option<bool> {
@@ -94,9 +115,13 @@ impl DoorUserView for Town {
         }
         self.set_rest_block(pos, RestBlock::Door(open));
         let [x, y, z] = pos;
-        self.body.log.push(format!("setBlock {x} {y} {z} {DOOR_FLAGS}"));
+        self.body
+            .log
+            .push(format!("setBlock {x} {y} {z} {DOOR_FLAGS}"));
         let pitch = self.level_random.next_float() * 0.1 + 0.9;
-        self.body.log.push(format!("sound {}", pitch.to_bits() as i32));
+        self.body
+            .log
+            .push(format!("sound {}", pitch.to_bits() as i32));
     }
 }
 
@@ -110,7 +135,11 @@ impl RestView for Town {
         self.body.log.push(format!("sleep {x},{y},{z} {bed}"));
         if bed {
             self.body.sleeping = true;
-            self.body.position = [f64::from(x) + 0.5, f64::from(y) + SLEEP_HEIGHT, f64::from(z) + 0.5];
+            self.body.position = [
+                f64::from(x) + 0.5,
+                f64::from(y) + SLEEP_HEIGHT,
+                f64::from(z) + 0.5,
+            ];
         }
         bed
     }
@@ -125,7 +154,10 @@ impl RestView for Town {
     fn homes_around(&mut self, radius: i32) -> Vec<([i32; 3], i32)> {
         let center = self.body.block();
         let range = self.kinds[&HOME].valid_range;
-        self.in_range(center, radius, |poi| poi.kind == HOME).into_iter().map(|poi| (poi.pos, range)).collect()
+        self.in_range(center, radius, |poi| poi.kind == HOME)
+            .into_iter()
+            .map(|poi| (poi.pos, range))
+            .collect()
     }
 
     fn sky_visible(&self, [x, y, z]: [i32; 3]) -> bool {
@@ -138,7 +170,9 @@ impl RestView for Town {
 
     fn fits(&self) -> bool {
         let [x, y, z] = self.body.block();
-        let mut blocks = (x - 1..=x + 1).flat_map(|bx| (y - 1..=y + 2).flat_map(move |by| (z - 1..=z + 1).map(move |bz| [bx, by, bz])));
+        let mut blocks = (x - 1..=x + 1).flat_map(|bx| {
+            (y - 1..=y + 2).flat_map(move |by| (z - 1..=z + 1).map(move |bz| [bx, by, bz]))
+        });
         !blocks.any(|pos| self.rest.block(pos) == RestBlock::Stone && self.body.touches_block(pos))
     }
 

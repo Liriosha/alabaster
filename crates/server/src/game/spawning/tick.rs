@@ -6,8 +6,8 @@ use std::sync::LazyLock;
 use super::custom::{CustomRules, CustomWorld, Watcher};
 use super::natural::Spawning;
 use super::rules::is_thundering;
-use super::thunder::ThunderRules;
 use super::state::{Counted, NearPlayers, SpawnPlayer, SpawnState};
+use super::thunder::ThunderRules;
 use super::tuning::tuning;
 use crate::game::Game;
 use crate::game::entities::Entities;
@@ -33,12 +33,19 @@ pub fn update_mob_spawning_flags(world: &mut World) {
     }
 }
 
-pub fn spawning_categories(state: &SpawnState, spawn_enemies: bool, persistent: bool) -> Vec<usize> {
+pub fn spawning_categories(
+    state: &SpawnState,
+    spawn_enemies: bool,
+    persistent: bool,
+) -> Vec<usize> {
     mob_categories()
         .iter()
         .enumerate()
         .filter(|(index, category)| {
-            category.name != MISC && (spawn_enemies || category.friendly) && (persistent || !category.persistent) && state.can_spawn_global(*index)
+            category.name != MISC
+                && (spawn_enemies || category.friendly)
+                && (persistent || !category.persistent)
+                && state.can_spawn_global(*index)
         })
         .map(|(index, _)| index)
         .collect()
@@ -46,7 +53,13 @@ pub fn spawning_categories(state: &SpawnState, spawn_enemies: bool, persistent: 
 
 fn counted_category(kind: usize) -> Option<usize> {
     static COUNTED: LazyLock<Vec<Option<usize>>> = LazyLock::new(|| {
-        entity_types().iter().map(|kind| mob_category(kind.category).filter(|&category| mob_categories()[category].name != MISC)).collect()
+        entity_types()
+            .iter()
+            .map(|kind| {
+                mob_category(kind.category)
+                    .filter(|&category| mob_categories()[category].name != MISC)
+            })
+            .collect()
     });
     COUNTED[kind]
 }
@@ -87,7 +100,14 @@ impl Game {
             spawn_patrols: world.rules.boolean(SPAWN_PATROLS),
             clocks: &world.clocks,
         };
-        let mut custom = CustomWorld { level: &mut world.levels[level], entities: &mut self.entities[level], watchers: &watchers, ids, rules, spawned: Vec::new() };
+        let mut custom = CustomWorld {
+            level: &mut world.levels[level],
+            entities: &mut self.entities[level],
+            watchers: &watchers,
+            ids,
+            rules,
+            spawned: Vec::new(),
+        };
         self.custom_spawners.tick(&mut custom);
         for id in custom.spawned {
             self.start_tracking_entity(level, id, None);
@@ -111,20 +131,40 @@ impl Game {
     }
 
     pub(in crate::game) fn tick_spawning(&mut self, level: usize) {
-        let players = NearPlayers::new(&self.shared.world.levels[level], &self.spawn_players(level));
-        let mut state = SpawnState::new(&self.shared.world.levels[level], &players, counted(&self.entities[level]).into_iter());
+        let players =
+            NearPlayers::new(&self.shared.world.levels[level], &self.spawn_players(level));
+        let mut state = SpawnState::new(
+            &self.shared.world.levels[level],
+            &players,
+            counted(&self.entities[level]).into_iter(),
+        );
         let spawn_mobs = self.shared.world.rules.boolean(SPAWN_MOBS);
         let persistent = self.shared.world.data.game_time % tuning().natural.persistent_period == 0;
-        let categories =
-            if spawn_mobs { spawning_categories(&state, self.shared.world.levels[level].spawn_enemies, persistent) } else { Vec::new() };
+        let categories = if spawn_mobs {
+            spawning_categories(
+                &state,
+                self.shared.world.levels[level].spawn_enemies,
+                persistent,
+            )
+        } else {
+            Vec::new()
+        };
         let here = &mut self.shared.world.levels[level];
         here.follow_spawn_chunks();
         let mut chunks = here.spawn_chunks(|chunk| players.any_close(chunk));
         shuffle(&mut chunks, &mut *here.random);
         let difficulty = self.shared.difficulty();
         let (world, ids) = self.shared.world_and_ids();
-        let thunder = ThunderRules { difficulty, spawn_mobs, clocks: &world.clocks };
-        let respawn = (world.respawn_level() == level).then_some([world.respawn_data.x, world.respawn_data.y, world.respawn_data.z]);
+        let thunder = ThunderRules {
+            difficulty,
+            spawn_mobs,
+            clocks: &world.clocks,
+        };
+        let respawn = (world.respawn_level() == level).then_some([
+            world.respawn_data.x,
+            world.respawn_data.y,
+            world.respawn_data.z,
+        ]);
         let mut spawning = Spawning {
             level: &mut world.levels[level],
             respawn,
@@ -137,7 +177,9 @@ impl Game {
         };
         let storm = spawning.level.weather.is_raining() && is_thundering(spawning.level);
         for chunk in chunks {
-            let ground = spawning.level.enter_spawn_chunk(chunk, !categories.is_empty());
+            let ground = spawning
+                .level
+                .enter_spawn_chunk(chunk, !categories.is_empty());
             if storm && spawning.level.chunk_map.in_entity_ticking_range(ground.pos) {
                 spawning.tick_thunder(ground.pos, &thunder);
             }

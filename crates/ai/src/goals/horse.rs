@@ -58,7 +58,10 @@ pub struct RunAroundLikeCrazyGoal {
 
 impl RunAroundLikeCrazyGoal {
     pub fn new(speed_modifier: f64) -> RunAroundLikeCrazyGoal {
-        RunAroundLikeCrazyGoal { speed_modifier, wanted: [0.0; 3] }
+        RunAroundLikeCrazyGoal {
+            speed_modifier,
+            wanted: [0.0; 3],
+        }
     }
 
     fn buck<C: HorseView>(mob: &mut C) {
@@ -121,7 +124,9 @@ pub struct RandomStandGoal {
 
 impl RandomStandGoal {
     pub fn new(ambient_stand_interval: i32) -> RandomStandGoal {
-        RandomStandGoal { next_stand: -ambient_stand_interval }
+        RandomStandGoal {
+            next_stand: -ambient_stand_interval,
+        }
     }
 }
 

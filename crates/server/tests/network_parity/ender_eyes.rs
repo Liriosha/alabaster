@@ -24,16 +24,35 @@ const SETUP: &[&str] = &[
     "item replace entity @s hotbar.0 with ender_eye 2",
     "locate structure #minecraft:eye_of_ender_located",
 ];
-const SURVIVAL: &[&str] = &["kill @e[type=eye_of_ender]", "advancement revoke @s everything", "gamemode survival", "tp @s 120.5 200 -70.5 -90 0"];
-const LOOKS: &[&str] = &["kill @e[type=eye_of_ender]", "scoreboard players get @s eyes", "data get entity @s SelectedItem"];
-const CLEARED: &[&str] = &["advancement revoke @s everything", "scoreboard objectives remove eyes", "gamemode creative", "clear"];
+const SURVIVAL: &[&str] = &[
+    "kill @e[type=eye_of_ender]",
+    "advancement revoke @s everything",
+    "gamemode survival",
+    "tp @s 120.5 200 -70.5 -90 0",
+];
+const LOOKS: &[&str] = &[
+    "kill @e[type=eye_of_ender]",
+    "scoreboard players get @s eyes",
+    "data get entity @s SelectedItem",
+];
+const CLEARED: &[&str] = &[
+    "advancement revoke @s everything",
+    "scoreboard objectives remove eyes",
+    "gamemode creative",
+    "clear",
+];
 
 pub fn set_up(pair: &mut Pair) {
     explorer_maps::set_up(pair);
 }
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, throw_eyes)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, throw_eyes)],
+    )
 }
 
 fn throw_eyes(session: &mut Session) {
@@ -49,5 +68,9 @@ fn throw_eyes(session: &mut Session) {
 fn throw(session: &mut Session, label: &str) {
     let hand = Sequence::default();
     synced_step(session, label, &[hand.use_item(MAIN_HAND, EYE_LOOK)], STEP);
-    session.step(&format!("stops: {label}"), &[single(ItemAction::ReleaseUseItem)], STEP);
+    session.step(
+        &format!("stops: {label}"),
+        &[single(ItemAction::ReleaseUseItem)],
+        STEP,
+    );
 }

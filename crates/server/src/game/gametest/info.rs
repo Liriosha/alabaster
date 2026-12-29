@@ -16,7 +16,10 @@ pub struct RetryOptions {
 }
 
 impl RetryOptions {
-    pub const NO_RETRIES: RetryOptions = RetryOptions { tries: 1, halt_on_failure: true };
+    pub const NO_RETRIES: RetryOptions = RetryOptions {
+        tries: 1,
+        halt_on_failure: true,
+    };
 
     pub fn unlimited(&self) -> bool {
         self.tries < 1
@@ -35,8 +38,16 @@ impl RetryOptions {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum TestError {
-    Assert { message: Tag, tick: i32 },
-    AssertPos { message: Tag, absolute: Pos, relative: Pos, tick: i32 },
+    Assert {
+        message: Tag,
+        tick: i32,
+    },
+    AssertPos {
+        message: Tag,
+        absolute: Pos,
+        relative: Pos,
+        tick: i32,
+    },
     Timeout(Tag),
     Unknown(String),
 }
@@ -44,15 +55,31 @@ pub enum TestError {
 impl TestError {
     pub fn description(&self) -> Tag {
         match self {
-            TestError::Assert { message, tick } => Text::translatable("test.error.tick", vec![message.clone(), Tag::Int(*tick)]).into_tag(),
-            TestError::AssertPos { message, absolute, relative, tick } => {
+            TestError::Assert { message, tick } => {
+                Text::translatable("test.error.tick", vec![message.clone(), Tag::Int(*tick)])
+                    .into_tag()
+            }
+            TestError::AssertPos {
+                message,
+                absolute,
+                relative,
+                tick,
+            } => {
                 let mut args = vec![message.clone()];
-                args.extend(absolute.iter().chain(relative.iter()).map(|value| Tag::Int(*value)));
+                args.extend(
+                    absolute
+                        .iter()
+                        .chain(relative.iter())
+                        .map(|value| Tag::Int(*value)),
+                );
                 args.push(Tag::Int(*tick));
                 Text::translatable("test.error.position", args).into_tag()
             }
             TestError::Timeout(message) => message.clone(),
-            TestError::Unknown(reason) => Text::translatable("test.error.unknown", vec![Tag::String(reason.clone())]).into_tag(),
+            TestError::Unknown(reason) => {
+                Text::translatable("test.error.unknown", vec![Tag::String(reason.clone())])
+                    .into_tag()
+            }
         }
     }
 
@@ -89,7 +116,12 @@ pub struct GameTestInfo {
 }
 
 impl GameTestInfo {
-    pub fn new(test: TestInstanceDef, extra_rotation: usize, level: usize, retry: RetryOptions) -> GameTestInfo {
+    pub fn new(
+        test: TestInstanceDef,
+        extra_rotation: usize,
+        level: usize,
+        retry: RetryOptions,
+    ) -> GameTestInfo {
         GameTestInfo {
             test,
             level,
@@ -112,7 +144,12 @@ impl GameTestInfo {
     }
 
     pub fn copy_reset(&self) -> GameTestInfo {
-        let mut copy = GameTestInfo::new(self.test.clone(), self.extra_rotation, self.level, self.retry);
+        let mut copy = GameTestInfo::new(
+            self.test.clone(),
+            self.extra_rotation,
+            self.level,
+            self.retry,
+        );
         copy.block = self.block;
         copy.report = self.report;
         copy
@@ -145,11 +182,15 @@ impl GameTestInfo {
     }
 
     pub fn run_time(&self) -> u128 {
-        self.started_at.map_or(self.run_time, |started| started.elapsed().as_millis())
+        self.started_at
+            .map_or(self.run_time, |started| started.elapsed().as_millis())
     }
 
     pub fn fail_with(&mut self, message: Tag) {
-        self.error = Some(TestError::Assert { message, tick: self.tick });
+        self.error = Some(TestError::Assert {
+            message,
+            tick: self.tick,
+        });
     }
 
     pub fn is_flaky(&self) -> bool {

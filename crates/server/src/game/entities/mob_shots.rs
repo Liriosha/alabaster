@@ -1,6 +1,6 @@
-use calcite_math::JavaFloat;
 use calcite_data::entity_type_id;
 use calcite_items::{EquipmentSlot, ItemStack};
+use calcite_math::JavaFloat;
 use calcite_random::RandomSource;
 
 use super::arrow::{ArrowKind, set_pierce_level};
@@ -60,12 +60,23 @@ pub(super) fn aim_uncertainty(difficulty: u8) -> f32 {
 
 impl Game {
     pub(in crate::game) fn mob_shoot(&mut self, level: usize, shooter: i32, shot: &Shot) {
-        let Some((origin, bow, projectile, uuid)) = self.entities[level].get(shooter).and_then(|entity| {
-            let mob = mob::state(entity)?;
-            let bow = mob.equipment.get(shot.hand)?.clone();
-            let [x, y, z] = shot.from;
-            Some(([x, y + f64::from(entity.size().eye_height) - f64::from(HAND_DROP), z], bow, held_projectile(&mob.equipment), entity.uuid))
-        }) else {
+        let Some((origin, bow, projectile, uuid)) =
+            self.entities[level].get(shooter).and_then(|entity| {
+                let mob = mob::state(entity)?;
+                let bow = mob.equipment.get(shot.hand)?.clone();
+                let [x, y, z] = shot.from;
+                Some((
+                    [
+                        x,
+                        y + f64::from(entity.size().eye_height) - f64::from(HAND_DROP),
+                        z,
+                    ],
+                    bow,
+                    held_projectile(&mob.equipment),
+                    entity.uuid,
+                ))
+            })
+        else {
             return;
         };
         let Some((target, height)) = self.target_body(level, shot.target) else {
@@ -78,30 +89,64 @@ impl Game {
         arrow.body.position = origin;
         let mut item = projectile.copy_with_count(1);
         if let Some((effect, ticks)) = shot.arrow_effect.filter(|_| kind == ArrowKind::Arrow) {
-            with_effect(&mut item, EffectInstance::new(effect, ticks, 0, false, true));
+            with_effect(
+                &mut item,
+                EffectInstance::new(effect, ticks, 0, false, true),
+            );
         }
-        self.arm_mob_arrow(level, &mut arrow, (&bow, &projectile, &item), (uuid, shooter), shot.power);
+        self.arm_mob_arrow(
+            level,
+            &mut arrow,
+            (&bow, &projectile, &item),
+            (uuid, shooter),
+            shot.power,
+        );
         if shot.burning {
             mob::ignite(&mut arrow, BURN_TICKS);
         }
         let gravity = arrow.gravity(super::arrow::GRAVITY);
-        shoot(&mut arrow, lobbed_at(origin, (target, height), gravity), VELOCITY, self.mob_aim_uncertainty());
+        shoot(
+            &mut arrow,
+            lobbed_at(origin, (target, height), gravity),
+            VELOCITY,
+            self.mob_aim_uncertainty(),
+        );
         self.launch_entity(level, arrow, &projectile);
     }
 
-    pub(in crate::game) fn mob_throw_trident(&mut self, level: usize, thrower: i32, target: i32, [x, y, z]: [f64; 3]) {
+    pub(in crate::game) fn mob_throw_trident(
+        &mut self,
+        level: usize,
+        thrower: i32,
+        target: i32,
+        [x, y, z]: [f64; 3],
+    ) {
         let Some((origin, stack, uuid)) = self.entities[level].get(thrower).and_then(|entity| {
             let mob = mob::state(entity)?;
-            let held = mob.equipment.get(EquipmentSlot::MainHand).filter(|stack| mob::held_is(stack, TRIDENT)).cloned();
+            let held = mob
+                .equipment
+                .get(EquipmentSlot::MainHand)
+                .filter(|stack| mob::held_is(stack, TRIDENT))
+                .cloned();
             let stack = held.or_else(|| default_stack(TRIDENT))?;
-            Some(([x, y + f64::from(entity.size().eye_height) - f64::from(HAND_DROP), z], stack, entity.uuid))
+            Some((
+                [
+                    x,
+                    y + f64::from(entity.size().eye_height) - f64::from(HAND_DROP),
+                    z,
+                ],
+                stack,
+                entity.uuid,
+            ))
         }) else {
             return;
         };
         let Some(body) = self.target_body(level, target) else {
             return;
         };
-        let Some(mut trident) = entity_type_id(TRIDENT).and_then(|kind| create_entity(kind, self.shared.next_entity_id())) else {
+        let Some(mut trident) = entity_type_id(TRIDENT)
+            .and_then(|kind| create_entity(kind, self.shared.next_entity_id()))
+        else {
             return;
         };
         trident.body.position = origin;
@@ -112,25 +157,53 @@ impl Game {
             state.owner = Some(uuid);
             state.owner_id = Some(thrower);
         }
-        crate::game::entities::arrow::settle_loyalty(&mut trident, &self.shared.world.levels[level]);
+        crate::game::entities::arrow::settle_loyalty(
+            &mut trident,
+            &self.shared.world.levels[level],
+        );
         let gravity = trident.gravity(super::arrow::GRAVITY);
-        shoot(&mut trident, lobbed_at(origin, body, gravity), VELOCITY, self.mob_aim_uncertainty());
+        shoot(
+            &mut trident,
+            lobbed_at(origin, body, gravity),
+            VELOCITY,
+            self.mob_aim_uncertainty(),
+        );
         self.launch_entity(level, trident, &stack);
     }
 
-    pub(in crate::game) fn mob_throw_ice_ball(&mut self, level: usize, thrower: i32, target: i32, [x, y, z]: [f64; 3]) {
+    pub(in crate::game) fn mob_throw_ice_ball(
+        &mut self,
+        level: usize,
+        thrower: i32,
+        target: i32,
+        [x, y, z]: [f64; 3],
+    ) {
         let Some((origin, stack, uuid)) = self.entities[level].get(thrower).and_then(|entity| {
             let mob = mob::state(entity)?;
-            let held = mob.equipment.get(EquipmentSlot::MainHand).filter(|stack| mob::held_is(stack, ICE_BALL)).cloned();
+            let held = mob
+                .equipment
+                .get(EquipmentSlot::MainHand)
+                .filter(|stack| mob::held_is(stack, ICE_BALL))
+                .cloned();
             let stack = held.or_else(|| default_stack(ICE_BALL))?;
-            Some(([x, y + f64::from(entity.size().eye_height) - f64::from(HAND_DROP), z], stack, entity.uuid))
+            Some((
+                [
+                    x,
+                    y + f64::from(entity.size().eye_height) - f64::from(HAND_DROP),
+                    z,
+                ],
+                stack,
+                entity.uuid,
+            ))
         }) else {
             return;
         };
         let Some(body) = self.target_body(level, target) else {
             return;
         };
-        let Some(mut ball) = throw_of(stack.item).and_then(|throw| create_entity(throw.entity, self.shared.next_entity_id())) else {
+        let Some(mut ball) = throw_of(stack.item)
+            .and_then(|throw| create_entity(throw.entity, self.shared.next_entity_id()))
+        else {
             return;
         };
         ball.body.position = origin;
@@ -141,7 +214,12 @@ impl Game {
             state.owner_id = Some(thrower);
         }
         let gravity = ball.gravity(Throwable::IceBall.gravity());
-        shoot(&mut ball, lobbed_at(origin, body, gravity), VELOCITY, self.mob_aim_uncertainty());
+        shoot(
+            &mut ball,
+            lobbed_at(origin, body, gravity),
+            VELOCITY,
+            self.mob_aim_uncertainty(),
+        );
         self.launch_entity(level, ball, &stack);
     }
 
@@ -150,7 +228,10 @@ impl Game {
     }
 
     pub(in crate::game) fn mob_lob(&mut self, level: usize, thrower: i32, lob: &mob::Lob) {
-        let Some((uuid, id)) = self.entities[level].get(thrower).map(|entity| (entity.uuid, entity.id)) else {
+        let Some((uuid, id)) = self.entities[level]
+            .get(thrower)
+            .map(|entity| (entity.uuid, entity.id))
+        else {
             return;
         };
         let Some(mut projectile) = create_entity(lob.entity, self.shared.next_entity_id()) else {
@@ -171,11 +252,20 @@ impl Game {
         }
     }
 
-    pub(in crate::game) fn mob_fireball(&mut self, level: usize, shooter: i32, fireball: &mob::Fireball) {
-        let Some((uuid, id)) = self.entities[level].get(shooter).map(|entity| (entity.uuid, entity.id)) else {
+    pub(in crate::game) fn mob_fireball(
+        &mut self,
+        level: usize,
+        shooter: i32,
+        fireball: &mob::Fireball,
+    ) {
+        let Some((uuid, id)) = self.entities[level]
+            .get(shooter)
+            .map(|entity| (entity.uuid, entity.id))
+        else {
             return;
         };
-        let Some(mut projectile) = create_entity(fireball.kind, self.shared.next_entity_id()) else {
+        let Some(mut projectile) = create_entity(fireball.kind, self.shared.next_entity_id())
+        else {
             return;
         };
         projectile.snap_to(fireball.position);
@@ -189,7 +279,10 @@ impl Game {
             projectile.body.delta = fireball.movement(state.acceleration);
         }
         if fireball.dangerous {
-            projectile.data.set(calcite_data::entity_data_ids::WITHER_SKULL_DATA_DANGEROUS, calcite_protocol::play::EntityValue::Bool(true));
+            projectile.data.set(
+                calcite_data::entity_data_ids::WITHER_SKULL_DATA_DANGEROUS,
+                calcite_protocol::play::EntityValue::Bool(true),
+            );
         }
         projectile.body.needs_sync = true;
         self.spawn_entity(level, projectile);
@@ -204,8 +297,22 @@ impl Game {
         Some((entity.body.position, entity.size().height))
     }
 
-    fn arm_mob_arrow(&self, level: usize, arrow: &mut Entity, (bow, projectile, item): (&ItemStack, &ItemStack, &ItemStack), (uuid, shooter): (u128, i32), power: f32) {
-        let pierce = (weapon_value(bow, PIERCING, &item_scene(projectile.item), &mut tool_checks(&self.shared.world.levels[level], projectile), 0.0) as i32).max(0);
+    fn arm_mob_arrow(
+        &self,
+        level: usize,
+        arrow: &mut Entity,
+        (bow, projectile, item): (&ItemStack, &ItemStack, &ItemStack),
+        (uuid, shooter): (u128, i32),
+        power: f32,
+    ) {
+        let pierce = (weapon_value(
+            bow,
+            PIERCING,
+            &item_scene(projectile.item),
+            &mut tool_checks(&self.shared.world.levels[level], projectile),
+            0.0,
+        ) as i32)
+            .max(0);
         let difficulty = f64::from(self.shared.difficulty());
         let Entity { data, behavior, .. } = arrow;
         if let Behavior::Arrow(state) = behavior {
@@ -218,7 +325,9 @@ impl Game {
         if pierce > 0 {
             set_pierce_level(data, pierce as u8);
         }
-        let bonus = arrow.random.triangle(difficulty * DAMAGE_PER_DIFFICULTY, DAMAGE_SPREAD);
+        let bonus = arrow
+            .random
+            .triangle(difficulty * DAMAGE_PER_DIFFICULTY, DAMAGE_SPREAD);
         if let Behavior::Arrow(state) = &mut arrow.behavior {
             state.base_damage = f64::from(power * DAMAGE_PER_POWER) + bonus;
         }
@@ -226,13 +335,24 @@ impl Game {
 }
 
 impl Game {
-    pub(in crate::game) fn vehicle_look_at(&mut self, level: usize, vehicle: i32, target: &calcite_ai::Glimpse) {
+    pub(in crate::game) fn vehicle_look_at(
+        &mut self,
+        level: usize,
+        vehicle: i32,
+        target: &calcite_ai::Glimpse,
+    ) {
         let Some(entity) = self.entities[level].get_mut(vehicle) else {
             return;
         };
         let position = entity.body.position;
         let eye_y = position[1] + f64::from(entity.size().eye_height);
-        let [y_rot, x_rot] = calcite_ai::look_at_rotation(position, eye_y, target, entity.body.rotation, VEHICLE_LOOK_SPEED);
+        let [y_rot, x_rot] = calcite_ai::look_at_rotation(
+            position,
+            eye_y,
+            target,
+            entity.body.rotation,
+            VEHICLE_LOOK_SPEED,
+        );
         if x_rot.is_finite() {
             entity.body.rotation[1] = (x_rot % FULL_TURN).java_clamp(-MAX_PITCH, MAX_PITCH);
         }

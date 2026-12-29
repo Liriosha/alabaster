@@ -1,7 +1,10 @@
 use calcite_data::{entry_id, registry};
 
 pub fn exists(name: &str) -> bool {
-    registry(name).is_some() || calcite_data::synchronized_registries().iter().any(|synced| synced.name == name)
+    registry(name).is_some()
+        || calcite_data::synchronized_registries()
+            .iter()
+            .any(|synced| synced.name == name)
 }
 
 pub fn id_of(name: &str, entry: &str) -> Option<u32> {

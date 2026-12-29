@@ -44,7 +44,10 @@ const STACKED: &[&str] = &[
     "ride @s dismount",
 ];
 const COW_DISMOUNT: &str = "ride @e[type=cow,limit=1] dismount";
-const UNSTACKED: &[&str] = &[r#"tellraw @s {"nbt":"Pos","entity":"@e[type=cow,limit=1]"}"#, "kill @e[type=!player]"];
+const UNSTACKED: &[&str] = &[
+    r#"tellraw @s {"nbt":"Pos","entity":"@e[type=cow,limit=1]"}"#,
+    "kill @e[type=!player]",
+];
 const SETTLE: Duration = Duration::from_millis(1500);
 const RIDE_SUGGESTIONS: &[&str] = &["/ride ", "/ride @s ", "/ride @s mount ", "/ride @s d"];
 

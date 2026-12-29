@@ -13,7 +13,10 @@ pub struct Shoal {
 
 impl Default for Shoal {
     fn default() -> Shoal {
-        Shoal { leader: None, size: 1 }
+        Shoal {
+            leader: None,
+            size: 1,
+        }
     }
 }
 
@@ -27,7 +30,10 @@ impl World {
     }
 
     fn follows(&self, fish: i32) -> bool {
-        self.shoal(fish).leader.and_then(|leader| self.glimpse(leader)).is_some_and(|leader| leader.alive)
+        self.shoal(fish)
+            .leader
+            .and_then(|leader| self.glimpse(leader))
+            .is_some_and(|leader| leader.alive)
     }
 
     pub fn other_starts_following(&mut self, follower: i32, leader: i32) {
@@ -47,7 +53,8 @@ impl World {
 
 impl SwimmerView for World {
     fn swimmable(&self, [x, y, z]: [i32; 3]) -> bool {
-        self.thinking.pond.water([x, y, z]) || self.hunt.flooded && (0..SEA_TOP).contains(&y) && !self.stone([x, y, z])
+        self.thinking.pond.water([x, y, z])
+            || self.hunt.flooded && (0..SEA_TOP).contains(&y) && !self.stone([x, y, z])
     }
 }
 
@@ -86,7 +93,11 @@ impl SchoolView for World {
             .chain(nearby.map(|fish| fish.id))
             .map(|id| {
                 let size = self.shoal(id).size;
-                Schoolmate { id, follower: self.follows(id), can_be_followed: size > 1 && size < MAX_SCHOOL_SIZE }
+                Schoolmate {
+                    id,
+                    follower: self.follows(id),
+                    can_be_followed: size > 1 && size < MAX_SCHOOL_SIZE,
+                }
             })
             .collect()
     }

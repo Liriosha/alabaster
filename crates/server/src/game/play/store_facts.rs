@@ -1,10 +1,10 @@
 use calcite_loot::{EntityFacts, EntityParams, ResolvedText};
 
 use super::PlayListener;
+use super::body::Footstep;
 use super::pose::Pose;
 use super::save::Attached;
 use crate::game::Shared;
-use super::body::Footstep;
 use crate::game::entities::Dismounted;
 use crate::physics::Aabb;
 
@@ -38,12 +38,20 @@ impl PlayListener {
     }
 
     pub fn set_teleport_facts(&mut self, facts: TeleportFacts) -> TeleportFacts {
-        let hard_colliders = std::mem::replace(&mut self.store_facts.hard_colliders, facts.hard_colliders);
+        let hard_colliders =
+            std::mem::replace(&mut self.store_facts.hard_colliders, facts.hard_colliders);
         let leaving = std::mem::replace(&mut self.store_facts.leaving, facts.leaving);
-        TeleportFacts { hard_colliders, leaving }
+        TeleportFacts {
+            hard_colliders,
+            leaving,
+        }
     }
 
     pub(super) fn loot_user(&self, shared: &Shared) -> EntityParams {
-        EntityParams { this: self.loot_facts(shared), texts: self.store_facts.texts.clone(), ..EntityParams::default() }
+        EntityParams {
+            this: self.loot_facts(shared),
+            texts: self.store_facts.texts.clone(),
+            ..EntityParams::default()
+        }
     }
 }

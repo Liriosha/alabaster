@@ -69,7 +69,10 @@ impl Inventory {
 
     pub fn empty(&mut self) {
         let changes = self.changes;
-        *self = Inventory { changes, ..Inventory::load(None) };
+        *self = Inventory {
+            changes,
+            ..Inventory::load(None)
+        };
         self.note_change();
     }
 
@@ -101,14 +104,33 @@ impl Inventory {
     pub fn enchanted_equipment(&self) -> impl Iterator<Item = (EquipmentSlot, &ItemStack)> {
         let mut enchanted = self.enchanted.get();
         if enchanted.seen_at != self.changes {
-            let is_enchanted = |slot: EquipmentSlot| self.item_by_slot(slot).is_some_and(|stack| !stack.is_empty() && !stack.enchantments().is_empty());
-            let slots = EquipmentSlot::VALUES.into_iter().enumerate().fold(0, |slots, (at, slot)| slots | u8::from(is_enchanted(slot)) << at);
-            enchanted = Enchanted { seen_at: self.changes, slots };
+            let is_enchanted = |slot: EquipmentSlot| {
+                self.item_by_slot(slot)
+                    .is_some_and(|stack| !stack.is_empty() && !stack.enchantments().is_empty())
+            };
+            let slots = EquipmentSlot::VALUES
+                .into_iter()
+                .enumerate()
+                .fold(0, |slots, (at, slot)| {
+                    slots | u8::from(is_enchanted(slot)) << at
+                });
+            enchanted = Enchanted {
+                seen_at: self.changes,
+                slots,
+            };
             self.enchanted.set(enchanted);
         }
         let held = move |at: usize| enchanted.slots >> at & 1 != 0;
-        let chosen = if enchanted.slots == 0 { &[] } else { EquipmentSlot::VALUES.as_slice() };
-        chosen.iter().enumerate().filter(move |(at, _)| held(*at)).filter_map(|(_, &slot)| Some((slot, self.item_by_slot(slot)?)))
+        let chosen = if enchanted.slots == 0 {
+            &[]
+        } else {
+            EquipmentSlot::VALUES.as_slice()
+        };
+        chosen
+            .iter()
+            .enumerate()
+            .filter(move |(at, _)| held(*at))
+            .filter_map(|(_, &slot)| Some((slot, self.item_by_slot(slot)?)))
     }
 
     pub fn main_hand_mut(&mut self) -> Option<&mut ItemStack> {
@@ -116,7 +138,11 @@ impl Inventory {
         self.main[self.selected].as_mut()
     }
 
-    pub fn set_item_by_slot(&mut self, slot: EquipmentSlot, stack: Option<ItemStack>) -> Option<ItemStack> {
+    pub fn set_item_by_slot(
+        &mut self,
+        slot: EquipmentSlot,
+        stack: Option<ItemStack>,
+    ) -> Option<ItemStack> {
         self.note_change();
         let stack = stack.filter(|stack| stack.count > 0);
         match slot {
@@ -127,7 +153,10 @@ impl Inventory {
 
     pub fn destroy_vanishing(&mut self) {
         for slot in 0..MAIN_SLOTS + CONTAINER_EQUIPMENT.len() {
-            if self.get(slot).is_some_and(|stack| stack.has_enchantment_effect(PREVENT_EQUIPMENT_DROP)) {
+            if self
+                .get(slot)
+                .is_some_and(|stack| stack.has_enchantment_effect(PREVENT_EQUIPMENT_DROP))
+            {
                 self.set(slot, None);
             }
         }
@@ -171,7 +200,11 @@ impl Inventory {
     }
 
     pub fn holds(&self, wanted: impl Fn(&ItemStack) -> bool) -> bool {
-        self.main.iter().chain(&self.equipment).flatten().any(|stack| !stack.is_empty() && wanted(stack))
+        self.main
+            .iter()
+            .chain(&self.equipment)
+            .flatten()
+            .any(|stack| !stack.is_empty() && wanted(stack))
     }
 
     pub fn contains(&self, wanted: &ItemStack) -> bool {
@@ -220,7 +253,8 @@ impl Inventory {
             let Some(slot) = self.slot_with_room(stack).or_else(|| self.free_slot()) else {
                 break;
             };
-            let space = stack.max_stack_size() - self.get(slot).map_or(0, |existing| existing.count);
+            let space =
+                stack.max_stack_size() - self.get(slot).map_or(0, |existing| existing.count);
             let mut part = stack.split(space);
             if self.add_at(slot, &mut part, infinite) {
                 updated.push(slot);
@@ -266,7 +300,11 @@ impl Inventory {
         })
     }
 
-    pub fn find_crafting_ingredient(&self, item: u32, existing: Option<&ItemStack>) -> Option<usize> {
+    pub fn find_crafting_ingredient(
+        &self,
+        item: u32,
+        existing: Option<&ItemStack>,
+    ) -> Option<usize> {
         (0..MAIN_SLOTS).find(|&slot| {
             self.main[slot].as_ref().is_some_and(|stack| {
                 stack.item == item
@@ -307,10 +345,20 @@ impl Inventory {
         stack.count - added
     }
 
-    pub fn clear_or_count(&mut self, test: impl Fn(&ItemStack) -> bool, counting: bool, amount: i32) -> i32 {
+    pub fn clear_or_count(
+        &mut self,
+        test: impl Fn(&ItemStack) -> bool,
+        counting: bool,
+        amount: i32,
+    ) -> i32 {
         let mut count: i32 = 0;
         for slot in 0..MAIN_SLOTS + CONTAINER_EQUIPMENT.len() {
-            let removed = clear_or_count_stack(self.get_mut(slot), &test, counting, amount.wrapping_sub(count));
+            let removed = clear_or_count_stack(
+                self.get_mut(slot),
+                &test,
+                counting,
+                amount.wrapping_sub(count),
+            );
             if removed > 0 && !counting && self.get(slot).is_some_and(|stack| stack.count <= 0) {
                 self.set(slot, None);
             }
@@ -322,7 +370,11 @@ impl Inventory {
     pub fn container_stacks(&self) -> Vec<ItemStack> {
         self.main
             .iter()
-            .chain(CONTAINER_EQUIPMENT.iter().map(|&slot| &self.equipment[slot as usize]))
+            .chain(
+                CONTAINER_EQUIPMENT
+                    .iter()
+                    .map(|&slot| &self.equipment[slot as usize]),
+            )
             .flatten()
             .filter(|stack| !stack.is_empty())
             .cloned()
@@ -366,7 +418,11 @@ pub fn clear_or_count_stack(
     if counting {
         return stack.count;
     }
-    let removed = if limit < 0 { stack.count } else { limit.min(stack.count) };
+    let removed = if limit < 0 {
+        stack.count
+    } else {
+        limit.min(stack.count)
+    };
     stack.count -= removed;
     removed
 }

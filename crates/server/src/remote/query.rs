@@ -1,10 +1,10 @@
+use crate::clock::Moment;
 use std::collections::HashMap;
 use std::io::ErrorKind;
 use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
-use crate::clock::Moment;
 
 use calcite_data::VERSION_NAME;
 
@@ -53,25 +53,58 @@ struct Listener {
 
 pub struct Query(GenericThread);
 
-pub fn create(properties: &ServerProperties, port: i32, world_name: &str, status: Arc<StatusBoard>, caller: &str) -> Option<Query> {
+pub fn create(
+    properties: &ServerProperties,
+    port: i32,
+    world_name: &str,
+    status: Arc<StatusBoard>,
+    caller: &str,
+) -> Option<Query> {
     let query_port = properties.query_port;
     if !(1..=65535).contains(&query_port) {
-        log::warn_from(caller, &format!("Invalid query port {query_port} found in server.properties (queries disabled)"));
+        log::warn_from(
+            caller,
+            &format!(
+                "Invalid query port {query_port} found in server.properties (queries disabled)"
+            ),
+        );
         return None;
     }
     let settings = settings(properties, query_port as u16, port, world_name, caller);
     let socket = match bind(&settings) {
         Ok(socket) => socket,
         Err(error) => {
-            log::warn_from(caller, &format!("Unable to initialise query system on {}:{}\n{error}", settings.server_ip, settings.port));
+            log::warn_from(
+                caller,
+                &format!(
+                    "Unable to initialise query system on {}:{}\n{error}",
+                    settings.server_ip, settings.port
+                ),
+            );
             return None;
         }
     };
-    let listener = Listener { settings, status, challenges: HashMap::new(), last_check: Moment::now(), rules: None };
-    GenericThread::start(LISTENER.to_owned(), caller, move |running| listener.run(&socket, &running)).ok().map(Query)
+    let listener = Listener {
+        settings,
+        status,
+        challenges: HashMap::new(),
+        last_check: Moment::now(),
+        rules: None,
+    };
+    GenericThread::start(LISTENER.to_owned(), caller, move |running| {
+        listener.run(&socket, &running)
+    })
+    .ok()
+    .map(Query)
 }
 
-fn settings(properties: &ServerProperties, port: u16, server_port: i32, world_name: &str, caller: &str) -> QuerySettings {
+fn settings(
+    properties: &ServerProperties,
+    port: u16,
+    server_port: i32,
+    world_name: &str,
+    caller: &str,
+) -> QuerySettings {
     let configured = &properties.server_ip;
     let (server_ip, host_ip) = if !configured.is_empty() && configured != ANY_ADDRESS {
         (configured.clone(), configured.clone())
@@ -91,10 +124,17 @@ fn settings(properties: &ServerProperties, port: u16, server_port: i32, world_na
 
 fn local_host_address(caller: &str) -> String {
     let host = crate::system_info::host_name();
-    match (host.as_str(), 0).to_socket_addrs().ok().and_then(|mut addresses| addresses.find(SocketAddr::is_ipv4)) {
+    match (host.as_str(), 0)
+        .to_socket_addrs()
+        .ok()
+        .and_then(|mut addresses| addresses.find(SocketAddr::is_ipv4))
+    {
         Some(address) => address.ip().to_string(),
         None => {
-            log::warn_from(caller, "Unable to determine local host IP, please set server-ip in server.properties");
+            log::warn_from(
+                caller,
+                "Unable to determine local host IP, please set server-ip in server.properties",
+            );
             ANY_ADDRESS.to_owned()
         }
     }
@@ -108,7 +148,13 @@ fn bind(settings: &QuerySettings) -> std::io::Result<UdpSocket> {
 
 impl Listener {
     fn run(mut self, socket: &UdpSocket, running: &AtomicBool) {
-        log::info_from(&current_thread(), &format!("Query running on {}:{}", self.settings.server_ip, self.settings.port));
+        log::info_from(
+            &current_thread(),
+            &format!(
+                "Query running on {}:{}",
+                self.settings.server_ip, self.settings.port
+            ),
+        );
         self.last_check = Moment::now();
         let mut buffer = [0u8; MAX_PACKET];
         while running.load(Ordering::Relaxed) {
@@ -119,9 +165,15 @@ impl Listener {
                         let _ = socket.send_to(&reply, from);
                     }
                 }
-                Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => self.prune(),
+                Err(error)
+                    if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) =>
+                {
+                    self.prune()
+                }
                 Err(error) if error.kind() == ErrorKind::ConnectionRefused => {}
-                Err(error) => log::warn_from(&current_thread(), &format!("Unexpected exception\n{error}")),
+                Err(error) => {
+                    log::warn_from(&current_thread(), &format!("Unexpected exception\n{error}"))
+                }
             }
         }
     }
@@ -130,7 +182,8 @@ impl Listener {
         let now = Moment::now();
         if now.duration_since(self.last_check) >= CHALLENGE_CHECK {
             self.last_check = now;
-            self.challenges.retain(|_, challenge| challenge.created >= now);
+            self.challenges
+                .retain(|_, challenge| challenge.created >= now);
         }
     }
 
@@ -146,7 +199,11 @@ impl Listener {
                     return None;
                 }
                 let ident = challenge.ident;
-                Some(if packet.len() == FULL_STAT_LENGTH { self.rules(ident) } else { self.basic(ident) })
+                Some(if packet.len() == FULL_STAT_LENGTH {
+                    self.rules(ident)
+                } else {
+                    self.basic(ident)
+                })
             }
             _ => None,
         }
@@ -157,7 +214,14 @@ impl Listener {
         let value = random_challenge();
         let mut reply = format!("\t{}{value}", String::from_utf8_lossy(&ident)).into_bytes();
         reply.push(0);
-        self.challenges.insert(from, Challenge { created: Moment::now(), value, ident });
+        self.challenges.insert(
+            from,
+            Challenge {
+                created: Moment::now(),
+                value,
+                ident,
+            },
+        );
         reply
     }
 
@@ -165,7 +229,11 @@ impl Listener {
         let current = self.status.current();
         let mut out = vec![STATUS];
         out.extend_from_slice(&ident);
-        for text in [&self.settings.server_name, GAME_TYPE, &self.settings.world_name] {
+        for text in [
+            &self.settings.server_name,
+            GAME_TYPE,
+            &self.settings.world_name,
+        ] {
             push_string(&mut out, text);
         }
         push_string(&mut out, &current.players.len().to_string());
@@ -237,7 +305,12 @@ fn big_endian_at(packet: &[u8], offset: usize) -> i32 {
     if packet.len() < offset + 4 {
         return 0;
     }
-    i32::from_be_bytes([packet[offset], packet[offset + 1], packet[offset + 2], packet[offset + 3]])
+    i32::from_be_bytes([
+        packet[offset],
+        packet[offset + 1],
+        packet[offset + 2],
+        packet[offset + 3],
+    ])
 }
 
 fn random_challenge() -> i32 {

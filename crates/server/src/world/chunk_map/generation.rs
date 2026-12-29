@@ -14,7 +14,11 @@ pub struct Step {
 
 impl Step {
     fn pyramid(&self) -> &'static Pyramid {
-        if self.loading { &RULES.loading } else { &RULES.generation }
+        if self.loading {
+            &RULES.loading
+        } else {
+            &RULES.generation
+        }
     }
 }
 
@@ -29,7 +33,11 @@ impl ChunkMap {
     pub(super) fn plan(&mut self) {
         let requested = self.requests.len();
         let holders = &self.holders;
-        self.requests.retain(|pos, &mut status| holders.get(pos).is_some_and(|holder| !holder.reached_at_least(status)));
+        self.requests.retain(|pos, &mut status| {
+            holders
+                .get(pos)
+                .is_some_and(|holder| !holder.reached_at_least(status))
+        });
         self.demand_stale |= self.requests.len() != requested;
         let candidates = if std::mem::take(&mut self.demand_stale) {
             self.demand = self.work_out_demand();
@@ -45,7 +53,11 @@ impl ChunkMap {
             .filter_map(|pos| {
                 let demand = self.demand.get(&pos)?;
                 let holder = self.holders.get(&pos)?;
-                (holder.is_read() && !holder.busy && !holder.abandoned && !holder.reached_at_least(demand.needed)).then_some((demand.level, pos))
+                (holder.is_read()
+                    && !holder.busy
+                    && !holder.abandoned
+                    && !holder.reached_at_least(demand.needed))
+                .then_some((demand.level, pos))
             })
             .collect();
         entries.sort_unstable();
@@ -62,22 +74,37 @@ impl ChunkMap {
         if holder.busy {
             return;
         }
-        let Some(status) = holder.reached.map_or(Some(ChunkStatus::Empty), ChunkStatus::next) else {
+        let Some(status) = holder
+            .reached
+            .map_or(Some(ChunkStatus::Empty), ChunkStatus::next)
+        else {
             return;
         };
-        if status == ChunkStatus::Features && self.queue.rank(pos).is_some() && self.wants_features(pos) {
+        if status == ChunkStatus::Features
+            && self.queue.rank(pos).is_some()
+            && self.wants_features(pos)
+        {
             return;
         }
-        let step = Step { pos, status, loading: holder.persisted_at_least(status) };
+        let step = Step {
+            pos,
+            status,
+            loading: holder.persisted_at_least(status),
+        };
         if status == ChunkStatus::InitializeLight
             && !step.loading
-            && let Some(unfinished) = around(pos, 1).find(|&other| other != pos && self.wants_features(other))
+            && let Some(unfinished) =
+                around(pos, 1).find(|&other| other != pos && self.wants_features(other))
         {
             self.queue.wait_for(unfinished, pos);
             return;
         }
         let loaded = self.demand.get(&pos).and_then(|demand| demand.loaded);
-        let gate = if loaded.is_some_and(|loaded| loaded >= status) { step.pyramid() } else { &RULES.generation };
+        let gate = if loaded.is_some_and(|loaded| loaded >= status) {
+            step.pyramid()
+        } else {
+            &RULES.generation
+        };
         let touch = touch_radius(&step);
         match self.can_run(&step, gate) {
             Gate::Waiting(missing) => self.queue.wait_for(missing, pos),
@@ -85,7 +112,9 @@ impl ChunkMap {
                 reserved.extend(around(pos, touch));
                 self.queue.retry(pos);
             }
-            Gate::Ready if around(pos, touch).any(|other| reserved.contains(&other)) => self.queue.retry(pos),
+            Gate::Ready if around(pos, touch).any(|other| reserved.contains(&other)) => {
+                self.queue.retry(pos)
+            }
             Gate::Ready => {
                 self.claim(&step);
                 self.steps.push(step);
@@ -96,17 +125,28 @@ impl ChunkMap {
     fn plan_features(&mut self, entries: &[(u8, ChunkPos)]) {
         let mut waiting: Vec<(Rank, ChunkPos)> = entries
             .iter()
-            .filter(|(_, pos)| self.latest_status(*pos).and_then(ChunkStatus::next) == Some(ChunkStatus::Features) && self.wants_features(*pos))
+            .filter(|(_, pos)| {
+                self.latest_status(*pos).and_then(ChunkStatus::next) == Some(ChunkStatus::Features)
+                    && self.wants_features(*pos)
+            })
             .filter_map(|&(_, pos)| Some((self.queue.rank(pos)?, pos)))
             .collect();
         waiting.sort_unstable();
         for (rank, pos) in waiting {
-            let earlier = around(pos, 2).find(|&other| other != pos && self.queue.rank(other).is_some_and(|other| other < rank) && self.wants_features(other));
+            let earlier = around(pos, 2).find(|&other| {
+                other != pos
+                    && self.queue.rank(other).is_some_and(|other| other < rank)
+                    && self.wants_features(other)
+            });
             if let Some(earlier) = earlier {
                 self.queue.wait_for(earlier, pos);
                 continue;
             }
-            let step = Step { pos, status: ChunkStatus::Features, loading: false };
+            let step = Step {
+                pos,
+                status: ChunkStatus::Features,
+                loading: false,
+            };
             match self.can_run(&step, &RULES.generation) {
                 Gate::Waiting(missing) => self.queue.wait_for(missing, pos),
                 Gate::Blocked => self.queue.retry(pos),
@@ -121,7 +161,9 @@ impl ChunkMap {
     fn feature_ranks(&self) -> PosMap<ChunkPos, Rank> {
         let mut ranks: PosMap<ChunkPos, Rank> = Default::default();
         for target in &self.pending_full {
-            let (Some(holder), Some(&task)) = (self.holders.get(target), self.task_order.get(target)) else {
+            let (Some(holder), Some(&task)) =
+                (self.holders.get(target), self.task_order.get(target))
+            else {
                 continue;
             };
             for (place, pos) in (0u8..).zip(x_then_z(*target)) {
@@ -137,16 +179,28 @@ impl ChunkMap {
     }
 
     pub fn rests_after(&self, pos: ChunkPos, step: Step) -> bool {
-        let reached = if pos == step.pos { Some(step.status) } else { self.latest_status(pos) };
-        let is_done = self.demand.get(&pos).is_none_or(|demand| reached.is_some_and(|reached| reached >= demand.needed));
+        let reached = if pos == step.pos {
+            Some(step.status)
+        } else {
+            self.latest_status(pos)
+        };
+        let is_done = self
+            .demand
+            .get(&pos)
+            .is_none_or(|demand| reached.is_some_and(|reached| reached >= demand.needed));
         is_done && around(pos, 1).all(|other| other == step.pos || !self.wants_features(other))
     }
 
     fn wants_features(&self, pos: ChunkPos) -> bool {
-        let wanted = self.demand.get(&pos).is_some_and(|demand| demand.needed >= ChunkStatus::Features);
+        let wanted = self
+            .demand
+            .get(&pos)
+            .is_some_and(|demand| demand.needed >= ChunkStatus::Features);
         wanted
             && self.holders.get(&pos).is_some_and(|holder| {
-                !holder.abandoned && !holder.reached_at_least(ChunkStatus::Features) && !holder.persisted_at_least(ChunkStatus::Features)
+                !holder.abandoned
+                    && !holder.reached_at_least(ChunkStatus::Features)
+                    && !holder.persisted_at_least(ChunkStatus::Features)
             })
     }
 
@@ -158,11 +212,22 @@ impl ChunkMap {
             .collect();
         targets.sort_unstable();
         let mut wanted: PosMap<ChunkPos, Demand> = Default::default();
-        let requests: Vec<(ChunkPos, ChunkStatus)> = self.requests.iter().map(|(&pos, &status)| (pos, status)).collect();
-        let requested = requests.into_iter().map(|(target, status)| (self.level(target), target, status));
-        let full = targets.into_iter().map(|(level, target)| (level, target, ChunkStatus::Full));
+        let requests: Vec<(ChunkPos, ChunkStatus)> = self
+            .requests
+            .iter()
+            .map(|(&pos, &status)| (pos, status))
+            .collect();
+        let requested = requests
+            .into_iter()
+            .map(|(target, status)| (self.level(target), target, status));
+        let full = targets
+            .into_iter()
+            .map(|(level, target)| (level, target, ChunkStatus::Full));
         let all: Vec<(u8, ChunkPos, ChunkStatus)> = full.chain(requested).collect();
-        let tasks: PosSet<(ChunkPos, ChunkStatus)> = all.iter().map(|&(_, target, status)| (target, status)).collect();
+        let tasks: PosSet<(ChunkPos, ChunkStatus)> = all
+            .iter()
+            .map(|&(_, target, status)| (target, status))
+            .collect();
         self.needs_generation.retain(|task, _| tasks.contains(task));
         let mut full_gen: Vec<(u8, ChunkPos)> = Vec::new();
         for (level, target, status) in all {
@@ -197,9 +262,17 @@ impl ChunkMap {
             for ((x, tz), (min_dx, level)) in horiz {
                 for dz in -radius..=radius {
                     let distance = min_dx.max(dz.abs());
-                    let needed = if distance == 0 { ChunkStatus::Full } else { accumulated.at(distance).expect("dense pyramid") };
+                    let needed = if distance == 0 {
+                        ChunkStatus::Full
+                    } else {
+                        accumulated.at(distance).expect("dense pyramid")
+                    };
                     let pos = (x, tz + dz);
-                    let entry = wanted.entry(pos).or_insert(Demand { level, needed, loaded: None });
+                    let entry = wanted.entry(pos).or_insert(Demand {
+                        level,
+                        needed,
+                        loaded: None,
+                    });
                     if level < entry.level {
                         entry.level = level;
                     }
@@ -225,10 +298,16 @@ impl ChunkMap {
     }
 
     pub(super) fn note_decidable(&mut self, pos: ChunkPos) {
-        let radius = RULES.loading.step_to(ChunkStatus::Full).accumulated.radius();
+        let radius = RULES
+            .loading
+            .step_to(ChunkStatus::Full)
+            .accumulated
+            .radius();
         for target in around(pos, radius) {
             if self.pending_full.contains(&target)
-                && !self.needs_generation.contains_key(&(target, ChunkStatus::Full))
+                && !self
+                    .needs_generation
+                    .contains_key(&(target, ChunkStatus::Full))
                 && around(target, radius).all(|other| self.is_read(other))
             {
                 self.decidable.push(target);
@@ -239,12 +318,19 @@ impl ChunkMap {
     fn add_decided_demand(&mut self) {
         let mut demand = std::mem::take(&mut self.demand);
         for target in std::mem::take(&mut self.decidable) {
-            let undecided = self.pending_full.contains(&target) && !self.needs_generation.contains_key(&(target, ChunkStatus::Full));
+            let undecided = self.pending_full.contains(&target)
+                && !self
+                    .needs_generation
+                    .contains_key(&(target, ChunkStatus::Full));
             if !self.can_generate || !undecided {
                 continue;
             }
             let generating = self.needs_generation(target, ChunkStatus::Full);
-            self.demand_steps(&mut demand, (self.level(target), target, ChunkStatus::Full), generating);
+            self.demand_steps(
+                &mut demand,
+                (self.level(target), target, ChunkStatus::Full),
+                generating,
+            );
         }
         self.demand = demand;
     }
@@ -254,7 +340,11 @@ impl ChunkMap {
         for pos in around(target, loading) {
             self.request_read(pos);
         }
-        around(target, loading).all(|pos| self.holders.get(&pos).is_some_and(|holder| holder.is_read()))
+        around(target, loading).all(|pos| {
+            self.holders
+                .get(&pos)
+                .is_some_and(|holder| holder.is_read())
+        })
     }
 
     fn demand_steps(
@@ -263,17 +353,33 @@ impl ChunkMap {
         (level, target, status): (u8, ChunkPos, ChunkStatus),
         generating: bool,
     ) {
-        let pyramid = if generating { &RULES.generation } else { &RULES.loading };
+        let pyramid = if generating {
+            &RULES.generation
+        } else {
+            &RULES.loading
+        };
         let accumulated = &pyramid.step_to(status).accumulated;
         for pos in around(target, accumulated.radius()) {
             let distance = distance(pos, target);
-            let Some(needed) = (if distance == 0 { Some(status) } else { accumulated.at(distance) }) else {
+            let Some(needed) = (if distance == 0 {
+                Some(status)
+            } else {
+                accumulated.at(distance)
+            }) else {
                 continue;
             };
             self.request_read(pos);
             let loaded = (!generating).then_some(needed);
-            let entry = wanted.entry(pos).or_insert(Demand { level, needed: ChunkStatus::Empty, loaded: None });
-            let raised = Demand { level: entry.level.min(level), needed: entry.needed.max(needed), loaded: entry.loaded.max(loaded) };
+            let entry = wanted.entry(pos).or_insert(Demand {
+                level,
+                needed: ChunkStatus::Empty,
+                loaded: None,
+            });
+            let raised = Demand {
+                level: entry.level.min(level),
+                needed: entry.needed.max(needed),
+                loaded: entry.loaded.max(loaded),
+            };
             if raised != *entry {
                 *entry = raised;
                 self.queue.wake(pos);
@@ -285,15 +391,26 @@ impl ChunkMap {
         let loading = &RULES.loading.step_to(status).accumulated;
         around(target, loading.radius()).all(|pos| {
             let distance = distance(pos, target);
-            let needed = if distance == 0 { Some(status) } else { loading.at(distance) };
-            needed.is_some_and(|needed| self.holders.get(&pos).is_some_and(|holder| holder.persisted_at_least(needed)))
+            let needed = if distance == 0 {
+                Some(status)
+            } else {
+                loading.at(distance)
+            };
+            needed.is_some_and(|needed| {
+                self.holders
+                    .get(&pos)
+                    .is_some_and(|holder| holder.persisted_at_least(needed))
+            })
         })
     }
 
     fn can_run(&mut self, planned: &Step, gate: &Pyramid) -> Gate {
         let (pos, status) = (planned.pos, planned.status);
         let step = gate.step_to(status);
-        let reach = step.direct.radius().max(planned.pyramid().step_to(status).write_radius);
+        let reach = step
+            .direct
+            .radius()
+            .max(planned.pyramid().step_to(status).write_radius);
         let touch = touch_radius(planned);
         let near = touch.max(1).min(reach);
         let mut busy = false;
@@ -302,7 +419,11 @@ impl ChunkMap {
             let Some(holder) = self.holders.get(&other) else {
                 return Gate::Waiting(other);
             };
-            let needed = if distance == 0 { None } else { step.direct.at(distance) };
+            let needed = if distance == 0 {
+                None
+            } else {
+                step.direct.at(distance)
+            };
             if !needed.is_none_or(|needed| holder.reached_at_least(needed)) {
                 return Gate::Waiting(other);
             }
@@ -310,11 +431,19 @@ impl ChunkMap {
         }
         if reach > near {
             let first = self.queue.checked(pos, status);
-            let missing = around(pos, reach).enumerate().skip(first).find(|&(_, other)| {
-                let distance = distance(pos, other);
-                distance > near && step.direct.at(distance).is_some_and(|needed| !self.reached(other, needed))
-            });
-            self.queue.note_checked(pos, status, missing.map_or(usize::MAX, |(index, _)| index));
+            let missing = around(pos, reach)
+                .enumerate()
+                .skip(first)
+                .find(|&(_, other)| {
+                    let distance = distance(pos, other);
+                    distance > near
+                        && step
+                            .direct
+                            .at(distance)
+                            .is_some_and(|needed| !self.reached(other, needed))
+                });
+            self.queue
+                .note_checked(pos, status, missing.map_or(usize::MAX, |(index, _)| index));
             if let Some((_, other)) = missing {
                 return Gate::Waiting(other);
             }
@@ -349,7 +478,10 @@ impl ChunkMap {
     }
 
     pub(super) fn note_reached(&mut self, pos: ChunkPos, status: ChunkStatus) {
-        if RULES.full_dependency(1).is_none_or(|needed| status >= needed) {
+        if RULES
+            .full_dependency(1)
+            .is_none_or(|needed| status >= needed)
+        {
             self.dirty.extend(around(pos, 1));
         }
     }
@@ -383,7 +515,11 @@ enum Gate {
 fn touch_radius(planned: &Step) -> i32 {
     let step = planned.pyramid().step_to(planned.status);
     let reads_lent_neighbours = planned.status == ChunkStatus::Biomes;
-    let reads = if reads_lent_neighbours { 0 } else { step.direct.radius_of(ChunkStatus::NoiseBiomes) };
+    let reads = if reads_lent_neighbours {
+        0
+    } else {
+        step.direct.radius_of(ChunkStatus::NoiseBiomes)
+    };
     step.write_radius.max(reads)
 }
 

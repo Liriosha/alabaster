@@ -13,7 +13,8 @@ use super::suggestions::{Builder, Suggester, suggest_resources};
 use super::{COMMANDS, Ctx, Executor};
 
 const SOURCES: [&str; 11] = [
-    "master", "music", "record", "weather", "block", "hostile", "neutral", "player", "ambient", "voice", "ui",
+    "master", "music", "record", "weather", "block", "hostile", "neutral", "player", "ambient",
+    "voice", "ui",
 ];
 const MASTER: i32 = 0;
 const ANY_SOURCE: &str = "*";
@@ -52,7 +53,10 @@ pub fn executors() -> Vec<(String, Executor)> {
 pub fn suggesters() -> Vec<(String, Suggester)> {
     let mut list: Vec<(String, Suggester)> = vec![
         ("playsound sound".to_owned(), suggest_sounds),
-        (format!("stopsound targets {ANY_SOURCE} sound"), suggest_sounds),
+        (
+            format!("stopsound targets {ANY_SOURCE} sound"),
+            suggest_sounds,
+        ),
     ];
     for source in SOURCES {
         list.push((format!("stopsound targets {source} sound"), suggest_sounds));
@@ -67,12 +71,20 @@ fn suggest_sounds(_: &Game, _: &Ctx, mut builder: Builder) -> Suggestions<Messag
 }
 
 fn source_of(context: &Ctx) -> Option<i32> {
-    let literal = COMMANDS.tree.node(context.nodes.get(SOURCE_NODE)?.node).name();
-    SOURCES.iter().position(|source| *source == literal).map(|index| index as i32)
+    let literal = COMMANDS
+        .tree
+        .node(context.nodes.get(SOURCE_NODE)?.node)
+        .name();
+    SOURCES
+        .iter()
+        .position(|source| *source == literal)
+        .map(|index| index as i32)
 }
 
 fn float_or(context: &Ctx, name: &str, default: f32) -> f32 {
-    context.argument(name).map_or(default, |_| float(context, name))
+    context
+        .argument(name)
+        .map_or(default, |_| float(context, name))
 }
 
 fn play_sound(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
@@ -95,7 +107,10 @@ fn play_sound(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let seed = game.shared.world.levels[level].random.next_long();
     let mut heard = Vec::new();
     for target in targets {
-        let Some(player) = game.player(target).filter(|player| player.level_index() == level) else {
+        let Some(player) = game
+            .player(target)
+            .filter(|player| player.level_index() == level)
+        else {
             continue;
         };
         let at = player.position();
@@ -118,7 +133,8 @@ fn play_sound(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
             pitch,
             seed,
         };
-        let packet = play::direct_sound(name, None, &sound).expect("a command argument fits in a protocol string");
+        let packet = play::direct_sound(name, None, &sound)
+            .expect("a command argument fits in a protocol string");
         send(&game.peers[&target].commands, packet);
         heard.push(target);
     }
@@ -128,8 +144,20 @@ fn play_sound(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     Ok(game.send_tracked(
         &context.source,
         &heard,
-        |player| Text::translatable("commands.playsound.success.single", vec![literal(name), player]).into_tag(),
-        |count| Text::translatable("commands.playsound.success.multiple", vec![literal(name), Tag::Int(count)]).into_tag(),
+        |player| {
+            Text::translatable(
+                "commands.playsound.success.single",
+                vec![literal(name), player],
+            )
+            .into_tag()
+        },
+        |count| {
+            Text::translatable(
+                "commands.playsound.success.multiple",
+                vec![literal(name), Tag::Int(count)],
+            )
+            .into_tag()
+        },
     ))
 }
 
@@ -137,18 +165,32 @@ fn stop_sound(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let targets = game.get_players(entity(context, TARGETS), &context.source)?;
     let source = source_of(context);
     let sound = context.argument(SOUND).map(|_| identifier(context, SOUND));
-    let packet = play::stop_sound(sound, source).expect("a command argument fits in a protocol string");
+    let packet =
+        play::stop_sound(sound, source).expect("a command argument fits in a protocol string");
     for target in &targets {
         send(&game.peers[target].commands, packet.clone());
     }
     let source_name = |index: i32| Tag::String(SOURCES[index as usize].to_owned());
     let (key, arguments) = match (source, sound) {
-        (Some(source), Some(sound)) => ("commands.stopsound.success.source.sound", vec![literal(sound), source_name(source)]),
-        (Some(source), None) => ("commands.stopsound.success.source.any", vec![source_name(source)]),
-        (None, Some(sound)) => ("commands.stopsound.success.sourceless.sound", vec![literal(sound)]),
+        (Some(source), Some(sound)) => (
+            "commands.stopsound.success.source.sound",
+            vec![literal(sound), source_name(source)],
+        ),
+        (Some(source), None) => (
+            "commands.stopsound.success.source.any",
+            vec![source_name(source)],
+        ),
+        (None, Some(sound)) => (
+            "commands.stopsound.success.sourceless.sound",
+            vec![literal(sound)],
+        ),
         (None, None) => ("commands.stopsound.success.sourceless.any", Vec::new()),
     };
-    game.send_success(&context.source, || Text::translatable(key, arguments).into_tag(), true);
+    game.send_success(
+        &context.source,
+        || Text::translatable(key, arguments).into_tag(),
+        true,
+    );
     Ok(targets.len() as i32)
 }
 

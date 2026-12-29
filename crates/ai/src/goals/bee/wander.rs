@@ -50,7 +50,11 @@ impl<C: BeeView> Goal<C> for BeeGrowCropGoal {
     }
 
     fn tick(&mut self, mob: &mut C) {
-        if mob.random().next_int_bounded(adjusted_tick_delay(false, GROW_CHANCE)) != 0 {
+        if mob
+            .random()
+            .next_int_bounded(adjusted_tick_delay(false, GROW_CHANCE))
+            != 0
+        {
             return;
         }
         for depth in 1..=2 {
@@ -66,11 +70,19 @@ pub struct BeeWanderGoal;
 
 fn normalize([x, y, z]: [f64; 3]) -> [f64; 3] {
     let length = (x * x + y * y + z * z).sqrt();
-    if length < NORMALIZE_EPSILON { [0.0; 3] } else { [x / length, y / length, z / length] }
+    if length < NORMALIZE_EPSILON {
+        [0.0; 3]
+    } else {
+        [x / length, y / length, z / length]
+    }
 }
 
 fn wander_threshold<C: BeeView>(mob: &C) -> i32 {
-    let reduction = if mob.bee().hive_pos.is_none() && mob.bee().saved_flower_pos.is_none() { DEFAULT_REDUCTION } else { RESTRICTED_REDUCTION };
+    let reduction = if mob.bee().hive_pos.is_none() && mob.bee().saved_flower_pos.is_none() {
+        DEFAULT_REDUCTION
+    } else {
+        RESTRICTED_REDUCTION
+    };
     TOO_FAR_DISTANCE - reduction
 }
 
@@ -78,7 +90,11 @@ fn wander_direction<C: BeeView>(mob: &C) -> [f64; 3] {
     match mob.bee().hive_pos {
         Some(hive) if hive_valid(mob) && !closer_than(mob, hive, wander_threshold(mob)) => {
             let [x, y, z] = mob.body().position();
-            normalize([f64::from(hive[0]) + 0.5 - x, f64::from(hive[1]) + 0.5 - y, f64::from(hive[2]) + 0.5 - z])
+            normalize([
+                f64::from(hive[0]) + 0.5 - x,
+                f64::from(hive[1]) + 0.5 - y,
+                f64::from(hive[2]) + 0.5 - z,
+            ])
         }
         _ => {
             let [x_rot_o, y_head_rot_o] = mob.body().old_view_rotation();
@@ -89,8 +105,22 @@ fn wander_direction<C: BeeView>(mob: &C) -> [f64; 3] {
 
 fn find_pos<C: BeeView>(mob: &mut C) -> Option<[f64; 3]> {
     let [x, _, z] = wander_direction(mob);
-    hover_pos(mob, [WANDER_XZ, HOVER_Y], [x, z], WIDE_SPREAD, [HOVER_MAX, HOVER_MIN])
-        .or_else(|| air_and_water_pos(mob, [WANDER_XZ, AIR_Y], AIR_FLYING_HEIGHT, [x, z], WIDE_SPREAD))
+    hover_pos(
+        mob,
+        [WANDER_XZ, HOVER_Y],
+        [x, z],
+        WIDE_SPREAD,
+        [HOVER_MAX, HOVER_MIN],
+    )
+    .or_else(|| {
+        air_and_water_pos(
+            mob,
+            [WANDER_XZ, AIR_Y],
+            AIR_FLYING_HEIGHT,
+            [x, z],
+            WIDE_SPREAD,
+        )
+    })
 }
 
 impl<C: BeeView> Goal<C> for BeeWanderGoal {

@@ -62,19 +62,33 @@ impl<M: Clone + PartialEq> Suggestions<M> {
         if input.len() == 1 {
             return input.remove(0);
         }
-        let texts = hash_set_order(command, input.into_iter().flat_map(|suggestions| suggestions.list));
+        let texts = hash_set_order(
+            command,
+            input.into_iter().flat_map(|suggestions| suggestions.list),
+        );
         Suggestions::create(command, texts)
     }
 
     pub fn create(command: &str, suggestions: Vec<Suggestion<M>>) -> Suggestions<M> {
         let (Some(start), Some(end)) = (
-            suggestions.iter().map(|suggestion| suggestion.range.start).min(),
-            suggestions.iter().map(|suggestion| suggestion.range.end).max(),
+            suggestions
+                .iter()
+                .map(|suggestion| suggestion.range.start)
+                .min(),
+            suggestions
+                .iter()
+                .map(|suggestion| suggestion.range.end)
+                .max(),
         ) else {
             return Suggestions::empty();
         };
         let range = StringRange::between(start, end);
-        let mut list = hash_set_order(command, suggestions.iter().map(|suggestion| suggestion.expand(command, range)));
+        let mut list = hash_set_order(
+            command,
+            suggestions
+                .iter()
+                .map(|suggestion| suggestion.expand(command, range)),
+        );
         list.sort_by(compare_ignore_case_like_brigadier);
         Suggestions { range, list }
     }

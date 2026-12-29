@@ -16,9 +16,26 @@ const PARTIAL_CHANCE: f32 = 0.25;
 const WEAPON_ENCHANT_CHANCE: f32 = 0.25;
 const ARMOR_ENCHANT_CHANCE: f32 = 0.5;
 const SPAWN_PROVIDER: &str = "minecraft:mob_spawn_equipment";
-const POPULATION_ORDER: [EquipmentSlot; 4] = [EquipmentSlot::Head, EquipmentSlot::Chest, EquipmentSlot::Legs, EquipmentSlot::Feet];
-const ARMOR_SLOTS: [EquipmentSlot; 4] = [EquipmentSlot::Feet, EquipmentSlot::Legs, EquipmentSlot::Chest, EquipmentSlot::Head];
-const MATERIALS: [&str; 6] = ["leather", "copper", "golden", "chainmail", "iron", "diamond"];
+const POPULATION_ORDER: [EquipmentSlot; 4] = [
+    EquipmentSlot::Head,
+    EquipmentSlot::Chest,
+    EquipmentSlot::Legs,
+    EquipmentSlot::Feet,
+];
+const ARMOR_SLOTS: [EquipmentSlot; 4] = [
+    EquipmentSlot::Feet,
+    EquipmentSlot::Legs,
+    EquipmentSlot::Chest,
+    EquipmentSlot::Head,
+];
+const MATERIALS: [&str; 6] = [
+    "leather",
+    "copper",
+    "golden",
+    "chainmail",
+    "iron",
+    "diamond",
+];
 const HALLOWEEN_HEAD_CHANCE: f32 = 0.25;
 const JACK_O_LANTERN_CHANCE: f32 = 0.1;
 const JACK_O_LANTERN: &str = "minecraft:jack_o_lantern";
@@ -62,7 +79,11 @@ pub fn populate_default_armor(mob: &mut MobState, random: &mut impl RandomSource
             armor_type += 1;
         }
     }
-    let partial_chance = if hazard.hard() { HARD_PARTIAL_CHANCE } else { PARTIAL_CHANCE };
+    let partial_chance = if hazard.hard() {
+        HARD_PARTIAL_CHANCE
+    } else {
+        PARTIAL_CHANCE
+    };
     for (index, slot) in POPULATION_ORDER.into_iter().enumerate() {
         if index > 0 && random.next_float() < partial_chance {
             break;
@@ -77,20 +98,37 @@ pub fn populate_default_armor(mob: &mut MobState, random: &mut impl RandomSource
 }
 
 pub fn wear_halloween_head(mob: &mut MobState, random: &mut impl RandomSource) {
-    if mob.equipment.get(EquipmentSlot::Head).is_none() && is_halloween() && random.next_float() < HALLOWEEN_HEAD_CHANCE {
-        let head = if random.next_float() < JACK_O_LANTERN_CHANCE { JACK_O_LANTERN } else { CARVED_PUMPKIN };
+    if mob.equipment.get(EquipmentSlot::Head).is_none()
+        && is_halloween()
+        && random.next_float() < HALLOWEEN_HEAD_CHANCE
+    {
+        let head = if random.next_float() < JACK_O_LANTERN_CHANCE {
+            JACK_O_LANTERN
+        } else {
+            CARVED_PUMPKIN
+        };
         mob.equipment.set(EquipmentSlot::Head, default_stack(head));
         mob.equipment.set_drop_chance(EquipmentSlot::Head, 0.0);
     }
 }
 
-pub fn enchant_spawned_equipment(mob: &mut MobState, random: &mut impl RandomSource, hazard: &Hazard) {
+pub fn enchant_spawned_equipment(
+    mob: &mut MobState,
+    random: &mut impl RandomSource,
+    hazard: &Hazard,
+) {
     enchant_spawned_weapon(mob, random, hazard);
     enchant_spawned_armor(mob, random, hazard);
 }
 
 pub fn enchant_spawned_weapon(mob: &mut MobState, random: &mut impl RandomSource, hazard: &Hazard) {
-    enchant_slot(mob, EquipmentSlot::MainHand, random, WEAPON_ENCHANT_CHANCE, hazard);
+    enchant_slot(
+        mob,
+        EquipmentSlot::MainHand,
+        random,
+        WEAPON_ENCHANT_CHANCE,
+        hazard,
+    );
 }
 
 pub fn enchant_spawned_armor(mob: &mut MobState, random: &mut impl RandomSource, hazard: &Hazard) {
@@ -99,7 +137,13 @@ pub fn enchant_spawned_armor(mob: &mut MobState, random: &mut impl RandomSource,
     }
 }
 
-fn enchant_slot(mob: &mut MobState, slot: EquipmentSlot, random: &mut impl RandomSource, chance: f32, hazard: &Hazard) {
+fn enchant_slot(
+    mob: &mut MobState,
+    slot: EquipmentSlot,
+    random: &mut impl RandomSource,
+    chance: f32,
+    hazard: &Hazard,
+) {
     let Some(mut stack) = mob.equipment.get(slot).cloned() else {
         return;
     };
@@ -110,6 +154,10 @@ fn enchant_slot(mob: &mut MobState, slot: EquipmentSlot, random: &mut impl Rando
     mob.equipment.set(slot, Some(stack));
 }
 
-pub fn enchant_from_provider(stack: &mut ItemStack, random: &mut impl RandomSource, hazard: &Hazard) {
+pub fn enchant_from_provider(
+    stack: &mut ItemStack,
+    random: &mut impl RandomSource,
+    hazard: &Hazard,
+) {
     provided::enchant_from_provider(stack, SPAWN_PROVIDER, random, hazard.special());
 }

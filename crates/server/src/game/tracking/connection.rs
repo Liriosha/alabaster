@@ -29,7 +29,12 @@ pub enum Connection {
 }
 
 impl Connection {
-    pub fn make(source: &WaypointSource, receiver: &WaypointReceiver, tuning: &Tracking, emblem: &dyn Fn() -> Option<Emblem>) -> Option<Connection> {
+    pub fn make(
+        source: &WaypointSource,
+        receiver: &WaypointReceiver,
+        tuning: &Tracking,
+        emblem: &dyn Fn() -> Option<Emblem>,
+    ) -> Option<Connection> {
         if source.first_tick || ignores(source, receiver) {
             return None;
         }
@@ -68,7 +73,12 @@ impl Connection {
         self.packet(UPDATE, source, tuning)
     }
 
-    fn packet(&self, operation: i32, source: &WaypointSource, tuning: &Tracking) -> Arc<SharedPacket> {
+    fn packet(
+        &self,
+        operation: i32,
+        source: &WaypointSource,
+        tuning: &Tracking,
+    ) -> Arc<SharedPacket> {
         let (icon, shape) = match self {
             Connection::Block { icon, last } => (icon, WaypointShape::Block(*last)),
             Connection::Chunk { icon, last: (x, z) } => (icon, WaypointShape::Chunk(*x, *z)),
@@ -81,15 +91,26 @@ impl Connection {
         packet(UNTRACK, source.uuid, None, &WaypointShape::Empty, tuning)
     }
 
-    pub fn settles(link: Option<&Connection>, source: &WaypointSource, receiver: &WaypointReceiver) -> bool {
+    pub fn settles(
+        link: Option<&Connection>,
+        source: &WaypointSource,
+        receiver: &WaypointReceiver,
+    ) -> bool {
         match link {
             Some(Connection::Azimuth { .. }) => false,
-            Some(Connection::Block { .. } | Connection::Chunk { .. }) => steadily_ignores(source, receiver) == Some(false),
+            Some(Connection::Block { .. } | Connection::Chunk { .. }) => {
+                steadily_ignores(source, receiver) == Some(false)
+            }
             None => source.first_tick || steadily_ignores(source, receiver) == Some(true),
         }
     }
 
-    pub fn refresh(&mut self, source: &WaypointSource, receiver: &WaypointReceiver, tuning: &Tracking) -> Result<bool, ()> {
+    pub fn refresh(
+        &mut self,
+        source: &WaypointSource,
+        receiver: &WaypointReceiver,
+        tuning: &Tracking,
+    ) -> Result<bool, ()> {
         match self {
             Connection::Block { last, .. } => {
                 let current = block_of(source.position);
@@ -106,7 +127,10 @@ impl Connection {
             Connection::Chunk { last, .. } => {
                 let current = chunk_of(source.position);
                 let dist = chessboard(*last, current);
-                if dist > tuning.connection_reach || ignores(source, receiver) || chunk_visible(*last, receiver) {
+                if dist > tuning.connection_reach
+                    || ignores(source, receiver)
+                    || chunk_visible(*last, receiver)
+                {
                     return Err(());
                 }
                 if dist <= 0 {
@@ -116,7 +140,10 @@ impl Connection {
                 Ok(true)
             }
             Connection::Azimuth { last_angle, .. } => {
-                if ignores(source, receiver) || chunk_visible(chunk_of(source.position), receiver) || !really_far(source, receiver, tuning) {
+                if ignores(source, receiver)
+                    || chunk_visible(chunk_of(source.position), receiver)
+                    || !really_far(source, receiver, tuning)
+                {
                     return Err(());
                 }
                 let current = angle(source, receiver);
@@ -130,12 +157,23 @@ impl Connection {
     }
 }
 
-fn packet(operation: i32, uuid: u128, icon: Option<&Icon>, shape: &WaypointShape, tuning: &Tracking) -> Arc<SharedPacket> {
+fn packet(
+    operation: i32,
+    uuid: u128,
+    icon: Option<&Icon>,
+    shape: &WaypointShape,
+    tuning: &Tracking,
+) -> Arc<SharedPacket> {
     let icon = WaypointIcon {
-        style: icon.and_then(|icon| icon.style.as_deref()).unwrap_or(&tuning.waypoint_style),
+        style: icon
+            .and_then(|icon| icon.style.as_deref())
+            .unwrap_or(&tuning.waypoint_style),
         color: icon.and_then(|icon| icon.color),
     };
-    SharedPacket::new(play::waypoint(operation, uuid, &icon, shape).expect("the waypoint style was checked at startup"))
+    SharedPacket::new(
+        play::waypoint(operation, uuid, &icon, shape)
+            .expect("the waypoint style was checked at startup"),
+    )
 }
 
 fn ignores(source: &WaypointSource, receiver: &WaypointReceiver) -> bool {
@@ -160,7 +198,10 @@ fn steadily_ignores(source: &WaypointSource, receiver: &WaypointReceiver) -> Opt
     if range <= 0.0 {
         return Some(true);
     }
-    let (distance, slack) = (f64::from(distance(source, receiver)), DRIFT_WITHIN_BLOCKS + range * DISTANCE_ROUNDING);
+    let (distance, slack) = (
+        f64::from(distance(source, receiver)),
+        DRIFT_WITHIN_BLOCKS + range * DISTANCE_ROUNDING,
+    );
     if !source.carried.is_empty() || (distance - range).abs() <= slack {
         return None;
     }
@@ -168,11 +209,14 @@ fn steadily_ignores(source: &WaypointSource, receiver: &WaypointReceiver) -> Opt
 }
 
 fn really_far(source: &WaypointSource, receiver: &WaypointReceiver, tuning: &Tracking) -> bool {
-    !clearly_within(source, receiver, f64::from(tuning.really_far)) && distance(source, receiver) > tuning.really_far
+    !clearly_within(source, receiver, f64::from(tuning.really_far))
+        && distance(source, receiver) > tuning.really_far
 }
 
 fn chunk_visible(chunk: (i32, i32), receiver: &WaypointReceiver) -> bool {
-    receiver.view.is_some_and(|view| view.in_view_distance(chunk))
+    receiver
+        .view
+        .is_some_and(|view| view.in_view_distance(chunk))
 }
 
 fn distance(source: &WaypointSource, receiver: &WaypointReceiver) -> f32 {

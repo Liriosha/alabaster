@@ -27,7 +27,8 @@ fn write_pack(dir: &Path) {
         ("pack.mcmeta", PACK_META),
     ] {
         let file = pack.join(path);
-        fs::create_dir_all(file.parent().expect("the file sits in a folder")).expect("the scratch dir is writable");
+        fs::create_dir_all(file.parent().expect("the file sits in a folder"))
+            .expect("the scratch dir is writable");
         fs::write(file, content).expect("the scratch dir is writable");
     }
 }
@@ -35,16 +36,40 @@ fn write_pack(dir: &Path) {
 #[test]
 fn canyons_share_the_spare_gaussian() {
     let _slot = Slot::take();
-    let dirs = [scratch_dir("creation-normal-canyons-vanilla"), scratch_dir("creation-normal-canyons-ours")];
+    let dirs = [
+        scratch_dir("creation-normal-canyons-vanilla"),
+        scratch_dir("creation-normal-canyons-ours"),
+    ];
     for dir in &dirs {
         launch::prepare(dir, &format!("{BASE_PROPERTIES}{PROPERTIES}"));
         write_pack(dir);
     }
     thread::scope(|scope| {
-        scope.spawn(|| launch::start_and_type(launch::vanilla(&dirs[0], &["nogui"]), &dirs[0], "vanilla", true, SCENE));
-        scope.spawn(|| launch::start_and_type(launch::ours(&dirs[1], &["nogui"]), &dirs[1], "our server", true, SCENE));
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::vanilla(&dirs[0], &["nogui"]),
+                &dirs[0],
+                "vanilla",
+                true,
+                SCENE,
+            )
+        });
+        scope.spawn(|| {
+            launch::start_and_type(
+                launch::ours(&dirs[1], &["nogui"]),
+                &dirs[1],
+                "our server",
+                true,
+                SCENE,
+            )
+        });
     });
     let mut failures = startup::compare_after_ready(&dirs[0], &dirs[1], &THREADS);
     failures.extend(compare_full_chunks(&dirs[0], &dirs[1], LOADED_CHUNKS));
-    assert!(failures.is_empty(), "normal canyons: {} differences\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "normal canyons: {} differences\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }

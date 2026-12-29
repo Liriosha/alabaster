@@ -4,11 +4,11 @@ use std::thread;
 
 use calcite_data::packets::play::clientbound;
 
+use super::{Transcript, converse};
 use crate::login::WHITELISTED;
 use crate::returning::RETURNING;
 use crate::tape::on_vanilla;
 use crate::window::harness_failures;
-use super::{Transcript, converse};
 
 const SHOW_VARIABLE: &str = "PARITY_SHOW";
 const FULL: &str = "full";
@@ -23,7 +23,8 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 
 fn compare_player(vanilla: SocketAddr, ours: SocketAddr, name: &str) -> Vec<String> {
     let (vanilla, ours) = thread::scope(|scope| {
-        let vanilla = scope.spawn(|| on_vanilla(vanilla, &format!("join {name}"), || converse(vanilla, name)));
+        let vanilla = scope
+            .spawn(|| on_vanilla(vanilla, &format!("join {name}"), || converse(vanilla, name)));
         let ours = converse(ours, name);
         (vanilla.join().expect("vanilla conversation"), ours)
     });
@@ -32,7 +33,11 @@ fn compare_player(vanilla: SocketAddr, ours: SocketAddr, name: &str) -> Vec<Stri
 
 pub fn compare_transcripts(name: &str, vanilla: &Transcript, ours: &Transcript) -> Vec<String> {
     if let Some(show) = env::var_os(SHOW_VARIABLE) {
-        let width = if show == FULL { usize::MAX } else { SHOWN_WIDTH };
+        let width = if show == FULL {
+            usize::MAX
+        } else {
+            SHOWN_WIDTH
+        };
         println!("{name}:");
         for packet in &vanilla.packets {
             println!("  {}", packet.chars().take(width).collect::<String>());
@@ -65,7 +70,11 @@ pub fn compare_transcripts(name: &str, vanilla: &Transcript, ours: &Transcript) 
             let shown = |entry: Option<&String>| {
                 entry.map_or("(nothing)".to_owned(), |entry| {
                     let window: String = entry.chars().skip(from).take(240).collect();
-                    if from > 0 { format!("...{window}") } else { window }
+                    if from > 0 {
+                        format!("...{window}")
+                    } else {
+                        window
+                    }
                 })
             };
             let following: String = vanilla
@@ -73,12 +82,23 @@ pub fn compare_transcripts(name: &str, vanilla: &Transcript, ours: &Transcript) 
                 .iter()
                 .skip(index + 1)
                 .take(FOLLOWING_PACKETS)
-                .map(|packet| format!("\n    then {}", packet.chars().take(240).collect::<String>()))
+                .map(|packet| {
+                    format!(
+                        "\n    then {}",
+                        packet.chars().take(240).collect::<String>()
+                    )
+                })
                 .collect();
             if let Ok(dir) = std::env::var("PARITY_DUMP") {
                 let _ = std::fs::create_dir_all(&dir);
-                let _ = std::fs::write(format!("{dir}/{}.{index}.vanilla", name.replace(' ', "_")), vanilla.packets.join("\n"));
-                let _ = std::fs::write(format!("{dir}/{}.{index}.ours", name.replace(' ', "_")), ours.packets.join("\n"));
+                let _ = std::fs::write(
+                    format!("{dir}/{}.{index}.vanilla", name.replace(' ', "_")),
+                    vanilla.packets.join("\n"),
+                );
+                let _ = std::fs::write(
+                    format!("{dir}/{}.{index}.ours", name.replace(' ', "_")),
+                    ours.packets.join("\n"),
+                );
             }
             failures.push(format!(
                 "{name}: packet {index} differs{}\n  vanilla {}{following}\n  ours    {}",
@@ -115,17 +135,32 @@ pub fn compare_transcripts(name: &str, vanilla: &Transcript, ours: &Transcript) 
                     differing_layers(&left.light, &right.light)
                 ));
             }
-            if let (Some(left), Some(right)) = (vanilla.chunks.get(position), ours.chunks.get(position))
+            if let (Some(left), Some(right)) =
+                (vanilla.chunks.get(position), ours.chunks.get(position))
                 && part == "block entities"
             {
-                failures.push(format!("  vanilla {}
-  ours    {}", left.block_entities, right.block_entities));
+                failures.push(format!(
+                    "  vanilla {}
+  ours    {}",
+                    left.block_entities, right.block_entities
+                ));
             }
-            if let (Some(left), Some(right)) = (vanilla.chunks.get(position), ours.chunks.get(position))
+            if let (Some(left), Some(right)) =
+                (vanilla.chunks.get(position), ours.chunks.get(position))
                 && part == "sections"
             {
-                let from = left.sections.chars().zip(right.sections.chars()).take_while(|(a, b)| a == b).count();
-                let window = |text: &str| text.chars().skip(from.saturating_sub(16)).take(64).collect::<String>();
+                let from = left
+                    .sections
+                    .chars()
+                    .zip(right.sections.chars())
+                    .take_while(|(a, b)| a == b)
+                    .count();
+                let window = |text: &str| {
+                    text.chars()
+                        .skip(from.saturating_sub(16))
+                        .take(64)
+                        .collect::<String>()
+                };
                 failures.push(format!(
                     "  from hex {from}\n  vanilla {}\n  ours    {}",
                     window(&left.sections),
@@ -139,10 +174,17 @@ pub fn compare_transcripts(name: &str, vanilla: &Transcript, ours: &Transcript) 
 }
 
 fn whereabouts(packets: &[String], index: usize, packet: Option<&String>) -> String {
-    let Some(step) = packets.iter().take(index).rev().find_map(|line| line.strip_prefix("step ")) else {
+    let Some(step) = packets
+        .iter()
+        .take(index)
+        .rev()
+        .find_map(|line| line.strip_prefix("step "))
+    else {
         return String::new();
     };
-    let kind = packet.and_then(|packet| play_packet_name(packet)).unwrap_or("packet");
+    let kind = packet
+        .and_then(|packet| play_packet_name(packet))
+        .unwrap_or("packet");
     format!(" ({kind} in step \"{step}\")")
 }
 
@@ -165,7 +207,14 @@ fn play_packet_name(packet: &str) -> Option<&str> {
 fn differing_layers(vanilla: &str, ours: &str) -> String {
     let layers = |text: &str| -> Vec<String> {
         let kinds = text.split('|').zip(["sky", "block"]);
-        kinds.flat_map(|(kind, name)| kind.split(' ').filter(|part| !part.is_empty()).map(move |part| format!("{name} {part}")).collect::<Vec<_>>()).collect()
+        kinds
+            .flat_map(|(kind, name)| {
+                kind.split(' ')
+                    .filter(|part| !part.is_empty())
+                    .map(move |part| format!("{name} {part}"))
+                    .collect::<Vec<_>>()
+            })
+            .collect()
     };
     let (vanilla, ours) = (layers(vanilla), layers(ours));
     let label = |layer: &String| layer.split(':').next().unwrap_or_default().to_owned();
@@ -174,10 +223,28 @@ fn differing_layers(vanilla: &str, ours: &str) -> String {
         match ours.iter().find(|other| label(other) == label(layer)) {
             Some(other) if other == layer => {}
             Some(other) => {
-                let at = layer.bytes().zip(other.bytes()).position(|(left, right)| left != right).unwrap_or(0);
-                let unlike = layer.bytes().zip(other.bytes()).filter(|(left, right)| left != right).count();
-                let near = |text: &String| text.chars().skip(at.saturating_sub(8)).take(24).collect::<String>();
-                differing.push(format!("{}: {unlike} nibbles from {at}, vanilla ..{}.. ours ..{}..", label(layer), near(layer), near(other)));
+                let at = layer
+                    .bytes()
+                    .zip(other.bytes())
+                    .position(|(left, right)| left != right)
+                    .unwrap_or(0);
+                let unlike = layer
+                    .bytes()
+                    .zip(other.bytes())
+                    .filter(|(left, right)| left != right)
+                    .count();
+                let near = |text: &String| {
+                    text.chars()
+                        .skip(at.saturating_sub(8))
+                        .take(24)
+                        .collect::<String>()
+                };
+                differing.push(format!(
+                    "{}: {unlike} nibbles from {at}, vanilla ..{}.. ours ..{}..",
+                    label(layer),
+                    near(layer),
+                    near(other)
+                ));
             }
             None => differing.push(format!("{}: only vanilla", label(layer))),
         }

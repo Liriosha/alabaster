@@ -15,8 +15,12 @@ impl Program {
         let mut root = id;
         loop {
             match &self.nodes[root as usize] {
-                Node::Add(left, right) if self.is_zero_external(ctx, *right, volume) => root = *left,
-                Node::Add(left, right) if self.is_zero_external(ctx, *left, volume) => root = *right,
+                Node::Add(left, right) if self.is_zero_external(ctx, *right, volume) => {
+                    root = *left
+                }
+                Node::Add(left, right) if self.is_zero_external(ctx, *left, volume) => {
+                    root = *right
+                }
                 _ => break,
             }
         }
@@ -25,7 +29,13 @@ impl Program {
                 return true;
             }
             let mut seconds = ctx.take(volume.len());
-            if self.sample_branch(ctx, *right, &mut seconds, (volume, None), (&*out, |v| v > 0.0)) {
+            if self.sample_branch(
+                ctx,
+                *right,
+                &mut seconds,
+                (volume, None),
+                (&*out, |v| v > 0.0),
+            ) {
                 for (value, &second) in out.iter_mut().zip(&seconds) {
                     let v = *value;
                     if v > 0.0 && second < v {
@@ -65,7 +75,13 @@ impl Program {
                     return false;
                 }
                 let mut seconds = ctx.take(volume.len());
-                if self.sample_branch(ctx, *right, &mut seconds, (volume, None), (&*out, |v| !(v <= right_min))) {
+                if self.sample_branch(
+                    ctx,
+                    *right,
+                    &mut seconds,
+                    (volume, None),
+                    (&*out, |v| !(v <= right_min)),
+                ) {
                     for (value, &second) in out.iter_mut().zip(&seconds) {
                         let v = *value;
                         if !(v <= right_min) && second < v {
@@ -122,7 +138,13 @@ impl Program {
                     return false;
                 }
                 let mut seconds = ctx.take(volume.len());
-                if self.sample_branch(ctx, *second, &mut seconds, (volume, None), (&*out, |alpha| alpha != 0.0)) {
+                if self.sample_branch(
+                    ctx,
+                    *second,
+                    &mut seconds,
+                    (volume, None),
+                    (&*out, |alpha| alpha != 0.0),
+                ) {
                     lerp_const_first_slice(out, first, &seconds);
                 } else {
                     out.fill(first);
@@ -151,9 +173,19 @@ impl Program {
                 }
                 self.sample_branch(ctx, *in_range, out, (volume, None), (&inputs, inside));
                 let mut outside = ctx.take(volume.len());
-                if self.sample_branch(ctx, *out_of_range, &mut outside, (volume, None), (&inputs, |v| !inside(v))) {
+                if self.sample_branch(
+                    ctx,
+                    *out_of_range,
+                    &mut outside,
+                    (volume, None),
+                    (&inputs, |v| !inside(v)),
+                ) {
                     for ((value, &input), &outside) in out.iter_mut().zip(&inputs).zip(&outside) {
-                        *value = if input >= min && input < max { *value } else { outside };
+                        *value = if input >= min && input < max {
+                            *value
+                        } else {
+                            outside
+                        };
                     }
                 }
                 ctx.give(outside);

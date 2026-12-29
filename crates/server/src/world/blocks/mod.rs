@@ -11,19 +11,22 @@ use calcite_random::RandomSource;
 use calcite_world::Chunk;
 
 use calcite_loot::EntityParams;
-use calcite_worldgen::feature::LevelReader;
 use calcite_physics::{CollisionContext, entity_can_stand_on_face};
+use calcite_worldgen::feature::LevelReader;
 
+use super::chunk_map::{FullStatus, RULES};
 use super::drops::LootBreaker;
 use super::game_events::{BLOCK_DESTROY, Context, Source};
 use super::interaction::{Effect, block_center};
-use super::chunk_map::{FullStatus, RULES};
 use super::{Level, Slot};
 use changes::Changes;
 use updater::Updater;
 
 pub use changes::{ChunkChanges, section_block};
-pub use chests::{ChestHalves, blocked_by_block, cat_seat, chest_blocked, chest_halves, chest_is_first, chest_partner};
+pub use chests::{
+    ChestHalves, blocked_by_block, cat_seat, chest_blocked, chest_halves, chest_is_first,
+    chest_partner,
+};
 
 pub type Pos = [i32; 3];
 
@@ -45,9 +48,15 @@ pub const UPDATE_LIMIT: i32 = 512;
 const WORLD_BOUND: i32 = 30_000_000;
 const SOUND_EVENTS: &str = "minecraft:sound_event";
 const ITEMS: &str = "minecraft:item";
-const HORIZONTAL: [Direction; 4] = [Direction::North, Direction::East, Direction::South, Direction::West];
+const HORIZONTAL: [Direction; 4] = [
+    Direction::North,
+    Direction::East,
+    Direction::South,
+    Direction::West,
+];
 
-static VOID_AIR: LazyLock<BlockState> = LazyLock::new(|| named("minecraft:void_air").default_state());
+static VOID_AIR: LazyLock<BlockState> =
+    LazyLock::new(|| named("minecraft:void_air").default_state());
 static COMPARATOR: LazyLock<Block> = LazyLock::new(|| named("minecraft:comparator"));
 
 pub(crate) fn named(name: &str) -> Block {
@@ -60,7 +69,6 @@ pub(crate) fn sound_event(name: &str) -> u32 {
         .and_then(|id| u32::try_from(id).ok())
         .unwrap_or_else(|| panic!("{name} is a vanilla sound"))
 }
-
 
 pub(crate) fn item_named(name: &str) -> u32 {
     registry(ITEMS)
@@ -160,8 +168,15 @@ impl Level {
         self.has_chunk(x >> 4, z >> 4)
     }
 
-    pub fn loaded_and_entity_can_stand_on_face(&self, pos: Pos, context: &CollisionContext, face: Direction) -> bool {
-        self.is_inside_build_height(pos[1]) && self.has_chunk_at(pos) && entity_can_stand_on_face(self.block(pos), self, pos, context, face)
+    pub fn loaded_and_entity_can_stand_on_face(
+        &self,
+        pos: Pos,
+        context: &CollisionContext,
+        face: Direction,
+    ) -> bool {
+        self.is_inside_build_height(pos[1])
+            && self.has_chunk_at(pos)
+            && entity_can_stand_on_face(self.block(pos), self, pos, context, face)
     }
 
     pub fn has_columns_at(&self, [x0, z0]: [i32; 2], [x1, z1]: [i32; 2]) -> bool {
@@ -192,17 +207,33 @@ impl Level {
 
     pub fn conducts_redstone(&self, pos: Pos) -> bool {
         let [x, y, z] = pos;
-        let known = self.is_in_valid_bounds(pos).then(|| self.chunks.get(&(x >> 4, z >> 4))).flatten().and_then(|Slot { chunk, .. }| {
-            let section = chunk.sections.get(chunk.section_index(y)?)?;
-            section.conducts_redstone(((y & 15) << 8 | (z & 15) << 4 | (x & 15)) as usize)
-        });
-        known.unwrap_or_else(|| self.chunk_reads.muted(|| self.redstone_conductor(self.block(pos), pos)))
+        let known = self
+            .is_in_valid_bounds(pos)
+            .then(|| self.chunks.get(&(x >> 4, z >> 4)))
+            .flatten()
+            .and_then(|Slot { chunk, .. }| {
+                let section = chunk.sections.get(chunk.section_index(y)?)?;
+                section.conducts_redstone(((y & 15) << 8 | (z & 15) << 4 | (x & 15)) as usize)
+            });
+        known.unwrap_or_else(|| {
+            self.chunk_reads
+                .muted(|| self.redstone_conductor(self.block(pos), pos))
+        })
     }
 
-    pub(in crate::world) fn chunk_blocks(&self, key: (i32, i32)) -> Option<impl Fn(Pos) -> BlockState + '_> {
+    pub(in crate::world) fn chunk_blocks(
+        &self,
+        key: (i32, i32),
+    ) -> Option<impl Fn(Pos) -> BlockState + '_> {
         let Slot { chunk, .. } = self.chunks.get(&key)?;
         let (min_y, max_y, outside) = (self.min_y(), self.max_y(), *VOID_AIR);
-        Some(move |[x, y, z]: Pos| if y < min_y || y > max_y { outside } else { chunk.block((x & 15) as usize, y, (z & 15) as usize) })
+        Some(move |[x, y, z]: Pos| {
+            if y < min_y || y > max_y {
+                outside
+            } else {
+                chunk.block((x & 15) as usize, y, (z & 15) as usize)
+            }
+        })
     }
 
     fn loaded_block(&self, [x, y, z]: Pos) -> Option<BlockState> {
@@ -227,7 +258,12 @@ impl Level {
     }
 
     pub fn block_updated(&mut self, pos: Pos) {
-        if self.chunk_map.recent_statuses((pos[0] >> 4, pos[2] >> 4)).promoted < FullStatus::BlockTicking {
+        if self
+            .chunk_map
+            .recent_statuses((pos[0] >> 4, pos[2] >> 4))
+            .promoted
+            < FullStatus::BlockTicking
+        {
             return;
         }
         let (min_y, sections) = (self.min_y(), self.dimension_type.section_count());
@@ -254,7 +290,8 @@ impl Level {
 
     #[inline]
     pub fn touch_chunk(&self, chunk: (i32, i32)) {
-        self.chunk_reads.touch(chunk, || self.chunk_map.level(chunk) > RULES.levels.full);
+        self.chunk_reads
+            .touch(chunk, || self.chunk_map.level(chunk) > RULES.levels.full);
     }
 
     #[inline]
@@ -262,7 +299,13 @@ impl Level {
         self.chunk_reads.touch(chunk, || false);
     }
 
-    pub fn set_block_limited(&mut self, pos: Pos, state: BlockState, flags: u32, limit: i32) -> bool {
+    pub fn set_block_limited(
+        &mut self,
+        pos: Pos,
+        state: BlockState,
+        flags: u32,
+        limit: i32,
+    ) -> bool {
         if !self.is_in_valid_bounds(pos) {
             return false;
         }
@@ -276,7 +319,9 @@ impl Level {
             return false;
         };
         let moved = flags & UPDATE_MOVE_BY_PISTON != 0;
-        if (old.block() != state.block() || crate::world::rails::is_rail_block(state)) && (flags & UPDATE_NEIGHBORS != 0 || moved) {
+        if (old.block() != state.block() || crate::world::rails::is_rail_block(state))
+            && (flags & UPDATE_NEIGHBORS != 0 || moved)
+        {
             self.affect_neighbors_after_removal(old, pos, moved);
         }
         if self.block(pos).block() != state.block() {
@@ -308,7 +353,12 @@ impl Level {
         true
     }
 
-    fn set_chunk_block(&mut self, [x, y, z]: Pos, state: BlockState, side_effects: bool) -> Option<BlockState> {
+    fn set_chunk_block(
+        &mut self,
+        [x, y, z]: Pos,
+        state: BlockState,
+        side_effects: bool,
+    ) -> Option<BlockState> {
         let Slot { chunk, packet, .. } = self.chunks.block_mut([x, y, z])?;
         let chunk = Arc::make_mut(chunk);
         let changed = chunk.set_block((x & 15) as usize, y, (z & 15) as usize, state)?;
@@ -330,7 +380,9 @@ impl Level {
     fn forget_neighbour_packets(&mut self, x: i32, z: i32) {
         for dx in -1..=1 {
             for dz in -1..=1 {
-                if let Some(crate::world::chunk_slots::Kept { packet, .. }) = self.chunks.kept_mut(&(x + dx, z + dz)) {
+                if let Some(crate::world::chunk_slots::Kept { packet, .. }) =
+                    self.chunks.kept_mut(&(x + dx, z + dz))
+                {
                     *packet = None;
                 }
             }
@@ -341,11 +393,22 @@ impl Level {
         self.destroy(pos, drop.then_some(None), limit, None)
     }
 
-    pub fn destroy_block_by(&mut self, pos: Pos, breaker: Source, facts: Option<&EntityParams>) -> bool {
+    pub fn destroy_block_by(
+        &mut self,
+        pos: Pos,
+        breaker: Source,
+        facts: Option<&EntityParams>,
+    ) -> bool {
         self.destroy(pos, Some(Some(breaker)), UPDATE_LIMIT, facts)
     }
 
-    fn destroy(&mut self, pos: Pos, drop_by: Option<Option<Source>>, limit: i32, facts: Option<&EntityParams>) -> bool {
+    fn destroy(
+        &mut self,
+        pos: Pos,
+        drop_by: Option<Option<Source>>,
+        limit: i32,
+        facts: Option<&EntityParams>,
+    ) -> bool {
         let state = self.block(pos);
         if state.is_air() {
             return false;
@@ -385,7 +448,11 @@ impl Level {
         }
     }
 
-    pub fn update_from_neighbour_shapes_ticking(&mut self, state: BlockState, pos: Pos) -> BlockState {
+    pub fn update_from_neighbour_shapes_ticking(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+    ) -> BlockState {
         let mut state = state;
         for direction in calcite_worldgen::feature::shape::UPDATE_SHAPE_ORDER {
             let neighbour = self.block(direction.relative(pos));
@@ -394,11 +461,24 @@ impl Level {
         state
     }
 
-    pub(in crate::world) fn update_shape_ticking(&mut self, state: BlockState, pos: Pos, direction: Direction, neighbour: BlockState) -> BlockState {
+    pub(in crate::world) fn update_shape_ticking(
+        &mut self,
+        state: BlockState,
+        pos: Pos,
+        direction: Direction,
+        neighbour: BlockState,
+    ) -> BlockState {
         calcite_worldgen::feature::shape::update_shape(self, state, pos, direction, neighbour)
     }
 
-    pub(in crate::world) fn update_or_destroy(&mut self, old: BlockState, new: BlockState, pos: Pos, flags: u32, limit: i32) {
+    pub(in crate::world) fn update_or_destroy(
+        &mut self,
+        old: BlockState,
+        new: BlockState,
+        pos: Pos,
+        flags: u32,
+        limit: i32,
+    ) {
         if new == old {
             return;
         }
@@ -414,7 +494,12 @@ impl Level {
         self.update_output_signal_neighbours(pos, block, quiet);
     }
 
-    pub(in crate::world) fn update_output_signal_neighbours(&mut self, pos: Pos, block: Block, quiet: bool) {
+    pub(in crate::world) fn update_output_signal_neighbours(
+        &mut self,
+        pos: Pos,
+        block: Block,
+        quiet: bool,
+    ) {
         let own = (pos[0] >> 4, pos[2] >> 4);
         for direction in HORIZONTAL {
             let beside = direction.relative(pos);
@@ -459,11 +544,24 @@ impl Level {
         });
     }
 
-    pub fn play_sound(&mut self, event: impl Into<calcite_data::SoundEvent>, pos: Pos, volume: f32, pitch: f32) {
+    pub fn play_sound(
+        &mut self,
+        event: impl Into<calcite_data::SoundEvent>,
+        pos: Pos,
+        volume: f32,
+        pitch: f32,
+    ) {
         self.play_sound_at(event, block_center(pos), volume, pitch, false);
     }
 
-    pub fn play_sound_at(&mut self, event: impl Into<calcite_data::SoundEvent>, position: [f64; 3], volume: f32, pitch: f32, from_actor: bool) {
+    pub fn play_sound_at(
+        &mut self,
+        event: impl Into<calcite_data::SoundEvent>,
+        position: [f64; 3],
+        volume: f32,
+        pitch: f32,
+        from_actor: bool,
+    ) {
         let seed = self.sound_seeds.borrow_mut().next_long();
         self.blocks.effects.push(Effect::Sound {
             event: event.into(),
@@ -477,5 +575,8 @@ impl Level {
 }
 
 pub(in crate::world) fn no_comparators_at(chunk: &Chunk, y: i32) -> bool {
-    usize::try_from((y - chunk.min_y) >> 4).ok().and_then(|index| chunk.sections.get(index)).is_some_and(|section| !section.has_comparators())
+    usize::try_from((y - chunk.min_y) >> 4)
+        .ok()
+        .and_then(|index| chunk.sections.get(index))
+        .is_some_and(|section| !section.has_comparators())
 }

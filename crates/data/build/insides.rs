@@ -7,7 +7,10 @@ use serde_json::Value;
 use crate::extractor::Extraction;
 use crate::read_json;
 
-pub const EXTRACTION: Extraction = Extraction { source: "build/BlockInsides.java", outputs: &["block_insides.json"] };
+pub const EXTRACTION: Extraction = Extraction {
+    source: "build/BlockInsides.java",
+    outputs: &["block_insides.json"],
+};
 const INSIDE_RULES: &[(&str, &str)] = &[
     ("BlockBehaviour", "None"),
     ("BaseFireBlock", "Fire"),
@@ -60,17 +63,33 @@ pub fn generate(out: &mut String) {
     let extracted = Path::new(&out_dir).join(EXTRACTION.outputs[0]);
     let insides = read_json(&extracted);
     let blocks: Vec<String> = list(&insides["blocks"]).iter().map(block).collect();
-    writeln!(out, "pub static BLOCK_INSIDES: [BlockInside; {}] = [{}];", blocks.len(), blocks.join(",")).unwrap();
+    writeln!(
+        out,
+        "pub static BLOCK_INSIDES: [BlockInside; {}] = [{}];",
+        blocks.len(),
+        blocks.join(",")
+    )
+    .unwrap();
     let shapes: Vec<String> = list(&insides["shapes"]).iter().map(shape).collect();
-    writeln!(out, "pub static INSIDE_BOXES: [(u16, &[[f64; 6]]); {}] = [{}];", shapes.len(), shapes.join(",")).unwrap();
+    writeln!(
+        out,
+        "pub static INSIDE_BOXES: [(u16, &[[f64; 6]]); {}] = [{}];",
+        shapes.len(),
+        shapes.join(",")
+    )
+    .unwrap();
 }
 
 fn block(value: &Value) -> String {
     let [inside, step, shape, damage, plate] = &list(value)[..] else {
-        panic!("an extracted block is [inside class, step class, inside shape class, fire damage, plate]");
+        panic!(
+            "an extracted block is [inside class, step class, inside shape class, fire damage, plate]"
+        );
     };
     let [kind, pressed, on, off, weight] = &list(plate)[..] else {
-        panic!("an extracted plate is [sensitivity, pressed ticks, click on, click off, max weight]");
+        panic!(
+            "an extracted plate is [sensitivity, pressed ticks, click on, click off, max weight]"
+        );
     };
     let kind = match text(kind) {
         "none" => "None",
@@ -99,7 +118,10 @@ fn shape(value: &Value) -> String {
     let boxes: Vec<String> = list(boxes)
         .iter()
         .map(|part| {
-            let bounds: Vec<String> = list(part).iter().map(|bits| format!("f64::from_bits({})", number(bits) as u64)).collect();
+            let bounds: Vec<String> = list(part)
+                .iter()
+                .map(|bits| format!("f64::from_bits({})", number(bits) as u64))
+                .collect();
             format!("[{}]", bounds.join(","))
         })
         .collect();

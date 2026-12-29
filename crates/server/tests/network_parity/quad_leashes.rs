@@ -34,8 +34,13 @@ const HOLDERS: &[&str] = &[
 ];
 
 enum Tie {
-    Summoned { away: &'static str },
-    Handed { kind: &'static str, stand: &'static str },
+    Summoned {
+        away: &'static str,
+    },
+    Handed {
+        kind: &'static str,
+        stand: &'static str,
+    },
 }
 
 struct Leashee {
@@ -48,38 +53,57 @@ const LEASHEES: &[Leashee] = &[
     Leashee {
         summon: r#"summon oak_boat 0.5 -60 12.5 {UUID:[I;7,16,4,1],leash:{UUID:[I;7,16,2,1]},Tags:["boat"]}"#,
         tag: "boat",
-        tie: Tie::Summoned { away: "0.5 -60 17.5" },
+        tie: Tie::Summoned {
+            away: "0.5 -60 17.5",
+        },
     },
     Leashee {
         summon: r#"summon camel 8.5 -60 8.5 {NoAI:1b,Silent:1b,UUID:[I;7,16,4,2],Tags:["camel"]}"#,
         tag: "camel",
-        tie: Tie::Handed { kind: "minecraft:camel", stand: "5.5 -60 4.5" },
+        tie: Tie::Handed {
+            kind: "minecraft:camel",
+            stand: "5.5 -60 4.5",
+        },
     },
     Leashee {
         summon: r#"summon sniffer 0.5 -60 -2.5 {NoAI:1b,Silent:1b,UUID:[I;7,16,4,3],Rotation:[45f,0f],Tags:["sniffer"]}"#,
         tag: "sniffer",
-        tie: Tie::Handed { kind: "minecraft:sniffer", stand: "0.5 -60 2.0" },
+        tie: Tie::Handed {
+            kind: "minecraft:sniffer",
+            stand: "0.5 -60 2.0",
+        },
     },
     Leashee {
         summon: r#"summon pig -3.5 -60 8.5 {NoAI:1b,Silent:1b,UUID:[I;7,16,4,4],leash:{UUID:[I;7,16,2,1]},Tags:["pig"]}"#,
         tag: "pig",
-        tie: Tie::Summoned { away: "-7.5 -60 8.5" },
+        tie: Tie::Summoned {
+            away: "-7.5 -60 8.5",
+        },
     },
     Leashee {
         summon: r#"summon oak_boat -20.5 -60 12.5 {UUID:[I;7,16,4,5],leash:{UUID:[I;7,16,2,2]},Tags:["ghast_boat"]}"#,
         tag: "ghast_boat",
-        tie: Tie::Summoned { away: "-20.5 -60 17.5 30 0" },
+        tie: Tie::Summoned {
+            away: "-20.5 -60 17.5 30 0",
+        },
     },
     Leashee {
         summon: r#"summon happy_ghast 7.5 -60 8.5 {NoAI:1b,Silent:1b,UUID:[I;7,16,4,6],leash:{UUID:[I;7,16,2,1]},Tags:["ghast_leashee"]}"#,
         tag: "ghast_leashee",
-        tie: Tie::Summoned { away: "14.5 -60 8.5" },
+        tie: Tie::Summoned {
+            away: "14.5 -60 8.5",
+        },
     },
 ];
 const HOME: &str = "tp @s 0.5 -60 0.5";
-const LED: &str = r#"summon happy_ghast 0.5 -60 -10.5 {NoAI:1b,Silent:1b,UUID:[I;7,16,4,7],Tags:["led"]}"#;
+const LED: &str =
+    r#"summon happy_ghast 0.5 -60 -10.5 {NoAI:1b,Silent:1b,UUID:[I;7,16,4,7],Tags:["led"]}"#;
 const PULLS: &[&str] = &["tp @s 0.5 -60 -24.5", "tp @s 0.5 -60 -30.5"];
-const CLEANUP: &[&str] = &["kill @e[type=item]", "tp @s 0.5 -60 0.5", "kill @e[type=!player]"];
+const CLEANUP: &[&str] = &[
+    "kill @e[type=item]",
+    "tp @s 0.5 -60 0.5",
+    "kill @e[type=!player]",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scattered_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, tether)])
@@ -125,7 +149,12 @@ fn pull(session: &mut Session, leashee: &Leashee, holder: i32) {
     }
     step_ticks(session, PULL_TICKS);
     for key in ["Motion", "Rotation", "Pos", "leash", "home_radius"] {
-        run(session, &[&format!(r#"tellraw @s {{"nbt":"{key}","entity":"@e[tag={tag},limit=1]"}}"#)]);
+        run(
+            session,
+            &[&format!(
+                r#"tellraw @s {{"nbt":"{key}","entity":"@e[tag={tag},limit=1]"}}"#
+            )],
+        );
     }
     run(session, &[&format!("kill @e[tag={tag}]")]);
     step_ticks(session, DEATH_TICKS);
@@ -134,7 +163,12 @@ fn pull(session: &mut Session, leashee: &Leashee, holder: i32) {
 }
 
 fn hand_over(target: i32) -> Vec<u8> {
-    play::interact(&play::InteractRequest { entity: target, hand: 0, location: [0.0, 0.5, 0.0], secondary: true })
+    play::interact(&play::InteractRequest {
+        entity: target,
+        hand: 0,
+        location: [0.0, 0.5, 0.0],
+        secondary: true,
+    })
 }
 
 fn lead(session: &mut Session) {
@@ -146,7 +180,12 @@ fn lead(session: &mut Session) {
         run(session, &[command]);
         step_ticks(session, PULL_TICKS);
         for key in ["Motion", "leash", "home_radius", "home_pos"] {
-            run(session, &[&format!(r#"tellraw @s {{"nbt":"{key}","entity":"@e[tag=led,limit=1]"}}"#)]);
+            run(
+                session,
+                &[&format!(
+                    r#"tellraw @s {{"nbt":"{key}","entity":"@e[tag=led,limit=1]"}}"#
+                )],
+            );
         }
     }
 }

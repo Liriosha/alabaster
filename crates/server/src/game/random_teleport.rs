@@ -1,5 +1,5 @@
-use calcite_math::JavaFloat;
 use calcite_data::BlockState;
+use calcite_math::JavaFloat;
 
 use crate::game::entities::Entities;
 use crate::game::entity_collisions::no_hard_collision;
@@ -47,7 +47,9 @@ pub fn block_pos([x, y, z]: [f64; 3]) -> [i32; 3] {
 }
 
 pub fn pack_difference(origin: [i32; 3], target: [i32; 3]) -> i32 {
-    let [x, y, z]: [i32; 3] = std::array::from_fn(|axis| (target[axis] - origin[axis]).clamp(-PACKED_RADIUS, PACKED_RADIUS));
+    let [x, y, z]: [i32; 3] = std::array::from_fn(|axis| {
+        (target[axis] - origin[axis]).clamp(-PACKED_RADIUS, PACKED_RADIUS)
+    });
     let radius = PACKED_RADIUS;
     ((x + radius) << 16) | ((y + radius) << 8) | (z + radius)
 }
@@ -57,10 +59,18 @@ pub fn random_target(level: &Level, position: [f64; 3], draw: [f64; 3], diameter
     let top = f64::from(level.min_y() + level.dimension_type.logical_height - 1);
     let [x, y, z] = position;
     let spread = f64::from(diameter);
-    [x + (draw[0] - 0.5) * spread, (y + (draw[1] - 0.5) * spread).java_clamp(min_y, top), z + (draw[2] - 0.5) * spread]
+    [
+        x + (draw[0] - 0.5) * spread,
+        (y + (draw[1] - 0.5) * spread).java_clamp(min_y, top),
+        z + (draw[2] - 0.5) * spread,
+    ]
 }
 
-pub fn find_landing(destination: &Destination, [xx, yy, zz]: [f64; 3], invalid: impl Fn(BlockState) -> bool) -> Option<[f64; 3]> {
+pub fn find_landing(
+    destination: &Destination,
+    [xx, yy, zz]: [f64; 3],
+    invalid: impl Fn(BlockState) -> bool,
+) -> Option<[f64; 3]> {
     let level = &destination.world.levels[destination.level];
     let ([min_x, max_x], [min_z, max_z]) = level.border.edges();
     let x = xx.max(min_x).min(max_x - BORDER_INSET);
@@ -82,7 +92,11 @@ pub fn find_landing(destination: &Destination, [xx, yy, zz]: [f64; 3], invalid: 
     None
 }
 
-fn is_free(destination: &Destination, target: [f64; 3], invalid: &impl Fn(BlockState) -> bool) -> bool {
+fn is_free(
+    destination: &Destination,
+    target: [f64; 3],
+    invalid: &impl Fn(BlockState) -> bool,
+) -> bool {
     let level = &destination.world.levels[destination.level];
     let area = destination.size.area(target);
     let liquid = |state: BlockState| !state.fluid().is_empty();
@@ -97,5 +111,6 @@ fn is_free(destination: &Destination, target: [f64; 3], invalid: &impl Fn(BlockS
 fn any_block(level: &Level, area: &Aabb, test: impl Fn(BlockState) -> bool) -> bool {
     let from = block_pos(area.min);
     let to = block_pos(area.max);
-    (from[0]..=to[0]).any(|x| (from[1]..=to[1]).any(|y| (from[2]..=to[2]).any(|z| test(level.block([x, y, z])))))
+    (from[0]..=to[0])
+        .any(|x| (from[1]..=to[1]).any(|y| (from[2]..=to[2]).any(|z| test(level.block([x, y, z])))))
 }

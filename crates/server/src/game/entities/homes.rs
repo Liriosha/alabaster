@@ -48,10 +48,21 @@ impl Homes {
         }
     }
 
-    pub fn may_hold(&self, wanted: &KindSet, unpack: impl Fn(i64) -> [i64; 3], ranges: &[RangeInclusive<i64>; 3]) -> bool {
+    pub fn may_hold(
+        &self,
+        wanted: &KindSet,
+        unpack: impl Fn(i64) -> [i64; 3],
+        ranges: &[RangeInclusive<i64>; 3],
+    ) -> bool {
         (*wanted & self.present).iter().any(|kind| {
             let home = &self.kinds[kind];
-            home.keys.len() != home.count || home.keys.iter().any(|&key| unpack(key).iter().zip(ranges).all(|(axis, range)| range.contains(axis)))
+            home.keys.len() != home.count
+                || home.keys.iter().any(|&key| {
+                    unpack(key)
+                        .iter()
+                        .zip(ranges)
+                        .all(|(axis, range)| range.contains(axis))
+                })
         })
     }
 }
@@ -65,7 +76,13 @@ mod tests {
     fn a_kind_is_found_only_near_its_homes() {
         let mut homes = Homes::default();
         let unpack = |key: i64| [key, 0, 0];
-        let near = |homes: &Homes, kind: usize, at: i64| homes.may_hold(&KindSet::one(kind), unpack, &[at - 1..=at + 1, 0..=0, 0..=0]);
+        let near = |homes: &Homes, kind: usize, at: i64| {
+            homes.may_hold(
+                &KindSet::one(kind),
+                unpack,
+                &[at - 1..=at + 1, 0..=0, 0..=0],
+            )
+        };
         homes.settle(3, 10);
         homes.settle(3, 10);
         assert!(near(&homes, 3, 9) && !near(&homes, 3, 8) && !near(&homes, 4, 10));

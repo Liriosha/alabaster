@@ -6,7 +6,10 @@ pub(crate) struct Cells {
 }
 
 impl Cells {
-    pub(crate) const NONE: Cells = Cells { words: [0; CELL_WORDS], filled: 0 };
+    pub(crate) const NONE: Cells = Cells {
+        words: [0; CELL_WORDS],
+        filled: 0,
+    };
 
     #[inline(always)]
     pub(crate) fn add(&mut self, word: usize, cells: u64) {
@@ -34,7 +37,11 @@ pub(crate) fn set_bits(mut bits: u64) -> impl Iterator<Item = usize> {
 #[inline(always)]
 pub(crate) fn write_level(levels: &mut [u64; 4], cells: u64, level: u8) {
     for (plane, bits) in levels.iter_mut().enumerate() {
-        *bits = if level >> plane & 1 != 0 { *bits | cells } else { *bits & !cells };
+        *bits = if level >> plane & 1 != 0 {
+            *bits | cells
+        } else {
+            *bits & !cells
+        };
     }
 }
 

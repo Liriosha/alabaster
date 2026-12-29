@@ -1,6 +1,6 @@
-use calcite_math::JavaFloat;
-use calcite_loot::EntityFacts;
 use calcite_java::mth::wrap_degrees;
+use calcite_loot::EntityFacts;
+use calcite_math::JavaFloat;
 
 use super::Game;
 use super::commands::Target;
@@ -14,20 +14,34 @@ const SEARCH_MARGIN: f64 = 1.0;
 const SIGHT_RANGE: f64 = 128.0;
 
 fn turned_pitch(x_rot: f32) -> f32 {
-    if x_rot.is_finite() { (wrap_degrees(x_rot) % 360.0).java_clamp(-90.0, 90.0) } else { x_rot }
+    if x_rot.is_finite() {
+        (wrap_degrees(x_rot) % 360.0).java_clamp(-90.0, 90.0)
+    } else {
+        x_rot
+    }
 }
 
 fn distance_squared(from: [f64; 3], to: [f64; 3]) -> f64 {
-    (0..3).map(|axis| (to[axis] - from[axis]) * (to[axis] - from[axis])).sum()
+    (0..3)
+        .map(|axis| (to[axis] - from[axis]) * (to[axis] - from[axis]))
+        .sum()
 }
 
 impl Game {
-    pub(super) fn looking_at_facts(&self, id: ConnectionId, turned: Option<[f32; 2]>) -> Option<Box<EntityFacts>> {
+    pub(super) fn looking_at_facts(
+        &self,
+        id: ConnectionId,
+        turned: Option<[f32; 2]>,
+    ) -> Option<Box<EntityFacts>> {
         let seen = self.looked_at(id, turned)?;
         if !self.player_sees(id, seen) {
             return None;
         }
-        self.facts_to_depth(seen, calcite_loot::loot_reads().relation_depth.saturating_sub(1)).map(Box::new)
+        self.facts_to_depth(
+            seen,
+            calcite_loot::loot_reads().relation_depth.saturating_sub(1),
+        )
+        .map(Box::new)
     }
 
     fn looked_at(&self, id: ConnectionId, turned: Option<[f32; 2]>) -> Option<Target> {
@@ -41,7 +55,10 @@ impl Game {
         let mut nearest = None;
         let mut nearest_distance = f64::MAX;
         for member in self.entities[level].members_near(&search) {
-            let Some(area) = self.hit_area(level, member, id).filter(|area| area.intersects(&search)) else {
+            let Some(area) = self
+                .hit_area(level, member, id)
+                .filter(|area| area.intersects(&search))
+            else {
                 continue;
             };
             let Some(location) = area.clip(from, to) else {
@@ -59,8 +76,13 @@ impl Game {
     fn hit_area(&self, level: usize, member: Member, looker: ConnectionId) -> Option<Aabb> {
         match member {
             Member::Player(id) if id == looker => None,
-            Member::Player(id) => self.player(id).filter(|other| !other.is_spectator()).map(|other| other.bounding_box(&self.shared)),
-            Member::Entity(id) => self.entities[level].get(id).map(|entity| entity.bounding_box()),
+            Member::Player(id) => self
+                .player(id)
+                .filter(|other| !other.is_spectator())
+                .map(|other| other.bounding_box(&self.shared)),
+            Member::Entity(id) => self.entities[level]
+                .get(id)
+                .map(|entity| entity.bounding_box()),
         }
     }
 
@@ -73,12 +95,19 @@ impl Game {
         };
         let from = player.eye_position(&self.shared, true);
         let level = &self.shared.world.levels[player.level_index()];
-        distance_squared(from, to).sqrt() <= SIGHT_RANGE && level.chunk_reads.muted(|| level.clip_colliders_for(from, to, &player.collision_context()).miss)
+        distance_squared(from, to).sqrt() <= SIGHT_RANGE
+            && level.chunk_reads.muted(|| {
+                level
+                    .clip_colliders_for(from, to, &player.collision_context())
+                    .miss
+            })
     }
 
     pub(in crate::game) fn eye_of(&self, target: Target) -> Option<[f64; 3]> {
         match target {
-            Target::Player(id) => self.player(id).map(|player| player.eye_position(&self.shared, true)),
+            Target::Player(id) => self
+                .player(id)
+                .map(|player| player.eye_position(&self.shared, true)),
             Target::Entity(level, id) => self.entities[level].get(id).map(|entity| {
                 let [x, y, z] = entity.body.position;
                 [x, y + f64::from(entity.size().eye_height), z]

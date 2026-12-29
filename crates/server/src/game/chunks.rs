@@ -29,7 +29,12 @@ impl Game {
     }
 
     pub(super) fn poll_chunk_report(&mut self) -> bool {
-        let ran = self.shared.world.levels.iter_mut().any(|level| level.chunk_map.run_report());
+        let ran = self
+            .shared
+            .world
+            .levels
+            .iter_mut()
+            .any(|level| level.chunk_map.run_report());
         if ran {
             self.note_all_entity_visibility();
         }
@@ -62,7 +67,9 @@ impl Game {
         };
         let (chunk, ignored) = player.chunk_map_entry(&self.shared);
         let (level, entity) = (player.level_index(), player.entity_id());
-        self.shared.world.levels[level].chunk_map.move_player(entity as PlayerId, chunk, ignored);
+        self.shared.world.levels[level]
+            .chunk_map
+            .move_player(entity as PlayerId, chunk, ignored);
     }
 
     pub(super) fn leave_chunk_map(&mut self, player: &PlayListener) {
@@ -84,7 +91,9 @@ impl Game {
                 self.shared.world.levels[level].post_process_generation(chunk, game_time);
             }
             let world_level = &self.shared.world.levels[level];
-            self.debug.chunks_ready(level, &ready, &|chunk| world_level.has_structure_starts(chunk));
+            self.debug.chunks_ready(level, &ready, &|chunk| {
+                world_level.has_structure_starts(chunk)
+            });
             for id in &self.joined {
                 if let Some(peer) = self.peers.get_mut(id)
                     && let Listener::Play(player) = &mut peer.listener

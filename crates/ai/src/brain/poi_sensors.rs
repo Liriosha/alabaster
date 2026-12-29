@@ -3,11 +3,11 @@ use std::collections::HashMap;
 use calcite_java::{block_pos_hash, hash_map_order};
 use calcite_random::RandomSource;
 
-use super::view::BrainBody;
 use super::keys::{NEAREST_BED, SECONDARY_JOB_SITE};
 use super::kinds::MemoryKind;
 use super::memory::{GlobalPos, Positions};
 use super::sensor::Sensor;
+use super::view::BrainBody;
 
 const BED_SCAN_RATE: i32 = 20;
 const BED_RANGE: i32 = 48;
@@ -38,7 +38,10 @@ pub fn hash_set_order(positions: Vec<[i32; 3]>) -> Vec<[i32; 3]> {
         }
     }
     let hashes: Vec<i32> = unique.iter().map(|&pos| block_pos_hash(pos)).collect();
-    hash_map_order(&hashes).into_iter().map(|index| unique[index]).collect()
+    hash_map_order(&hashes)
+        .into_iter()
+        .map(|index| unique[index])
+        .collect()
 }
 
 #[derive(Default)]
@@ -76,7 +79,8 @@ impl<C: BedSeer> Sensor<C> for NearestBedSensor {
             return;
         }
         self.tried = 0;
-        self.last_update = mob.game_time() + i64::from(mob.level_random().next_int_bounded(BED_JITTER));
+        self.last_update =
+            mob.game_time() + i64::from(mob.level_random().next_int_bounded(BED_JITTER));
         let homes = mob.homes_in_range(BED_RANGE);
         let mut range = 1;
         let mut accepted = Vec::new();
@@ -86,7 +90,11 @@ impl<C: BedSeer> Sensor<C> for NearestBedSensor {
                 accepted.push(pos);
             }
         }
-        let path = if accepted.is_empty() { None } else { mob.path_to_any(&hash_set_order(accepted), range) };
+        let path = if accepted.is_empty() {
+            None
+        } else {
+            mob.path_to_any(&hash_set_order(accepted), range)
+        };
         match path {
             Some((target, true)) => {
                 if mob.poi_at(target) {
@@ -122,7 +130,10 @@ impl<C: SecondaryPoiSeer> Sensor<C> for SecondaryPoiSensor {
                 for z in -SECONDARY_HORIZONTAL..=SECONDARY_HORIZONTAL {
                     let pos = [cx + x, cy + y, cz + z];
                     if mob.secondary_poi_at(pos) {
-                        sites.push(GlobalPos { dimension: dimension.clone(), pos });
+                        sites.push(GlobalPos {
+                            dimension: dimension.clone(),
+                            pos,
+                        });
                     }
                 }
             }

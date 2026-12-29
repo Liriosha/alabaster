@@ -3,13 +3,26 @@ use std::time::Duration;
 
 use calcite_protocol::play;
 
-use super::commands::{resave_chunks, run, step_ticks_in_phase, synced_command, wait_out_chunk_saves};
+use super::commands::{
+    resave_chunks, run, step_ticks_in_phase, synced_command, wait_out_chunk_saves,
+};
 use super::join::Session;
 use super::players::OPERATOR;
 use super::scenario::compare_scenarios;
 
 const SETTLE: Duration = Duration::from_millis(1500);
-const RESAVED: &[&str] = &["~-2 ~10 ~2", "~2 ~10 ~", "~2 ~10 ~2", "~ ~10 ~", "~-3 ~10 ~-3", "~3 ~10 ~-3", "~7 ~10 ~", "~7 ~10 ~2", "~7 ~10 ~-2", "~10 ~10 ~"];
+const RESAVED: &[&str] = &[
+    "~-2 ~10 ~2",
+    "~2 ~10 ~",
+    "~2 ~10 ~2",
+    "~ ~10 ~",
+    "~-3 ~10 ~-3",
+    "~3 ~10 ~-3",
+    "~7 ~10 ~",
+    "~7 ~10 ~2",
+    "~7 ~10 ~-2",
+    "~10 ~10 ~",
+];
 
 const FALLS: &[&str] = &[
     "gamerule random_tick_speed 0",
@@ -54,9 +67,16 @@ pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
 fn fall(session: &mut Session) {
     wait_out_chunk_saves(session);
     for command in FALLS {
-        session.step(&format!("/{command}"), &[play::chat_command(command)], SETTLE);
+        session.step(
+            &format!("/{command}"),
+            &[play::chat_command(command)],
+            SETTLE,
+        );
     }
-    run(session, &["tick freeze", "setblock ~10 ~ ~ minecraft:torch"]);
+    run(
+        session,
+        &["tick freeze", "setblock ~10 ~ ~ minecraft:torch"],
+    );
     let summoned = synced_command(session, BROKEN_FALL, SETTLE);
     step_ticks_in_phase(session, summoned, DROP_TICKS);
     run(session, DROP_LOOKS);

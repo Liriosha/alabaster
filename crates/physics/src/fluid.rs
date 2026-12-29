@@ -27,7 +27,12 @@ pub struct FluidState {
 impl FluidState {
     pub fn of(state: BlockState) -> FluidState {
         let packed = STATE_SHAPES[usize::from(state.id())].fluid;
-        FluidState { fluid: (packed & 0xff) as u8, amount: (packed >> 8 & 15) as u8, source: packed >> 12 & 1 == 1, family: (packed >> 13) as u8 }
+        FluidState {
+            fluid: (packed & 0xff) as u8,
+            amount: (packed >> 8 & 15) as u8,
+            source: packed >> 12 & 1 == 1,
+            family: (packed >> 13) as u8,
+        }
     }
 
     pub fn is_empty(self) -> bool {
@@ -47,7 +52,10 @@ impl FluidState {
     }
 
     pub fn is_in(self, tag: &str) -> bool {
-        !self.is_empty() && tags().get(FLUID_REGISTRY, tag).is_some_and(|fluids| fluids.contains(&u32::from(self.fluid)))
+        !self.is_empty()
+            && tags()
+                .get(FLUID_REGISTRY, tag)
+                .is_some_and(|fluids| fluids.contains(&u32::from(self.fluid)))
     }
 
     pub fn is_source_of(self, tag: &str) -> bool {
@@ -59,7 +67,11 @@ impl FluidState {
     }
 
     pub fn height(self, getter: &impl BlockGetter, [x, y, z]: [i32; 3]) -> f32 {
-        if self.is_same(FluidState::of(getter.block_state([x, y + 1, z]))) { 1.0 } else { self.own_height() }
+        if self.is_same(FluidState::of(getter.block_state([x, y + 1, z]))) {
+            1.0
+        } else {
+            self.own_height()
+        }
     }
 
     pub fn area(self, getter: &impl BlockGetter, pos: [i32; 3]) -> Option<Aabb> {
@@ -67,21 +79,40 @@ impl FluidState {
             return None;
         }
         let low = pos.map(f64::from);
-        Some(Aabb::new(low, [low[0] + 1.0, low[1] + f64::from(self.height(getter, pos)), low[2] + 1.0]))
+        Some(Aabb::new(
+            low,
+            [
+                low[0] + 1.0,
+                low[1] + f64::from(self.height(getter, pos)),
+                low[2] + 1.0,
+            ],
+        ))
     }
 }
 
-pub fn fluid_shape(fluid: FluidState, getter: &impl BlockGetter, [x, y, z]: [i32; 3]) -> VoxelShape {
+pub fn fluid_shape(
+    fluid: FluidState,
+    getter: &impl BlockGetter,
+    [x, y, z]: [i32; 3],
+) -> VoxelShape {
     let family = match fluid.family {
         WATER => 0,
         LAVA => 1,
         _ => return VoxelShape::empty(),
     };
-    let level = if fluid.source { 0 } else { usize::from(fluid.amount) };
+    let level = if fluid.source {
+        0
+    } else {
+        usize::from(fluid.amount)
+    };
     SHAPES[family * LEVELS + level]
         .get_or_init(|| {
             let above = FluidState::of(getter.block_state([x, y + 1, z]));
-            let height = if fluid.is_same(above) { 1.0 } else { fluid.own_height() };
+            let height = if fluid.is_same(above) {
+                1.0
+            } else {
+                fluid.own_height()
+            };
             box_shape([0.0; 3], [1.0, f64::from(height), 1.0])
         })
         .clone()

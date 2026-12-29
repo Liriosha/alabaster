@@ -22,7 +22,19 @@ impl MobCtx<'_> {
             return;
         }
         *ticks = WARNING_TICKS;
-        let voicing = Voicing { volume: 1.0, baby, pitch: base_pitch(baby), source: NEUTRAL, pitch_scale: 1.0 };
-        self.effects.extend(sound_effect(self.data, self.random, position, sound_id(WARNING_SOUND), &voicing));
+        let voicing = Voicing {
+            volume: 1.0,
+            baby,
+            pitch: base_pitch(baby),
+            source: NEUTRAL,
+            pitch_scale: 1.0,
+        };
+        self.effects.extend(sound_effect(
+            self.data,
+            self.random,
+            position,
+            sound_id(WARNING_SOUND),
+            &voicing,
+        ));
     }
 }

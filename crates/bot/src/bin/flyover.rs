@@ -74,7 +74,8 @@ fn packed(reader: &mut Reader, entries: usize, max_indirect: u8) -> Option<Vec<u
     }
     let mut values = Vec::with_capacity(entries);
     for index in 0..entries {
-        let value = (raw[index / per_long] >> ((index % per_long) * usize::from(bits)) & mask) as u32;
+        let value =
+            (raw[index / per_long] >> ((index % per_long) * usize::from(bits)) & mask) as u32;
         values.push(match &palette {
             Some(palette) => *palette.get(value as usize)?,
             None => value,
@@ -87,11 +88,22 @@ fn surface(heightmaps: &[(i32, Vec<u64>)]) -> Option<Vec<i32>> {
     let (_, longs) = heightmaps.iter().find(|(kind, _)| *kind == WORLD_SURFACE)?;
     let per_long = 256usize.div_ceil(longs.len());
     let bits = 64 / per_long;
-    Some((0..256).map(|column| (longs[column / per_long] >> ((column % per_long) * bits) & ((1 << bits) - 1)) as i32 + MIN_Y).collect())
+    Some(
+        (0..256)
+            .map(|column| {
+                (longs[column / per_long] >> ((column % per_long) * bits) & ((1 << bits) - 1))
+                    as i32
+                    + MIN_Y
+            })
+            .collect(),
+    )
 }
 
 fn color_of(state: u32) -> u8 {
-    u16::try_from(state).ok().and_then(BlockState::from_id).map_or(NO_MAP_COLOR, BlockState::map_color)
+    u16::try_from(state)
+        .ok()
+        .and_then(BlockState::from_id)
+        .map_or(NO_MAP_COLOR, BlockState::map_color)
 }
 
 fn columns(reader: &mut Reader) -> Option<(i32, i32, Vec<Column>)> {
@@ -121,7 +133,9 @@ fn columns(reader: &mut Reader) -> Option<(i32, i32, Vec<Column>)> {
         if offset < 0 {
             return 0;
         }
-        blocks.get((offset / 16) as usize).map_or(0, |section| section[((offset % 16) as usize * 16 + column / 16) * 16 + column % 16])
+        blocks.get((offset / 16) as usize).map_or(0, |section| {
+            section[((offset % 16) as usize * 16 + column / 16) * 16 + column % 16]
+        })
     };
     let water = water_map_color();
     let mut found = Vec::with_capacity(256);
@@ -143,7 +157,11 @@ fn columns(reader: &mut Reader) -> Option<(i32, i32, Vec<Column>)> {
                 below -= 1;
             }
         }
-        found.push(Column { color, height: y as i16, depth });
+        found.push(Column {
+            color,
+            height: y as i16,
+            depth,
+        });
     }
     Some((x, z, found))
 }
@@ -169,25 +187,49 @@ fn teleport(reader: &mut Reader) -> Option<(i32, Position)> {
         *value = reader.f64().ok()?;
     }
     let (yaw, pitch, relatives) = (reader.f32().ok()?, reader.f32().ok()?, reader.i32().ok()?);
-    Some((id, Position { x: values[0], y: values[1], z: values[2], yaw, pitch, relatives }))
+    Some((
+        id,
+        Position {
+            x: values[0],
+            y: values[1],
+            z: values[2],
+            yaw,
+            pitch,
+            relatives,
+        },
+    ))
 }
 
 fn fly(address: SocketAddr, flight: &Flight, out: &mut impl Write) -> Result<(), String> {
     let mut client = Client::connect(address).map_err(|error| error.to_string())?;
-    let intention = Intention { protocol_version: PROTOCOL_VERSION, host: "localhost".to_owned(), port: address.port(), intent: Intent::Login };
-    let send = |client: &mut Client, packet: &[u8]| client.send(packet).map_err(|error| error.to_string());
+    let intention = Intention {
+        protocol_version: PROTOCOL_VERSION,
+        host: "localhost".to_owned(),
+        port: address.port(),
+        intent: Intent::Login,
+    };
+    let send =
+        |client: &mut Client, packet: &[u8]| client.send(packet).map_err(|error| error.to_string());
     let bad = |what: &str| format!("bad {what} packet");
-    send(&mut client, &intention.encode().map_err(|error| format!("{error:?}"))?)?;
-    send(&mut client, &login::hello("Flyer", 0).map_err(|error| format!("{error:?}"))?)?;
+    send(
+        &mut client,
+        &intention.encode().map_err(|error| format!("{error:?}"))?,
+    )?;
+    send(
+        &mut client,
+        &login::hello("Flyer", 0).map_err(|error| format!("{error:?}"))?,
+    )?;
     let mut state = State::Login;
     let mut start: Option<(f64, f64)> = None;
     let mut height = 0.0;
     let mut takeoff: Option<Instant> = None;
     let mut next_tick = Instant::now() + TICK;
     let since = |takeoff: Option<Instant>| -> i64 {
-        takeoff.map_or(i64::MIN, |at| match Instant::now().checked_duration_since(at) {
-            Some(after) => after.as_millis() as i64,
-            None => -(at.duration_since(Instant::now()).as_millis() as i64),
+        takeoff.map_or(i64::MIN, |at| {
+            match Instant::now().checked_duration_since(at) {
+                Some(after) => after.as_millis() as i64,
+                None => -(at.duration_since(Instant::now()).as_millis() as i64),
+            }
         })
     };
     loop {
@@ -196,16 +238,27 @@ fn fly(address: SocketAddr, flight: &Flight, out: &mut impl Write) -> Result<(),
                 return Ok(());
             }
         }
-        let event = client.next(next_tick.saturating_duration_since(Instant::now())).map_err(|error| error.to_string())?;
+        let event = client
+            .next(next_tick.saturating_duration_since(Instant::now()))
+            .map_err(|error| error.to_string())?;
         if Instant::now() >= next_tick {
             next_tick += TICK;
             if let (Some(origin), Some(at)) = (start, takeoff) {
-                let flown = Instant::now().saturating_duration_since(at).as_secs_f64() * flight.speed;
+                let flown =
+                    Instant::now().saturating_duration_since(at).as_secs_f64() * flight.speed;
                 let (x, z) = (origin.0 + flown, origin.1);
                 height = flight.altitude.min(height + CLIMB_PER_TICK);
-                writeln!(out, "p {} {x:.2} {z:.2}", since(takeoff)).map_err(|error| error.to_string())?;
-                let movement = play::move_player(&MovePlayer { position: Some([x, height, z]), rotation: Some([-90.0, 0.0]), on_ground: false, horizontal_collision: false });
-                client.send_together(&[movement, play::client_tick_end()]).map_err(|error| error.to_string())?;
+                writeln!(out, "p {} {x:.2} {z:.2}", since(takeoff))
+                    .map_err(|error| error.to_string())?;
+                let movement = play::move_player(&MovePlayer {
+                    position: Some([x, height, z]),
+                    rotation: Some([-90.0, 0.0]),
+                    on_ground: false,
+                    horizontal_collision: false,
+                });
+                client
+                    .send_together(&[movement, play::client_tick_end()])
+                    .map_err(|error| error.to_string())?;
             }
         }
         let packet = match event {
@@ -221,11 +274,19 @@ fn fly(address: SocketAddr, flight: &Flight, out: &mut impl Write) -> Result<(),
                 client.setup_compression(usize::try_from(threshold).unwrap_or(0));
             }
             (State::Login, login_out::LOGIN_FINISHED) => {
-                client.finish_login(&packet).map_err(|error| error.to_string())?;
-                send(&mut client, &configuration::client_information(&information()).map_err(|error| format!("{error:?}"))?)?;
+                client
+                    .finish_login(&packet)
+                    .map_err(|error| error.to_string())?;
+                send(
+                    &mut client,
+                    &configuration::client_information(&information())
+                        .map_err(|error| format!("{error:?}"))?,
+                )?;
                 state = State::Configuration;
             }
-            (State::Login, login_out::LOGIN_DISCONNECT) | (State::Configuration, configuration_out::DISCONNECT) | (State::Play, play_out::DISCONNECT) => {
+            (State::Login, login_out::LOGIN_DISCONNECT)
+            | (State::Configuration, configuration_out::DISCONNECT)
+            | (State::Play, play_out::DISCONNECT) => {
                 return Err(format!("kicked {}", String::from_utf8_lossy(&packet[1..])));
             }
             (State::Configuration, configuration_out::KEEP_ALIVE) => {
@@ -258,8 +319,12 @@ fn fly(address: SocketAddr, flight: &Flight, out: &mut impl Write) -> Result<(),
                 send(&mut client, &play::chunk_batch_received(CHUNKS_PER_TICK))?;
             }
             (State::Play, play_out::PLAYER_POSITION) => {
-                let (teleport_id, position) = teleport(&mut reader).ok_or_else(|| bad("teleport"))?;
-                send(&mut client, &play::accept_teleportation(teleport_id, &position))?;
+                let (teleport_id, position) =
+                    teleport(&mut reader).ok_or_else(|| bad("teleport"))?;
+                send(
+                    &mut client,
+                    &play::accept_teleportation(teleport_id, &position),
+                )?;
                 if start.is_none() {
                     send(&mut client, &play::player_loaded())?;
                     start = Some((position.x, position.z));
@@ -269,10 +334,19 @@ fn fly(address: SocketAddr, flight: &Flight, out: &mut impl Write) -> Result<(),
                     if position.relatives != 0 {
                         return Err(format!("relative teleport {}", position.relatives));
                     }
-                    let flown = takeoff.map_or(0.0, |at| Instant::now().saturating_duration_since(at).as_secs_f64() * flight.speed);
+                    let flown = takeoff.map_or(0.0, |at| {
+                        Instant::now().saturating_duration_since(at).as_secs_f64() * flight.speed
+                    });
                     start = Some((position.x - flown, position.z));
                     height = position.y;
-                    writeln!(out, "t {} {:.2} {:.2}", since(takeoff), position.x, position.z).map_err(|error| error.to_string())?;
+                    writeln!(
+                        out,
+                        "t {} {:.2} {:.2}",
+                        since(takeoff),
+                        position.x,
+                        position.z
+                    )
+                    .map_err(|error| error.to_string())?;
                 }
             }
             (State::Play, play_out::LEVEL_CHUNK_WITH_LIGHT) => {
@@ -280,7 +354,12 @@ fn fly(address: SocketAddr, flight: &Flight, out: &mut impl Write) -> Result<(),
                 let mut line = format!("c {} {x} {z} ", since(takeoff));
                 for column in found {
                     let height = column.height.to_be_bytes();
-                    write!(line, "{:02x}{:02x}{:02x}{:02x}", column.color, height[0], height[1], column.depth).map_err(|error| error.to_string())?;
+                    write!(
+                        line,
+                        "{:02x}{:02x}{:02x}{:02x}",
+                        column.color, height[0], height[1], column.depth
+                    )
+                    .map_err(|error| error.to_string())?;
                 }
                 writeln!(out, "{line}").map_err(|error| error.to_string())?;
             }
@@ -292,7 +371,9 @@ fn fly(address: SocketAddr, flight: &Flight, out: &mut impl Write) -> Result<(),
 fn main() {
     let arguments: Vec<String> = env::args().skip(1).collect();
     let [address, speed, altitude, settle, seconds, output] = &arguments[..] else {
-        eprintln!("usage: flyover <address> <blocks per second> <altitude> <settle seconds> <flight seconds> <output file>");
+        eprintln!(
+            "usage: flyover <address> <blocks per second> <altitude> <settle seconds> <flight seconds> <output file>"
+        );
         exit(2);
     };
     let number = |text: &str, what: &str| -> f64 {

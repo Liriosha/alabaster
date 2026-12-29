@@ -8,8 +8,8 @@ use calcite_worldgen::template::TemplateLevel;
 
 use crate::geometry::{BoundingBox, HORIZONTAL};
 use crate::place::frame::Frame;
-use calcite_worldgen::template::states::{mirror, rotate, with};
 use crate::place::tuning::placement;
+use calcite_worldgen::template::states::{mirror, rotate, with};
 use calcite_worldgen::{block, state};
 
 pub const UPDATE_CLIENTS: u32 = 2;
@@ -17,7 +17,14 @@ pub const UPDATE_ALL: u32 = 3;
 const IMMEDIATE: i32 = 0;
 
 pub trait BlockSelector {
-    fn next(&mut self, random: &mut impl RandomSource, x: i32, y: i32, z: i32, edge: bool) -> BlockState;
+    fn next(
+        &mut self,
+        random: &mut impl RandomSource,
+        x: i32,
+        y: i32,
+        z: i32,
+        edge: bool,
+    ) -> BlockState;
 }
 
 pub struct Builder<'w, L: TemplateLevel> {
@@ -33,8 +40,19 @@ fn always<L: TemplateLevel>(_: &Builder<L>, _: i32, _: i32, _: i32) -> bool {
 }
 
 impl<'w, L: TemplateLevel> Builder<'w, L> {
-    pub fn new(level: &'w mut L, random: &'w mut L::Random, chunk: BoundingBox, frame: Frame) -> Builder<'w, L> {
-        Builder { level, random, chunk, frame, can_replace: always::<L> }
+    pub fn new(
+        level: &'w mut L,
+        random: &'w mut L::Random,
+        chunk: BoundingBox,
+        frame: Frame,
+    ) -> Builder<'w, L> {
+        Builder {
+            level,
+            random,
+            chunk,
+            frame,
+            can_replace: always::<L>,
+        }
     }
 
     pub fn level_random<T>(&mut self, draw: impl FnOnce(&mut AnyRandom) -> T) -> T {
@@ -72,12 +90,20 @@ impl<'w, L: TemplateLevel> Builder<'w, L> {
 
     pub fn get(&self, x: i32, y: i32, z: i32) -> BlockState {
         let pos = self.pos(x, y, z);
-        if self.chunk.is_inside(pos) { self.level.block(pos) } else { BlockState::AIR }
+        if self.chunk.is_inside(pos) {
+            self.level.block(pos)
+        } else {
+            BlockState::AIR
+        }
     }
 
     pub fn is_interior(&self, x: i32, y: i32, z: i32) -> bool {
         let pos = self.pos(x, y + 1, z);
-        self.chunk.is_inside(pos) && pos[1] < self.level.height(HeightmapKind::OceanFloorWg, pos[0], pos[2])
+        self.chunk.is_inside(pos)
+            && pos[1]
+                < self
+                    .level
+                    .height(HeightmapKind::OceanFloorWg, pos[0], pos[2])
     }
 
     pub fn air_box(&mut self, [x0, y0, z0]: [i32; 3], [x1, y1, z1]: [i32; 3]) {
@@ -90,7 +116,14 @@ impl<'w, L: TemplateLevel> Builder<'w, L> {
         }
     }
 
-    pub fn fill(&mut self, [x0, y0, z0]: [i32; 3], [x1, y1, z1]: [i32; 3], edge: BlockState, fill: BlockState, skip_air: bool) {
+    pub fn fill(
+        &mut self,
+        [x0, y0, z0]: [i32; 3],
+        [x1, y1, z1]: [i32; 3],
+        edge: BlockState,
+        fill: BlockState,
+        skip_air: bool,
+    ) {
         for y in y0..=y1 {
             for x in x0..=x1 {
                 for z in z0..=z1 {
@@ -162,7 +195,13 @@ impl<'w, L: TemplateLevel> Builder<'w, L> {
         }
     }
 
-    pub fn upper_half_sphere(&mut self, [x0, y0, z0]: [i32; 3], [x1, y1, z1]: [i32; 3], fill: BlockState, skip_air: bool) {
+    pub fn upper_half_sphere(
+        &mut self,
+        [x0, y0, z0]: [i32; 3],
+        [x1, y1, z1]: [i32; 3],
+        fill: BlockState,
+        skip_air: bool,
+    ) {
         let diag_x = (x1 - x0 + 1) as f32;
         let diag_y = (y1 - y0 + 1) as f32;
         let diag_z = (z1 - z0 + 1) as f32;
@@ -201,7 +240,12 @@ impl<'w, L: TemplateLevel> Builder<'w, L> {
         self.chest_at(pos, loot_table, None)
     }
 
-    pub fn chest_at(&mut self, pos: [i32; 3], loot_table: &'static str, state: Option<BlockState>) -> bool {
+    pub fn chest_at(
+        &mut self,
+        pos: [i32; 3],
+        loot_table: &'static str,
+        state: Option<BlockState>,
+    ) -> bool {
         create_chest(self.level, self.random, self.chunk, pos, loot_table, state)
     }
 
@@ -209,7 +253,14 @@ impl<'w, L: TemplateLevel> Builder<'w, L> {
         set_loot_table(self.level, self.random, pos, loot_table);
     }
 
-    pub fn dispenser(&mut self, x: i32, y: i32, z: i32, facing: Direction, loot_table: &'static str) -> bool {
+    pub fn dispenser(
+        &mut self,
+        x: i32,
+        y: i32,
+        z: i32,
+        facing: Direction,
+        loot_table: &'static str,
+    ) -> bool {
         let pos = self.pos(x, y, z);
         let dispenser = state!("minecraft:dispenser");
         if !self.chunk.is_inside(pos) || self.level.block(pos).block() == dispenser.block() {
@@ -238,12 +289,21 @@ pub fn create_chest<L: TemplateLevel>(
     true
 }
 
-pub fn set_loot_table<L: TemplateLevel>(level: &mut L, random: &mut L::Random, pos: [i32; 3], loot_table: &'static str) {
+pub fn set_loot_table<L: TemplateLevel>(
+    level: &mut L,
+    random: &mut L::Random,
+    pos: [i32; 3],
+    loot_table: &'static str,
+) {
     level.set_loot_table(pos, loot_table, &mut || random.next_long());
 }
 
 pub fn replaceable_by_structures(state: BlockState) -> bool {
-    state.is_air() || is_liquid(state) || placement().replaceable_by_structures.contains(&state.block())
+    state.is_air()
+        || is_liquid(state)
+        || placement()
+            .replaceable_by_structures
+            .contains(&state.block())
 }
 
 pub fn reorient(level: &impl LevelReader, pos: [i32; 3], state: BlockState) -> BlockState {
@@ -280,7 +340,10 @@ pub fn reorient(level: &impl LevelReader, pos: [i32; 3], state: BlockState) -> B
 }
 
 pub fn facing_of(state: BlockState) -> Direction {
-    let property = state.block().property("facing").expect("the block has a facing");
+    let property = state
+        .block()
+        .property("facing")
+        .expect("the block has a facing");
     let value = state.value(property).expect("the state has a facing");
     Direction::from_name(property.values()[value]).expect("facing values are directions")
 }

@@ -3,8 +3,8 @@ use crate::support;
 use std::collections::HashSet;
 
 use calcite_ai::{
-    CombatView, Controlled, Controls, GhastLookGoal, GhastShootFireballGoal, Goal, MoveStyle, NearestAttackableTargetGoal, Prey,
-    RandomFloatAroundGoal, Selectors, Sensing, server_ai_step,
+    CombatView, Controlled, Controls, GhastLookGoal, GhastShootFireballGoal, Goal, MoveStyle,
+    NearestAttackableTargetGoal, Prey, RandomFloatAroundGoal, Selectors, Sensing, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -27,7 +27,16 @@ const TARGET_INTERVAL: i32 = 10;
 const TARGET_HEIGHT: f64 = 4.0;
 
 fn player(id: i32, position: [f64; 3]) -> Player {
-    Player { id, position, rotation: [0.0; 2], spectator: false, alive: true, visibility: 1.0, hands: [0, 0], creative: false }
+    Player {
+        id,
+        position,
+        rotation: [0.0; 2],
+        spectator: false,
+        alive: true,
+        visibility: 1.0,
+        hands: [0, 0],
+        creative: false,
+    }
 }
 
 fn change(world: &mut World) {
@@ -75,7 +84,11 @@ fn setup(seed: i64) -> World {
         })
         .collect();
     let mut controls = Controls::default();
-    controls.movement.style = MoveStyle::Ghast { float_duration: 0, careful: false, stopped: false };
+    controls.movement.style = MoveStyle::Ghast {
+        float_duration: 0,
+        careful: false,
+        stopped: false,
+    };
     let mut world = World {
         id: 7,
         tick_count: 0,
@@ -118,14 +131,19 @@ fn selectors() -> Selectors<dyn Goal<World>> {
     goals.add_goal(5, Box::new(RandomFloatAroundGoal::new(0)));
     goals.add_goal(7, Box::new(GhastLookGoal));
     goals.add_goal(7, Box::new(GhastShootFireballGoal::default()));
-    let nearest = NearestAttackableTargetGoal::with(Prey::Players, TARGET_INTERVAL, true, None).within_height(TARGET_HEIGHT);
+    let nearest = NearestAttackableTargetGoal::with(Prey::Players, TARGET_INTERVAL, true, None)
+        .within_height(TARGET_HEIGHT);
     selectors.targets.add_goal(1, Box::new(nearest));
     selectors
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>) -> Vec<&'static str> {
-    let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]);
-    let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+    let goals = (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| GOALS[index]);
+    let targets = (0..selectors.targets.len())
+        .filter(|&index| selectors.targets.is_running(index))
+        .map(|index| TARGETS[index]);
     goals.chain(targets).collect()
 }
 
@@ -141,7 +159,11 @@ fn ours(seed: i64) -> Vec<String> {
         server_ai_step(&mut selectors, &mut world);
         let delta = world.body.delta;
         let [x, y, z] = [0, 1, 2].map(|axis| world.body.position[axis] + delta[axis]);
-        let y = if !(FLOOR..=CEILING).contains(&y) { ALTITUDE } else { y };
+        let y = if !(FLOOR..=CEILING).contains(&y) {
+            ALTITUDE
+        } else {
+            y
+        };
         world.body.position = [x, y, z];
         world.body.delta = delta.map(|axis| axis * DRAG);
         let mob = &world.body;
@@ -177,7 +199,12 @@ fn ghast_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/GhastGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/GhastGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

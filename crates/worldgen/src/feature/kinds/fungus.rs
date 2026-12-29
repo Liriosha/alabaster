@@ -10,15 +10,30 @@ const UPDATE_ALL: u32 = 3;
 const UPDATE_CLIENTS: u32 = 2;
 const NO_NEIGHBOR_UPDATE: u32 = 260;
 
-fn replaceable<L: FeatureLevel>(def: &FungusDef, level: &L, position: [i32; 3], plants: bool) -> bool {
+fn replaceable<L: FeatureLevel>(
+    def: &FungusDef,
+    level: &L,
+    position: [i32; 3],
+    plants: bool,
+) -> bool {
     can_be_replaced(level.block(position)) || plants && def.replaceable.test(level, position)
 }
 
 fn between(random: &mut impl RandomSource, min: i32, max: i32) -> i32 {
-    if min >= max { min } else { random.next_int_bounded(max - min + 1) + min }
+    if min >= max {
+        min
+    } else {
+        random.next_int_bounded(max - min + 1) + min
+    }
 }
 
-pub fn place<L: FeatureLevel>(def: &FungusDef, level: &mut L, random: &mut L::Random, origin: [i32; 3], gen_depth: Option<i32>) -> bool {
+pub fn place<L: FeatureLevel>(
+    def: &FungusDef,
+    level: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+    gen_depth: Option<i32>,
+) -> bool {
     if level.block(offset(origin, 0, -1, 0)).block() != def.base.get().block() {
         return false;
     }
@@ -39,13 +54,25 @@ pub fn place<L: FeatureLevel>(def: &FungusDef, level: &mut L, random: &mut L::Ra
     true
 }
 
-fn clear_planted<L: FeatureLevel>(def: &FungusDef, level: &mut L, random: &mut L::Random, position: [i32; 3]) {
+fn clear_planted<L: FeatureLevel>(
+    def: &FungusDef,
+    level: &mut L,
+    random: &mut L::Random,
+    position: [i32; 3],
+) {
     if def.planted && !level.block(offset(position, 0, -1, 0)).is_air() {
         level.destroy_block(random, position);
     }
 }
 
-fn stem<L: FeatureLevel>(def: &FungusDef, level: &mut L, random: &mut L::Random, origin: [i32; 3], height: i32, huge: bool) {
+fn stem<L: FeatureLevel>(
+    def: &FungusDef,
+    level: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+    height: i32,
+    huge: bool,
+) {
     let radius = i32::from(huge);
     for dx in -radius..=radius {
         for dz in -radius..=radius {
@@ -64,12 +91,23 @@ fn stem<L: FeatureLevel>(def: &FungusDef, level: &mut L, random: &mut L::Random,
     }
 }
 
-fn hat<L: FeatureLevel>(def: &FungusDef, level: &mut L, random: &mut L::Random, origin: [i32; 3], height: i32, huge: bool) {
+fn hat<L: FeatureLevel>(
+    def: &FungusDef,
+    level: &mut L,
+    random: &mut L::Random,
+    origin: [i32; 3],
+    height: i32,
+    huge: bool,
+) {
     let vines = def.hat.get().block().name() == "minecraft:nether_wart_block";
     let hat_height = (random.next_int_bounded(1 + height / 3) + 5).min(height);
     let start = height - hat_height;
     for dy in start..=height {
-        let mut radius = if dy < height - random.next_int_bounded(3) { 2 } else { 1 };
+        let mut radius = if dy < height - random.next_int_bounded(3) {
+            2
+        } else {
+            1
+        };
         if hat_height > 8 && dy < start + 4 {
             radius = 3;
         }
@@ -92,18 +130,42 @@ fn hat<L: FeatureLevel>(def: &FungusDef, level: &mut L, random: &mut L::Random, 
                         hat_drop(def, level, random, position, vines);
                     }
                 } else if inside {
-                    hat_block(def, level, random, position, [0.1, 0.2, if vines { 0.1 } else { 0.0 }]);
+                    hat_block(
+                        def,
+                        level,
+                        random,
+                        position,
+                        [0.1, 0.2, if vines { 0.1 } else { 0.0 }],
+                    );
                 } else if corner {
-                    hat_block(def, level, random, position, [0.01, 0.7, if vines { 0.083 } else { 0.0 }]);
+                    hat_block(
+                        def,
+                        level,
+                        random,
+                        position,
+                        [0.01, 0.7, if vines { 0.083 } else { 0.0 }],
+                    );
                 } else {
-                    hat_block(def, level, random, position, [5.0e-4, 0.98, if vines { 0.07 } else { 0.0 }]);
+                    hat_block(
+                        def,
+                        level,
+                        random,
+                        position,
+                        [5.0e-4, 0.98, if vines { 0.07 } else { 0.0 }],
+                    );
                 }
             }
         }
     }
 }
 
-fn hat_block<L: FeatureLevel>(def: &FungusDef, level: &mut L, random: &mut L::Random, position: [i32; 3], [decor, hat, vines]: [f32; 3]) {
+fn hat_block<L: FeatureLevel>(
+    def: &FungusDef,
+    level: &mut L,
+    random: &mut L::Random,
+    position: [i32; 3],
+    [decor, hat, vines]: [f32; 3],
+) {
     if random.next_float() < decor {
         level.set_block(random, position, def.decor.get(), UPDATE_ALL);
     } else if random.next_float() < hat {
@@ -114,7 +176,13 @@ fn hat_block<L: FeatureLevel>(def: &FungusDef, level: &mut L, random: &mut L::Ra
     }
 }
 
-fn hat_drop<L: FeatureLevel>(def: &FungusDef, level: &mut L, random: &mut L::Random, position: [i32; 3], vines: bool) {
+fn hat_drop<L: FeatureLevel>(
+    def: &FungusDef,
+    level: &mut L,
+    random: &mut L::Random,
+    position: [i32; 3],
+    vines: bool,
+) {
     if level.block(offset(position, 0, -1, 0)).block() == def.hat.get().block() {
         level.set_block(random, position, def.hat.get(), UPDATE_ALL);
     } else if f64::from(random.next_float()) < 0.15 {
@@ -141,7 +209,12 @@ fn weeping_vines<L: FeatureLevel>(level: &mut L, random: &mut L::Random, hat: [i
         if level.is_empty_block(position) {
             if index == height || !level.is_empty_block(offset(position, 0, -1, 0)) {
                 let age = between(random, 23, 25).to_string();
-                level.set_block(random, position, with(head.default_state(), "age", &age), UPDATE_CLIENTS);
+                level.set_block(
+                    random,
+                    position,
+                    with(head.default_state(), "age", &age),
+                    UPDATE_CLIENTS,
+                );
                 break;
             }
             level.set_block(random, position, body.default_state(), UPDATE_CLIENTS);

@@ -6,9 +6,9 @@ use calcite_protocol::play::EntityValue;
 use calcite_world::Occupancy;
 
 use super::super::super::hurt::dead_or_dying;
+use super::super::super::state;
 use super::super::super::view::MobCtx;
 use super::super::super::voice::sound_id;
-use super::super::super::state;
 use super::super::temper::AngerHost;
 use super::{FLAG_HAS_NECTAR, FLAG_HAS_STUNG, flagged};
 use crate::game::entities::data::SILENT;
@@ -29,7 +29,13 @@ const AGE: &str = "age";
 const BERRIES: &str = "berries";
 const SWEET_BERRY_BUSH: &str = "minecraft:sweet_berry_bush";
 const CAVE_VINES: [&str; 2] = ["minecraft:cave_vines", "minecraft:cave_vines_plant"];
-const CROP_BLOCKS: [&str; 5] = ["minecraft:wheat", "minecraft:carrots", "minecraft:potatoes", "minecraft:beetroots", "minecraft:torchflower_crop"];
+const CROP_BLOCKS: [&str; 5] = [
+    "minecraft:wheat",
+    "minecraft:carrots",
+    "minecraft:potatoes",
+    "minecraft:beetroots",
+    "minecraft:torchflower_crop",
+];
 const STEM_BLOCKS: [&str; 2] = ["minecraft:melon_stem", "minecraft:pumpkin_stem"];
 const MAX_STEM_AGE: usize = 7;
 const MAX_BERRY_AGE: usize = 3;
@@ -39,7 +45,15 @@ const MAX_OCCUPANTS: usize = 3;
 const PEACEFUL: u8 = 0;
 
 fn property_is(state: BlockState, name: &str, value: &str) -> bool {
-    state.block().property(name).and_then(|property| state.value(property).map(|index| property.values()[index] == value)).unwrap_or(false)
+    state
+        .block()
+        .property(name)
+        .and_then(|property| {
+            state
+                .value(property)
+                .map(|index| property.values()[index] == value)
+        })
+        .unwrap_or(false)
 }
 
 fn aged(state: BlockState, max: Option<usize>) -> Option<BlockState> {
@@ -58,7 +72,9 @@ pub fn attracts_bees(state: BlockState) -> bool {
 
 #[test]
 fn bee_finishes_torchflower_crop() {
-    let crop = calcite_data::Block::from_name("minecraft:torchflower_crop").unwrap().default_state();
+    let crop = calcite_data::Block::from_name("minecraft:torchflower_crop")
+        .unwrap()
+        .default_state();
     let (bud, _) = grown(crop).unwrap();
     assert!(property_is(bud, AGE, "1"));
     let (flower, flags) = grown(bud).unwrap();
@@ -73,7 +89,10 @@ fn grown(state: BlockState) -> Option<(BlockState, u32)> {
     }
     let name = state.block().name();
     if name == "minecraft:torchflower_crop" && property_is(state, AGE, "1") {
-        return Some((calcite_data::Block::from_name("minecraft:torchflower")?.default_state(), UPDATE_ALL));
+        return Some((
+            calcite_data::Block::from_name("minecraft:torchflower")?.default_state(),
+            UPDATE_ALL,
+        ));
     }
     if CROP_BLOCKS.contains(&name) {
         return aged(state, None).map(|grown| (grown, UPDATE_ALL));
@@ -86,8 +105,13 @@ fn grown(state: BlockState) -> Option<(BlockState, u32)> {
     }
     if CAVE_VINES.contains(&name) && !property_is(state, BERRIES, "true") {
         let property = state.block().property(BERRIES)?;
-        let index = property.values().iter().position(|value| *value == "true")?;
-        return state.with(property, index).map(|grown| (grown, UPDATE_CLIENTS));
+        let index = property
+            .values()
+            .iter()
+            .position(|value| *value == "true")?;
+        return state
+            .with(property, index)
+            .map(|grown| (grown, UPDATE_CLIENTS));
     }
     None
 }
@@ -127,7 +151,8 @@ impl BeeView for MobCtx<'_> {
             self.bee_mut().ticks_without_nectar = 0;
         }
         let flags = flagged(self.bee_flags(), FLAG_HAS_NECTAR, nectar);
-        self.synched.push((BEE_DATA_FLAGS_ID, EntityValue::Byte(flags)));
+        self.synched
+            .push((BEE_DATA_FLAGS_ID, EntityValue::Byte(flags)));
     }
 
     fn has_stung(&self) -> bool {
@@ -140,16 +165,25 @@ impl BeeView for MobCtx<'_> {
 
     fn bees_stay_in_hive(&self) -> bool {
         let level = &self.me.world.levels[self.me.level];
-        matches!(level.attribute(env_ids::BEES_STAY_IN_HIVE, self.me.body.position), EnvValue::Bool(true))
+        matches!(
+            level.attribute(env_ids::BEES_STAY_IN_HIVE, self.me.body.position),
+            EnvValue::Bool(true)
+        )
     }
 
     fn hive_at(&self, block: [i32; 3]) -> Option<Hive> {
         let room = self.me.world.levels[self.me.level].hive_room(block)?;
-        Some(Hive { full: room.occupants == MAX_OCCUPANTS, near_fire: room.near_fire })
+        Some(Hive {
+            full: room.occupants == MAX_OCCUPANTS,
+            near_fire: room.near_fire,
+        })
     }
 
     fn is_beehive(&self, block: [i32; 3]) -> bool {
-        self.me.world.block_state(self.me.level, block).is_in_tag(BEEHIVES)
+        self.me
+            .world
+            .block_state(self.me.level, block)
+            .is_in_tag(BEEHIVES)
     }
 
     fn bee_homes(&self, radius: i32) -> Vec<[i32; 3]> {
@@ -157,7 +191,12 @@ impl BeeView for MobCtx<'_> {
         let homes = tags.get(POI_TYPES, BEE_HOME).unwrap_or(&[]);
         let center = self.me.body.block_position();
         let level = &self.me.world.levels[self.me.level];
-        let records = level.poi.borrow_mut().in_range(&|kind: u16| homes.contains(&u32::from(kind)), center, radius, Occupancy::Any);
+        let records = level.poi.borrow_mut().in_range(
+            &|kind: u16| homes.contains(&u32::from(kind)),
+            center,
+            radius,
+            Occupancy::Any,
+        );
         records.into_iter().map(|record| record.pos).collect()
     }
 
@@ -168,7 +207,9 @@ impl BeeView for MobCtx<'_> {
 
     fn bee_flowers(&self, radius: i32) -> Vec<[i32; 3]> {
         let origin = self.me.body.block_position();
-        ManhattanBox::new(origin, radius, radius, radius).filter(|&block| attracts_bees(self.me.world.block_state(self.me.level, block))).collect()
+        ManhattanBox::new(origin, radius, radius, radius)
+            .filter(|&block| attracts_bees(self.me.world.block_state(self.me.level, block)))
+            .collect()
     }
 
     fn attracts_bees(&self, block: [i32; 3]) -> bool {
@@ -186,7 +227,11 @@ impl BeeView for MobCtx<'_> {
     fn path_glance(&self) -> Option<PathGlance> {
         let path = self.navigation.path.path()?;
         Some(PathGlance {
-            nodes: path.nodes().iter().map(|node| [node.x, node.y, node.z]).collect(),
+            nodes: path
+                .nodes()
+                .iter()
+                .map(|node| [node.x, node.y, node.z])
+                .collect(),
             target: path.target(),
             can_reach: path.can_reach(),
             done: path.is_done(),
@@ -194,7 +239,10 @@ impl BeeView for MobCtx<'_> {
     }
 
     fn create_path_reaches(&mut self, block: [i32; 3], reach: i32) -> bool {
-        self.navigate(|path, view, cache, walker| path.create_path_to(view, Some(cache), walker, block, reach)).is_some_and(|path| path.can_reach())
+        self.navigate(|path, view, cache, walker| {
+            path.create_path_to(view, Some(cache), walker, block, reach)
+        })
+        .is_some_and(|path| path.can_reach())
     }
 
     fn move_to_block(&mut self, block: [i32; 3], reach: i32, speed: f64) -> bool {
@@ -205,7 +253,9 @@ impl BeeView for MobCtx<'_> {
     }
 
     fn set_max_visited_nodes_multiplier(&mut self, multiplier: f32) {
-        self.navigation.path.set_max_visited_nodes_multiplier(multiplier);
+        self.navigation
+            .path
+            .set_max_visited_nodes_multiplier(multiplier);
     }
 
     fn reset_max_visited_nodes_multiplier(&mut self) {
@@ -224,7 +274,12 @@ impl BeeView for MobCtx<'_> {
         if self.data.boolean(SILENT) {
             return;
         }
-        let sound = Footstep { sound: sound_id(POLLINATE_SOUND).into(), volume: 1.0, pitch: 1.0, position: self.me.body.position };
+        let sound = Footstep {
+            sound: sound_id(POLLINATE_SOUND).into(),
+            volume: 1.0,
+            pitch: 1.0,
+            position: self.me.body.position,
+        };
         self.effects.push(Effect::Sound(sound, NEUTRAL));
     }
 }
@@ -235,7 +290,9 @@ impl AngerHost for MobCtx<'_> {
         let Some(entity) = self.target.and_then(|target| self.store.get(target)) else {
             return false;
         };
-        state(entity).is_some_and(|mob| mob.kind.is_mob()) && dead_or_dying(entity) && anger == Some(entity.uuid)
+        state(entity).is_some_and(|mob| mob.kind.is_mob())
+            && dead_or_dying(entity)
+            && anger == Some(entity.uuid)
     }
 
     fn valid_target(&self) -> Option<(Combatant, Option<u128>)> {
@@ -275,6 +332,9 @@ impl AngerHost for MobCtx<'_> {
             return false;
         };
         let peaceful = self.me.world.difficulty == PEACEFUL;
-        self.players.iter().find(|player| player.glimpse.id == keeper.id).is_some_and(|player| player.creative || player.spectator || peaceful)
+        self.players
+            .iter()
+            .find(|player| player.glimpse.id == keeper.id)
+            .is_some_and(|player| player.creative || player.spectator || peaceful)
     }
 }

@@ -8,7 +8,10 @@ static FACES: LazyLock<Box<[u8]>> = LazyLock::new(|| {
     (0..BlockState::count())
         .map(|id| {
             let state = BlockState::from_report_id(id as u16);
-            Direction::ALL.into_iter().filter(|direction| flag(state, direction.name())).fold(0, |faces, direction| faces | bit(direction))
+            Direction::ALL
+                .into_iter()
+                .filter(|direction| flag(state, direction.name()))
+                .fold(0, |faces, direction| faces | bit(direction))
         })
         .collect()
 });

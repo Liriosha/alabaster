@@ -8,7 +8,10 @@ use calcite_structures::definition::{structure_sets, structures};
 use calcite_structures::geometry::{BoundingBox, Mirror, data_2d};
 use calcite_structures::placement::is_structure_chunk;
 use calcite_structures::references::summaries;
-use calcite_structures::{Dimension, Piece, PieceData, StructureStart, StructureState, create_references, create_structures};
+use calcite_structures::{
+    Dimension, Piece, PieceData, StructureStart, StructureState, create_references,
+    create_structures,
+};
 use calcite_worldgen::definition::settings;
 use calcite_worldgen::{BiomeSource, LastResult, NoiseGenerator, ParameterList, RandomState};
 
@@ -20,14 +23,54 @@ struct Run {
 }
 
 const RUNS: [Run; 8] = [
-    Run { dimension: "overworld", seed: 0, radius: 160, rings: 128 },
-    Run { dimension: "overworld", seed: 1, radius: 120, rings: 19 },
-    Run { dimension: "overworld", seed: -8_935_476_845_738_935, radius: 120, rings: 19 },
-    Run { dimension: "overworld", seed: 123_456_789, radius: 120, rings: 9 },
-    Run { dimension: "nether", seed: 0, radius: 128, rings: 0 },
-    Run { dimension: "nether", seed: 42, radius: 96, rings: 0 },
-    Run { dimension: "end", seed: 0, radius: 160, rings: 0 },
-    Run { dimension: "end", seed: 1, radius: 120, rings: 0 },
+    Run {
+        dimension: "overworld",
+        seed: 0,
+        radius: 160,
+        rings: 128,
+    },
+    Run {
+        dimension: "overworld",
+        seed: 1,
+        radius: 120,
+        rings: 19,
+    },
+    Run {
+        dimension: "overworld",
+        seed: -8_935_476_845_738_935,
+        radius: 120,
+        rings: 19,
+    },
+    Run {
+        dimension: "overworld",
+        seed: 123_456_789,
+        radius: 120,
+        rings: 9,
+    },
+    Run {
+        dimension: "nether",
+        seed: 0,
+        radius: 128,
+        rings: 0,
+    },
+    Run {
+        dimension: "nether",
+        seed: 42,
+        radius: 96,
+        rings: 0,
+    },
+    Run {
+        dimension: "end",
+        seed: 0,
+        radius: 160,
+        rings: 0,
+    },
+    Run {
+        dimension: "end",
+        seed: 1,
+        radius: 120,
+        rings: 0,
+    },
 ];
 const REFERENCE_RADIUS: i32 = 64;
 
@@ -44,7 +87,10 @@ impl Lists {
         match name {
             "nether" => (BiomeSource::MultiNoise(&self.nether), &mut self.nether_last),
             "end" => (BiomeSource::the_end(), &mut self.end_last),
-            _ => (BiomeSource::MultiNoise(&self.overworld), &mut self.overworld_last),
+            _ => (
+                BiomeSource::MultiNoise(&self.overworld),
+                &mut self.overworld_last,
+            ),
         }
     }
 }
@@ -57,7 +103,10 @@ fn level(name: &str) -> [i32; 2] {
 }
 
 fn box_text(bb: &BoundingBox) -> String {
-    format!("{},{},{},{},{},{}", bb.min_x, bb.min_y, bb.min_z, bb.max_x, bb.max_y, bb.max_z)
+    format!(
+        "{},{},{},{},{},{}",
+        bb.min_x, bb.min_y, bb.min_z, bb.max_x, bb.max_y, bb.max_z
+    )
 }
 
 fn pos_text([x, y, z]: [i32; 3]) -> String {
@@ -91,7 +140,9 @@ fn piece_line(piece: &Piece) -> String {
         PieceData::Template(template) => {
             line += &format!(
                 " template={} pos={} rot={} mirror={} pivot={}",
-                piece.description().expect("template pieces have a template"),
+                piece
+                    .description()
+                    .expect("template pieces have a template"),
                 pos_text(template.position),
                 template.rotation.name(),
                 mirror_name(template.mirror),
@@ -128,7 +179,12 @@ fn piece_line(piece: &Piece) -> String {
     line
 }
 
-fn candidates(state: &StructureState, run: &Run, rings: &[[i32; 2]], lines: &mut Vec<String>) -> Vec<[i32; 2]> {
+fn candidates(
+    state: &StructureState,
+    run: &Run,
+    rings: &[[i32; 2]],
+    lines: &mut Vec<String>,
+) -> Vec<[i32; 2]> {
     let mut order = Vec::new();
     let mut seen = HashSet::new();
     for x in -run.radius..run.radius {
@@ -167,13 +223,25 @@ fn run(run: &Run, lists: &mut Lists, out: &mut Vec<String>) {
     let dimension = Dimension::noise(&state, &noise, &source, [min_y, height]);
     let prefix = format!("{} {}", run.dimension, run.seed);
     let structure_state = StructureState::new(&dimension, run.seed);
-    let names: Vec<&str> = structure_state.possible_sets().iter().map(|&set| structure_sets()[set].name).collect();
+    let names: Vec<&str> = structure_state
+        .possible_sets()
+        .iter()
+        .map(|&set| structure_sets()[set].name)
+        .collect();
     out.push(format!("{prefix} sets {}", names.join(",")));
     let mut rings = Vec::new();
     for &set in structure_state.possible_sets() {
         if let Some(positions) = structure_state.rings(set) {
-            let text: Vec<String> = positions.positions.iter().map(|[x, z]| format!("{x},{z}")).collect();
-            out.push(format!("{prefix} rings {} {}", structure_sets()[set].name, text.join(";")));
+            let text: Vec<String> = positions
+                .positions
+                .iter()
+                .map(|[x, z]| format!("{x},{z}"))
+                .collect();
+            out.push(format!(
+                "{prefix} rings {} {}",
+                structure_sets()[set].name,
+                text.join(";")
+            ));
             rings.extend(positions.positions.iter().take(run.rings).copied());
         }
     }
@@ -185,7 +253,12 @@ fn run(run: &Run, lists: &mut Lists, out: &mut Vec<String>) {
         out.push(format!("{prefix} candidate {candidate}"));
         let starts = create_structures(&dimension, &structure_state, *chunk, last);
         for start in &starts {
-            let start_prefix = format!("{prefix} {},{} {}", chunk[0], chunk[1], structures()[start.structure].name);
+            let start_prefix = format!(
+                "{prefix} {},{} {}",
+                chunk[0],
+                chunk[1],
+                structures()[start.structure].name
+            );
             out.push(format!(
                 "{start_prefix} start refs={} bb={} pieces={}",
                 start.references,
@@ -193,31 +266,55 @@ fn run(run: &Run, lists: &mut Lists, out: &mut Vec<String>) {
                 start.pieces.len()
             ));
             for (index, piece) in start.pieces.iter().enumerate() {
-                out.push(format!("{start_prefix} piece {index} {}", piece_line(piece)));
+                out.push(format!(
+                    "{start_prefix} piece {index} {}",
+                    piece_line(piece)
+                ));
             }
             let saved = start.save(*chunk);
             out.push(format!("{start_prefix} saved {saved}"));
-            let reloaded = StructureStart::load(start.structure, &saved, run.seed, &mut Vec::new()).map_or_else(|| "INVALID".to_owned(), |start| start.save(*chunk).to_string());
+            let reloaded = StructureStart::load(start.structure, &saved, run.seed, &mut Vec::new())
+                .map_or_else(
+                    || "INVALID".to_owned(),
+                    |start| start.save(*chunk).to_string(),
+                );
             out.push(format!("{start_prefix} reloaded {reloaded}"));
         }
         order.extend((0..starts.len()).map(|index| (*chunk, index)));
         generated.insert(*chunk, starts);
     }
-    references(&prefix, &generated, REFERENCE_RADIUS.min(run.radius - 8), out);
+    references(
+        &prefix,
+        &generated,
+        REFERENCE_RADIUS.min(run.radius - 8),
+        out,
+    );
     if run.dimension != "end" {
-        let all: Vec<&StructureStart> = order.iter().map(|(chunk, index)| &generated[chunk][*index]).collect();
+        let all: Vec<&StructureStart> = order
+            .iter()
+            .map(|(chunk, index)| &generated[chunk][*index])
+            .collect();
         beard::run(out, &prefix, &dimension, &generated, &all, run.seed, last);
     }
 }
 
-fn references(prefix: &str, generated: &HashMap<[i32; 2], Vec<StructureStart>>, radius: i32, out: &mut Vec<String>) {
+fn references(
+    prefix: &str,
+    generated: &HashMap<[i32; 2], Vec<StructureStart>>,
+    radius: i32,
+    out: &mut Vec<String>,
+) {
     for x in -radius..radius {
         for z in -radius..radius {
-            let references = create_references([x, z], |chunk| summaries(generated.get(&chunk).map_or(&[], Vec::as_slice)));
+            let references = create_references([x, z], |chunk| {
+                summaries(generated.get(&chunk).map_or(&[], Vec::as_slice))
+            });
             let mut lines: Vec<(&str, String)> = references
                 .structures()
                 .map(|(structure, sources)| {
-                    let sources: Vec<String> = sources.map(|[source_x, source_z]| format!("{source_x},{source_z}")).collect();
+                    let sources: Vec<String> = sources
+                        .map(|[source_x, source_z]| format!("{source_x},{source_z}"))
+                        .collect();
                     (structures()[structure].name, sources.join(";"))
                 })
                 .collect();
@@ -233,7 +330,8 @@ fn references(prefix: &str, generated: &HashMap<[i32; 2], Vec<StructureStart>>, 
 fn structure_starts_match_vanilla() {
     calcite_parity::install_reference();
     let mut lists = Lists {
-        overworld: ParameterList::preset("minecraft:overworld").expect("the overworld preset exists"),
+        overworld: ParameterList::preset("minecraft:overworld")
+            .expect("the overworld preset exists"),
         nether: ParameterList::preset("minecraft:nether").expect("the nether preset exists"),
         overworld_last: LastResult::default(),
         nether_last: LastResult::default(),
@@ -243,15 +341,26 @@ fn structure_starts_match_vanilla() {
     for each in &RUNS {
         run(each, &mut lists, &mut out);
     }
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/StructureParity.java", &[], &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/StructureParity.java",
+        &[],
+        &[],
+    );
     let mut counts = std::collections::BTreeMap::new();
     for line in &vanilla {
         if line.split(' ').nth(4) == Some("start") {
-            *counts.entry(line.split(' ').nth(3).unwrap_or("").to_owned()).or_insert(0) += 1;
+            *counts
+                .entry(line.split(' ').nth(3).unwrap_or("").to_owned())
+                .or_insert(0) += 1;
         }
     }
     println!("starts per structure: {counts:?}");
-    let differing: Vec<_> = vanilla.iter().zip(&out).filter(|(expected, actual)| expected != actual).collect();
+    let differing: Vec<_> = vanilla
+        .iter()
+        .zip(&out)
+        .filter(|(expected, actual)| expected != actual)
+        .collect();
     for (expected, actual) in differing.iter().take(40) {
         println!("vanilla: {expected}\nours:    {actual}");
     }

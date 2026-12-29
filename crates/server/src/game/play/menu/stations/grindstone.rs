@@ -3,9 +3,9 @@ use calcite_random::RandomSource;
 
 use super::super::super::PlayListener;
 use super::super::Acting;
-use crate::world::interaction::Experience;
 use super::enchantments::{has_any, is_book, is_curse, min_cost, set};
 use crate::world::cooking::item_id;
+use crate::world::interaction::Experience;
 
 const MAX_DAMAGE: &str = "minecraft:max_damage";
 const DAMAGE: &str = "minecraft:damage";
@@ -40,7 +40,9 @@ fn merged(input: &ItemStack, additional: &ItemStack) -> Option<ItemStack> {
     if input.item != additional.item {
         return None;
     }
-    let durability = input.max_damage_or_zero().max(additional.max_damage_or_zero());
+    let durability = input
+        .max_damage_or_zero()
+        .max(additional.max_damage_or_zero());
     let left = |stack: &ItemStack| stack.max_damage_or_zero() - stack.damage_value();
     let remaining = left(input) + left(additional) + durability * BONUS_PERCENT / 100;
     let mut count = 1;
@@ -54,11 +56,16 @@ fn merged(input: &ItemStack, additional: &ItemStack) -> Option<ItemStack> {
     let mut item = input.copy_with_count(count);
     if item.is_damageable() {
         item.set_component(MAX_DAMAGE, Value::Int(durability));
-        let damage = (durability - remaining).max(0).clamp(0, item.max_damage_or_zero());
+        let damage = (durability - remaining)
+            .max(0)
+            .clamp(0, item.max_damage_or_zero());
         item.set_component(DAMAGE, Value::Int(damage));
     }
     for (enchantment, level) in additional.enchantments_for_crafting() {
-        let present = item.enchantments_for_crafting().iter().any(|&(known, _)| known == enchantment);
+        let present = item
+            .enchantments_for_crafting()
+            .iter()
+            .any(|&(known, _)| known == enchantment);
         if !is_curse(enchantment) || !present {
             item.enchant(enchantment, level);
         }
@@ -74,7 +81,9 @@ fn result(input: Option<&ItemStack>, additional: Option<&ItemStack>) -> Option<I
     match (input, additional) {
         (None, None) => None,
         (Some(input), Some(additional)) => merged(input, additional),
-        (Some(item), None) | (None, Some(item)) => has_any(item).then(|| without_non_curses(item.clone())),
+        (Some(item), None) | (None, Some(item)) => {
+            has_any(item).then(|| without_non_curses(item.clone()))
+        }
     }
 }
 

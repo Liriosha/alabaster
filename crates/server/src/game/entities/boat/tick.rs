@@ -64,7 +64,13 @@ pub fn tick(entity: &mut Entity, around: &Around, effects: &mut Vec<Effect>) {
     vehicle::heal(entity);
     let burning = entity.start_burning(&world.levels[level], effects);
     if burning == Some(true) {
-        vehicle::hurt(entity, &DamageSource::of(ON_FIRE.get()), BURN_DAMAGE, &vehicle::VehicleHurt::of(&world.rules), effects);
+        vehicle::hurt(
+            entity,
+            &DamageSource::of(ON_FIRE.get()),
+            BURN_DAMAGE,
+            &vehicle::VehicleHurt::of(&world.rules),
+            effects,
+        );
     }
     entity.end_base_tick(&world.levels[level], burning);
     tick_held(entity, around, effects);
@@ -76,7 +82,9 @@ pub fn tick(entity: &mut Entity, around: &Around, effects: &mut Vec<Effect>) {
         let size = entity.size();
         let physique = super::physique(entity);
         let delta = entity.body.delta;
-        entity.body.move_by(&Place { world, level, size }, &physique, delta);
+        entity
+            .body
+            .move_by(&Place { world, level, size }, &physique, delta);
     }
     entity.apply_block_effects(world, level, old_position, effects);
     entity.apply_block_effects_without_fall(world, level, old_position, effects);
@@ -91,7 +99,8 @@ fn float_boat(entity: &mut Entity, world: &World, level: usize) {
     let Some(status) = boat.status else {
         return;
     };
-    let entering = boat.old_status == Some(Status::InAir) && !matches!(status, Status::InAir | Status::OnLand);
+    let entering =
+        boat.old_status == Some(Status::InAir) && !matches!(status, Status::InAir | Status::OnLand);
     if entering {
         surface(entity, world, level);
         return;
@@ -119,7 +128,11 @@ fn float_boat(entity: &mut Entity, world: &World, level: usize) {
     entity.body.delta = [x * friction, y + vertical, z * friction];
     if buoyancy > 0.0 {
         let [x, y, z] = entity.body.delta;
-        entity.body.delta = [x, (y + buoyancy * (GRAVITY / BUOYANCY_SCALE)) * BUOYANCY_DAMPING, z];
+        entity.body.delta = [
+            x,
+            (y + buoyancy * (GRAVITY / BUOYANCY_SCALE)) * BUOYANCY_DAMPING,
+            z,
+        ];
     }
 }
 
@@ -127,12 +140,15 @@ fn surface(entity: &mut Entity, world: &World, level: usize) {
     let height = entity.size().height;
     let area = entity.bounding_box();
     let last_yd = state_mut(entity).expect("only boats surface").last_yd;
-    state_mut(entity).expect("only boats surface").water_level = entity.body.position[1] + f64::from(height);
+    state_mut(entity).expect("only boats surface").water_level =
+        entity.body.position[1] + f64::from(height);
     let above = water_level_above(&world.levels[level], &area, last_yd);
     let target = f64::from(above - height) + WATER_SURFACE_OFFSET;
     let [x, y, z] = entity.body.position;
     let surfaced = area.moved([0.0, target - y, 0.0]);
-    if no_collision(world, level, surfaced, Fluids::Pass) && no_entity_collision(&surfaced, &entity.body.colliders) {
+    if no_collision(world, level, surfaced, Fluids::Pass)
+        && no_entity_collision(&surfaced, &entity.body.colliders)
+    {
         entity.body.set_position([x, target, z]);
         entity.body.delta[1] = 0.0;
         state_mut(entity).expect("only boats surface").last_yd = 0.0;
@@ -175,10 +191,15 @@ fn tick_bubble_column(entity: &mut Entity, effects: &mut Vec<Effect>) {
             state_mut(entity).expect("only boats bubble").controlled = false;
             effects.push(Effect::Eject);
         }
-        effects.push(Effect::ToTrackers(play::entity_event(entity.id, if down { DRAG_DOWN_EVENT } else { PUSH_UP_EVENT })));
+        effects.push(Effect::ToTrackers(play::entity_event(
+            entity.id,
+            if down { DRAG_DOWN_EVENT } else { PUSH_UP_EVENT },
+        )));
         bubble_effect(entity, down);
     }
-    state_mut(entity).expect("only boats bubble").above_bubble_column = false;
+    state_mut(entity)
+        .expect("only boats bubble")
+        .above_bubble_column = false;
 }
 
 fn bubble_effect(entity: &mut Entity, down: bool) {
@@ -186,27 +207,51 @@ fn bubble_effect(entity: &mut Entity, down: bool) {
         return;
     }
     let [x, y, z] = entity.body.delta;
-    entity.body.delta = if down { [x, y + DRAG_DOWN_IMPULSE, z] } else { [x, PUSH_UP_SPEED, z] };
+    entity.body.delta = if down {
+        [x, y + DRAG_DOWN_IMPULSE, z]
+    } else {
+        [x, PUSH_UP_SPEED, z]
+    };
 }
 
 fn paddle(entity: &mut Entity, world: &World, level: usize, effects: &mut Vec<Effect>) {
     let controlled = super::state(entity).is_some_and(|boat| boat.controlled);
     for (side, slot) in PADDLES.into_iter().enumerate() {
         let paddling = entity.data.boolean(slot) && controlled;
-        let position = super::state(entity).expect("only boats paddle").paddle_positions[side];
+        let position = super::state(entity)
+            .expect("only boats paddle")
+            .paddle_positions[side];
         if !paddling {
-            state_mut(entity).expect("only boats paddle").paddle_positions[side] = 0.0;
+            state_mut(entity)
+                .expect("only boats paddle")
+                .paddle_positions[side] = 0.0;
             continue;
         }
-        let sounds = !entity.silent() && position % FULL_TURN <= PADDLE_SOUND_TIME && (position + PADDLE_SPEED) % FULL_TURN >= PADDLE_SOUND_TIME;
+        let sounds = !entity.silent()
+            && position % FULL_TURN <= PADDLE_SOUND_TIME
+            && (position + PADDLE_SPEED) % FULL_TURN >= PADDLE_SOUND_TIME;
         if sounds && let Some(sound) = paddle_sound(entity, world, level) {
             let [view_x, _, view_z] = view_vector(entity.body.rotation[1], entity.body.rotation[0]);
-            let (dx, dz) = if side == 1 { (-view_z, view_x) } else { (view_z, -view_x) };
+            let (dx, dz) = if side == 1 {
+                (-view_z, view_x)
+            } else {
+                (view_z, -view_x)
+            };
             let pitch = 0.8 + 0.4 * entity.random.next_float();
             let [x, y, z] = entity.body.position;
-            effects.push(Effect::Sound(Footstep { sound: sound_id(sound).into(), volume: 1.0, pitch, position: [x + dx, y, z + dz] }, NEUTRAL));
+            effects.push(Effect::Sound(
+                Footstep {
+                    sound: sound_id(sound).into(),
+                    volume: 1.0,
+                    pitch,
+                    position: [x + dx, y, z + dz],
+                },
+                NEUTRAL,
+            ));
         }
-        state_mut(entity).expect("only boats paddle").paddle_positions[side] = position + PADDLE_SPEED;
+        state_mut(entity)
+            .expect("only boats paddle")
+            .paddle_positions[side] = position + PADDLE_SPEED;
     }
 }
 
@@ -219,5 +264,10 @@ fn paddle_sound(entity: &Entity, world: &World, level: usize) -> Option<&'static
 }
 
 pub fn cannot_be_pushed_onto(kind: usize) -> bool {
-    tags().get("minecraft:entity_type", "minecraft:cannot_be_pushed_onto_boats").is_some_and(|types| types.contains(&(kind as u32)))
+    tags()
+        .get(
+            "minecraft:entity_type",
+            "minecraft:cannot_be_pushed_onto_boats",
+        )
+        .is_some_and(|types| types.contains(&(kind as u32)))
 }

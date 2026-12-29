@@ -57,7 +57,10 @@ impl Watch<'_> {
     fn burdened_by_sun(&self) -> bool {
         self.bright_outside()
             && self.mob.equipment.get(EquipmentSlot::Head).is_none()
-            && matches!(self.mob.navigation.path.kind(), NavigationKind::Ground | NavigationKind::WallClimber | NavigationKind::Warden)
+            && matches!(
+                self.mob.navigation.path.kind(),
+                NavigationKind::Ground | NavigationKind::WallClimber | NavigationKind::Warden
+            )
     }
 }
 
@@ -69,11 +72,18 @@ impl Bystander for Watch<'_> {
             Fact::Hurt => mob.combat.hurt_by_mob.is_some(),
             Fact::Panicked => mob.combat.recent_damage(self.game_time()).is_some(),
             Fact::InLove => mob.kind.animal().is_some_and(Animal::is_in_love),
-            Fact::Young => mob.kind.animal().is_some_and(|animal| animal.ageable.age < 0),
+            Fact::Young => mob
+                .kind
+                .animal()
+                .is_some_and(|animal| animal.ageable.age < 0),
             Fact::Burning => entity.on_fire(),
             Fact::SunOnHead => self.burdened_by_sun(),
             Fact::Afloat => !entity.wetness.contact.is_clear(),
-            Fact::Swelling => mob.target.is_some() || matches!(&mob.kind, MobKind::Hostile(Hostile::Creeper(_))) && hostile::creeper_swell_dir(&entity.data) > 0,
+            Fact::Swelling => {
+                mob.target.is_some()
+                    || matches!(&mob.kind, MobKind::Hostile(Hostile::Creeper(_)))
+                        && hostile::creeper_swell_dir(&entity.data) > 0
+            }
             Fact::Walled => entity.body.horizontal_collision(),
             Fact::Walking => mob.navigation.path.is_in_progress(),
         }
@@ -100,7 +110,12 @@ impl Bystander for Watch<'_> {
             return nearest;
         }
         let position = self.position();
-        let nearest = self.scene.players.iter().map(|player| player.glimpse.distance_to_sqr(position)).fold(f64::INFINITY, f64::min);
+        let nearest = self
+            .scene
+            .players
+            .iter()
+            .map(|player| player.glimpse.distance_to_sqr(position))
+            .fold(f64::INFINITY, f64::min);
         self.nearest.set(Some(nearest));
         nearest
     }
@@ -122,25 +137,37 @@ impl Bystander for Watch<'_> {
     }
 
     fn shaded(&self) -> bool {
-        magic_value_at(self.scene.world, self.scene.level, self.position(), self.size.eye_height) < BRIGHT
+        magic_value_at(
+            self.scene.world,
+            self.scene.level,
+            self.position(),
+            self.size.eye_height,
+        ) < BRIGHT
     }
 
     fn sections_to_village(&self) -> i32 {
         let [x, y, z] = self.entity.body.block_position().map(|axis| axis >> 4);
-        self.level().poi.borrow().sections_to_village((x, y, z), &is_village_poi)
+        self.level()
+            .poi
+            .borrow()
+            .sections_to_village((x, y, z), &is_village_poi)
     }
 
     fn prey_within(&self, prey: Prey, range: f64) -> bool {
         match prey {
             Prey::Players => self.player_within(range),
             Prey::Kinds(kinds) => self.any_within(KindSet::named(kinds), [range; 3]),
-            Prey::Class(class) => self.any_within(KindSet::of_class(class).without(player_kind()), [range; 3]),
+            Prey::Class(class) => {
+                self.any_within(KindSet::of_class(class).without(player_kind()), [range; 3])
+            }
             Prey::LivingExcept(_) => true,
         }
     }
 
     fn threat_within(&self, threats: Threats, inflate: [f64; 3]) -> bool {
-        threat_class(threats).is_none_or(|class| self.any_within(KindSet::of_class(class).without(player_kind()), inflate))
+        threat_class(threats).is_none_or(|class| {
+            self.any_within(KindSet::of_class(class).without(player_kind()), inflate)
+        })
     }
 }
 
@@ -155,17 +182,35 @@ pub(super) fn may_survey(id: i32, tick_count: i32, mob: &mut MobState) -> bool {
     true
 }
 
-pub(super) fn lull(entity: &Entity, tick_count: i32, scene: Scene, (size, idle): (Dimensions, i32), mut random: LegacyRandom) -> Option<Lull> {
+pub(super) fn lull(
+    entity: &Entity,
+    tick_count: i32,
+    scene: Scene,
+    (size, idle): (Dimensions, i32),
+    mut random: LegacyRandom,
+) -> Option<Lull> {
     if !checks_goals(entity.id, tick_count) {
-        return Some(Lull { random, worn: [0; 2] });
+        return Some(Lull {
+            random,
+            worn: [0; 2],
+        });
     }
     let mob = state(entity)?;
-    let watch = Watch { entity, mob, scene, size, idle, nearest: Cell::new(None) };
+    let watch = Watch {
+        entity,
+        mob,
+        scene,
+        size,
+        idle,
+        nearest: Cell::new(None),
+    };
     let worn = mob.selectors.overlooks::<MobCtx>(&watch, &mut random)?;
     Some(Lull { random, worn })
 }
 
 pub(super) fn pass(entity: &mut Entity, Lull { random, worn }: Lull, game_time: i64) {
     entity.random = random;
-    mob_mut(&mut entity.behavior).selectors.wear(worn, game_time);
+    mob_mut(&mut entity.behavior)
+        .selectors
+        .wear(worn, game_time);
 }

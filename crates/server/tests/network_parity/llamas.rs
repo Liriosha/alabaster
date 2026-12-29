@@ -114,18 +114,61 @@ fn pasture(party: &mut Party<'_>) {
         llamas.extend(commands(party, &[summon.as_str(), SYNC_STEP], SETTLE));
     }
     commands(party, FIRST_STEP, SETTLE);
-    party.step_for(OPERATOR, "offers the wild llama a stick", &[select(STICK), use_on(llamas[0])], SETTLE);
-    party.step_for(OPERATOR, "feeds the wild llama wheat", &[select(WHEAT), use_on(llamas[0])], SETTLE);
-    party.step_for(OPERATOR, "feeds the cria wheat", &[use_on(llamas[5])], SETTLE);
-    party.step_for(OPERATOR, "feeds the tame llama hay", &[select(HAY), use_on(llamas[1])], SETTLE);
-    party.step_for(OPERATOR, "puts a chest on the tame llama", &[select(CHEST), use_on(llamas[1])], SETTLE);
-    party.step_for(OPERATOR, "puts a carpet on the tame llama", &[select(CARPET), use_on(llamas[1])], SETTLE);
-    party.step_for(OPERATOR, "opens the packed llama", &[select(EMPTY), sneak_on(llamas[2])], SETTLE);
-    party.step_for(OPERATOR, "closes it", &[play::container_close(CONTAINER)], SETTLE);
+    party.step_for(
+        OPERATOR,
+        "offers the wild llama a stick",
+        &[select(STICK), use_on(llamas[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds the wild llama wheat",
+        &[select(WHEAT), use_on(llamas[0])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds the cria wheat",
+        &[use_on(llamas[5])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "feeds the tame llama hay",
+        &[select(HAY), use_on(llamas[1])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "puts a chest on the tame llama",
+        &[select(CHEST), use_on(llamas[1])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "puts a carpet on the tame llama",
+        &[select(CARPET), use_on(llamas[1])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "opens the packed llama",
+        &[select(EMPTY), sneak_on(llamas[2])],
+        SETTLE,
+    );
+    party.step_for(
+        OPERATOR,
+        "closes it",
+        &[play::container_close(CONTAINER)],
+        SETTLE,
+    );
     commands(party, HURTS, SETTLE);
     commands(party, SLOTS, SETTLE);
     commands(party, RIDES, SETTLE);
-    let spat: Vec<u64> = spits().iter().map(|summon| synced_command(party.session(OPERATOR), summon, SETTLE)).collect();
+    let spat: Vec<u64> = spits()
+        .iter()
+        .map(|summon| synced_command(party.session(OPERATOR), summon, SETTLE))
+        .collect();
     step_ticks_in_phase(party.session(OPERATOR), spat[0], SPIT_TICKS);
     for summon in TRADERS {
         commands(party, &[summon, SYNC_STEP], SETTLE);

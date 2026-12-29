@@ -19,7 +19,11 @@ pub enum Awaited {
 
 pub enum Chained {
     Chat(PlayerChatMessage),
-    Deliver { source: Source, message: PlayerChatMessage, delivery: Delivery },
+    Deliver {
+        source: Source,
+        message: PlayerChatMessage,
+        delivery: Delivery,
+    },
     InitializeChat(calcite_protocol::play::ChatSession),
 }
 
@@ -87,7 +91,11 @@ impl Game {
         let Some((id, awaited)) = self.filtering.awaited.remove(&ticket) else {
             return;
         };
-        if self.peers.get(&id).is_some_and(|peer| peer.closing.is_none()) {
+        if self
+            .peers
+            .get(&id)
+            .is_some_and(|peer| peer.closing.is_none())
+        {
             self.finish_filter(id, awaited, texts);
         }
     }
@@ -95,14 +103,25 @@ impl Game {
     fn finish_filter(&mut self, id: ConnectionId, awaited: Awaited, mut texts: Vec<FilteredText>) {
         match awaited {
             Awaited::Link(link) => {
-                let mask = texts.pop().map_or(FilterMask::PassThrough, |text| text.mask);
-                if let Some(link) = self.filtering.chains.get_mut(&id).and_then(|chain| chain.links.iter_mut().find(|known| known.id == link)) {
+                let mask = texts
+                    .pop()
+                    .map_or(FilterMask::PassThrough, |text| text.mask);
+                if let Some(link) = self
+                    .filtering
+                    .chains
+                    .get_mut(&id)
+                    .and_then(|chain| chain.links.iter_mut().find(|known| known.id == link))
+                {
                     link.mask = Some(mask);
                 }
                 self.advance_chain(id);
             }
             Awaited::Sign { pos, slot, now } => {
-                let Some(Peer { listener: Listener::Play(player), .. }) = self.peers.get_mut(&id) else {
+                let Some(Peer {
+                    listener: Listener::Play(player),
+                    ..
+                }) = self.peers.get_mut(&id)
+                else {
                     return;
                 };
                 let level = player.level_index();
@@ -111,7 +130,14 @@ impl Game {
             }
             Awaited::Book { slot, titled } => {
                 let title = titled.then(|| texts.remove(0));
-                self.submit_task(id, Followup::EditBook { slot, pages: texts, title });
+                self.submit_task(
+                    id,
+                    Followup::EditBook {
+                        slot,
+                        pages: texts,
+                        title,
+                    },
+                );
             }
             Awaited::Nothing => {}
         }
@@ -119,13 +145,31 @@ impl Game {
 
     pub(super) fn chain_chat(&mut self, id: ConnectionId, task: Chained, text: Option<String>) {
         let link = self.filtering.ticket();
-        self.filtering.chains.entry(id).or_default().links.push_back(Link { id: link, mask: None, task });
+        self.filtering
+            .chains
+            .entry(id)
+            .or_default()
+            .links
+            .push_back(Link {
+                id: link,
+                mask: None,
+                task,
+            });
         self.filter_texts(id, text.into_iter().collect(), Awaited::Link(link));
     }
 
     pub(super) fn chain_task(&mut self, id: ConnectionId, task: Chained) {
         let link = self.filtering.ticket();
-        self.filtering.chains.entry(id).or_default().links.push_back(Link { id: link, mask: Some(FilterMask::PassThrough), task });
+        self.filtering
+            .chains
+            .entry(id)
+            .or_default()
+            .links
+            .push_back(Link {
+                id: link,
+                mask: Some(FilterMask::PassThrough),
+                task,
+            });
         self.advance_chain(id);
     }
 
@@ -140,7 +184,11 @@ impl Game {
     }
 
     pub(super) fn run_chained(&mut self, id: ConnectionId) {
-        if self.peers.get(&id).is_none_or(|peer| peer.closing.is_some()) {
+        if self
+            .peers
+            .get(&id)
+            .is_none_or(|peer| peer.closing.is_some())
+        {
             self.filtering.chains.remove(&id);
             return;
         }
@@ -148,19 +196,38 @@ impl Game {
             return;
         };
         chain.running = false;
-        let Some(Link { mask: Some(mask), task, .. }) = chain.links.pop_front() else {
+        let Some(Link {
+            mask: Some(mask),
+            task,
+            ..
+        }) = chain.links.pop_front()
+        else {
             return;
         };
         match task {
             Chained::Chat(message) => {
-                if let Some(name) = self.player(id).map(|player| player.display_name(&self.scoreboard)) {
-                    self.broadcast_chat_message(&message.filter(mask), &ChatTypeBinding::bind(CHAT, name), Some(id));
+                if let Some(name) = self
+                    .player(id)
+                    .map(|player| player.display_name(&self.scoreboard))
+                {
+                    self.broadcast_chat_message(
+                        &message.filter(mask),
+                        &ChatTypeBinding::bind(CHAT, name),
+                        Some(id),
+                    );
                     self.detect_spam(id, Spam::Chat);
                 }
             }
-            Chained::Deliver { source, message, delivery } => self.deliver_chat(&source, &message.filter(mask), &delivery),
+            Chained::Deliver {
+                source,
+                message,
+                delivery,
+            } => self.deliver_chat(&source, &message.filter(mask), &delivery),
             Chained::InitializeChat(session) => {
-                if let Some(packet) = self.player_mut(id).map(|player| player.show_chat_session(session)) {
+                if let Some(packet) = self
+                    .player_mut(id)
+                    .map(|player| player.show_chat_session(session))
+                {
                     for (other, _) in self.in_game() {
                         send(&self.peers[&other].commands, packet.clone());
                     }

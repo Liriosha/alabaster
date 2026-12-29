@@ -22,7 +22,10 @@ pub struct Tank {
 
 pub fn after_brain(world: &mut World) {
     update_activity(world);
-    let playing = world.memories().get_copy(PLAY_DEAD_TICKS).is_some_and(|ticks| ticks > 0);
+    let playing = world
+        .memories()
+        .get_copy(PLAY_DEAD_TICKS)
+        .is_some_and(|ticks| ticks > 0);
     if playing != world.thinking.tank.playing_dead {
         world.events.push(format!("playingDead {playing}"));
     }
@@ -44,7 +47,8 @@ impl AxolotlView for World {
     }
 
     fn regenerate(&mut self) {
-        self.events.push("effect minecraft:regeneration 200 0".to_owned());
+        self.events
+            .push("effect minecraft:regeneration 200 0".to_owned());
     }
 
     fn slaying_player(&self, _target: i32) -> Option<i32> {

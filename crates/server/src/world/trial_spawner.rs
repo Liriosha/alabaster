@@ -37,18 +37,28 @@ const STATES: [(TrialState, &str); 6] = [
     (TrialState::Inactive, "inactive"),
     (TrialState::WaitingForPlayers, "waiting_for_players"),
     (TrialState::Active, "active"),
-    (TrialState::WaitingForRewardEjection, "waiting_for_reward_ejection"),
+    (
+        TrialState::WaitingForRewardEjection,
+        "waiting_for_reward_ejection",
+    ),
     (TrialState::EjectingReward, "ejecting_reward"),
     (TrialState::Cooldown, "cooldown"),
 ];
 
 impl TrialState {
     fn of(name: Option<&str>) -> TrialState {
-        STATES.iter().find(|(_, known)| Some(*known) == name).map_or(TrialState::Inactive, |(state, _)| *state)
+        STATES
+            .iter()
+            .find(|(_, known)| Some(*known) == name)
+            .map_or(TrialState::Inactive, |(state, _)| *state)
     }
 
     fn name(self) -> &'static str {
-        STATES.iter().find(|(state, _)| *state == self).map(|(_, name)| *name).expect("every state is named")
+        STATES
+            .iter()
+            .find(|(state, _)| *state == self)
+            .map(|(_, name)| *name)
+            .expect("every state is named")
     }
 }
 
@@ -57,7 +67,8 @@ pub fn has_potentials(potentials: &Tag) -> bool {
 }
 
 pub fn names_entity(data: &Compound) -> bool {
-    data.compound(ENTITY).is_some_and(|entity| entity.string(ID).is_some())
+    data.compound(ENTITY)
+        .is_some_and(|entity| entity.string(ID).is_some())
 }
 
 impl Level {
@@ -138,7 +149,12 @@ impl Level {
     }
 
     pub fn trial_shutter(&mut self, pos: Pos, open: bool) {
-        self.play_sound(sound_event(if open { OPEN_SHUTTER } else { CLOSE_SHUTTER }), pos, 1.0, 1.0);
+        self.play_sound(
+            sound_event(if open { OPEN_SHUTTER } else { CLOSE_SHUTTER }),
+            pos,
+            1.0,
+            1.0,
+        );
     }
 
     pub fn eject_trial_reward(&mut self, pos: Pos, drops: Vec<ItemStack>) {
@@ -147,7 +163,12 @@ impl Level {
         }
         let [x, y, z] = pos.map(f64::from);
         for stack in drops {
-            self.spawn_item_from([x + CENTER, y + EJECT_HEIGHT, z + CENTER], Direction::Up, EJECT_ACCURACY, stack);
+            self.spawn_item_from(
+                [x + CENTER, y + EJECT_HEIGHT, z + CENTER],
+                Direction::Up,
+                EJECT_ACCURACY,
+                stack,
+            );
         }
         self.level_event(EJECTED_EVENT, pos, 0);
     }
@@ -157,14 +178,26 @@ impl Level {
         hit.miss || hit.pos == origin.map(|axis| axis.floor() as i32)
     }
 
-    pub fn set_trial_spawner_entity(&mut self, pos: Pos, kind: &str, data: Option<&Compound>) -> bool {
+    pub fn set_trial_spawner_entity(
+        &mut self,
+        pos: Pos,
+        kind: &str,
+        data: Option<&Compound>,
+    ) -> bool {
         let entity = spawned_entity(kind, data);
-        if !self.trial_spawner_mut(pos).is_some_and(|spawner| spawner.override_entity(&entity)) {
+        if !self
+            .trial_spawner_mut(pos)
+            .is_some_and(|spawner| spawner.override_entity(&entity))
+        {
             return false;
         }
         self.block_entity_changed(pos);
         let state = self.block(pos);
-        self.set_block(pos, with(state, STATE, TrialState::Inactive.name()), UPDATE_ALL);
+        self.set_block(
+            pos,
+            with(state, STATE, TrialState::Inactive.name()),
+            UPDATE_ALL,
+        );
         self.send_block_updated(pos);
         true
     }

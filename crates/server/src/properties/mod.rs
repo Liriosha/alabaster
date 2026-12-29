@@ -117,7 +117,13 @@ impl ServerProperties {
                 let text = match str::from_utf8(&bytes) {
                     Ok(text) => text.to_owned(),
                     Err(_) => {
-                        log::info_from(MAIN_THREAD, &format!("Failed to load properties as UTF-8 from file {}, trying ISO_8859_1", path.display()));
+                        log::info_from(
+                            MAIN_THREAD,
+                            &format!(
+                                "Failed to load properties as UTF-8 from file {}, trying ISO_8859_1",
+                                path.display()
+                            ),
+                        );
                         java_properties::decode_latin1(&bytes)
                     }
                 };
@@ -126,7 +132,11 @@ impl ServerProperties {
             Err(error) => {
                 log::error_from(
                     MAIN_THREAD,
-                    &format!("Failed to load properties from file: {}\n{}", path.display(), calcite_java::file_exception(path, &error)),
+                    &format!(
+                        "Failed to load properties from file: {}\n{}",
+                        path.display(),
+                        calcite_java::file_exception(path, &error)
+                    ),
                 );
                 HashMap::new()
             }
@@ -138,9 +148,16 @@ impl ServerProperties {
         ServerProperties::build(None, rules, "", HashMap::new())
     }
 
-    fn build(path: Option<&Path>, rules: &BTreeMap<String, Rule>, comment: &str, mut values: HashMap<String, String>) -> Result<ServerProperties, String> {
+    fn build(
+        path: Option<&Path>,
+        rules: &BTreeMap<String, Rule>,
+        comment: &str,
+        mut values: HashMap<String, String>,
+    ) -> Result<ServerProperties, String> {
         let legacy_pack_hash = values.get(LEGACY_PACK_HASH).cloned();
-        let announce_player_achievements = values.get(LEGACY_ANNOUNCE_ACHIEVEMENTS).map(|value| value.eq_ignore_ascii_case("true"));
+        let announce_player_achievements = values
+            .get(LEGACY_ANNOUNCE_ACHIEVEMENTS)
+            .map(|value| value.eq_ignore_ascii_case("true"));
         for (key, rule) in rules {
             match normalize(values.get(key).map(String::as_str), rule)? {
                 Some(value) => values.insert(key.clone(), value),
@@ -161,10 +178,7 @@ impl ServerProperties {
         };
         stored.store();
         let values = &stored.values;
-        let read = Reader {
-            values,
-            rules,
-        };
+        let read = Reader { values, rules };
         let pack_settings = PackSettings {
             id: read.text("resource-pack-id")?,
             url: read.text("resource-pack")?,
@@ -258,7 +272,12 @@ impl Stored {
     }
 
     pub(super) fn update_choice(&mut self, key: &str, index: u8) {
-        let name = self.choices.get(key).and_then(|names| names.get(usize::from(index))).cloned().unwrap_or_default();
+        let name = self
+            .choices
+            .get(key)
+            .and_then(|names| names.get(usize::from(index)))
+            .cloned()
+            .unwrap_or_default();
         self.update(key, name);
     }
 
@@ -273,8 +292,10 @@ impl Stored {
             false,
         );
         if fs::write(path, text).is_err() {
-            log::error(&format!("Failed to store properties to file: {}", path.display()));
+            log::error(&format!(
+                "Failed to store properties to file: {}",
+                path.display()
+            ));
         }
     }
 }
-

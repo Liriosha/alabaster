@@ -7,20 +7,27 @@ const LAYER_BITS: usize = 8;
 
 impl Section {
     pub fn uniform_layer(&self, y: usize) -> Option<BlockState> {
-        self.blocks.uniform_layer(y).then(|| state(self.blocks.get(y << LAYER_BITS)))
+        self.blocks
+            .uniform_layer(y)
+            .then(|| state(self.blocks.get(y << LAYER_BITS)))
     }
 }
 
 impl Chunk {
     pub fn uniform_height(&self, kind: HeightmapKind) -> Option<i32> {
-        self.height_packing().is_uniform(self.heightmap(kind)).then(|| self.height(kind, 0, 0))
+        self.height_packing()
+            .is_uniform(self.heightmap(kind))
+            .then(|| self.height(kind, 0, 0))
     }
 
     pub fn uniform_biome(&self) -> Option<u32> {
-        let mut biomes = self.sections.iter().map(|section| match section.biomes.palette() {
-            Palette::Single(biome) => Some(biome),
-            Palette::Indirect(_) | Palette::Global => None,
-        });
+        let mut biomes = self
+            .sections
+            .iter()
+            .map(|section| match section.biomes.palette() {
+                Palette::Single(biome) => Some(biome),
+                Palette::Indirect(_) | Palette::Global => None,
+            });
         let first = biomes.next()??;
         biomes.all(|biome| biome == Some(first)).then_some(first)
     }
@@ -38,13 +45,26 @@ mod tests {
     fn check(section: &Section) -> usize {
         (0..16)
             .filter(|&y| {
-                let states: Vec<BlockState> = (0..256).map(|at| state(section.blocks.get(y << 8 | at))).collect();
-                let uniform = states.iter().all(|state| *state == states[0]).then_some(states[0]);
+                let states: Vec<BlockState> = (0..256)
+                    .map(|at| state(section.blocks.get(y << 8 | at)))
+                    .collect();
+                let uniform = states
+                    .iter()
+                    .all(|state| *state == states[0])
+                    .then_some(states[0]);
                 assert_eq!(section.uniform_layer(y), uniform);
                 let mut read = [0; 256];
                 section.blocks.read_layer(y, &mut read);
-                assert!((0..256).all(|at| section.blocks.row(y << 4 | at >> 4).get(at & 15) == read[at]));
-                assert!(states.iter().zip(read).all(|(state, id)| u32::from(state.id()) == id));
+                assert!(
+                    (0..256)
+                        .all(|at| section.blocks.row(y << 4 | at >> 4).get(at & 15) == read[at])
+                );
+                assert!(
+                    states
+                        .iter()
+                        .zip(read)
+                        .all(|(state, id)| u32::from(state.id()) == id)
+                );
                 uniform.is_some()
             })
             .count()
@@ -59,7 +79,14 @@ mod tests {
             let layer = random.next_int_bounded(16) as usize;
             section.fill_layer(layer, BlockState::from_id(step % 23).expect("a state"));
             check(&section);
-            section.set_block([random.next_int_bounded(16) as usize, layer, random.next_int_bounded(16) as usize], BlockState::from_id(9).expect("a state"));
+            section.set_block(
+                [
+                    random.next_int_bounded(16) as usize,
+                    layer,
+                    random.next_int_bounded(16) as usize,
+                ],
+                BlockState::from_id(9).expect("a state"),
+            );
             check(&section);
             section.blocks.compact();
             check(&section);

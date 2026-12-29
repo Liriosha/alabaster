@@ -26,9 +26,16 @@ impl GradientRun {
         false_at - true_at <= RUN_BITS
     }
 
-    pub(super) fn at(&mut self, stamp: u64, y: i32, [true_at, false_at]: [i32; 2], holds: impl Fn(i32) -> bool) -> (bool, i32) {
+    pub(super) fn at(
+        &mut self,
+        stamp: u64,
+        y: i32,
+        [true_at, false_at]: [i32; 2],
+        holds: impl Fn(i32) -> bool,
+    ) -> (bool, i32) {
         if self.stamp != stamp {
-            let held = (true_at + 1..false_at).fold(0, |held, y| held | u64::from(holds(y)) << (y - true_at - 1));
+            let held = (true_at + 1..false_at)
+                .fold(0, |held, y| held | u64::from(holds(y)) << (y - true_at - 1));
             *self = GradientRun { stamp, held };
         }
         let at = y - true_at - 1;
@@ -53,7 +60,18 @@ mod tests {
         let held = |y: i32| [3, 4, 5, 7].contains(&y);
         let mut run = GradientRun::default();
         let found: Vec<(bool, i32)> = (3..10).map(|y| run.at(1, y, [2, 10], held)).collect();
-        assert_eq!(found, [(true, i32::MIN), (true, i32::MIN), (true, i32::MIN), (false, 6), (true, 7), (false, 8), (false, 8)]);
+        assert_eq!(
+            found,
+            [
+                (true, i32::MIN),
+                (true, i32::MIN),
+                (true, i32::MIN),
+                (false, 6),
+                (true, 7),
+                (false, 8),
+                (false, 8)
+            ]
+        );
         assert_eq!(run.at(2, 4, [2, 10], |_| false), (false, 3));
     }
 }

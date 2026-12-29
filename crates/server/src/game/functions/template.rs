@@ -28,7 +28,10 @@ impl StringTemplate {
                     .map(|offset| at + 1 + offset)
                     .ok_or_else(|| "Unterminated macro variable".to_owned())?;
                 let variable = &input[at + 2..end];
-                if !variable.encode_utf16().all(|unit| is_letter_or_digit(unit) || unit == UNDERSCORE) {
+                if !variable
+                    .encode_utf16()
+                    .all(|unit| is_letter_or_digit(unit) || unit == UNDERSCORE)
+                {
                     return Err(format!("Invalid macro variable name '{variable}'"));
                 }
                 variables.push(variable.to_owned());
@@ -44,7 +47,10 @@ impl StringTemplate {
         if start != input.len() {
             segments.push(input[start..].to_owned());
         }
-        Ok(StringTemplate { segments, variables })
+        Ok(StringTemplate {
+            segments,
+            variables,
+        })
     }
 
     pub fn substitute(&self, arguments: &[&str]) -> Result<String, Thrown> {

@@ -42,7 +42,12 @@ pub const BOSSBAR_COMMANDS: &[&str] = &[
     "bossbar list",
 ];
 
-pub const BOSSBAR_SUGGESTIONS: &[&str] = &["bossbar get ", "bossbar set t", "bossbar remove minecraft:", "bossbar set test color "];
+pub const BOSSBAR_SUGGESTIONS: &[&str] = &[
+    "bossbar get ",
+    "bossbar set t",
+    "bossbar remove minecraft:",
+    "bossbar set test color ",
+];
 
 pub const BOSSBAR_STORE_COMMANDS: &[&str] = &[
     "execute store result bossbar test value run scoreboard players get #two kills",

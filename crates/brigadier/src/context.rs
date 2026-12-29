@@ -122,7 +122,11 @@ impl<S: Clone, V: Clone> ContextBuilder<S, V> {
             source: self.source.clone(),
             data: Rc::new(ContextData {
                 input: Rc::clone(input),
-                arguments: self.arguments.iter().map(|(name, argument)| (Arc::clone(name), ParsedArgument::clone(argument))).collect(),
+                arguments: self
+                    .arguments
+                    .iter()
+                    .map(|(name, argument)| (Arc::clone(name), ParsedArgument::clone(argument)))
+                    .collect(),
                 command: self.command,
                 root: self.root,
                 nodes: self.nodes.as_slice().into(),

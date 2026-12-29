@@ -15,7 +15,8 @@ pub struct Exchange {
 
 impl ServerKeys {
     pub fn new(rotation_seconds: i32) -> ServerKeys {
-        let rotation = Duration::from_millis(u64::try_from(i64::from(rotation_seconds) * 1000).unwrap_or(0));
+        let rotation =
+            Duration::from_millis(u64::try_from(i64::from(rotation_seconds) * 1000).unwrap_or(0));
         ServerKeys {
             rotation,
             current: Mutex::new((Arc::new(KeyPair::generate()), Instant::now())),

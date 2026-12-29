@@ -47,7 +47,9 @@ impl PlayListener {
     pub(super) fn settle_fall(&mut self, arena: &mut Arena) {
         if let Some(start) = self.take_fall() {
             let position = self.movement.body.position;
-            self.trigger(arena, |advancements, rewards| advancements.fall_from_height(start, position, rewards));
+            self.trigger(arena, |advancements, rewards| {
+                advancements.fall_from_height(start, position, rewards)
+            });
         }
     }
 
@@ -59,6 +61,8 @@ impl PlayListener {
         self.falls.start = Some(position);
         let impact = self.take_explosion_impact();
         let cause = self.falls.explosion_cause.take();
-        impact.filter(|impact| impact[1] <= position[1]).map(|impact| (impact, cause))
+        impact
+            .filter(|impact| impact[1] <= position[1])
+            .map(|impact| (impact, cause))
     }
 }

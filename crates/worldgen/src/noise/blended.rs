@@ -66,7 +66,12 @@ impl BlendedNoise {
     }
 }
 
-fn fbm(random: &mut impl RandomSource, first_octave: i32, smear_y: f64, value_factor: f64) -> NoiseStack {
+fn fbm(
+    random: &mut impl RandomSource,
+    first_octave: i32,
+    smear_y: f64,
+    value_factor: f64,
+) -> NoiseStack {
     let octaves = -first_octave + 1;
     let mut factor = 1.0;
     let mut value_factor = value_factor / (pow2(octaves) - 1.0);

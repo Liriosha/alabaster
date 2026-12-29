@@ -14,7 +14,10 @@ pub struct BlockReader<'a> {
 
 impl<'a> BlockReader<'a> {
     pub fn new(level: &'a Level) -> BlockReader<'a> {
-        BlockReader { level, latest: Cell::new(None) }
+        BlockReader {
+            level,
+            latest: Cell::new(None),
+        }
     }
 
     pub fn block(&self, pos: Pos) -> BlockState {

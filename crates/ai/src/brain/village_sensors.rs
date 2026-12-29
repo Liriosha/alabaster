@@ -1,6 +1,9 @@
 use crate::controls::Controlled;
 
-use super::keys::{GOLEM_DETECTED_RECENTLY, IS_IN_WATER, NEAREST_HOSTILE, NEAREST_LIVING_ENTITIES, VISIBLE_VILLAGER_BABIES};
+use super::keys::{
+    GOLEM_DETECTED_RECENTLY, IS_IN_WATER, NEAREST_HOSTILE, NEAREST_LIVING_ENTITIES,
+    VISIBLE_VILLAGER_BABIES,
+};
 use super::kinds::MemoryKind;
 use super::memory::{Entities, EntityRef};
 use super::sensor::Sensor;
@@ -18,7 +21,8 @@ impl<C: BrainMob> Sensor<C> for IsInWaterSensor {
 
     fn sense(&mut self, mob: &mut C) {
         let in_water = mob.in_water();
-        mob.memories_mut().set_or_erase(IS_IN_WATER, in_water.then_some(()));
+        mob.memories_mut()
+            .set_or_erase(IS_IN_WATER, in_water.then_some(()));
     }
 }
 
@@ -32,7 +36,10 @@ impl VillagerHostilesSensor {
     }
 
     fn range_of(&self, kind: u32) -> Option<f32> {
-        self.ranges.iter().find(|(hostile, _)| *hostile == kind).map(|(_, range)| *range)
+        self.ranges
+            .iter()
+            .find(|(hostile, _)| *hostile == kind)
+            .map(|(_, range)| *range)
     }
 }
 
@@ -48,9 +55,14 @@ impl<C: BrainMob> Sensor<C> for VillagerHostilesSensor {
         }
         let origin = mob.body().position();
         let hostile = visible_closest(mob, |_, living| {
-            self.range_of(living.kind).is_some_and(|range| living.glimpse.distance_to_sqr(origin) <= f64::from(range * range))
+            self.range_of(living.kind).is_some_and(|range| {
+                living.glimpse.distance_to_sqr(origin) <= f64::from(range * range)
+            })
         });
-        mob.memories_mut().set_or_erase(NEAREST_HOSTILE, hostile.map(|living| EntityRef(living.id())));
+        mob.memories_mut().set_or_erase(
+            NEAREST_HOSTILE,
+            hostile.map(|living| EntityRef(living.id())),
+        );
     }
 }
 
@@ -71,8 +83,13 @@ impl<C: BrainMob> Sensor<C> for VillagerBabiesSensor {
 
     fn sense(&mut self, mob: &mut C) {
         let villager = self.villager;
-        let babies = visible_all_of_kind(mob, villager, |_, living| living.kind == villager && living.baby);
-        mob.memories_mut().set(VISIBLE_VILLAGER_BABIES, Entities(babies.iter().map(|living| living.id()).collect()));
+        let babies = visible_all_of_kind(mob, villager, |_, living| {
+            living.kind == villager && living.baby
+        });
+        mob.memories_mut().set(
+            VISIBLE_VILLAGER_BABIES,
+            Entities(babies.iter().map(|living| living.id()).collect()),
+        );
     }
 }
 
@@ -106,10 +123,18 @@ impl<C: BrainMob> Sensor<C> for GolemSensor {
 }
 
 pub fn check_for_nearby_golem<C: BrainMob>(mob: &mut C, golem: u32) {
-    let Some(nearby) = mob.memories().get(NEAREST_LIVING_ENTITIES).map(|nearby| nearby.0.clone()) else {
+    let Some(nearby) = mob
+        .memories()
+        .get(NEAREST_LIVING_ENTITIES)
+        .map(|nearby| nearby.0.clone())
+    else {
         return;
     };
-    if nearby.into_iter().filter_map(|id| mob.living(id)).any(|living| living.kind == golem) {
+    if nearby
+        .into_iter()
+        .filter_map(|id| mob.living(id))
+        .any(|living| living.kind == golem)
+    {
         golem_detected(mob);
     }
 }
@@ -119,5 +144,6 @@ pub trait GolemSummonerView: BrainMob {
 }
 
 pub fn golem_detected<C: BrainMob>(mob: &mut C) {
-    mob.memories_mut().set_with_expiry(GOLEM_DETECTED_RECENTLY, true, GOLEM_MEMORY_TIME_TO_LIVE);
+    mob.memories_mut()
+        .set_with_expiry(GOLEM_DETECTED_RECENTLY, true, GOLEM_MEMORY_TIME_TO_LIVE);
 }

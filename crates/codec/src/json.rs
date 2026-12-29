@@ -35,7 +35,12 @@ pub fn members_key(members: &Members) -> usize {
 }
 
 fn nbt_text(key: usize) -> Option<String> {
-    NBT_TEXTS.with_borrow(|texts| texts.iter().find(|(known, _)| *known == key).map(|(_, text)| text.clone()))
+    NBT_TEXTS.with_borrow(|texts| {
+        texts
+            .iter()
+            .find(|(known, _)| *known == key)
+            .map(|(_, text)| text.clone())
+    })
 }
 
 pub fn nbt_source(value: &JsonElement) -> Option<String> {
@@ -79,13 +84,26 @@ pub fn object_text(members: &Members) -> String {
 
 fn missed_text(missed: &[(&String, &JsonElement)]) -> String {
     if !nbt() {
-        return JsonElement::Object(missed.iter().map(|(name, entry)| ((*name).clone(), (*entry).clone())).collect()).to_string();
+        return JsonElement::Object(
+            missed
+                .iter()
+                .map(|(name, entry)| ((*name).clone(), (*entry).clone()))
+                .collect(),
+        )
+        .to_string();
     }
     let mut entries: Vec<(Vec<u16>, String)> = missed
         .iter()
         .map(|(name, entry)| {
-            let key = if plain_key(name) { (*name).clone() } else { quote_and_escape(name) };
-            (name.encode_utf16().collect(), format!("{key}:{}", shown(entry)))
+            let key = if plain_key(name) {
+                (*name).clone()
+            } else {
+                quote_and_escape(name)
+            };
+            (
+                name.encode_utf16().collect(),
+                format!("{key}:{}", shown(entry)),
+            )
         })
         .collect();
     entries.sort_by(|left, right| left.0.cmp(&right.0));
@@ -154,11 +172,18 @@ fn not_a_list<T>(input: &JsonElement) -> DataResult<'_, T> {
     DataResult::error(move || format!("Not a json array: {input}"))
 }
 
-pub fn list<'a, T>(input: &'a JsonElement, element: impl FnMut(&'a JsonElement) -> DataResult<'a, T>) -> DataResult<'a, Vec<T>> {
+pub fn list<'a, T>(
+    input: &'a JsonElement,
+    element: impl FnMut(&'a JsonElement) -> DataResult<'a, T>,
+) -> DataResult<'a, Vec<T>> {
     sized_list(input, (0, usize::MAX), element)
 }
 
-pub fn sized_list<'a, T>(input: &'a JsonElement, (min, max): (usize, usize), mut element: impl FnMut(&'a JsonElement) -> DataResult<'a, T>) -> DataResult<'a, Vec<T>> {
+pub fn sized_list<'a, T>(
+    input: &'a JsonElement,
+    (min, max): (usize, usize),
+    mut element: impl FnMut(&'a JsonElement) -> DataResult<'a, T>,
+) -> DataResult<'a, Vec<T>> {
     let JsonElement::Array(values) = input else {
         return not_a_list(input);
     };
@@ -178,11 +203,18 @@ pub fn sized_list<'a, T>(input: &'a JsonElement, (min, max): (usize, usize), mut
     }
     let size = decoded.len();
     if size < min {
-        return DataResult::error(move || format!("List is too short: {size}, expected range [{min}-{max}]"));
+        return DataResult::error(move || {
+            format!("List is too short: {size}, expected range [{min}-{max}]")
+        });
     }
     let total = values.len();
     if total > max {
-        return DataResult::Error(Message::new(move || format!("List is too long: {total}, expected range [{min}-{max}]")), Some(decoded));
+        return DataResult::Error(
+            Message::new(move || {
+                format!("List is too long: {total}, expected range [{min}-{max}]")
+            }),
+            Some(decoded),
+        );
     }
     match messages.into_iter().rev().reduce(Message::append) {
         None => DataResult::Success(decoded),
@@ -190,8 +222,15 @@ pub fn sized_list<'a, T>(input: &'a JsonElement, (min, max): (usize, usize), mut
     }
 }
 
-pub fn unbounded_map<'a, T>(input: &'a JsonElement, mut value: impl FnMut(&'a JsonElement) -> DataResult<'a, T>) -> DataResult<'a, Vec<(String, T)>> {
-    keyed_map(input, |name| DataResult::Success(name.to_owned()), |_, entry| value(entry))
+pub fn unbounded_map<'a, T>(
+    input: &'a JsonElement,
+    mut value: impl FnMut(&'a JsonElement) -> DataResult<'a, T>,
+) -> DataResult<'a, Vec<(String, T)>> {
+    keyed_map(
+        input,
+        |name| DataResult::Success(name.to_owned()),
+        |_, entry| value(entry),
+    )
 }
 
 pub fn dispatched_map<'a, K, T>(
@@ -231,7 +270,10 @@ pub fn keyed_map<'a, K, T>(
             DataResult::Success(()) => DataResult::Success(found),
             DataResult::Error(message, _) => {
                 let missed = missed_text(&missed);
-                DataResult::Error(Message::new(move || format!("{} missed input: {missed}", message.render())), Some(found))
+                DataResult::Error(
+                    Message::new(move || format!("{} missed input: {missed}", message.render())),
+                    Some(found),
+                )
             }
         }
     })
@@ -288,7 +330,8 @@ pub fn int_value(text: &str) -> i32 {
 }
 
 pub fn long_value(text: &str) -> i64 {
-    text.parse::<i64>().unwrap_or_else(|_| big_decimal_truncated(text))
+    text.parse::<i64>()
+        .unwrap_or_else(|_| big_decimal_truncated(text))
 }
 
 fn big_decimal_truncated(text: &str) -> i64 {

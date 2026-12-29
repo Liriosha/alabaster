@@ -14,7 +14,10 @@ impl Game {
         self.resolve_texts_from(params, &calcite_loot::entity_texts());
     }
 
-    pub(in crate::game) fn texts_resolved<'p>(&self, params: &'p EntityParams) -> Cow<'p, EntityParams> {
+    pub(in crate::game) fn texts_resolved<'p>(
+        &self,
+        params: &'p EntityParams,
+    ) -> Cow<'p, EntityParams> {
         let texts = calcite_loot::entity_texts();
         if texts.is_empty() {
             return Cow::Borrowed(params);
@@ -24,9 +27,17 @@ impl Game {
         Cow::Owned(resolved)
     }
 
-    pub(in crate::game) fn resolve_texts_from(&self, params: &mut EntityParams, texts: &[SharedText]) {
+    pub(in crate::game) fn resolve_texts_from(
+        &self,
+        params: &mut EntityParams,
+        texts: &[SharedText],
+    ) {
         for text in texts {
-            if params.texts.iter().any(|resolved| resolved.text == text.address()) {
+            if params
+                .texts
+                .iter()
+                .any(|resolved| resolved.text == text.address())
+            {
                 continue;
             }
             let Some(uuid) = params.target(text.target).map(|facts| facts.uuid) else {
@@ -41,7 +52,10 @@ impl Game {
 
     pub(in crate::game) fn own_texts(&self, target: Target) -> Vec<ResolvedText> {
         let texts = calcite_loot::entity_texts();
-        let mut own = texts.iter().filter(|text| text.target == EntityTarget::This).peekable();
+        let mut own = texts
+            .iter()
+            .filter(|text| text.target == EntityTarget::This)
+            .peekable();
         if own.peek().is_none() {
             return Vec::new();
         }
@@ -53,8 +67,15 @@ impl Game {
     }
 
     fn resolved_text(&self, source: &CommandSource, text: &EntityText) -> ResolvedText {
-        let lines = text.lines.iter().map(|line| self.resolve_loot_line(source, line)).collect();
-        ResolvedText { text: text.address(), lines }
+        let lines = text
+            .lines
+            .iter()
+            .map(|line| self.resolve_loot_line(source, line))
+            .collect();
+        ResolvedText {
+            text: text.address(),
+            lines,
+        }
     }
 
     fn name_resolution_source(&self, uuid: u128) -> Option<CommandSource> {

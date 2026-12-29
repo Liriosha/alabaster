@@ -49,7 +49,11 @@ enum Fill {
 
 impl ColumnTile {
     fn new(slots: usize) -> ColumnTile {
-        ColumnTile { values: (0..slots * TILE_COLUMNS).map(|_| AtomicU32::new(UNSET)).collect() }
+        ColumnTile {
+            values: (0..slots * TILE_COLUMNS)
+                .map(|_| AtomicU32::new(UNSET))
+                .collect(),
+        }
     }
 
     fn get(&self, slot: usize, column: usize) -> Option<f32> {
@@ -82,7 +86,11 @@ impl ColumnTiles {
 
 impl NearTiles {
     pub(crate) fn new(shared: SharedTiles, slots: usize) -> NearTiles {
-        NearTiles { shared, slots, near: Default::default() }
+        NearTiles {
+            shared,
+            slots,
+            near: Default::default(),
+        }
     }
 
     fn tile(&mut self, at: [i32; 2]) -> Arc<ColumnTile> {
@@ -92,7 +100,11 @@ impl NearTiles {
         {
             return Arc::clone(tile);
         }
-        let tile = self.shared.lock().expect("no thread panics holding the column tiles").tile(at, self.slots);
+        let tile = self
+            .shared
+            .lock()
+            .expect("no thread panics holding the column tiles")
+            .tile(at, self.slots);
         *near = Some((at, Arc::clone(&tile)));
         tile
     }
@@ -129,7 +141,9 @@ impl Program {
         match node {
             Node::Constant(_) | Node::Gradient(_) | Node::ShiftB(_) | Node::EndIslands => true,
             Node::External(field, _) => *field != crate::context::Field::Beardifier,
-            Node::Noise { xz_scale, y_scale, .. } => is_power_of_two(*xz_scale) && is_power_of_two(*y_scale),
+            Node::Noise {
+                xz_scale, y_scale, ..
+            } => is_power_of_two(*xz_scale) && is_power_of_two(*y_scale),
             Node::ShiftedXz { .. }
             | Node::Map(..)
             | Node::Zip(..)
@@ -171,12 +185,19 @@ impl Program {
     }
 
     pub(super) fn is_costly(&self, node: &Node) -> bool {
-        matches!(node, Node::Noise { .. } | Node::ShiftB(_) | Node::ShiftedXz { .. } | Node::EndIslands)
-            || self.inputs(node).iter().any(|&input| self.costly[input as usize])
+        matches!(
+            node,
+            Node::Noise { .. } | Node::ShiftB(_) | Node::ShiftedXz { .. } | Node::EndIslands
+        ) || self
+            .inputs(node)
+            .iter()
+            .any(|&input| self.costly[input as usize])
     }
 
     pub(super) fn slot_for(&mut self, node: &Node) -> Option<usize> {
-        let Node::SliceY(input, _) = node else { return None };
+        let Node::SliceY(input, _) = node else {
+            return None;
+        };
         if !self.alike[*input as usize] || !self.costly[*input as usize] {
             return None;
         }
@@ -192,20 +213,38 @@ impl Program {
 
     fn tile_node(&self, id: NodeId) -> Option<TileNode> {
         let slot = self.tile_slots[id as usize]?;
-        let Node::SliceY(input, slice) = &self.nodes[id as usize] else { unreachable!("only sliced nodes have a slot") };
-        Some(TileNode { slot, input: *input, slice: *slice })
+        let Node::SliceY(input, slice) = &self.nodes[id as usize] else {
+            unreachable!("only sliced nodes have a slot")
+        };
+        Some(TileNode {
+            slot,
+            input: *input,
+            slice: *slice,
+        })
     }
 
     pub(crate) fn has_tile(&self, ctx: &SamplerContext, id: NodeId, volume: &Volume) -> bool {
-        ctx.has_tiles() && self.tile_slots[id as usize].is_some() && on_tile_columns(volume) && !self.reads_context(ctx, id, volume)
+        ctx.has_tiles()
+            && self.tile_slots[id as usize].is_some()
+            && on_tile_columns(volume)
+            && !self.reads_context(ctx, id, volume)
     }
 
-    pub(crate) fn sample_tiles(&self, ctx: &mut SamplerContext, id: NodeId, out: &mut [f32], volume: &Volume) -> bool {
+    pub(crate) fn sample_tiles(
+        &self,
+        ctx: &mut SamplerContext,
+        id: NodeId,
+        out: &mut [f32],
+        volume: &Volume,
+    ) -> bool {
         if !self.has_tile(ctx, id, volume) {
             return false;
         }
         let node = self.tile_node(id).expect("the node has a slot");
-        let dense = volume.step_x == TILE_SIDE && volume.step_z == TILE_SIDE && volume.size_x > 1 && volume.size_z > 1;
+        let dense = volume.step_x == TILE_SIDE
+            && volume.step_z == TILE_SIDE
+            && volume.size_x > 1
+            && volume.size_z > 1;
         let fill = if dense { Fill::Tile } else { Fill::Column };
         for x in 0..volume.size_x {
             let block_x = volume.block_x(x);
@@ -217,16 +256,28 @@ impl Program {
         true
     }
 
-    pub(crate) fn sample_tile_point(&self, ctx: &mut SamplerContext, id: NodeId, [x, z]: [i32; 2]) -> Option<f32> {
+    pub(crate) fn sample_tile_point(
+        &self,
+        ctx: &mut SamplerContext,
+        id: NodeId,
+        [x, z]: [i32; 2],
+    ) -> Option<f32> {
         if (x | z) & (TILE_SIDE - 1) != 0 || !ctx.has_tiles() {
             return None;
         }
         let node = self.tile_node(id)?;
         let point = Volume::blocks([1, 1, 1], [x, node.slice, z]);
-        (!self.reads_context(ctx, id, &point)).then(|| self.tile_value(ctx, node, Fill::Column, [x, z]))
+        (!self.reads_context(ctx, id, &point))
+            .then(|| self.tile_value(ctx, node, Fill::Column, [x, z]))
     }
 
-    fn tile_value(&self, ctx: &mut SamplerContext, node: TileNode, fill: Fill, [block_x, block_z]: [i32; 2]) -> f32 {
+    fn tile_value(
+        &self,
+        ctx: &mut SamplerContext,
+        node: TileNode,
+        fill: Fill,
+        [block_x, block_z]: [i32; 2],
+    ) -> f32 {
         let at = [block_x >> 4, block_z >> 4];
         let tile = ctx.near_tiles().tile(at);
         let column = column_in_tile(block_x, block_z);
@@ -235,12 +286,21 @@ impl Program {
         }
         if fill == Fill::Column {
             let mut value = [0.0; 1];
-            self.sample_volume(ctx, node.input, &mut value, &Volume::blocks([1, 1, 1], [block_x, node.slice, block_z]));
+            self.sample_volume(
+                ctx,
+                node.input,
+                &mut value,
+                &Volume::blocks([1, 1, 1], [block_x, node.slice, block_z]),
+            );
             tile.set(node.slot, column, value[0]);
             return value[0];
         }
         let mut values = [0.0; TILE_COLUMNS];
-        let volume = Volume::stepped([TILE_SIDE, 1, TILE_SIDE], [at[0] << 4, node.slice, at[1] << 4], [TILE_SIDE; 3]);
+        let volume = Volume::stepped(
+            [TILE_SIDE, 1, TILE_SIDE],
+            [at[0] << 4, node.slice, at[1] << 4],
+            [TILE_SIDE; 3],
+        );
         self.sample_volume(ctx, node.input, &mut values, &volume);
         for (column, &value) in values.iter().enumerate() {
             tile.set(node.slot, column, value);

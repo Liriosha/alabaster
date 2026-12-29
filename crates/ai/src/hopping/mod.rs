@@ -107,7 +107,11 @@ pub fn custom_server_ai_step<C: HopperView>(mob: &mut C) {
     if mob.body().on_ground() {
         if !mob.hops_ref().was_on_ground {
             set_jumping(mob, false);
-            let delay = if mob.controls().movement.speed_modifier() < FAST_SPEED { SLOW_LANDING_DELAY } else { FAST_LANDING_DELAY };
+            let delay = if mob.controls().movement.speed_modifier() < FAST_SPEED {
+                SLOW_LANDING_DELAY
+            } else {
+                FAST_LANDING_DELAY
+            };
             let hops = mob.hops();
             hops.jump_delay_ticks = delay;
             hops.can_jump = false;

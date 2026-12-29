@@ -24,7 +24,10 @@ pub(super) struct Seating {
 
 impl Default for Seating {
     fn default() -> Seating {
-        Seating { seat: NO_SEAT, touched: false }
+        Seating {
+            seat: NO_SEAT,
+            touched: false,
+        }
     }
 }
 
@@ -56,7 +59,10 @@ impl Peers {
     pub fn insert(&mut self, id: ConnectionId, mut peer: Peer) -> Option<Peer> {
         self.clock += 1;
         peer.stamp = self.clock;
-        peer.seating = Seating { seat: NO_SEAT, touched: true };
+        peer.seating = Seating {
+            seat: NO_SEAT,
+            touched: true,
+        };
         self.touched.push(id);
         let replaced = self.map.insert(id, peer);
         if let Some(replaced) = &replaced {
@@ -86,7 +92,11 @@ impl Peers {
             match (&peer.listener, self.cards.get_mut(seat)) {
                 (Listener::Play(player), Some(card)) => {
                     let mut fresh = player.card(id);
-                    fresh.turn = if card.looks_alike_from_afar(&fresh) { card.turn } else { next_turn(&mut self.turn) };
+                    fresh.turn = if card.looks_alike_from_afar(&fresh) {
+                        card.turn
+                    } else {
+                        next_turn(&mut self.turn)
+                    };
                     *card = fresh;
                 }
                 (Listener::Play(player), None) => {
@@ -124,7 +134,11 @@ impl Peers {
             return;
         }
         self.cards.swap_remove(seat);
-        if let Some(peer) = self.cards.get(seat).and_then(|moved| self.map.get_mut(&moved.id)) {
+        if let Some(peer) = self
+            .cards
+            .get(seat)
+            .and_then(|moved| self.map.get_mut(&moved.id))
+        {
             peer.seating.seat = seat;
         }
     }

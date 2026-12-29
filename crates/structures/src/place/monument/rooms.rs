@@ -1,7 +1,9 @@
-use calcite_worldgen::template::TemplateLevel;
 use calcite_data::BlockState;
+use calcite_worldgen::template::TemplateLevel;
 
-use crate::place::monument::layout::{FACE_DOWN, FACE_EAST, FACE_NORTH, FACE_SOUTH, FACE_UP, FACE_WEST, Layout};
+use crate::place::monument::layout::{
+    FACE_DOWN, FACE_EAST, FACE_NORTH, FACE_SOUTH, FACE_UP, FACE_WEST, Layout,
+};
 use crate::place::monument::{Monument, black, gray, lamp, light};
 use calcite_worldgen::state;
 
@@ -17,7 +19,14 @@ fn roofless(layout: &Layout, room: usize) -> bool {
     layout.rooms[room].connections[FACE_UP].is_none()
 }
 
-fn openings<L: TemplateLevel>(m: &mut Monument<L>, layout: &Layout, room: usize, y: i32, offsets: [i32; 2], faces: &[usize]) {
+fn openings<L: TemplateLevel>(
+    m: &mut Monument<L>,
+    layout: &Layout,
+    room: usize,
+    y: i32,
+    offsets: [i32; 2],
+    faces: &[usize],
+) {
     let [dx, dz] = offsets;
     for &face in faces {
         if !open(layout, room, face) {
@@ -118,7 +127,11 @@ pub fn core<L: TemplateLevel>(m: &mut Monument<L>) {
     }
 }
 
-fn layered_walls<L: TemplateLevel>(m: &mut Monument<L>, [x1, z1]: [i32; 2], layers: &[(i32, BlockState)]) {
+fn layered_walls<L: TemplateLevel>(
+    m: &mut Monument<L>,
+    [x1, z1]: [i32; 2],
+    layers: &[(i32, BlockState)],
+) {
     for &(y, state) in layers {
         m.fill([0, y, 0], [0, y, z1], state);
         m.fill([x1, y, 0], [x1, y, z1], state);
@@ -146,8 +159,22 @@ pub fn double_x<L: TemplateLevel>(m: &mut Monument<L>, layout: &Layout, room: us
     m.fill([5, 3, 0], [10, 3, 4], light());
     m.place(lamp(), 6, 2, 3);
     m.place(lamp(), 9, 2, 3);
-    openings(m, layout, west, 1, [0, 0], &[FACE_SOUTH, FACE_NORTH, FACE_WEST]);
-    openings(m, layout, east, 1, [8, 0], &[FACE_SOUTH, FACE_NORTH, FACE_EAST]);
+    openings(
+        m,
+        layout,
+        west,
+        1,
+        [0, 0],
+        &[FACE_SOUTH, FACE_NORTH, FACE_WEST],
+    );
+    openings(
+        m,
+        layout,
+        east,
+        1,
+        [8, 0],
+        &[FACE_SOUTH, FACE_NORTH, FACE_EAST],
+    );
 }
 
 pub fn double_xy<L: TemplateLevel>(m: &mut Monument<L>, layout: &Layout, room: usize) {
@@ -165,7 +192,9 @@ pub fn double_xy<L: TemplateLevel>(m: &mut Monument<L>, layout: &Layout, room: u
     if roofless(layout, east_up) {
         m.fill_only([8, 8, 1], [14, 8, 6], gray());
     }
-    let layers: Vec<(i32, BlockState)> = (1..=7).map(|y| (y, if y == 2 || y == 6 { gray() } else { light() })).collect();
+    let layers: Vec<(i32, BlockState)> = (1..=7)
+        .map(|y| (y, if y == 2 || y == 6 { gray() } else { light() }))
+        .collect();
     layered_walls(m, [15, 7], &layers);
     for (from, to) in [
         ([2, 1, 3], [2, 7, 4]),
@@ -192,10 +221,38 @@ pub fn double_xy<L: TemplateLevel>(m: &mut Monument<L>, layout: &Layout, room: u
     for [x, z] in [[5, 2], [5, 5], [10, 2], [10, 5]] {
         m.place(lamp(), x, 4, z);
     }
-    openings(m, layout, west, 1, [0, 0], &[FACE_SOUTH, FACE_NORTH, FACE_WEST]);
-    openings(m, layout, east, 1, [8, 0], &[FACE_SOUTH, FACE_NORTH, FACE_EAST]);
-    openings(m, layout, west_up, 5, [0, 0], &[FACE_SOUTH, FACE_NORTH, FACE_WEST]);
-    openings(m, layout, east_up, 5, [8, 0], &[FACE_SOUTH, FACE_NORTH, FACE_EAST]);
+    openings(
+        m,
+        layout,
+        west,
+        1,
+        [0, 0],
+        &[FACE_SOUTH, FACE_NORTH, FACE_WEST],
+    );
+    openings(
+        m,
+        layout,
+        east,
+        1,
+        [8, 0],
+        &[FACE_SOUTH, FACE_NORTH, FACE_EAST],
+    );
+    openings(
+        m,
+        layout,
+        west_up,
+        5,
+        [0, 0],
+        &[FACE_SOUTH, FACE_NORTH, FACE_WEST],
+    );
+    openings(
+        m,
+        layout,
+        east_up,
+        5,
+        [8, 0],
+        &[FACE_SOUTH, FACE_NORTH, FACE_EAST],
+    );
 }
 
 pub fn double_y<L: TemplateLevel>(m: &mut Monument<L>, layout: &Layout, room: usize) {
@@ -226,8 +283,18 @@ pub fn double_y<L: TemplateLevel>(m: &mut Monument<L>, layout: &Layout, room: us
     for y in [1, 5] {
         for face in [FACE_SOUTH, FACE_NORTH, FACE_WEST, FACE_EAST] {
             let along_x = face == FACE_SOUTH || face == FACE_NORTH;
-            let fixed = if face == FACE_SOUTH || face == FACE_WEST { 0 } else { 7 };
-            let at = |a: i32, b: i32| if along_x { [a, b, fixed] } else { [fixed, b, a] };
+            let fixed = if face == FACE_SOUTH || face == FACE_WEST {
+                0
+            } else {
+                7
+            };
+            let at = |a: i32, b: i32| {
+                if along_x {
+                    [a, b, fixed]
+                } else {
+                    [fixed, b, a]
+                }
+            };
             if open(layout, definition, face) {
                 m.fill(at(2, y), at(2, y + 2), light());
                 m.fill(at(5, y), at(5, y + 2), light());
@@ -267,8 +334,22 @@ pub fn double_yz<L: TemplateLevel>(m: &mut Monument<L>, layout: &Layout, room: u
         let state = if y == 2 || y == 6 { lamp() } else { black() };
         m.fill([3, y, 7], [4, y, 8], state);
     }
-    openings(m, layout, south, 1, [0, 0], &[FACE_SOUTH, FACE_EAST, FACE_WEST]);
-    openings(m, layout, north, 1, [0, 8], &[FACE_NORTH, FACE_WEST, FACE_EAST]);
+    openings(
+        m,
+        layout,
+        south,
+        1,
+        [0, 0],
+        &[FACE_SOUTH, FACE_EAST, FACE_WEST],
+    );
+    openings(
+        m,
+        layout,
+        north,
+        1,
+        [0, 8],
+        &[FACE_NORTH, FACE_WEST, FACE_EAST],
+    );
     if open(layout, south_up, FACE_SOUTH) {
         m.water([3, 5, 0], [4, 6, 0]);
     }
@@ -346,6 +427,20 @@ pub fn double_z<L: TemplateLevel>(m: &mut Monument<L>, layout: &Layout, room: us
     for [x, z] in [[2, 5], [5, 5], [2, 10], [5, 10]] {
         m.place(light(), x, 3, z);
     }
-    openings(m, layout, south, 1, [0, 0], &[FACE_SOUTH, FACE_EAST, FACE_WEST]);
-    openings(m, layout, north, 1, [0, 8], &[FACE_NORTH, FACE_WEST, FACE_EAST]);
+    openings(
+        m,
+        layout,
+        south,
+        1,
+        [0, 0],
+        &[FACE_SOUTH, FACE_EAST, FACE_WEST],
+    );
+    openings(
+        m,
+        layout,
+        north,
+        1,
+        [0, 8],
+        &[FACE_NORTH, FACE_WEST, FACE_EAST],
+    );
 }

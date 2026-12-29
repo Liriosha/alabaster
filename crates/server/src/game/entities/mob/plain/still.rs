@@ -46,14 +46,20 @@ pub(in crate::game) struct Calm {
     lit: bool,
 }
 
-pub(in crate::game) fn may_stand_still(entity: &mut Entity, (world, level): (&World, usize)) -> Option<Pause> {
+pub(in crate::game) fn may_stand_still(
+    entity: &mut Entity,
+    (world, level): (&World, usize),
+) -> Option<Pause> {
     let mob = state(entity)?;
     let Rest::Held(repose) = &mob.habits.rest else {
         return None;
     };
     let size = repose.size;
     let mut random = entity.random.clone();
-    if !suits(entity, mob) || !is_placid(entity, mob) || would_sound(&mut random, mob.ambient_sound_time) {
+    if !suits(entity, mob)
+        || !is_placid(entity, mob)
+        || would_sound(&mut random, mob.ambient_sound_time)
+    {
         return None;
     }
     let burns = burns_in_daylight(entity.kind);
@@ -61,21 +67,45 @@ pub(in crate::game) fn may_stand_still(entity: &mut Entity, (world, level): (&Wo
         true => idles_in_light(entity, &mob.kind, (world, level), size.eye_height),
         false => burns && is_lit(entity, (world, level), size.eye_height),
     };
-    if burns && lit || !may_survey(entity.id, entity.tick_count.wrapping_add(1), mob_mut(&mut entity.behavior)) {
+    if burns && lit
+        || !may_survey(
+            entity.id,
+            entity.tick_count.wrapping_add(1),
+            mob_mut(&mut entity.behavior),
+        )
+    {
         return None;
     }
-    let Rest::Held(mut repose) = std::mem::take(&mut mob_mut(&mut entity.behavior).habits.rest) else {
+    let Rest::Held(mut repose) = std::mem::take(&mut mob_mut(&mut entity.behavior).habits.rest)
+    else {
         return None;
     };
     let holds = repose.holds(entity, &world.levels[level]);
     mob_mut(&mut entity.behavior).habits.rest = Rest::Held(repose);
-    holds.then(|| Pause { area: entity.body.area(size), size, random, lit })
+    holds.then(|| Pause {
+        area: entity.body.area(size),
+        size,
+        random,
+        lit,
+    })
 }
 
-pub(in crate::game) fn stays_calm(entity: &Entity, scene: Scene, Pause { size, random, lit, .. }: Pause) -> Option<Calm> {
+pub(in crate::game) fn stays_calm(
+    entity: &Entity,
+    scene: Scene,
+    Pause {
+        size, random, lit, ..
+    }: Pause,
+) -> Option<Calm> {
     let living = &state(entity)?.living;
     let idle = idle_after_light(living.no_action_time, lit).wrapping_add(1);
-    let lull = lull(entity, entity.tick_count.wrapping_add(1), scene, (size, idle), random)?;
+    let lull = lull(
+        entity,
+        entity.tick_count.wrapping_add(1),
+        scene,
+        (size, idle),
+        random,
+    )?;
     Some(Calm { lull, lit })
 }
 
@@ -83,7 +113,11 @@ fn idle_after_light(idle: i32, lit: bool) -> i32 {
     if lit { idle + IDLE_IN_LIGHT } else { idle }
 }
 
-pub(in crate::game) fn stand_still(entity: &mut Entity, (world, level): (&World, usize), Calm { lull, lit }: Calm) {
+pub(in crate::game) fn stand_still(
+    entity: &mut Entity,
+    (world, level): (&World, usize),
+    Calm { lull, lit }: Calm,
+) {
     let Rest::Held(repose) = std::mem::take(&mut mob_mut(&mut entity.behavior).habits.rest) else {
         unreachable!("only a mob at rest stands still");
     };

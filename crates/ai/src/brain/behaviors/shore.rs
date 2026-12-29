@@ -61,8 +61,16 @@ fn differs_horizontally(a: [i32; 3], b: [i32; 3]) -> bool {
 }
 
 fn head_for<C: BrainMob>(mob: &mut C, target: [i32; 3], speed: f32, close_enough: i32) {
-    mob.memories_mut().set(LOOK_TARGET, PositionTracker::Block(target));
-    mob.memories_mut().set(WALK_TARGET, WalkTarget { target: PositionTracker::Block(target), speed, close_enough });
+    mob.memories_mut()
+        .set(LOOK_TARGET, PositionTracker::Block(target));
+    mob.memories_mut().set(
+        WALK_TARGET,
+        WalkTarget {
+            target: PositionTracker::Block(target),
+            speed,
+            close_enough,
+        },
+    );
 }
 
 pub struct TryFindLand {
@@ -73,7 +81,11 @@ pub struct TryFindLand {
 
 impl TryFindLand {
     pub fn new(range: i32, speed: f32) -> TryFindLand {
-        TryFindLand { range, speed, next_ok_start_time: 0 }
+        TryFindLand {
+            range,
+            speed,
+            next_ok_start_time: 0,
+        }
     }
 
     fn can_stand_on<C: ShoreView>(mob: &C, block: [i32; 3]) -> bool {
@@ -116,12 +128,21 @@ pub struct TryFindLiquid {
 
 impl TryFindLiquid {
     pub fn new(range: i32, speed: f32, fluid_tag: &'static str) -> TryFindLiquid {
-        TryFindLiquid { range, speed, fluid_tag, next_ok_start_time: 0 }
+        TryFindLiquid {
+            range,
+            speed,
+            fluid_tag,
+            next_ok_start_time: 0,
+        }
     }
 
     fn near<C: BrainMob>(mob: &C, [x, y, z]: [i32; 3]) -> bool {
         let [px, py, pz] = mob.body().position();
-        let (dx, dy, dz) = (f64::from(x) + 0.5 - px, f64::from(y) + 0.5 - py, f64::from(z) + 0.5 - pz);
+        let (dx, dy, dz) = (
+            f64::from(x) + 0.5 - px,
+            f64::from(y) + 0.5 - py,
+            f64::from(z) + 0.5 - pz,
+        );
         dx * dx + dy * dy + dz * dz < FIND_LIQUID_NEAR * FIND_LIQUID_NEAR
     }
 }
@@ -144,7 +165,9 @@ impl<C: ShoreView> Trigger<C> for TryFindLiquid {
         let mut found = None;
         let liquids = ManhattanBox::new(own, range, range, range)
             .filter(|&block| differs_horizontally(block, own))
-            .filter(|&block| mob.liquid_block(block) && mob.fluid_source_in_tag(block, self.fluid_tag));
+            .filter(|&block| {
+                mob.liquid_block(block) && mob.fluid_source_in_tag(block, self.fluid_tag)
+            });
         for block in liquids {
             if mob.is_air(offset(block, [0, 1, 0])) {
                 found = Some(block);
@@ -171,7 +194,12 @@ pub struct TryFindLandNearLiquid {
 
 impl TryFindLandNearLiquid {
     pub fn new(range: i32, speed: f32, fluid_tag: &'static str) -> TryFindLandNearLiquid {
-        TryFindLandNearLiquid { range, speed, fluid_tag, next_ok_start_time: 0 }
+        TryFindLandNearLiquid {
+            range,
+            speed,
+            fluid_tag,
+            next_ok_start_time: 0,
+        }
     }
 
     fn by_liquid<C: ShoreView>(&self, mob: &C, block: [i32; 3]) -> bool {
@@ -200,7 +228,9 @@ impl<C: ShoreView> Trigger<C> for TryFindLandNearLiquid {
             return true;
         }
         let range = self.range;
-        let land = ManhattanBox::new(own, range, range, range).filter(|&block| differs_horizontally(block, own)).find(|&block| self.by_liquid(mob, block));
+        let land = ManhattanBox::new(own, range, range, range)
+            .filter(|&block| differs_horizontally(block, own))
+            .find(|&block| self.by_liquid(mob, block));
         if let Some(target) = land {
             head_for(mob, target, self.speed, 0);
         }
@@ -213,7 +243,9 @@ pub struct TryLaySpawnOnFluidNearLand;
 
 impl TryLaySpawnOnFluidNearLand {
     fn supports_spawn<C: ShoreView>(mob: &C, block: [i32; 3]) -> bool {
-        mob.top_face_empty(block) && (mob.fluid_source_in_tag(block, SUPPORTS_FROGSPAWN) || mob.block_in_tag(block, SUPPORTS_FROGSPAWN))
+        mob.top_face_empty(block)
+            && (mob.fluid_source_in_tag(block, SUPPORTS_FROGSPAWN)
+                || mob.block_in_tag(block, SUPPORTS_FROGSPAWN))
     }
 }
 

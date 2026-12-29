@@ -13,13 +13,23 @@ pub struct GenericThread {
 }
 
 impl GenericThread {
-    pub fn start(name: String, caller: &str, work: impl FnOnce(Arc<AtomicBool>) + Send + 'static) -> std::io::Result<GenericThread> {
+    pub fn start(
+        name: String,
+        caller: &str,
+        work: impl FnOnce(Arc<AtomicBool>) + Send + 'static,
+    ) -> std::io::Result<GenericThread> {
         let running = Arc::new(AtomicBool::new(true));
         let thread_name = format!("{name} #{}", THREAD_IDS.fetch_add(1, Ordering::Relaxed) + 1);
         let flag = Arc::clone(&running);
-        let handle = thread::Builder::new().name(thread_name).spawn(move || work(flag))?;
+        let handle = thread::Builder::new()
+            .name(thread_name)
+            .spawn(move || work(flag))?;
         log::info_from(caller, &format!("Thread {name} started"));
-        Ok(GenericThread { name, running, handle: Some(handle) })
+        Ok(GenericThread {
+            name,
+            running,
+            handle: Some(handle),
+        })
     }
 
     pub fn is_running(&self) -> bool {

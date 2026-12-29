@@ -69,7 +69,9 @@ pub fn pack_format(value: &JsonElement, default_minor: i32) -> Result<PackFormat
     match value {
         JsonElement::Array(items) => {
             if items.is_empty() || items.len() > 256 {
-                return Err(format!("List must have between 1 and 256 elements: {value}"));
+                return Err(format!(
+                    "List must have between 1 and 256 elements: {value}"
+                ));
             }
             let major = non_negative(&items[0])?;
             let minor = match items.get(1) {
@@ -91,9 +93,18 @@ pub fn pack_format(value: &JsonElement, default_minor: i32) -> Result<PackFormat
 pub fn int_range(value: &JsonElement) -> Result<(i32, i32), String> {
     let range = match value {
         JsonElement::Array(items) if items.len() == 2 => (int(&items[0])?, int(&items[1])?),
-        JsonElement::Array(items) => return Err(format!("Input is not a list of 2 elements: {}", items.len())),
+        JsonElement::Array(items) => {
+            return Err(format!(
+                "Input is not a list of 2 elements: {}",
+                items.len()
+            ));
+        }
         JsonElement::Object(fields) => {
-            let field = |name: &str| json::get(fields, name).ok_or_else(|| format!("No key {name} in MapLike[{value}]")).and_then(int);
+            let field = |name: &str| {
+                json::get(fields, name)
+                    .ok_or_else(|| format!("No key {name} in MapLike[{value}]"))
+                    .and_then(int)
+            };
             (field("min_inclusive")?, field("max_inclusive")?)
         }
         other => {
@@ -102,7 +113,10 @@ pub fn int_range(value: &JsonElement) -> Result<(i32, i32), String> {
         }
     };
     if range.1 < range.0 {
-        return Err(format!("Range: max_inclusive {} below min_inclusive {}", range.1, range.0));
+        return Err(format!(
+            "Range: max_inclusive {} below min_inclusive {}",
+            range.1, range.0
+        ));
     }
     Ok(range)
 }
@@ -121,10 +135,18 @@ impl Declared {
         self.min.is_none() && self.max.is_none() && self.supported.is_none()
     }
 
-    pub fn validate(&self, has_format_field: bool, require_old: bool, context: &str, old_field: &str) -> Result<Range, String> {
+    pub fn validate(
+        &self,
+        has_format_field: bool,
+        require_old: bool,
+        context: &str,
+        old_field: &str,
+    ) -> Result<Range, String> {
         let last = PACKS.last_pre_minor_format;
         if self.min.is_some() != self.max.is_some() {
-            return Err(format!("{context} missing field, must declare both min_format and max_format"));
+            return Err(format!(
+                "{context} missing field, must declare both min_format and max_format"
+            ));
         }
         if require_old && self.supported.is_none() {
             return Err(format!(
@@ -141,8 +163,12 @@ impl Declared {
             Some(format) if has_format_field && format > last => Err(format!(
                 "{context} declares support for version newer than {last}, but is missing mandatory fields min_format and max_format"
             )),
-            Some(format) if has_format_field => Ok((PackFormat::of(format), PackFormat::of(format))),
-            _ => Err(format!("{context} could not be parsed, missing format version information")),
+            Some(format) if has_format_field => {
+                Ok((PackFormat::of(format), PackFormat::of(format)))
+            }
+            _ => Err(format!(
+                "{context} could not be parsed, missing format version information"
+            )),
         }
     }
 
@@ -157,7 +183,9 @@ impl Declared {
     ) -> Result<Range, String> {
         let last = PACKS.last_pre_minor_format;
         if min.cmp(&max) == Ordering::Greater {
-            return Err(format!("{context} min_format ({min}) is greater than max_format ({max})"));
+            return Err(format!(
+                "{context} min_format ({min}) is greater than max_format ({max})"
+            ));
         }
         if min.major > last && !require_old {
             if self.supported.is_some() {
@@ -202,7 +230,12 @@ impl Declared {
         Ok((min, max))
     }
 
-    fn validate_old(&self, supported: (i32, i32), has_format_field: bool, context: &str) -> Result<Range, String> {
+    fn validate_old(
+        &self,
+        supported: (i32, i32),
+        has_format_field: bool,
+        context: &str,
+    ) -> Result<Range, String> {
         let last = PACKS.last_pre_minor_format;
         let (min, max) = supported;
         if max > last {

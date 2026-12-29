@@ -33,7 +33,12 @@ const fn repeated(run: u32, spacing: u32, times: u32) -> u64 {
 }
 
 const fn gathers() -> [Gather; 9] {
-    let mut all = [Gather { steps: 0, shifts: [0; MOST_STEPS], kept: [0; MOST_STEPS], lowest: u64::MAX }; 9];
+    let mut all = [Gather {
+        steps: 0,
+        shifts: [0; MOST_STEPS],
+        kept: [0; MOST_STEPS],
+        lowest: u64::MAX,
+    }; 9];
     let mut bits = 2;
     while bits < 9 {
         let per_long = u64::BITS / bits;
@@ -45,7 +50,12 @@ const fn gathers() -> [Gather; 9] {
             let whole = per_long / group;
             let left = per_long % group;
             gather.shifts[gather.steps] = (bits - 1) << step;
-            gather.kept[gather.steps] = repeated(group, spacing, whole) | if left == 0 { 0 } else { repeated(left, 1, 1) << (whole * spacing) };
+            gather.kept[gather.steps] = repeated(group, spacing, whole)
+                | if left == 0 {
+                    0
+                } else {
+                    repeated(left, 1, 1) << (whole * spacing)
+                };
             gather.steps += 1;
         }
         bits += 1;
@@ -67,7 +77,10 @@ fn count_kinds(ids: &[u8; BLOCKS], found: &mut [u16]) {
             return;
         }
         for ids in ids.as_chunks::<COUNTED_AT_ONCE>().0 {
-            *found += u16::from(ids.iter().fold(0u8, |count, &id| count + u8::from(id == kind as u8)));
+            *found += u16::from(
+                ids.iter()
+                    .fold(0u8, |count, &id| count + u8::from(id == kind as u8)),
+            );
         }
         left -= *found;
     }
@@ -90,9 +103,20 @@ fn mark_cells(ids: &[u8; BLOCKS], wanted: &[u8]) -> u64 {
             }
         }
         for (cell_z, rows) in seen.as_chunks::<{ ROW * CELL_SIDE }>().0.iter().enumerate() {
-            let row = rows.as_chunks::<ROW>().0.iter().fold(0, |row, &next| row | u128::from_le_bytes(next));
-            for (cell_x, &seen) in row.to_le_bytes().as_chunks::<CELL_SIDE>().0.iter().enumerate() {
-                cells |= u64::from(u32::from_le_bytes(seen) != 0) << (cell_y << 4 | cell_z << 2 | cell_x);
+            let row = rows
+                .as_chunks::<ROW>()
+                .0
+                .iter()
+                .fold(0, |row, &next| row | u128::from_le_bytes(next));
+            for (cell_x, &seen) in row
+                .to_le_bytes()
+                .as_chunks::<CELL_SIDE>()
+                .0
+                .iter()
+                .enumerate()
+            {
+                cells |= u64::from(u32::from_le_bytes(seen) != 0)
+                    << (cell_y << 4 | cell_z << 2 | cell_x);
             }
         }
     }
@@ -156,7 +180,9 @@ mod tests {
     use crate::packing::pack_bytes;
 
     fn scattered(kinds: usize, seed: usize) -> [u8; BLOCKS] {
-        std::array::from_fn(|index| (((index + seed).wrapping_mul(0x9E37_79B1) >> 13) % kinds) as u8)
+        std::array::from_fn(|index| {
+            (((index + seed).wrapping_mul(0x9E37_79B1) >> 13) % kinds) as u8
+        })
     }
 
     #[test]
@@ -166,10 +192,19 @@ mod tests {
             let ids = scattered(kinds, usize::from(bits));
             let mut words = vec![0; BLOCKS.div_ceil(64 / usize::from(bits))];
             pack_bytes(&ids, bits, &mut words);
-            for wanted in [vec![], vec![0], vec![kinds as u16 - 1], vec![0, kinds as u16 / 2]] {
+            for wanted in [
+                vec![],
+                vec![0],
+                vec![kinds as u16 - 1],
+                vec![0, kinds as u16 / 2],
+            ] {
                 let found = blocks_with(&words, bits, &wanted);
                 for (index, &id) in ids.iter().enumerate() {
-                    assert_eq!(found[index / 64] >> (index % 64) & 1 != 0, wanted.contains(&u16::from(id)), "{bits} bits, block {index}, looking for {wanted:?}");
+                    assert_eq!(
+                        found[index / 64] >> (index % 64) & 1 != 0,
+                        wanted.contains(&u16::from(id)),
+                        "{bits} bits, block {index}, looking for {wanted:?}"
+                    );
                 }
             }
         }
@@ -181,12 +216,19 @@ mod tests {
             let ids = scattered(kinds, kinds);
             let counted = occurrences(&ids, kinds);
             for (kind, &count) in counted.iter().enumerate() {
-                assert_eq!(usize::from(count), ids.iter().filter(|&&id| usize::from(id) == kind).count());
+                assert_eq!(
+                    usize::from(count),
+                    ids.iter().filter(|&&id| usize::from(id) == kind).count()
+                );
             }
             let wanted = [0, kinds as u8 - 1];
-            let cells = ids.iter().enumerate().filter(|(_, id)| wanted.contains(id)).fold(0u64, |cells, (index, _)| {
-                cells | 1 << ((index >> 10 & 3) << 4 | (index >> 6 & 3) << 2 | (index >> 2 & 3))
-            });
+            let cells = ids
+                .iter()
+                .enumerate()
+                .filter(|(_, id)| wanted.contains(id))
+                .fold(0u64, |cells, (index, _)| {
+                    cells | 1 << ((index >> 10 & 3) << 4 | (index >> 6 & 3) << 2 | (index >> 2 & 3))
+                });
             assert_eq!(cells_with(&ids, &wanted), cells);
         }
     }

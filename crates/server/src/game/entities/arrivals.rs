@@ -10,7 +10,8 @@ use crate::game::value_input::Input;
 use crate::game::{Game, Problems};
 use crate::physics::Aabb;
 
-const TEMPLATE_LOGGER: &str = "net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate";
+const TEMPLATE_LOGGER: &str =
+    "net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate";
 
 struct FreshIds<'a, 'b> {
     ids: &'a Cell<i32>,
@@ -20,14 +21,24 @@ struct FreshIds<'a, 'b> {
 }
 
 impl<'a, 'b> FreshIds<'a, 'b> {
-    fn new(ids: &'a Cell<i32>, profiles: &'b RefCell<ProfileLookup<'a>>, rider_first: bool, constructed: bool) -> FreshIds<'a, 'b> {
+    fn new(
+        ids: &'a Cell<i32>,
+        profiles: &'b RefCell<ProfileLookup<'a>>,
+        rider_first: bool,
+        constructed: bool,
+    ) -> FreshIds<'a, 'b> {
         let ahead = if rider_first {
             let rider = next_id(ids);
             vec![rider, next_id(ids)]
         } else {
             Vec::new()
         };
-        FreshIds { ids, profiles, ahead, constructed }
+        FreshIds {
+            ids,
+            profiles,
+            ahead,
+            constructed,
+        }
     }
 }
 
@@ -55,7 +66,12 @@ pub struct Arrivals<'a> {
 }
 
 impl<'a> Arrivals<'a> {
-    pub(in crate::game) fn into(store: &'a mut Entities, ids: &'a Cell<i32>, profiles: ProfileLookup<'a>, difficulty: u8) -> Arrivals<'a> {
+    pub(in crate::game) fn into(
+        store: &'a mut Entities,
+        ids: &'a Cell<i32>,
+        profiles: ProfileLookup<'a>,
+        difficulty: u8,
+    ) -> Arrivals<'a> {
         Arrivals {
             store: RefCell::new(store),
             ids,
@@ -78,10 +94,25 @@ impl Bystanders for Arrivals<'_> {
     }
 
     fn join(&self, spawned: SpawnedEntity) -> Option<SpawnedEntity> {
-        let SpawnedEntity { tag, vehicle, rider_first, constructed, .. } = spawned;
+        let SpawnedEntity {
+            tag,
+            vehicle,
+            rider_first,
+            constructed,
+            ..
+        } = spawned;
         let mut problems = self.problems.borrow_mut();
         let kind = read_kind(&mut Input::new(&tag, &mut problems))?;
-        let mut tree = load_tree_reporting(kind, &tag, (None, &mut FreshIds::new(self.ids, &self.profiles, rider_first, constructed)), &mut problems, Some(self.difficulty))?;
+        let mut tree = load_tree_reporting(
+            kind,
+            &tag,
+            (
+                None,
+                &mut FreshIds::new(self.ids, &self.profiles, rider_first, constructed),
+            ),
+            &mut problems,
+            Some(self.difficulty),
+        )?;
         super::hanging::keep_placed_yaw(&mut tree[0], &tag);
         let mut store = self.store.borrow_mut();
         seat(&mut store, &mut tree[0], vehicle.map(Jockey::Existing));

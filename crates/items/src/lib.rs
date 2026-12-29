@@ -9,7 +9,6 @@ mod custom;
 mod decode;
 mod dispense;
 mod dyes;
-mod mutable_contents;
 pub mod enchanting;
 mod fireworks;
 mod hash;
@@ -18,6 +17,7 @@ mod json_length;
 mod kinetic;
 mod matching;
 mod modifiers;
+mod mutable_contents;
 mod numbers;
 mod offers;
 mod particles;
@@ -49,20 +49,34 @@ pub use dyes::mix_dyes;
 pub use enchanting::compatible as enchantments_compatible;
 pub use fireworks::Fireworks;
 pub use instruments::Instrument;
+pub use json_length::json_length;
 pub use kinetic::{KineticCondition, KineticWeapon};
 pub use matching::{ItemTest, decode_count, decode_predicate, item_predicate};
-pub use json_length::json_length;
 pub use modifiers::Modifier;
-pub use offers::{ItemCost, MerchantOffer, decode_exact_components, decode_offers, decode_offers_reported, encode_offers, write_offers};
 pub use mutable_contents::MutableContents;
-pub use particles::{decode_particle, decode_typed_particle, encode_typed_particle, write_particle};
+pub use offers::{
+    ItemCost, MerchantOffer, decode_exact_components, decode_offers, decode_offers_reported,
+    encode_offers, write_offers,
+};
+pub use particles::{
+    decode_particle, decode_typed_particle, encode_typed_particle, write_particle,
+};
 pub use stack::{EquipmentSlot, ItemStack};
 pub use template::{Logger, install_logger, validated as validated_template};
-pub use uses::{BlocksAttacks, ConsumeEffect, ConsumeListener, Consumable, EffectSet, Food, PotionContents, SoundRef, StewEffect, UseCooldown, optional_sound, sound_ref};
+pub use uses::{
+    BlocksAttacks, Consumable, ConsumeEffect, ConsumeListener, EffectSet, Food, PotionContents,
+    SoundRef, StewEffect, UseCooldown, optional_sound, sound_ref,
+};
 pub mod hashing {
-    pub use crate::hash::{DialogHasher, boolean, install_dialog_hasher, list, map, nbt, patch, string, template_entries, text};
+    pub use crate::hash::{
+        DialogHasher, boolean, install_dialog_hasher, list, map, nbt, patch, string,
+        template_entries, text,
+    };
 }
-pub use text::{TextCodec, canonical as canonical_text, install_codec as install_text_codec, validated as validated_text};
+pub use text::{
+    TextCodec, canonical as canonical_text, install_codec as install_text_codec,
+    validated as validated_text,
+};
 pub use value::{Patch, Value};
 
 pub fn component_id(name: &str) -> Option<u16> {
@@ -78,7 +92,9 @@ pub fn is_persistent(id: u16) -> bool {
 }
 
 pub fn persistent_components() -> impl Iterator<Item = &'static str> {
-    components::all().filter(|component| component.persistent).map(|component| component.name)
+    components::all()
+        .filter(|component| component.persistent)
+        .map(|component| component.name)
 }
 
 pub fn decode_component<'a>(context: &dyn Context, id: u16, tag: &'a Tag) -> DataResult<'a, Value> {
@@ -97,7 +113,9 @@ pub fn encode_trim_pattern(value: &Value) -> Tag {
     to_nbt::to_nbt(&components::TRIM_PATTERN, value)
 }
 
-pub fn read_trim_pattern(reader: &mut calcite_protocol::Reader) -> Result<Value, calcite_protocol::DecodeError> {
+pub fn read_trim_pattern(
+    reader: &mut calcite_protocol::Reader,
+) -> Result<Value, calcite_protocol::DecodeError> {
     read::read(&components::TRIM_PATTERN, reader)
 }
 
@@ -111,7 +129,11 @@ pub fn encode_component(id: u16, value: &Value) -> Tag {
 
 pub fn decode_component_map(context: &dyn Context, tag: &Tag) -> Vec<(u16, Value)> {
     match patch::decode(context, tag, true).result_or_partial() {
-        Some(Value::Patch(map)) => map.0.into_iter().filter_map(|(id, value)| Some((id, value?))).collect(),
+        Some(Value::Patch(map)) => map
+            .0
+            .into_iter()
+            .filter_map(|(id, value)| Some((id, value?)))
+            .collect(),
         _ => Vec::new(),
     }
 }
@@ -140,7 +162,11 @@ pub fn wire_component_bytes(id: u16, value: &Value) -> Vec<u8> {
 }
 
 pub fn encode_component_map(map: &[(u16, Value)]) -> Tag {
-    patch::to_nbt(&Patch(map.iter().map(|(id, value)| (*id, Some(value.clone()))).collect()))
+    patch::to_nbt(&Patch(
+        map.iter()
+            .map(|(id, value)| (*id, Some(value.clone())))
+            .collect(),
+    ))
 }
 
 pub fn item_tag(tag: &str) -> Option<Vec<u32>> {

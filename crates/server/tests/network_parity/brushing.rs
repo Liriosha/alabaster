@@ -40,12 +40,38 @@ fn dust(party: &mut Party<'_>) {
         command(party, OPERATOR, &[line]);
     }
     party.join(ONLOOKER);
-    party.step_for(OPERATOR, "brushes the sand from above", &[operator.click(MAIN_HAND, SAND, Direction::Up, TOP)], BRUSHING);
+    party.step_for(
+        OPERATOR,
+        "brushes the sand from above",
+        &[operator.click(MAIN_HAND, SAND, Direction::Up, TOP)],
+        BRUSHING,
+    );
     command(party, OPERATOR, &["tp @s 0.5 -60 0.5 90 0"]);
-    party.step_for(OPERATOR, "brushes the gravel from its side", &[operator.click(MAIN_HAND, GRAVEL, Direction::East, EAST_SIDE)], BRUSHING);
-    command(party, OPERATOR, &["data get entity @s SelectedItem", "data get entity @s Inventory"]);
-    party.step_for(OPERATOR, "drops suspicious sand", &[play::chat_command("setblock 2 -57 2 suspicious_sand")], FALLING);
-    command(party, OPERATOR, &["data get block 0 -61 0", "data get block -2 -59 0"]);
+    party.step_for(
+        OPERATOR,
+        "brushes the gravel from its side",
+        &[operator.click(MAIN_HAND, GRAVEL, Direction::East, EAST_SIDE)],
+        BRUSHING,
+    );
+    command(
+        party,
+        OPERATOR,
+        &[
+            "data get entity @s SelectedItem",
+            "data get entity @s Inventory",
+        ],
+    );
+    party.step_for(
+        OPERATOR,
+        "drops suspicious sand",
+        &[play::chat_command("setblock 2 -57 2 suspicious_sand")],
+        FALLING,
+    );
+    command(
+        party,
+        OPERATOR,
+        &["data get block 0 -61 0", "data get block -2 -59 0"],
+    );
     pick_with_data(party);
     party.leave(ONLOOKER);
     party.leave(OPERATOR);
@@ -64,10 +90,22 @@ fn pick_with_data(party: &mut Party<'_>) {
         command(party, OPERATOR, &[line]);
     }
     for (slot, pos) in PICKED.iter().enumerate() {
-        command(party, OPERATOR, &[&format!("item replace entity @s hotbar.{slot} with air")]);
-        party.step(OPERATOR, "picks a block with its data", &[play::pick_item_from_block(*pos, true)]);
+        command(
+            party,
+            OPERATOR,
+            &[&format!("item replace entity @s hotbar.{slot} with air")],
+        );
+        party.step(
+            OPERATOR,
+            "picks a block with its data",
+            &[play::pick_item_from_block(*pos, true)],
+        );
         command(party, OPERATOR, &["data get entity @s SelectedItem"]);
     }
-    party.step(OPERATOR, "picks the chest without its data", &[play::pick_item_from_block(PICKED[0], false)]);
+    party.step(
+        OPERATOR,
+        "picks the chest without its data",
+        &[play::pick_item_from_block(PICKED[0], false)],
+    );
     command(party, OPERATOR, &["data get entity @s SelectedItem"]);
 }

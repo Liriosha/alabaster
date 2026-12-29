@@ -9,7 +9,10 @@ use crate::brain::vec::{add, length, normalize, scale, subtract};
 use crate::controls::Controlled;
 use crate::goals::pos_away;
 
-use super::{BreezeSound, BreezeView, SLIDE_SPEED, SLIDING, STANDING, attack_target, distance_sqr, has_line_of_sight, point_behind};
+use super::{
+    BreezeSound, BreezeView, SLIDE_SPEED, SLIDING, STANDING, attack_target, distance_sqr,
+    has_line_of_sight, point_behind,
+};
 
 const SHOOT_AFTER_SLIDE_TICKS: i64 = 60;
 const INNER_CIRCLE_RADIUS: f64 = 4.0;
@@ -56,13 +59,17 @@ impl<C: BreezeView> Task<C> for SlideToTargetSink {
         self.sink.stop(mob, time);
         mob.set_pose(STANDING);
         if mob.memories().has(MemoryKind::AttackTarget) {
-            mob.memories_mut().set_with_expiry(BREEZE_SHOOT, (), SHOOT_AFTER_SLIDE_TICKS);
+            mob.memories_mut()
+                .set_with_expiry(BREEZE_SHOOT, (), SHOOT_AFTER_SLIDE_TICKS);
         }
     }
 }
 
 fn within_inner_circle<C: BreezeView>(mob: &C, target: [f64; 3]) -> bool {
-    let [x, y, z] = mob.body().block_position().map(|axis| f64::from(axis) + 0.5);
+    let [x, y, z] = mob
+        .body()
+        .block_position()
+        .map(|axis| f64::from(axis) + 0.5);
     let (dx, dy, dz) = (x - target[0], y - target[1], z - target[2]);
     dx * dx + dz * dz < INNER_CIRCLE_RADIUS * INNER_CIRCLE_RADIUS && dy.abs() < INNER_CIRCLE_HEIGHT
 }
@@ -101,7 +108,11 @@ impl<C: BreezeView> Task<C> for Slide {
         let Some(enemy) = mob.living(target).map(|living| living.glimpse.position) else {
             return;
         };
-        let away = if within_inner_circle(mob, enemy) { point_away(mob, enemy) } else { None };
+        let away = if within_inner_circle(mob, enemy) {
+            point_away(mob, enemy)
+        } else {
+            None
+        };
         let position = match away {
             Some(away) => Some(away),
             None if mob.random().next_boolean() => point_behind(mob, target),
@@ -111,7 +122,11 @@ impl<C: BreezeView> Task<C> for Slide {
             return;
         };
         let block = position.map(|axis| axis.floor() as i32);
-        let walk = WalkTarget { target: PositionTracker::Block(block), speed: SLIDE_SPEED, close_enough: SLIDE_CLOSE_ENOUGH };
+        let walk = WalkTarget {
+            target: PositionTracker::Block(block),
+            speed: SLIDE_SPEED,
+            close_enough: SLIDE_CLOSE_ENOUGH,
+        };
         mob.memories_mut().set(WALK_TARGET, walk);
     }
 }

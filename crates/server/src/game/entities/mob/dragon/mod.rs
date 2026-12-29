@@ -16,14 +16,14 @@ use calcite_protocol::play::EntityValue;
 use calcite_random::LegacyRandom;
 
 use super::hostile::Hostile;
+use super::hurt::Place;
 use super::living::Living;
 use super::voice::{Voice, sound_id};
 use super::{MobKind, MobState};
 use crate::game::entities::Entities;
+use crate::game::entities::Title;
 use crate::game::entities::data::SynchedData;
 use crate::game::entities::entity::{Behavior, Entity};
-use crate::game::entities::Title;
-use super::hurt::Place;
 use crate::game::entities::tick::Effect;
 use crate::game::play::DamageSource;
 use crate::game::play::body::Body;
@@ -60,7 +60,16 @@ pub enum Part {
 
 const PART_EYE_SCALE: f32 = 0.85;
 
-pub const PARTS: [Part; PART_COUNT] = [Part::Head, Part::Neck, Part::Body, Part::Tail1, Part::Tail2, Part::Tail3, Part::Wing1, Part::Wing2];
+pub const PARTS: [Part; PART_COUNT] = [
+    Part::Head,
+    Part::Neck,
+    Part::Body,
+    Part::Tail1,
+    Part::Tail2,
+    Part::Tail3,
+    Part::Wing1,
+    Part::Wing2,
+];
 
 impl Part {
     pub fn index(self) -> usize {
@@ -79,7 +88,11 @@ impl Part {
 
     pub fn dimensions(self) -> Dimensions {
         let [width, height] = self.size();
-        Dimensions { width, height, eye_height: height * PART_EYE_SCALE }
+        Dimensions {
+            width,
+            height,
+            eye_height: height * PART_EYE_SCALE,
+        }
     }
 
     fn full_damage(self) -> bool {
@@ -94,7 +107,11 @@ pub struct Sighting {
 }
 
 pub enum DragonAct {
-    Wing { area: Aabb, center: [f64; 2], sitting: bool },
+    Wing {
+        area: Aabb,
+        center: [f64; 2],
+        sitting: bool,
+    },
     Bite(Aabb),
     Flame([f64; 3]),
     Quench(i32),
@@ -112,7 +129,11 @@ pub struct FightView {
 
 impl FightView {
     pub fn of(fight: &DragonFight) -> FightView {
-        FightView { dragon: fight.dragon_uuid, crystals: fight.alive_crystals, previously_killed: fight.previously_killed }
+        FightView {
+            dragon: fight.dragon_uuid,
+            crystals: fight.alive_crystals,
+            previously_killed: fight.previously_killed,
+        }
     }
 }
 
@@ -204,15 +225,38 @@ pub struct Me<'a> {
 impl Me<'_> {
     pub fn of(entity: &mut Entity) -> Option<Me<'_>> {
         let eye_height = f64::from(entity.size().eye_height);
-        let Entity { uuid, tick_count, body, random, data, behavior, .. } = entity;
+        let Entity {
+            uuid,
+            tick_count,
+            body,
+            random,
+            data,
+            behavior,
+            ..
+        } = entity;
         let Behavior::Mob(mob) = behavior else {
             return None;
         };
-        let MobState { living, sensing, kind, .. } = &mut **mob;
+        let MobState {
+            living,
+            sensing,
+            kind,
+            ..
+        } = &mut **mob;
         let MobKind::Hostile(Hostile::Dragon(dragon)) = kind else {
             return None;
         };
-        Some(Me { uuid: *uuid, tick_count: *tick_count, eye_height, body, random, data, living, sensing, dragon })
+        Some(Me {
+            uuid: *uuid,
+            tick_count: *tick_count,
+            eye_height,
+            body,
+            random,
+            data,
+            living,
+            sensing,
+            dragon,
+        })
     }
 
     pub fn position(&self) -> [f64; 3] {
@@ -273,7 +317,9 @@ pub fn begin_fight(entity: &mut Entity) {
         return;
     };
     dragon.fight = true;
-    dragon.phases.set(Phase::HoldingPattern, data, &mut Vec::new());
+    dragon
+        .phases
+        .set(Phase::HoldingPattern, data, &mut Vec::new());
 }
 
 pub fn crystal_destroyed(
@@ -291,7 +337,10 @@ pub fn crystal_destroyed(
     if dragon.nearest_crystal == Some(crystal) {
         life::hurt_head(entity, source, damage, place, effects);
     }
-    let arena = &Arena { fight: arena.fight.filter(|_| attached), ..*arena };
+    let arena = &Arena {
+        fight: arena.fight.filter(|_| attached),
+        ..*arena
+    };
     if let Some(mut me) = Me::of(entity) {
         sitting::on_crystal_destroyed(&mut me, arena, player, effects);
     }
@@ -302,7 +351,11 @@ pub fn is_dragon(entity: &Entity) -> bool {
 }
 
 pub fn part_count(kind: usize) -> usize {
-    if calcite_data::entity_types()[kind].name == ENDER_DRAGON { PART_COUNT } else { 0 }
+    if calcite_data::entity_types()[kind].name == ENDER_DRAGON {
+        PART_COUNT
+    } else {
+        0
+    }
 }
 
 pub fn part_of(id: i32, dragon: i32) -> Option<Part> {

@@ -12,8 +12,18 @@ impl Version {
     }
 }
 
-pub const HTTP_1_0: Version = Version { major: 1, minor: 0, keep_alive_default: false, canonical_1_1: false };
-pub const HTTP_1_1: Version = Version { major: 1, minor: 1, keep_alive_default: true, canonical_1_1: true };
+pub const HTTP_1_0: Version = Version {
+    major: 1,
+    minor: 0,
+    keep_alive_default: false,
+    canonical_1_1: false,
+};
+pub const HTTP_1_1: Version = Version {
+    major: 1,
+    minor: 1,
+    keep_alive_default: true,
+    canonical_1_1: true,
+};
 
 pub struct Request {
     pub method: String,
@@ -25,30 +35,46 @@ pub struct Request {
 
 impl Request {
     pub fn header(&self, name: &str) -> Option<&str> {
-        self.headers.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value.as_str())
+        self.headers
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.as_str())
     }
 
     pub fn values(&self, name: &str) -> Vec<&str> {
-        self.headers.iter().filter(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value.as_str()).collect()
+        self.headers
+            .iter()
+            .filter(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.as_str())
+            .collect()
     }
 
     pub fn has(&self, name: &str) -> bool {
-        self.headers.iter().any(|(key, _)| key.eq_ignore_ascii_case(name))
+        self.headers
+            .iter()
+            .any(|(key, _)| key.eq_ignore_ascii_case(name))
     }
 
     pub fn has_token(&self, name: &str, token: &str) -> bool {
         self.headers
             .iter()
             .filter(|(key, _)| key.eq_ignore_ascii_case(name))
-            .any(|(_, value)| value.split(',').any(|part| java_trim(part).eq_ignore_ascii_case(token)))
+            .any(|(_, value)| {
+                value
+                    .split(',')
+                    .any(|part| java_trim(part).eq_ignore_ascii_case(token))
+            })
     }
 
     pub fn has_value(&self, name: &str, wanted: &str) -> bool {
-        self.headers.iter().any(|(key, value)| key.eq_ignore_ascii_case(name) && value.eq_ignore_ascii_case(wanted))
+        self.headers.iter().any(|(key, value)| {
+            key.eq_ignore_ascii_case(name) && value.eq_ignore_ascii_case(wanted)
+        })
     }
 
     pub fn remove(&mut self, name: &str) {
-        self.headers.retain(|(key, _)| !key.eq_ignore_ascii_case(name));
+        self.headers
+            .retain(|(key, _)| !key.eq_ignore_ascii_case(name));
     }
 
     pub fn set(&mut self, name: &str, value: String) {
@@ -67,7 +93,8 @@ impl Request {
     }
 
     pub fn keep_alive(&self) -> bool {
-        !self.has_token("connection", "close") && (self.version.keep_alive_default || self.has_token("connection", "keep-alive"))
+        !self.has_token("connection", "close")
+            && (self.version.keep_alive_default || self.has_token("connection", "keep-alive"))
     }
 
     pub fn continue_expected(&self) -> bool {
@@ -75,7 +102,10 @@ impl Request {
     }
 
     pub fn unsupported_expectation(&self) -> bool {
-        self.version.at_least_1_1() && self.header("expect").is_some_and(|value| !value.eq_ignore_ascii_case("100-continue"))
+        self.version.at_least_1_1()
+            && self
+                .header("expect")
+                .is_some_and(|value| !value.eq_ignore_ascii_case("100-continue"))
     }
 }
 

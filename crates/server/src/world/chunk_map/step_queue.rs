@@ -59,7 +59,10 @@ impl StepQueue {
     }
 
     pub(super) fn checked(&self, pos: ChunkPos, status: ChunkStatus) -> usize {
-        self.checked.get(&pos).filter(|(checked, _)| *checked == status).map_or(0, |&(_, count)| count)
+        self.checked
+            .get(&pos)
+            .filter(|(checked, _)| *checked == status)
+            .map_or(0, |&(_, count)| count)
     }
 
     pub(super) fn note_checked(&mut self, pos: ChunkPos, status: ChunkStatus, count: usize) {

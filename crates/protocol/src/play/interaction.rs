@@ -40,11 +40,17 @@ pub struct UseItemRequest {
 }
 
 pub fn unpack_block_position(packed: i64) -> [i32; 3] {
-    [(packed >> 38) as i32, ((packed << 52) >> 52) as i32, ((packed << 26) >> 38) as i32]
+    [
+        (packed >> 38) as i32,
+        ((packed << 52) >> 52) as i32,
+        ((packed << 26) >> 38) as i32,
+    ]
 }
 
 pub fn pack_position([x, y, z]: [i32; 3]) -> i64 {
-    ((i64::from(x) & 0x3ff_ffff) << 38) | ((i64::from(z) & 0x3ff_ffff) << 12) | (i64::from(y) & 0xfff)
+    ((i64::from(x) & 0x3ff_ffff) << 38)
+        | ((i64::from(z) & 0x3ff_ffff) << 12)
+        | (i64::from(y) & 0xfff)
 }
 
 fn wrapped_direction(index: i32) -> Direction {
@@ -52,7 +58,11 @@ fn wrapped_direction(index: i32) -> Direction {
 }
 
 fn hand(index: i32) -> i32 {
-    if (0..HANDS).contains(&index) { index } else { 0 }
+    if (0..HANDS).contains(&index) {
+        index
+    } else {
+        0
+    }
 }
 
 pub(super) fn read_use_item_on(reader: &mut Reader) -> Result<Serverbound, DecodeError> {
@@ -107,7 +117,9 @@ pub(super) fn read_interact(reader: &mut Reader) -> Result<Serverbound, DecodeEr
 }
 
 pub fn attack(entity: i32) -> Vec<u8> {
-    PacketWriter::new(serverbound::ATTACK).varint(entity).finish()
+    PacketWriter::new(serverbound::ATTACK)
+        .varint(entity)
+        .finish()
 }
 
 pub fn interact(request: &InteractRequest) -> Vec<u8> {
@@ -156,7 +168,9 @@ pub fn pick_item_from_block(pos: [i32; 3], include_data: bool) -> Vec<u8> {
 }
 
 pub fn block_changed_ack(sequence: i32) -> Vec<u8> {
-    PacketWriter::new(clientbound::BLOCK_CHANGED_ACK).varint(sequence).finish()
+    PacketWriter::new(clientbound::BLOCK_CHANGED_ACK)
+        .varint(sequence)
+        .finish()
 }
 
 pub fn block_destruction(entity_id: i32, pos: [i32; 3], progress: i32) -> Vec<u8> {
@@ -184,7 +198,11 @@ pub(super) fn read_sign_update(reader: &mut Reader) -> Result<Serverbound, Decod
     for _ in 0..SIGN_LINES {
         lines.push(reader.utf(SIGN_LINE_LENGTH)?);
     }
-    Ok(Serverbound::SignUpdate { pos, lines, slot: reader.varint()? })
+    Ok(Serverbound::SignUpdate {
+        pos,
+        lines,
+        slot: reader.varint()?,
+    })
 }
 
 pub fn sign_update(pos: [i32; 3], lines: &[&str; SIGN_LINES], slot: i32) -> Vec<u8> {
@@ -197,7 +215,10 @@ pub fn sign_update(pos: [i32; 3], lines: &[&str; SIGN_LINES], slot: i32) -> Vec<
 }
 
 pub fn open_sign_editor(position: i64, slot: i32) -> Vec<u8> {
-    PacketWriter::new(clientbound::OPEN_SIGN_EDITOR).i64(position).varint(slot).finish()
+    PacketWriter::new(clientbound::OPEN_SIGN_EDITOR)
+        .i64(position)
+        .varint(slot)
+        .finish()
 }
 
 pub fn game_test_highlight_pos(absolute: [i32; 3], relative: [i32; 3]) -> Vec<u8> {

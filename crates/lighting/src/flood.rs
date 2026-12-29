@@ -34,7 +34,11 @@ impl Area {
     #[inline(always)]
     fn write(&mut self, word: usize, cells: u64, level: u8) {
         write_level(&mut self.levels[word], cells, level);
-        self.raised[word] = if self.changed >> word & 1 == 0 { cells } else { self.raised[word] | cells };
+        self.raised[word] = if self.changed >> word & 1 == 0 {
+            cells
+        } else {
+            self.raised[word] | cells
+        };
         self.changed |= 1 << word;
     }
 }
@@ -74,7 +78,11 @@ impl Flood {
         let passages = match chunks.chunk_at(section_x(node), section_z(node)).0 {
             None => Passages::all(Passage::Closed),
             Some(blocks) => match usize::try_from(section_y(node) - blocks.min_section_y()) {
-                Ok(section) if section < blocks.section_count() && !blocks.has_only_air(section) => known.of(node, blocks, section),
+                Ok(section)
+                    if section < blocks.section_count() && !blocks.has_only_air(section) =>
+                {
+                    known.of(node, blocks, section)
+                }
                 _ => Passages::all(Passage::Open),
             },
         };
@@ -118,7 +126,15 @@ impl Flood {
         }
         let node = self.areas[area as usize].node;
         let [dx, dy, dz] = direction.step();
-        let other = self.enter(engine, world, section_node(section_x(node) + dx, section_y(node) + dy, section_z(node) + dz));
+        let other = self.enter(
+            engine,
+            world,
+            section_node(
+                section_x(node) + dx,
+                section_y(node) + dy,
+                section_z(node) + dz,
+            ),
+        );
         self.areas[area as usize].around[direction.ordinal()] = other;
         if other != MISSING {
             self.areas[other as usize].around[direction.opposite().ordinal()] = area;
@@ -129,7 +145,10 @@ impl Flood {
     fn level<K>(&mut self, engine: &LightEngine<K>, area: u32, index: usize) -> u8 {
         let word = self.word(engine, area, index >> 6);
         let bit = index & 63;
-        (word[0] >> bit & 1 | (word[1] >> bit & 1) << 1 | (word[2] >> bit & 1) << 2 | (word[3] >> bit & 1) << 3) as u8
+        (word[0] >> bit & 1
+            | (word[1] >> bit & 1) << 1
+            | (word[2] >> bit & 1) << 2
+            | (word[3] >> bit & 1) << 3) as u8
     }
 
     #[inline(always)]
@@ -139,7 +158,13 @@ impl Flood {
             area.loaded |= 1 << word;
             let layer = engine.storage.layer_at(area.slot);
             if let Some(filled) = layer.filled_value() {
-                area.levels[word] = std::array::from_fn(|plane| if filled >> plane & 1 != 0 { u64::MAX } else { 0 });
+                area.levels[word] = std::array::from_fn(|plane| {
+                    if filled >> plane & 1 != 0 {
+                        u64::MAX
+                    } else {
+                        0
+                    }
+                });
                 return &mut area.levels[word];
             }
             area.levels[word] = [0; 4];
@@ -182,13 +207,19 @@ impl Flood {
         if from.level <= to_level + 1 {
             return;
         }
-        let new_level = if open && self.areas[from.area as usize].passages.open[from.index >> 6] >> (from.index & 63) & 1 != 0 {
+        let new_level = if open
+            && self.areas[from.area as usize].passages.open[from.index >> 6] >> (from.index & 63)
+                & 1
+                != 0
+        {
             from.level - 1
         } else {
             let from_node = cell(self.areas[from.area as usize].node, from.index);
             let to_state = chunks.state(from_node.step(direction)).light();
             let new_level = i32::from(from.level) - i32::from(opacity(to_state));
-            if new_level <= i32::from(to_level) || shape_occludes(chunks.state(from_node).light(), to_state, direction) {
+            if new_level <= i32::from(to_level)
+                || shape_occludes(chunks.state(from_node).light(), to_state, direction)
+            {
                 return;
             }
             new_level as u8
@@ -215,7 +246,10 @@ impl Flood {
                 if area.targets.filled == 0 {
                     self.targeted.push(place);
                 }
-                area.targets.add(word, (open & !WEST_EDGE) >> 1 | (open & !EAST_EDGE) << 1 | open >> 16 | open << 16);
+                area.targets.add(
+                    word,
+                    (open & !WEST_EDGE) >> 1 | (open & !EAST_EDGE) << 1 | open >> 16 | open << 16,
+                );
                 let (first_row, last_row) = (word & 3 == 0, word & 3 == 3);
                 if !first_row {
                     area.targets.add(word - 1, open << 48);
@@ -232,10 +266,22 @@ impl Flood {
                 let crossing = [
                     (Direction::West, (open & WEST_EDGE) << 15, word),
                     (Direction::East, (open & EAST_EDGE) >> 15, word),
-                    (Direction::North, if first_row { open << 48 } else { 0 }, word | 3),
-                    (Direction::South, if last_row { open >> 48 } else { 0 }, word & !3),
+                    (
+                        Direction::North,
+                        if first_row { open << 48 } else { 0 },
+                        word | 3,
+                    ),
+                    (
+                        Direction::South,
+                        if last_row { open >> 48 } else { 0 },
+                        word & !3,
+                    ),
                     (Direction::Down, if word < 4 { open } else { 0 }, word + 60),
-                    (Direction::Up, if word >= CELL_WORDS - 4 { open } else { 0 }, word.wrapping_sub(60)),
+                    (
+                        Direction::Up,
+                        if word >= CELL_WORDS - 4 { open } else { 0 },
+                        word.wrapping_sub(60),
+                    ),
                 ];
                 for (direction, crossed, to_word) in crossing {
                     if crossed == 0 {
@@ -256,7 +302,16 @@ impl Flood {
                 let index = word << 6 | partial.trailing_zeros() as usize;
                 partial &= partial - 1;
                 for direction in Direction::ALL {
-                    self.relax(engine, (chunks, known), &Relaxed { area: place, index, direction, level });
+                    self.relax(
+                        engine,
+                        (chunks, known),
+                        &Relaxed {
+                            area: place,
+                            index,
+                            direction,
+                            level,
+                        },
+                    );
                 }
             }
         }
@@ -269,7 +324,9 @@ impl Flood {
         place: u32,
         level: u8,
     ) {
-        for word in set_bits(std::mem::take(&mut self.areas[place as usize].targets.filled)) {
+        for word in set_bits(std::mem::take(
+            &mut self.areas[place as usize].targets.filled,
+        )) {
             let area = &mut *self.areas[place as usize];
             let targets = std::mem::take(&mut area.targets.words[word]);
             let reached = targets & (area.passages.open[word] | area.passages.partial[word]);
@@ -297,16 +354,33 @@ impl Flood {
                 let index = word << 6 | partial.trailing_zeros() as usize;
                 partial &= partial - 1;
                 for direction in Direction::ALL {
-                    let (from_area, from_index) = match index_neighbor(index, direction.opposite()) {
+                    let (from_area, from_index) = match index_neighbor(index, direction.opposite())
+                    {
                         Some(from) => (place, from),
-                        None => match self.beside(engine, (chunks, known), place, direction.opposite()) {
-                            MISSING => continue,
-                            other => (other, wrapped(index, direction.opposite())),
-                        },
+                        None => {
+                            match self.beside(engine, (chunks, known), place, direction.opposite())
+                            {
+                                MISSING => continue,
+                                other => (other, wrapped(index, direction.opposite())),
+                            }
+                        }
                     };
                     let from = &self.areas[from_area as usize];
-                    if (from.current.words[from_index >> 6] & from.passages.open[from_index >> 6]) >> (from_index & 63) & 1 != 0 {
-                        self.relax(engine, (chunks, known), &Relaxed { area: from_area, index: from_index, direction, level: level + 1 });
+                    if (from.current.words[from_index >> 6] & from.passages.open[from_index >> 6])
+                        >> (from_index & 63)
+                        & 1
+                        != 0
+                    {
+                        self.relax(
+                            engine,
+                            (chunks, known),
+                            &Relaxed {
+                                area: from_area,
+                                index: from_index,
+                                direction,
+                                level: level + 1,
+                            },
+                        );
                     }
                 }
             }
@@ -340,7 +414,11 @@ impl Flood {
 }
 
 impl<K: LayerKind> LightEngine<K> {
-    pub(crate) fn flood_increases<G: LightChunkGetter>(&mut self, chunks: &mut ChunkCache<G>, known: &mut KnownPassages) {
+    pub(crate) fn flood_increases<G: LightChunkGetter>(
+        &mut self,
+        chunks: &mut ChunkCache<G>,
+        known: &mut KnownPassages,
+    ) {
         if self.increases.is_empty() {
             return;
         }
@@ -348,7 +426,10 @@ impl<K: LayerKind> LightEngine<K> {
         while let Some((node, entry)) = self.increases.pop() {
             let node = Node::unpack(node);
             let area = flood.enter(self, (chunks, known), node.section());
-            assert!(area != MISSING, "light is only read in sections that store it");
+            assert!(
+                area != MISSING,
+                "light is only read in sections that store it"
+            );
             let index = node.index();
             let target = from_level(entry);
             let mut level = flood.level(self, area, index);
@@ -361,7 +442,16 @@ impl<K: LayerKind> LightEngine<K> {
             }
             for direction in Direction::ALL {
                 if propagates(entry, direction) {
-                    flood.relax(self, (chunks, known), &Relaxed { area, index, direction, level });
+                    flood.relax(
+                        self,
+                        (chunks, known),
+                        &Relaxed {
+                            area,
+                            index,
+                            direction,
+                            level,
+                        },
+                    );
                 }
             }
         }
@@ -408,7 +498,11 @@ impl<K: LayerKind> LightEngine<K> {
 
 fn cell(section: i64, index: usize) -> Node {
     let index = index as i32;
-    Node { x: section_x(section) << 4 | index & 15, y: section_y(section) << 4 | index >> 8, z: section_z(section) << 4 | index >> 4 & 15 }
+    Node {
+        x: section_x(section) << 4 | index & 15,
+        y: section_y(section) << 4 | index >> 8,
+        z: section_z(section) << 4 | index >> 4 & 15,
+    }
 }
 
 fn wrapped(index: usize, direction: Direction) -> usize {

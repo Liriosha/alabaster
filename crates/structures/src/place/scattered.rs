@@ -14,7 +14,12 @@ pub fn data(piece: &mut Piece) -> (&mut BoundingBox, &mut ScatteredData) {
     (&mut piece.bb, data)
 }
 
-pub fn update_average_ground_height(piece: &mut Piece, region: &impl LevelReader, chunk_bb: &BoundingBox, offset: i32) -> bool {
+pub fn update_average_ground_height(
+    piece: &mut Piece,
+    region: &impl LevelReader,
+    chunk_bb: &BoundingBox,
+    offset: i32,
+) -> bool {
     let (bb, data) = data(piece);
     if data.height_position >= 0 {
         return true;
@@ -37,7 +42,11 @@ pub fn update_average_ground_height(piece: &mut Piece, region: &impl LevelReader
     true
 }
 
-pub fn update_height_position_to_lowest_ground_height(piece: &mut Piece, region: &impl LevelReader, offset: i32) -> bool {
+pub fn update_height_position_to_lowest_ground_height(
+    piece: &mut Piece,
+    region: &impl LevelReader,
+    offset: i32,
+) -> bool {
     let (bb, data) = data(piece);
     if data.height_position >= 0 {
         return true;

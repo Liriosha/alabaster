@@ -3,8 +3,9 @@ use crate::support;
 use std::collections::HashSet;
 
 use calcite_ai::{
-    CombatView, Controlled, Controls, Goal, LookStyle, MoveStyle, PHANTOM_START_SPEED, PhantomAttackPlayerTargetGoal, PhantomAttackStrategyGoal,
-    PhantomCircleAroundAnchorGoal, PhantomPhase, PhantomSweepAttackGoal, Selectors, Sensing, server_ai_step,
+    CombatView, Controlled, Controls, Goal, LookStyle, MoveStyle, PHANTOM_START_SPEED,
+    PhantomAttackPlayerTargetGoal, PhantomAttackStrategyGoal, PhantomCircleAroundAnchorGoal,
+    PhantomPhase, PhantomSweepAttackGoal, Selectors, Sensing, server_ai_step,
 };
 use calcite_parity::{compare_lines, run_java};
 use calcite_random::{LegacyRandom, RandomSource};
@@ -25,7 +26,16 @@ const HEIGHT: f32 = 0.5;
 const EYE_HEIGHT: f32 = 0.175;
 
 fn player(id: i32, position: [f64; 3]) -> Player {
-    Player { id, position, rotation: [0.0; 2], spectator: false, alive: true, visibility: 1.0, hands: [0, 0], creative: false }
+    Player {
+        id,
+        position,
+        rotation: [0.0; 2],
+        spectator: false,
+        alive: true,
+        visibility: 1.0,
+        hands: [0, 0],
+        creative: false,
+    }
 }
 
 fn change(world: &mut World) {
@@ -42,7 +52,11 @@ fn change(world: &mut World) {
             let spread = if far { RETURN_SPREAD } else { STEP_SPREAD };
             let base = if far { own } else { player.position };
             let x = base[0] + offset(script, spread);
-            let y = if script.next_int_bounded(3) == 0 { LEDGE } else { 0.0 };
+            let y = if script.next_int_bounded(3) == 0 {
+                LEDGE
+            } else {
+                0.0
+            };
             let z = base[2] + offset(script, spread);
             player.position = [x, y, z];
         }
@@ -84,7 +98,9 @@ fn setup(seed: i64) -> World {
         })
         .collect();
     let mut controls = Controls::default();
-    controls.movement.style = MoveStyle::Phantom { speed: PHANTOM_START_SPEED };
+    controls.movement.style = MoveStyle::Phantom {
+        speed: PHANTOM_START_SPEED,
+    };
     controls.look.style = LookStyle::Still;
     World {
         id: 7,
@@ -126,13 +142,19 @@ fn selectors() -> Selectors<dyn Goal<World>> {
     goals.add_goal(1, Box::new(PhantomAttackStrategyGoal::default()));
     goals.add_goal(2, Box::new(PhantomSweepAttackGoal::default()));
     goals.add_goal(3, Box::new(PhantomCircleAroundAnchorGoal::default()));
-    selectors.targets.add_goal(1, Box::new(PhantomAttackPlayerTargetGoal::default()));
+    selectors
+        .targets
+        .add_goal(1, Box::new(PhantomAttackPlayerTargetGoal::default()));
     selectors
 }
 
 fn running(selectors: &Selectors<dyn Goal<World>>) -> Vec<&'static str> {
-    let goals = (0..selectors.goals.len()).filter(|&index| selectors.goals.is_running(index)).map(|index| GOALS[index]);
-    let targets = (0..selectors.targets.len()).filter(|&index| selectors.targets.is_running(index)).map(|index| TARGETS[index]);
+    let goals = (0..selectors.goals.len())
+        .filter(|&index| selectors.goals.is_running(index))
+        .map(|index| GOALS[index]);
+    let targets = (0..selectors.targets.len())
+        .filter(|&index| selectors.targets.is_running(index))
+        .map(|index| TARGETS[index]);
     goals.chain(targets).collect()
 }
 
@@ -155,7 +177,9 @@ fn ours(seed: i64) -> Vec<String> {
             PhantomPhase::Circle => "CIRCLE",
             PhantomPhase::Swoop => "SWOOP",
         };
-        let anchor = night.anchor.map_or("none".to_owned(), |[x, y, z]| format!("{x} {y} {z}"));
+        let anchor = night
+            .anchor
+            .map_or("none".to_owned(), |[x, y, z]| format!("{x} {y} {z}"));
         lines.push(format!(
             "{seed} {tick} {} {} {} {} {} {} {} {} {} {phase} {anchor} {} {} {} {} {} | {}",
             bits(mob.y_rot),
@@ -184,7 +208,12 @@ fn phantom_goals_match_vanilla() {
     let mut args = vec![TICKS.to_string()];
     args.extend(SEEDS.iter().map(i64::to_string));
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let vanilla = run_java(env!("CARGO_MANIFEST_DIR"), "tests/PhantomGoalParity.java", &args, &[]);
+    let vanilla = run_java(
+        env!("CARGO_MANIFEST_DIR"),
+        "tests/PhantomGoalParity.java",
+        &args,
+        &[],
+    );
     let ours: Vec<String> = SEEDS.iter().flat_map(|&seed| ours(seed)).collect();
     compare_lines(&vanilla, &ours);
 }

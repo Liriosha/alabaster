@@ -82,7 +82,11 @@ pub fn speed_particles(particles: &SimpleParticles, options: &[u8]) -> Vec<u8> {
     particles_randomized(particles, options, ALTERNATIVE_WITH_SPEED_RANDOMIZATION)
 }
 
-fn particles_randomized(particles: &SimpleParticles, options: &[u8], randomization: i32) -> Vec<u8> {
+fn particles_randomized(
+    particles: &SimpleParticles,
+    options: &[u8],
+    randomization: i32,
+) -> Vec<u8> {
     let [x, y, z] = particles.position;
     let [dx, dy, dz] = particles.spread;
     let [sx, sy, sz] = particles.speed;

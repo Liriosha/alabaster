@@ -12,7 +12,12 @@ use super::scenario::compare_scenarios;
 pub const GROUP: &str = "redstone-experiments";
 const SETTLE: Duration = Duration::from_millis(1200);
 const TOP: [f32; 3] = [0.5, 0.2, 0.5];
-const SCENE: &[&str] = &["datapack list enabled", "gamerule random_tick_speed 0", "tp @s 0.5 -60 0.5 180 60", "tick freeze"];
+const SCENE: &[&str] = &[
+    "datapack list enabled",
+    "gamerule random_tick_speed 0",
+    "tp @s 0.5 -60 0.5 180 60",
+    "tick freeze",
+];
 
 struct Circuit {
     build: &'static [&'static str],
@@ -24,7 +29,10 @@ struct Circuit {
 
 const CIRCUITS: &[Circuit] = &[
     Circuit {
-        build: &["fill 2 -60 3 12 -60 3 redstone_wire", "setblock 13 -60 3 redstone_lamp"],
+        build: &[
+            "fill 2 -60 3 12 -60 3 redstone_wire",
+            "setblock 13 -60 3 redstone_lamp",
+        ],
         on: &["setblock 1 -60 3 redstone_block"],
         on_ticks: 2,
         off: &["setblock 1 -60 3 air"],
@@ -53,13 +61,24 @@ const CIRCUITS: &[Circuit] = &[
             "setblock 6 -60 10 piston[facing=up]",
             "setblock 7 -59 10 redstone_block",
         ],
-        on: &["setblock 1 -60 10 redstone_block", "setblock 5 -60 10 stone"],
+        on: &[
+            "setblock 1 -60 10 redstone_block",
+            "setblock 5 -60 10 stone",
+        ],
         on_ticks: 4,
-        off: &["setblock 1 -60 10 air", "setblock 7 -59 10 air", "setblock 5 -60 10 air"],
+        off: &[
+            "setblock 1 -60 10 air",
+            "setblock 7 -59 10 air",
+            "setblock 5 -60 10 air",
+        ],
         off_ticks: 4,
     },
     Circuit {
-        build: &["setblock 1 -60 14 redstone_wire", "setblock 0 -60 14 redstone_lamp", "setblock 3 -60 14 observer[facing=west]"],
+        build: &[
+            "setblock 1 -60 14 redstone_wire",
+            "setblock 0 -60 14 redstone_lamp",
+            "setblock 3 -60 14 observer[facing=west]",
+        ],
         on: &["setblock 2 -60 14 observer[facing=east]"],
         on_ticks: 8,
         off: &["setblock 2 -60 14 air"],
@@ -177,7 +196,12 @@ const BUTTON_TICKS: u64 = 25;
 const LEVER_TICKS: u64 = 6;
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
-    compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, circuits)])
+    compare_scenarios(
+        (vanilla, None),
+        (ours, None),
+        GROUP,
+        &[(OPERATOR, circuits)],
+    )
 }
 
 fn circuits(session: &mut Session) {
@@ -203,11 +227,27 @@ fn circuits(session: &mut Session) {
 fn handled(session: &mut Session) {
     let clicks = Sequence::default();
     run(session, HANDLED);
-    session.step("flips the lever on", &[clicks.click(MAIN_HAND, LEVER, Direction::Up, TOP)], SETTLE);
+    session.step(
+        "flips the lever on",
+        &[clicks.click(MAIN_HAND, LEVER, Direction::Up, TOP)],
+        SETTLE,
+    );
     step_ticks(session, LEVER_TICKS);
-    session.step("flips the lever off", &[clicks.click(MAIN_HAND, LEVER, Direction::Up, TOP)], SETTLE);
+    session.step(
+        "flips the lever off",
+        &[clicks.click(MAIN_HAND, LEVER, Direction::Up, TOP)],
+        SETTLE,
+    );
     step_ticks(session, LEVER_TICKS);
-    session.step("presses the button", &[clicks.click(MAIN_HAND, BUTTON, Direction::Up, TOP)], SETTLE);
+    session.step(
+        "presses the button",
+        &[clicks.click(MAIN_HAND, BUTTON, Direction::Up, TOP)],
+        SETTLE,
+    );
     step_ticks(session, BUTTON_TICKS);
-    session.step("toggles a lone wire", &[clicks.click(MAIN_HAND, LONE_WIRE, Direction::Up, TOP)], SETTLE);
+    session.step(
+        "toggles a lone wire",
+        &[clicks.click(MAIN_HAND, LONE_WIRE, Direction::Up, TOP)],
+        SETTLE,
+    );
 }

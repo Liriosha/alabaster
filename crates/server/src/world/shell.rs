@@ -37,16 +37,24 @@ pub fn state(text: &str) -> BlockState {
         .filter(|pair| !pair.is_empty())
         .fold(block.default_state(), |state, pair| {
             let (property, value) = pair.split_once('=').expect("properties are name=value");
-            state.with_named(property, value).unwrap_or_else(|| panic!("{text} has {pair}"))
+            state
+                .with_named(property, value)
+                .unwrap_or_else(|| panic!("{text} has {pair}"))
         })
 }
 
 pub fn number<T: std::str::FromStr>(words: &[&str], index: usize) -> T {
-    words[index].parse().unwrap_or_else(|_| panic!("{} is a number", words[index]))
+    words[index]
+        .parse()
+        .unwrap_or_else(|_| panic!("{} is a number", words[index]))
 }
 
 pub fn vector(words: &[&str], first: usize) -> [f64; 3] {
-    [number(words, first), number(words, first + 1), number(words, first + 2)]
+    [
+        number(words, first),
+        number(words, first + 1),
+        number(words, first + 2),
+    ]
 }
 
 fn empty_chunk(x: i32, z: i32, dimension: &DimensionType, biome: &str) -> calcite_world::Chunk {
@@ -79,7 +87,8 @@ impl Shell {
         LOOT.call_once(calcite_loot::decode::load_vanilla);
         calcite_registries::install_vanilla();
         let dimension_name = format!("minecraft:{dimension}");
-        let (_, dimension_type) = DimensionType::named(&dimension_name).expect("a vanilla dimension type");
+        let (_, dimension_type) =
+            DimensionType::named(&dimension_name).expect("a vanilla dimension type");
         let weather = Weather::load(None).value;
         let mut level = Level::new(LevelSetup {
             name: dimension_name.clone(),
@@ -101,8 +110,11 @@ impl Shell {
             chunk_map: ChunkMap::new(RADIUS + 2, RADIUS + 2, false),
             generator: Generator::Unsupported,
             poi_folder: PathBuf::from(NOWHERE),
-            reporter: super::chunk_report::ChunkReporter::new(Path::new(NOWHERE)).for_dimension(&dimension_name),
-            dragon_fight: dimension_type.has_ender_dragon_fight.then(|| super::dragon_fight::DragonFight::load(None, 0).value),
+            reporter: super::chunk_report::ChunkReporter::new(Path::new(NOWHERE))
+                .for_dimension(&dimension_name),
+            dragon_fight: dimension_type
+                .has_ender_dragon_fight
+                .then(|| super::dragon_fight::DragonFight::load(None, 0).value),
             raids: super::raids::Raids::default(),
         });
         for x in -RADIUS..=RADIUS {
@@ -140,7 +152,13 @@ impl Shell {
     }
 
     pub fn setup(&mut self, words: &[&str]) -> bool {
-        let pos = |first: usize| [number(words, first), number(words, first + 1), number(words, first + 2)];
+        let pos = |first: usize| {
+            [
+                number(words, first),
+                number(words, first + 1),
+                number(words, first + 2),
+            ]
+        };
         match words[0] {
             "fill" => {
                 let (from, to, filler): ([i32; 3], [i32; 3], _) = (pos(1), pos(4), state(words[7]));
@@ -160,10 +178,16 @@ impl Shell {
     }
 
     pub fn add_hut(&mut self, corner: [i32; 2], seed: i64) {
-        let structure = structures().iter().position(|definition| definition.name == SWAMP_HUT_NAME).expect("vanilla has swamp huts");
+        let structure = structures()
+            .iter()
+            .position(|definition| definition.name == SWAMP_HUT_NAME)
+            .expect("vanilla has swamp huts");
         let piece = scattered_piece_at(&mut LegacyRandom::new(seed), corner, SWAMP_HUT);
         let source = (corner[0] >> 4, corner[1] >> 4);
-        self.level.structures.add_start(source, StructureStart::new(structure, [source.0, source.1], 0, vec![piece]));
+        self.level.structures.add_start(
+            source,
+            StructureStart::new(structure, [source.0, source.1], 0, vec![piece]),
+        );
         for x in -RADIUS..=RADIUS {
             for z in -RADIUS..=RADIUS {
                 let references = self.level.structures.create_references((x, z));
@@ -177,7 +201,9 @@ impl Shell {
         for x in -RADIUS * 16..(RADIUS + 1) * 16 {
             for z in -RADIUS * 16..(RADIUS + 1) * 16 {
                 for y in self.level.min_y()..=self.level.max_y() {
-                    hash = hash.wrapping_mul(31).wrapping_add(i64::from(self.level.block([x, y, z]).id()));
+                    hash = hash
+                        .wrapping_mul(31)
+                        .wrapping_add(i64::from(self.level.block([x, y, z]).id()));
                 }
             }
         }

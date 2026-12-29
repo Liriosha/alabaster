@@ -28,14 +28,20 @@ const MOBS: &[&str] = &[
     "summon bee 2.5 -60 8.5 {NoAI:1b,Silent:1b,Tags:[\"open\"]}",
     "summon bee 2.5 -60 11.5 {NoAI:1b,Silent:1b,Tags:[\"closed\"]}",
 ];
-const FLOWERS: &[&str] = &["setblock 2 -60 8 minecraft:open_eyeblossom", "setblock 2 -60 11 minecraft:closed_eyeblossom"];
+const FLOWERS: &[&str] = &[
+    "setblock 2 -60 8 minecraft:open_eyeblossom",
+    "setblock 2 -60 11 minecraft:closed_eyeblossom",
+];
 const UNGRIEFED: &[&str] = &[
     "execute if block 8 -60 8 minecraft:wheat",
     "data get entity @e[type=bee,tag=open,limit=1] active_effects",
     "data get entity @e[type=bee,tag=closed,limit=1] active_effects",
     "gamerule mob_griefing true",
 ];
-const TRAMPLED: &[&str] = &["execute if block 8 -60 8 minecraft:air", "tp @e[type=ravager] 8.5 -60 14.5"];
+const TRAMPLED: &[&str] = &[
+    "execute if block 8 -60 8 minecraft:air",
+    "tp @e[type=ravager] 8.5 -60 14.5",
+];
 const PITCHER_TRAMPLED: &[&str] = &[
     "execute if block 8 -60 14 minecraft:air",
     "data get entity @e[type=bee,tag=open,limit=1] active_effects",

@@ -29,7 +29,9 @@ impl PlayListener {
             eye_y: position[1] + self.eye_height(shared),
             knockback_resistance: self.attributes.value(EXPLOSION_KNOCKBACK_RESISTANCE),
             spectator,
-            pushed: !spectator && (self.game_mode != CREATIVE || !self.abilities.flying()) && self.vehicle().is_none(),
+            pushed: !spectator
+                && (self.game_mode != CREATIVE || !self.abilities.flying())
+                && self.vehicle().is_none(),
             flying: self.abilities.flying(),
         }
     }
@@ -42,7 +44,11 @@ impl PlayListener {
         self.movement.body.push(knockback);
     }
 
-    pub fn hit_by_explosion(&mut self, cause: Option<calcite_loot::EntityFacts>, by_wind_charge: bool) {
+    pub fn hit_by_explosion(
+        &mut self,
+        cause: Option<calcite_loot::EntityFacts>,
+        by_wind_charge: bool,
+    ) {
         let impact = position_tag(self.movement.body.position);
         self.carried.kept_mut().insert(IMPACT.to_owned(), impact);
         self.falls.blasted_by(cause);
@@ -69,7 +75,9 @@ impl PlayListener {
 
     pub(super) fn ignore_fall_damage_from(&mut self, impact: [f64; 3]) {
         self.timers.impulse_grace = self.timers.impulse_grace.max(IMPULSE_GRACE);
-        self.carried.kept_mut().insert(IMPULSE_IMPACT.to_owned(), position_tag(impact));
+        self.carried
+            .kept_mut()
+            .insert(IMPULSE_IMPACT.to_owned(), position_tag(impact));
     }
 
     pub fn impulse_impact(&self) -> Option<[f64; 3]> {

@@ -31,7 +31,11 @@ impl BiomeColumns {
         loop {
             let section = ((bottom - min_y) >> 4) as usize;
             let within = bottom & 15;
-            let found = self.borders(section, &sections[section]).map_or(0, |borders| borders[column] & (2u32 << within).wrapping_sub(1) as u16);
+            let found = self
+                .borders(section, &sections[section])
+                .map_or(0, |borders| {
+                    borders[column] & (2u32 << within).wrapping_sub(1) as u16
+                });
             if found != 0 {
                 return (biome, bottom - within + found.ilog2() as i32);
             }
@@ -47,7 +51,8 @@ impl BiomeColumns {
     }
 
     fn borders(&self, section: usize, biomes: &BlockBiomes) -> Option<&Borders> {
-        (biomes.bits() > 0).then(|| &**self.borders[section].get_or_init(|| Box::new(borders(biomes))))
+        (biomes.bits() > 0)
+            .then(|| &**self.borders[section].get_or_init(|| Box::new(borders(biomes))))
     }
 }
 
@@ -98,12 +103,20 @@ mod tests {
             let mut wanted = vec![0 as Biome; SECTION_BLOCKS];
             for index in 0..SECTION_BLOCKS {
                 let repeats = index >= LAYER && random.next_int_bounded(8) != 0;
-                wanted[index] = if repeats { wanted[index - LAYER] } else { random.next_int_bounded(1 << bits) as Biome };
+                wanted[index] = if repeats {
+                    wanted[index - LAYER]
+                } else {
+                    random.next_int_bounded(1 << bits) as Biome
+                };
             }
             let found = borders(&BlockBiomes::loaded(palette, bits, |index| wanted[index]));
             for index in 0..SECTION_BLOCKS {
                 let changes = index >= LAYER && wanted[index] != wanted[index - LAYER];
-                assert_eq!(found[index % LAYER] >> (index / LAYER) & 1 != 0, changes, "{bits} bits at {index}");
+                assert_eq!(
+                    found[index % LAYER] >> (index / LAYER) & 1 != 0,
+                    changes,
+                    "{bits} bits at {index}"
+                );
             }
         }
     }

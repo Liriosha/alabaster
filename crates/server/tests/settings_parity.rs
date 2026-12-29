@@ -104,7 +104,12 @@ fn compare_init_settings(name: &str, input: Option<&[u8]>) {
         dir: &vanilla_dir,
         texts: &[],
     }
-    .run(|| exit_code(&finish(vanilla_server(MANIFEST_DIR, &vanilla_dir, &[INIT_SETTINGS]), "vanilla")));
+    .run(|| {
+        exit_code(&finish(
+            vanilla_server(MANIFEST_DIR, &vanilla_dir, &[INIT_SETTINGS]),
+            "vanilla",
+        ))
+    });
     let our = exit_code(&finish(ours(&our_dir, &[INIT_SETTINGS]), "our server"));
     assert_eq!(vanilla, our, "{name}: exit code");
     for file in ["server.properties", "eula.txt"] {
@@ -142,6 +147,9 @@ fn settings_files_match_vanilla() {
     compare_init_settings("strict", Some(b"entity-broadcast-range-percentage=lots\n"));
     compare_init_settings("bad-escape", Some(b"motd=\\u12zz\n"));
     compare_init_settings("generator", Some(b"generator-settings={ \"layers\" : [ {\"block\":\"stone\", \"height\":2} ] , \"biome\" : \"plains\" } trailing\n"));
-    compare_init_settings("generator-broken", Some(b"generator-settings={\"layers\":[\n"));
+    compare_init_settings(
+        "generator-broken",
+        Some(b"generator-settings={\"layers\":[\n"),
+    );
     compare_init_settings("generator-array", Some(b"generator-settings=[1,2]\n"));
 }

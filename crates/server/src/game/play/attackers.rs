@@ -52,10 +52,17 @@ impl Attackers {
 
     pub fn plainly_named(&self, uuid: u128) -> Option<&Attacker> {
         let blamed = self.mob.iter().map(|(mob, _)| mob).chain(&self.player);
-        blamed.chain(&self.tracked).find(|attacker| attacker.plainly_named && attacker.uuid == uuid)
+        blamed
+            .chain(&self.tracked)
+            .find(|attacker| attacker.plainly_named && attacker.uuid == uuid)
     }
 
     pub fn tracks_same_names(&self, other: &Attackers) -> bool {
-        self.tracked.len() == other.tracked.len() && self.tracked.iter().zip(&other.tracked).all(|(tracked, other)| tracked.has_same_names(other))
+        self.tracked.len() == other.tracked.len()
+            && self
+                .tracked
+                .iter()
+                .zip(&other.tracked)
+                .all(|(tracked, other)| tracked.has_same_names(other))
     }
 }

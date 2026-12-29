@@ -28,7 +28,11 @@ const LOOKS: &[&str] = &[
     "damage @e[tag=chick,limit=1] 1",
     "item replace entity @s weapon.mainhand with minecraft:cod 2",
 ];
-const ENDINGS: &[&str] = &["kill @e[tag=clucky]", "kill @e[tag=kitten]", "kill @e[tag=hoarse]"];
+const ENDINGS: &[&str] = &[
+    "kill @e[tag=clucky]",
+    "kill @e[tag=kitten]",
+    "kill @e[tag=hoarse]",
+];
 
 pub fn compare(vanilla: SocketAddr, ours: SocketAddr) -> Vec<String> {
     compare_scenarios((vanilla, None), (ours, None), GROUP, &[(OPERATOR, voices)])
@@ -40,10 +44,16 @@ fn voices(session: &mut Session) {
     let summons: Vec<String> = (0..LITTER)
         .flat_map(|index| {
             let x = index * 2;
-            [format!("summon cat {x}.5 -60 3.5"), format!("summon chicken {x}.5 -60 6.5")]
+            [
+                format!("summon cat {x}.5 -60 3.5"),
+                format!("summon chicken {x}.5 -60 6.5"),
+            ]
         })
         .collect();
-    run(session, &summons.iter().map(String::as_str).collect::<Vec<_>>());
+    run(
+        session,
+        &summons.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
     run(session, NAMED);
     let hoarse = last_spawned(session, "minecraft:cat");
     run(session, LOOKS);

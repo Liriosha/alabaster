@@ -22,6 +22,8 @@ impl PlayListener {
     }
 
     pub fn main_hand_mut(&mut self) -> Option<&mut ItemStack> {
-        self.inventory.main_hand_mut().filter(|stack| !stack.is_empty())
+        self.inventory
+            .main_hand_mut()
+            .filter(|stack| !stack.is_empty())
     }
 }

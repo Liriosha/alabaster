@@ -106,7 +106,9 @@ impl PathType {
     }
 
     pub fn from_name(name: &str) -> Option<PathType> {
-        PathType::ALL.into_iter().find(|path_type| path_type.name() == name)
+        PathType::ALL
+            .into_iter()
+            .find(|path_type| path_type.name() == name)
     }
 
     pub fn default_malus(self) -> f32 {

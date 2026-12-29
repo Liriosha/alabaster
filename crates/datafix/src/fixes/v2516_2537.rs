@@ -5,22 +5,37 @@ use crate::fixes::shared::{namespaced_renamer, rename_blocks, rename_items};
 use crate::id::namespaced;
 use crate::layout::Ty;
 use crate::tables::{JIGSAW_ORIENTATIONS, LEGACY_ATTRIBUTE_RENAMES};
-use crate::tag::{as_double, get, get_mut, list_of, longs, number_bool, number_int, number_long, remove, set, stream, string, text, update};
+use crate::tag::{
+    as_double, get, get_mut, list_of, longs, number_bool, number_int, number_long, remove, set,
+    stream, string, text, update,
+};
 
-const SOUL_FIRE_ITEMS: &[(&str, &str)] = &[("minecraft:soul_fire_torch", "minecraft:soul_torch"), ("minecraft:soul_fire_lantern", "minecraft:soul_lantern")];
+const SOUL_FIRE_ITEMS: &[(&str, &str)] = &[
+    ("minecraft:soul_fire_torch", "minecraft:soul_torch"),
+    ("minecraft:soul_fire_lantern", "minecraft:soul_lantern"),
+];
 const SOUL_FIRE_BLOCKS: &[(&str, &str)] = &[
     ("minecraft:soul_fire_torch", "minecraft:soul_torch"),
-    ("minecraft:soul_fire_wall_torch", "minecraft:soul_wall_torch"),
+    (
+        "minecraft:soul_fire_wall_torch",
+        "minecraft:soul_wall_torch",
+    ),
     ("minecraft:soul_fire_lantern", "minecraft:soul_lantern"),
 ];
 
 pub fn register(out: &mut Vec<(u32, FixFn)>) {
     out.push((25160, |cx| cx.entity("minecraft:villager", gossip_uuids)));
-    out.push((25160, |cx| cx.entity("minecraft:zombie_villager", gossip_uuids)));
+    out.push((25160, |cx| {
+        cx.entity("minecraft:zombie_villager", gossip_uuids)
+    }));
     out.push((25180, |cx| {
         cx.block_entity("minecraft:jigsaw", |jigsaw| {
-            let name = text(get(jigsaw, "attachement_type")).unwrap_or("minecraft:empty").to_owned();
-            let pool = text(get(jigsaw, "target_pool")).unwrap_or("minecraft:empty").to_owned();
+            let name = text(get(jigsaw, "attachement_type"))
+                .unwrap_or("minecraft:empty")
+                .to_owned();
+            let pool = text(get(jigsaw, "target_pool"))
+                .unwrap_or("minecraft:empty")
+                .to_owned();
             set(jigsaw, "name", string(&name));
             set(jigsaw, "target", string(&name));
             remove(jigsaw, "attachement_type");
@@ -33,8 +48,14 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             if text(get(state, "Name")).is_some_and(|name| namespaced(name) == "minecraft:jigsaw")
                 && let Some(properties) = get_mut(state, "Properties")
             {
-                let facing = text(get(properties, "facing")).unwrap_or("north").to_owned();
-                let orientation = JIGSAW_ORIENTATIONS.iter().find(|(old, _)| *old == facing).map_or(facing.as_str(), |(_, new)| new).to_owned();
+                let facing = text(get(properties, "facing"))
+                    .unwrap_or("north")
+                    .to_owned();
+                let orientation = JIGSAW_ORIENTATIONS
+                    .iter()
+                    .find(|(old, _)| *old == facing)
+                    .map_or(facing.as_str(), |(_, new)| new)
+                    .to_owned();
                 remove(properties, "facing");
                 set(properties, "orientation", string(&orientation));
             }
@@ -49,8 +70,12 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
             }
         });
     }));
-    out.push((25280, |cx| rename_items(cx, namespaced_renamer(SOUL_FIRE_ITEMS))));
-    out.push((25280, |cx| rename_blocks(cx, namespaced_renamer(SOUL_FIRE_BLOCKS))));
+    out.push((25280, |cx| {
+        rename_items(cx, namespaced_renamer(SOUL_FIRE_ITEMS))
+    }));
+    out.push((25280, |cx| {
+        rename_blocks(cx, namespaced_renamer(SOUL_FIRE_BLOCKS))
+    }));
     out.push((25290, |cx| {
         cx.entity("minecraft:strider", |strider| {
             if number_bool(get(strider, "NoGravity"), false) {
@@ -74,7 +99,9 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
                     list_of(Some(&attributes))
                         .into_iter()
                         .map(|mut attribute| {
-                            if text(get(&attribute, "Name")) == Some("generic.follow_range") && as_double(get(&attribute, "Base"), 0.0) == 16.0 {
+                            if text(get(&attribute, "Name")) == Some("generic.follow_range")
+                                && as_double(get(&attribute, "Base"), 0.0) == 16.0
+                            {
                                 set(&mut attribute, "Base", Tag::Double(48.0));
                             }
                             attribute
@@ -86,15 +113,24 @@ pub fn register(out: &mut Vec<(u32, FixFn)>) {
     }));
     out.push((25350, |cx| {
         cx.entity("minecraft:shulker", |shulker| {
-            let mut rotation: Vec<f64> = list_of(get(shulker, "Rotation")).iter().map(|value| as_double(Some(value), 180.0)).collect();
+            let mut rotation: Vec<f64> = list_of(get(shulker, "Rotation"))
+                .iter()
+                .map(|value| as_double(Some(value), 180.0))
+                .collect();
             if let Some(first) = rotation.first_mut() {
                 *first -= 180.0;
-                set(shulker, "Rotation", Tag::List(rotation.into_iter().map(Tag::Double).collect()));
+                set(
+                    shulker,
+                    "Rotation",
+                    Tag::List(rotation.into_iter().map(Tag::Double).collect()),
+                );
             }
         });
     }));
     out.push((25370, |cx| {
-        cx.each(Ty::Player, |player| update(player, "Dimension", legacy_dimension));
+        cx.each(Ty::Player, |player| {
+            update(player, "Dimension", legacy_dimension)
+        });
         cx.each(Ty::SavedMapData, |map| {
             if let Some(data) = get_mut(map, "data") {
                 update(data, "dimension", legacy_dimension);
@@ -114,7 +150,16 @@ fn gossip_uuids(villager: &mut Tag) {
                     if most != 0 && least != 0 {
                         remove(&mut gossip, "TargetMost");
                         remove(&mut gossip, "TargetLeast");
-                        set(&mut gossip, "Target", Tag::IntArray(vec![(most >> 32) as i32, most as i32, (least >> 32) as i32, least as i32]));
+                        set(
+                            &mut gossip,
+                            "Target",
+                            Tag::IntArray(vec![
+                                (most >> 32) as i32,
+                                most as i32,
+                                (least >> 32) as i32,
+                                least as i32,
+                            ]),
+                        );
                     }
                     gossip
                 })
@@ -126,7 +171,9 @@ fn gossip_uuids(villager: &mut Tag) {
 
 fn legacy_attribute(name: &mut Tag) {
     if let Tag::String(id) = name
-        && let Some((_, new)) = LEGACY_ATTRIBUTE_RENAMES.iter().find(|(old, _)| *old == id.as_str())
+        && let Some((_, new)) = LEGACY_ATTRIBUTE_RENAMES
+            .iter()
+            .find(|(old, _)| *old == id.as_str())
     {
         *id = (*new).to_owned();
     }
@@ -152,23 +199,35 @@ fn legacy_attribute_names(cx: &mut Cx) {
             rename_list_field(tag, "AttributeModifiers", "AttributeName");
         }
     });
-    cx.each(Ty::Entity, |entity| rename_list_field(entity, "Attributes", "Name"));
-    cx.each(Ty::Player, |player| rename_list_field(player, "Attributes", "Name"));
+    cx.each(Ty::Entity, |entity| {
+        rename_list_field(entity, "Attributes", "Name")
+    });
+    cx.each(Ty::Player, |player| {
+        rename_list_field(player, "Attributes", "Name")
+    });
 }
 
 fn ceil_log2(value: usize) -> u32 {
-    if value <= 1 { 0 } else { usize::BITS - (value - 1).leading_zeros() }
+    if value <= 1 {
+        0
+    } else {
+        usize::BITS - (value - 1).leading_zeros()
+    }
 }
 
 fn align_sections(level: &mut Tag) {
-    let Some(Tag::List(sections)) = get_mut(level, "Sections") else { return };
+    let Some(Tag::List(sections)) = get_mut(level, "Sections") else {
+        return;
+    };
     for section in sections {
         let bits = match get(section, "Palette").and_then(stream) {
             Some(palette) => ceil_log2(palette.len()).max(4),
             None => 0,
         };
         if bits != 0 && !bits.is_power_of_two() {
-            update(section, "BlockStates", |states| Tag::LongArray(add_padding(4096, bits, &longs(&states))));
+            update(section, "BlockStates", |states| {
+                Tag::LongArray(add_padding(4096, bits, &longs(&states)))
+            });
         }
     }
 }
@@ -205,7 +264,11 @@ fn add_padding(size: usize, bits: u32, data: &[i64]) -> Vec<i64> {
             next = data.get(start + 1).map_or(0, |&value| value as u64);
             current_index = start;
         }
-        let value = if start == end { current >> start_bit & mask } else { (current >> start_bit | next << (64 - start_bit)) & mask };
+        let value = if start == end {
+            current >> start_bit & mask
+        } else {
+            (current >> start_bit | next << (64 - start_bit)) & mask
+        };
         let output_end = output_start + bits;
         if output_end >= 64 {
             result[output_index] = output as i64;
@@ -230,10 +293,38 @@ fn redstone_connections(properties: &mut Tag) {
     let east_west = connected(&east) || connected(&west);
     let north_south = connected(&north) || connected(&south);
     let fixed = [
-        ("east", if !connected(&east) && !north_south { "side".to_owned() } else { east.clone() }),
-        ("west", if !connected(&west) && !north_south { "side".to_owned() } else { west.clone() }),
-        ("north", if !connected(&north) && !east_west { "side".to_owned() } else { north.clone() }),
-        ("south", if !connected(&south) && !east_west { "side".to_owned() } else { south.clone() }),
+        (
+            "east",
+            if !connected(&east) && !north_south {
+                "side".to_owned()
+            } else {
+                east.clone()
+            },
+        ),
+        (
+            "west",
+            if !connected(&west) && !north_south {
+                "side".to_owned()
+            } else {
+                west.clone()
+            },
+        ),
+        (
+            "north",
+            if !connected(&north) && !east_west {
+                "side".to_owned()
+            } else {
+                north.clone()
+            },
+        ),
+        (
+            "south",
+            if !connected(&south) && !east_west {
+                "side".to_owned()
+            } else {
+                south.clone()
+            },
+        ),
     ];
     for (name, value) in fixed {
         if get(properties, name).is_some() {

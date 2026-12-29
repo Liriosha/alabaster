@@ -2,7 +2,6 @@ use crate::outbox::Outbox;
 use calcite_data::BlockState;
 use calcite_items::{EquipmentSlot, ItemStack, item_tag};
 
-
 use super::PlayListener;
 use crate::game::Shared;
 use crate::world::blocks::Pos;
@@ -27,7 +26,11 @@ impl PlayListener {
             return BlockUse::TryEmptyHand;
         }
         let Some(mut held) = held else {
-            return if slot == EquipmentSlot::MainHand { BlockUse::Pass } else { BlockUse::TryEmptyHand };
+            return if slot == EquipmentSlot::MainHand {
+                BlockUse::Pass
+            } else {
+                BlockUse::TryEmptyHand
+            };
         };
         if !item_tag(LECTERN_BOOKS).is_some_and(|books| books.contains(&held.item)) {
             return BlockUse::TryEmptyHand;
@@ -38,7 +41,8 @@ impl PlayListener {
         }
         if !self.has_infinite_materials() {
             held.count -= 1;
-            self.inventory.set_item_by_slot(slot, Some(held).filter(|stack| !stack.is_empty()));
+            self.inventory
+                .set_item_by_slot(slot, Some(held).filter(|stack| !stack.is_empty()));
         }
         let source = Some(self.vibration_source());
         let level = &mut shared.world.levels[self.level];

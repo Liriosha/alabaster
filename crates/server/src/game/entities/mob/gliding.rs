@@ -36,7 +36,14 @@ pub fn set_gliding(data: &mut SynchedData, gliding: bool) {
 
 fn gliders(entity: &Entity) -> Vec<EquipmentSlot> {
     let mob = state(entity).expect("only mobs glide as mobs");
-    EquipmentSlot::VALUES.into_iter().filter(|&slot| mob.equipment.get(slot).is_some_and(|stack| can_glide_using(stack, slot))).collect()
+    EquipmentSlot::VALUES
+        .into_iter()
+        .filter(|&slot| {
+            mob.equipment
+                .get(slot)
+                .is_some_and(|stack| can_glide_using(stack, slot))
+        })
+        .collect()
 }
 
 fn can_glide(entity: &Entity) -> bool {
@@ -61,7 +68,9 @@ pub fn update_fall_flying(entity: &mut Entity, place: &Place, effects: &mut Vec<
         let gliders = gliders(entity);
         let slot = gliders[entity.random.next_int_bounded(gliders.len() as i32) as usize];
         let level = &place.world.levels[place.level];
-        level.random.draw_shared(|random| super::wear::hurt_and_break(entity, (slot, 1), (level, random), effects));
+        level.random.draw_shared(|random| {
+            super::wear::hurt_and_break(entity, (slot, 1), (level, random), effects)
+        });
     }
     effects.push(game_event(entity, ELYTRA_GLIDE));
 }
@@ -72,14 +81,34 @@ pub fn hit_wall(entity: &mut Entity, place: &Place, effects: &mut Vec<Effect>) {
     };
     if !entity.data.boolean(SILENT) {
         let voice = fall_voice_of(entity, damage as i32 > BIG_FALL_DAMAGE);
-        let source = state(entity).expect("only mobs glide as mobs").sound_source();
-        effects.push(Effect::Sound(Footstep { sound: sound_id(voice).into(), volume: WALL_VOLUME, pitch: WALL_PITCH, position: entity.body.position }, source));
+        let source = state(entity)
+            .expect("only mobs glide as mobs")
+            .sound_source();
+        effects.push(Effect::Sound(
+            Footstep {
+                sound: sound_id(voice).into(),
+                volume: WALL_VOLUME,
+                pitch: WALL_PITCH,
+                position: entity.body.position,
+            },
+            source,
+        ));
     }
-    hurt(entity, &DamageSource::of(FLY_INTO_WALL.get()), damage, place, effects);
+    hurt(
+        entity,
+        &DamageSource::of(FLY_INTO_WALL.get()),
+        damage,
+        place,
+        effects,
+    );
 }
 
 pub fn count_fall_flying(entity: &mut Entity) {
     let gliding = gliding(&entity.data);
     let living = &mut mob_mut(&mut entity.behavior).living;
-    living.fall_fly_ticks = if gliding { living.fall_fly_ticks + 1 } else { 0 };
+    living.fall_fly_ticks = if gliding {
+        living.fall_fly_ticks + 1
+    } else {
+        0
+    };
 }
