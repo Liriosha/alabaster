@@ -104,12 +104,17 @@ fn status_reply(properties: &ServerProperties, snapshot: &StatusSnapshot) -> Opt
         json.push_str(",\"favicon\":");
         push_string(&mut json, favicon, false);
     }
-    if snapshot.enforces_secure_chat {
+    if !properties.no_chat_reports && snapshot.enforces_secure_chat {
         json.push_str(",\"enforcesSecureChat\":true");
     }
     if !properties.status_contact_details.is_empty() {
         json.push_str(",\"contact\":");
         push_string(&mut json, &properties.status_contact_details, false);
+    }
+
+    // No Chat Reports docs https://github.com/Aizistral-Studios/No-Chat-Reports/wiki/How-to-Get-Safe-Server-Status#add-query-data
+    if properties.no_chat_reports {
+        json.push_str(",\"preventsChatReports\":true");
     }
     json.push('}');
     status::status_response(&json)

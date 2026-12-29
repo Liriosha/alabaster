@@ -83,6 +83,7 @@ pub struct ServerProperties {
     pub text_filtering_config: String,
     pub text_filtering_version: i32,
     pub status_heartbeat_interval: i32,
+    pub no_chat_reports: bool,
     stored: Stored,
 }
 
@@ -260,6 +261,7 @@ impl ServerProperties {
             rate_limit: read.int("rate-limit")?,
             text_filtering_config: read.text("text-filtering-config")?,
             text_filtering_version: read.int("text-filtering-version")?,
+            no_chat_reports: read.bool("no-chat-reports")?,
             stored,
         })
     }

@@ -15,7 +15,7 @@ use super::last_seen::{LastSeenValidator, SignatureBytes, SignatureCache};
 use super::menu::Outgoing;
 use super::throttler::Throttler;
 use super::{HIDDEN_CHAT, PlayListener, accepts_system_chat};
-use crate::game::chat::{ChatTypeBinding, PlayerChatMessage, epoch_millis};
+use crate::game::chat::{ChatTypeBinding, PlayerChatMessage, SYSTEM_SENDER, epoch_millis};
 use crate::game::filtering::Awaited;
 use crate::game::{Shared, send, translatable};
 use crate::log;
@@ -287,6 +287,16 @@ impl PlayListener {
         shared: &Shared,
     ) -> Result<PlayerChatMessage, ChainProblem> {
         let now = epoch_millis();
+
+        // When no no_chat_reports is enabled we just send
+        // the message as if it were from the server
+        if shared.properties.no_chat_reports {
+            return Ok(PlayerChatMessage::unsigned(
+                SYSTEM_SENDER,
+                body.content.to_owned(),
+            ));
+        }
+
         let Some(signing) = &mut self.chatting.signing else {
             if shared.services.enforces_secure_profile(&shared.properties) {
                 return Err(ChainProblem::MissingProfileKey);

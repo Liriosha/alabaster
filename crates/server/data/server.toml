@@ -959,3 +959,4 @@ text-filtering-version = { kind = "int", default = 0 }
 use-native-transport = { kind = "bool", default = true }
 view-distance = { kind = "int", default = 10 }
 white-list = { kind = "bool", default = false }
+no-chat-reports = { kind = "bool", default = false }

@@ -103,7 +103,17 @@ impl Services {
         }
     }
 
+    /// Returns whether the server should, and can verify messages.
+    ///
+    /// No Chat Reports does the equivalent by [overriding onEnforceSecureProfile](https://github.com/Aizistral-Studios/No-Chat-Reports/wiki/How-to-Get-Safe-Server-Status#suppress-enforce-secure-profile)
+    ///
+    ///
+    /// # Arguments
+    /// * `properties` - Global ServerProperties reference, used to check the config.
     pub fn enforces_secure_profile(&self, properties: &ServerProperties) -> bool {
+        if properties.no_chat_reports {
+            return false;
+        };
         properties.enforce_secure_profile
             && properties.online_mode
             && self.can_validate_profile_keys()
