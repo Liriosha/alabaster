@@ -245,7 +245,8 @@ pub enum OutOfRange {
 
 impl Config {
     pub fn load() -> Result<Config, String> {
-        let config: Config = toml::from_str(BUILT_IN).map_err(|error| error.to_string())?;
+        let mut config: Config = toml::from_str(BUILT_IN).map_err(|error| error.to_string())?;
+        config.configuration.client_brand += &format!(" ({})", env!("GIT_HASH"));
         config.validate()?;
         Ok(config)
     }
