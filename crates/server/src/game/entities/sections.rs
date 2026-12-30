@@ -8,7 +8,9 @@ use calcite_world::pos_hash::{PosMap, PosSet};
 use super::cells::CellIndex;
 use super::homes::Homes;
 use super::kind_set::KindSet;
+use super::projectile::redirectable;
 use crate::physics::Aabb;
+use std::sync::LazyLock;
 
 const SECTION_SHIFT: i32 = 4;
 const X_BITS: i64 = 0x3F_FFFF;
@@ -18,6 +20,12 @@ const X_OFFSET: u32 = 42;
 const Z_OFFSET: u32 = 20;
 const COLUMN_LOOKUPS: i64 = 64;
 const DIRECT_LOOKUPS: i64 = 16;
+
+// Get all the projectiles that are redirectable, we account for them in collision checks.
+// Using a LazyLock here to avoid getting a collection every tick.
+static BLOCKED: LazyLock<KindSet> = LazyLock::new(|| {
+    KindSet::of(|kind| calcite_data::entity_is(kind, "Projectile") && !redirectable(kind))
+});
 
 #[derive(Default)]
 pub struct Sections {
@@ -197,23 +205,33 @@ impl Sections {
         let direct = by_column
             && (z_range.end() - z_range.start() + 1) * (y_range.end() - y_range.start() + 1)
                 <= DIRECT_LOOKUPS;
+
+        // Filters out unneeded collision checks between certain projectiles.
+        //
+        // This fixes a vanilla performance issue where a ton of projectiles that can't collide keep
+        // checking if they should collide despite having no collision behavior. We end up getting
+        // the following by using this filter :
+        // snowball + zombie = collision
+        // arrow + wind_charge = collision
+        // snowball + snowball = no collision
+        //
+        // By cancelling it out this early we cut out a lot of operations that just don't need to
+        // happen. There's still a specific edge case in this with entities that cannot be damaged though
+        // trying to fix this would be more complicated than what it's worth.
+        let blocked = &*BLOCKED;
+        let should_visit = |listed: &Listed| listed.present.has_any_except(blocked);
+
+        // Original code did this every iteration ffs
+        let zs: Vec<_> = key_order(&z_range).collect();
+        let ys: Vec<_> = key_order(&y_range).collect();
+
         for x in x_range {
             if direct {
-                for z in key_order(&z_range) {
-                    for y in key_order(&y_range) {
+                for &z in &zs {
+                    for &y in &ys {
                         let key = pack(x, y, z);
-                        if let Some(listed) = self.members.get(&key) {
-                            see(key, listed);
-                        }
-                    }
-                }
-                continue;
-            }
-            if by_column {
-                for z in key_order(&z_range) {
-                    for &key in self.keys.range(pack(x, 0, z)..=pack(x, -1, z)) {
-                        if y_range.contains(&unpack_y(key))
-                            && let Some(listed) = self.members.get(&key)
+                        if let Some(listed) = self.members.get(&key)
+                            && should_visit(listed)
                         {
                             see(key, listed);
                         }
@@ -221,10 +239,26 @@ impl Sections {
                 }
                 continue;
             }
+
+            if by_column {
+                for &z in &zs {
+                    for &key in self.keys.range(pack(x, 0, z)..=pack(x, -1, z)) {
+                        if y_range.contains(&unpack_y(key))
+                            && let Some(listed) = self.members.get(&key)
+                            && should_visit(listed)
+                        {
+                            see(key, listed);
+                        }
+                    }
+                }
+                continue;
+            }
+
             for &key in self.keys.range(pack(x, 0, 0)..=pack(x, -1, -1)) {
                 if y_range.contains(&unpack_y(key))
                     && z_range.contains(&unpack_z(key))
                     && let Some(listed) = self.members.get(&key)
+                    && should_visit(listed)
                 {
                     see(key, listed);
                 }

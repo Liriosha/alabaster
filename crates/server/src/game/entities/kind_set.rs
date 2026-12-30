@@ -77,6 +77,13 @@ impl KindSet {
             .map(move |word| at * WORD_BITS + word.trailing_zeros() as usize)
         })
     }
+
+    pub fn has_any_except(&self, blocked: &Self) -> bool {
+        self.0
+            .iter()
+            .zip(blocked.0.iter())
+            .any(|(a, b)| a & !b != 0)
+    }
 }
 
 impl BitAnd for KindSet {
