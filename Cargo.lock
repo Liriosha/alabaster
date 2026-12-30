@@ -399,7 +399,6 @@ dependencies = [
  "calcite-parity",
  "calcite-random",
  "calcite-vanilla",
- "jiff",
  "serde_json",
  "sha2",
  "toml",

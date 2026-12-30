@@ -10,7 +10,6 @@ use serde_json::{Map, Value};
 
 use cache::Cache;
 use extractor::Extraction;
-use jiff::Timestamp;
 
 mod attributes;
 mod block_placing;
@@ -263,7 +262,6 @@ fn generate_version(version: &Map<String, Value>, out: &mut String) {
     let series = version["series_id"]
         .as_str()
         .expect("version.json series_id is text");
-    let build_time = format!("{}", Timestamp::now().strftime("%Y-%m-%dT%H:%M:%S%:z"));
     let stable = version["stable"]
         .as_bool()
         .expect("version.json stable is a boolean");
@@ -283,7 +281,6 @@ fn generate_version(version: &Map<String, Value>, out: &mut String) {
     };
     writeln!(out, "pub const WORLD_VERSION: i32 = {world};").unwrap();
     writeln!(out, "pub const VERSION_SERIES: &str = {series:?};").unwrap();
-    writeln!(out, "pub const BUILD_TIME: &str = {build_time:?};").unwrap();
     writeln!(out, "pub const STABLE: bool = {stable};").unwrap();
     writeln!(
         out,

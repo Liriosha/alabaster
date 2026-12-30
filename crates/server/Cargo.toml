@@ -78,6 +78,7 @@ serde.workspace = true
 toml.workspace = true
 flate2.workspace = true
 crc32fast.workspace = true
+jiff.workspace = true
 
 [dev-dependencies]
 calcite-bot.workspace = true

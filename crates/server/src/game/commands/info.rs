@@ -1,6 +1,6 @@
 use calcite_data::{
-    BUILD_TIME, DATA_PACK_VERSION, PROTOCOL_VERSION, RESOURCE_PACK_VERSION, STABLE, VERSION_ID,
-    VERSION_NAME, VERSION_SERIES, WORLD_VERSION,
+    DATA_PACK_VERSION, PROTOCOL_VERSION, RESOURCE_PACK_VERSION, STABLE, VERSION_ID, VERSION_NAME,
+    VERSION_SERIES, WORLD_VERSION,
 };
 use calcite_java::date::date_to_string;
 use calcite_nbt::Tag;
@@ -30,7 +30,7 @@ fn seed(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
 
 fn version(game: &mut Game, context: &Ctx) -> Result<i32, CommandError> {
     let line = |key: &str, args: Vec<Tag>| Text::translatable(key, args).into_tag();
-    let build_time = BUILD_TIME
+    let build_time = env!("BUILD_TIME")
         .parse::<jiff::Timestamp>()
         .map(|time| {
             date_to_string(&time.to_zoned_datetime(calcite_java::time_zone::default_zone()))

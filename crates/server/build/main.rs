@@ -7,6 +7,7 @@ use std::process::Command;
 use calcite_mark::Mark;
 use flate2::Compression;
 use flate2::write::ZlibEncoder;
+use jiff::Timestamp;
 use serde::Deserialize;
 
 const SETTINGS: &str = "data/server.toml";
@@ -43,6 +44,9 @@ fn main() -> Result<(), String> {
         .unwrap();
     let git_hash = String::from_utf8(output.stdout).unwrap();
     println!("cargo:rustc-env=GIT_HASH={}", git_hash);
+
+    let build_time = format!("{}", Timestamp::now().strftime("%Y-%m-%dT%H:%M:%S%:z"));
+    println!("cargo:rustc-env=BUILD_TIME={}", build_time);
 
     println!("cargo:rerun-if-changed={SETTINGS}");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {

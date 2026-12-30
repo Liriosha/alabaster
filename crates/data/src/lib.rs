@@ -223,8 +223,8 @@ mod generated {
 }
 
 pub use generated::{
-    BUILD_TIME, DATA_PACK_FORMAT, DATA_PACK_VERSION, MAX_CHUNK_COORDINATE, PREDICATES,
-    PROTOCOL_VERSION, RESOURCE_PACK_VERSION, STABLE, TAGS, VERSION_ID, VERSION_NAME,
-    VERSION_SERIES, WORLD_VERSION, attribute_ids, damage_tags, damage_type_ids, data_serializers,
-    effect_ids, entity_data_ids, game_rule_ids, packets,
+    DATA_PACK_FORMAT, DATA_PACK_VERSION, MAX_CHUNK_COORDINATE, PREDICATES, PROTOCOL_VERSION,
+    RESOURCE_PACK_VERSION, STABLE, TAGS, VERSION_ID, VERSION_NAME, VERSION_SERIES, WORLD_VERSION,
+    attribute_ids, damage_tags, damage_type_ids, data_serializers, effect_ids, entity_data_ids,
+    game_rule_ids, packets,
 };
