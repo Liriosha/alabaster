@@ -10,6 +10,7 @@ use serde_json::{Map, Value};
 
 use cache::Cache;
 use extractor::Extraction;
+use jiff::Timestamp;
 
 mod attributes;
 mod block_placing;
@@ -262,9 +263,7 @@ fn generate_version(version: &Map<String, Value>, out: &mut String) {
     let series = version["series_id"]
         .as_str()
         .expect("version.json series_id is text");
-    let build_time = version["build_time"]
-        .as_str()
-        .expect("version.json build_time is text");
+    let build_time = format!("{}", Timestamp::now().strftime("%Y-%m-%dT%H:%M:%S%:z"));
     let stable = version["stable"]
         .as_bool()
         .expect("version.json stable is a boolean");
